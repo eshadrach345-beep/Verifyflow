@@ -1,6 +1,6 @@
 "use strict";
 const assert = require("node:assert/strict");
-const { fulfilmentEnabledForOrder } = require("../lib/fulfilment");
+const { fulfilmentEnabledForOrder, enqueuePaidOrder } = require("../lib/fulfilment");
 
 const liveApproved = {
   SQUAD_ENVIRONMENT: "LIVE",
@@ -41,4 +41,36 @@ assert.equal(fulfilmentEnabledForOrder("voidmob", {}, { ...liveApproved, VOIDMOB
 assert.equal(fulfilmentEnabledForOrder("peakerr", {}, { ...liveApproved, PEAKERR_AUTOBUY_CONFIRMED: "false" }), false);
 assert.equal(fulfilmentEnabledForOrder("justanotherpanel", {}, { ...liveApproved, JUSTANOTHERPANEL_FULFILMENT_ENABLED: "false" }), false);
 
-console.log("Fulfilment safety tests passed (sandbox hard stop, persisted test orders and live approval gates).");
+async function testFiveSimPaidOrderIsQueued() {
+  const statements = [];
+  const client = {
+    async query(sql, values = []) {
+      statements.push({ sql: String(sql), values });
+      if (String(sql).includes("SELECT id, provider, status, metadata FROM vf_orders")) {
+        return {
+          rowCount: 1,
+          rows: [{
+            id: "order-fivesim-test",
+            provider: "fivesim",
+            status: "paid",
+            metadata: { checkout: { supplierInput: { service: "telegram" }, supplierPriceCents: 40, supplierCurrency: "USD" } }
+          }]
+        };
+      }
+      if (String(sql).includes("INSERT INTO vf_fulfilment_jobs")) return { rowCount: 1, rows: [{ id: "job-fivesim-test" }] };
+      return { rowCount: 1, rows: [] };
+    }
+  };
+  const queued = await enqueuePaidOrder(client, "order-fivesim-test");
+  assert.equal(queued, true, "Paid 5SIM orders must be accepted by the fulfilment queue");
+  const jobInsert = statements.find(entry => entry.sql.includes("INSERT INTO vf_fulfilment_jobs"));
+  assert.ok(jobInsert, "Paid 5SIM order must create a supplier fulfilment job");
+  assert.equal(jobInsert.values[1], "fivesim", "5SIM job must retain the selected supplier");
+}
+testFiveSimPaidOrderIsQueued().then(() => {
+  console.log("Fulfilment safety tests passed (sandbox hard stop, paid 5SIM queueing and live approval gates).");
+}).catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
+
