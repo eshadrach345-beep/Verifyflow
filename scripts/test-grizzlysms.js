@@ -27,9 +27,11 @@ async function main() {
     assert.equal(catalog.items.length, 1);
     assert.equal(catalog.items[0].id, "tg");
     assert.equal(catalog.items[0].supplierPriceCents, 25);
+    assert.equal(catalog.items[0].priceCents, 95);
     const quote = await grizzly.quoteProduct("sms_otp", { productId: "tg", country: "us" });
     assert.equal(quote.provider, "grizzlysms");
     assert.equal(quote.supplierPriceCents, 25);
+    assert.equal(quote.salePriceCents, 95);
     const purchase = await grizzly.buyNumber("tg", 12, "test-order", 25);
     assert.equal(purchase.supplierOrderId, "123456");
     assert.equal(purchase.supplierData.phoneNumber, "+14155550123");
