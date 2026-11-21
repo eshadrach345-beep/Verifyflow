@@ -5,8 +5,9 @@ const { readProvider } = require("../../lib/smm-catalog");
 const { readAccount: readHeroSmsAccount } = require("../../lib/herosms-account");
 const { readRetailStatus: readHeroSmsRetailStatus } = require("../../lib/herosms-retail-status");
 const { readAccount: readVoidMobAccount } = require("../../lib/voidmob-account");
+const { getBalance: getGrizzlySmsBalance } = require("../../lib/grizzlysms");
 
-const SUPPLIERS = new Set(["voidmob", "herosms", "peakerr", "justanotherpanel"]);
+const SUPPLIERS = new Set(["voidmob", "herosms", "grizzlysms", "peakerr", "justanotherpanel"]);
 function adminEmails() {
   return String(process.env.VERIFYFLOW_ADMIN_EMAILS || "")
     .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
@@ -50,18 +51,23 @@ module.exports = async function handler(req, res) {
       );
       return sendJson(res, 200, { ok: true, provider, minimumDepositMinor: minor });
     }
-    const [providers, heroSms, heroSmsRetail, voidMob, settings] = await Promise.all([
+    const [providers, heroSms, heroSmsRetail, voidMob, grizzlySms, settings] = await Promise.all([
       Promise.all([readProvider("peakerr"), readProvider("justanotherpanel")]),
       readHeroSmsAccount(),
       readHeroSmsRetailStatus(),
       readVoidMobAccount(),
+      (async () => {
+        if (!process.env.GRIZZLYSMS_API_KEY) return { configured: false, connected: false, balance: null, currency: "USD", message: "GrizzlySMS API key is not configured." };
+        try { const account = await getGrizzlySmsBalance(); return { configured: true, connected: true, balance: account.balance, currency: account.currency, message: "GrizzlySMS Activation API connected." }; }
+        catch (error) { return { configured: true, connected: false, balance: null, currency: "USD", message: error.code === "BAD_KEY" ? "GrizzlySMS API key was rejected." : "GrizzlySMS balance could not be verified. Check the supplier dashboard." }; }
+      })(),
       pool.query("SELECT provider, minimum_deposit_minor FROM vf_supplier_funding_settings")
     ]);
     const minimumDeposits = Object.fromEntries(settings.rows.map(row => [row.provider, row.minimum_deposit_minor == null ? null : Number(row.minimum_deposit_minor)]));
     return sendJson(res, 200, {
       ok: true, updatedAt: new Date().toISOString(),
       providers: providers.map(({ eligibleServices, ...provider }) => ({ ...provider, eligibleServices })),
-      heroSms, heroSmsRetail, voidMob, minimumDeposits
+      heroSms, heroSmsRetail, voidMob, grizzlySms, minimumDeposits
     });
   } catch (error) {
     console.error("[admin/suppliers]", error.code || error.message);

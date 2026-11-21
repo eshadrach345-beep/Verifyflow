@@ -38,7 +38,11 @@
         '<small>Account balance: <b>' + esc(hero.balance == null ? "—" : Number(hero.balance).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + (hero.currency || "USD")) + '</b></small>' +
         '<small>' + esc(retail.message || "Retail catalogue and account balance are checked independently.") + '</small>' +
         (hero.message ? '<small>' + esc(hero.message) + '</small>' : '') + minimumDepositControl("herosms", data.minimumDeposits?.herosms) + '</article>';
-      host.innerHTML = voidMobCard + heroCard + data.providers.map(provider => {
+      const grizzly = data.grizzlySms || { configured: false, connected: false, balance: null, currency: "USD", message: "GrizzlySMS status unavailable." };
+      const grizzlyCard = '<article class="admin-card"><strong>GrizzlySMS</strong><div class="big">' + esc(grizzly.connected ? "Activation API connected" : grizzly.configured ? "API key rejected / unavailable" : "API key not configured") + '</div>' +
+        '<small>Account balance: <b>' + esc(grizzly.balance == null ? "—" : Number(grizzly.balance).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + (grizzly.currency || "USD")) + '</b></small>' +
+        '<small>' + esc(grizzly.message || "Read-only Grizzly activation balance check.") + '</small>' + minimumDepositControl("grizzlysms", data.minimumDeposits?.grizzlysms) + '</article>';
+      host.innerHTML = voidMobCard + heroCard + grizzlyCard + data.providers.map(provider => {
         const status = provider.connected ? "Connected" : "Not connected";
         const services = Number(provider.eligibleCount || 0);
         return '<article class="admin-card"><strong>' + esc(provider.label) + '</strong>' +
