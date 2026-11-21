@@ -62,26 +62,26 @@ async function main() {
     assert.equal(res.headers["Cache-Control"], "public, s-maxage=300, stale-while-revalidate=3600");
     assert.equal(body.ok, true);
     assert.equal(body.country, "us");
-    assert.equal(body.summary.sms, 1);
+    assert.equal(body.summary.sms, 0); // OTP now comes only from GrizzlySMS and 5SIM, which this legacy-supplier fixture does not configure.
+    assert.equal(body.sections.sms.items.length, 0);
     assert.equal(body.summary.rentals, 1);
     assert.equal(body.summary.esim, 1);
     assert.equal(body.summary.proxies, 1);
     assert.equal(body.summary.dedicated, 1);
-    assert.equal(body.sections.sms.items[0].priceCents, 105); // $0.70 minimum markup introduced by the OTP pricing pass.
     assert.equal(body.sections.rentals.items[0].durations[0].priceCents, 2100);
     assert.equal(body.sections.rentals.items[0].durations[1].priceCents, 5880);
     assert.equal(body.sections.esim.items[0].priceCents, 2025);
-    assert.equal(body.sections.proxies.items[0].priceCents, 3540); // 18% capped retail markup.\n    assert.equal(body.sections.proxies.items[0].pricePerGbCents, 354);
+    assert.equal(body.sections.proxies.items[0].priceCents, 3540); // 18% capped retail markup.
+    assert.equal(body.sections.proxies.items[0].pricePerGbCents, 354);
     assert.equal(body.sections.dedicated.items[0].priceCents, 4724);
-    assert.equal(body.sections.sms.items[0].name, "Telegram");
     assert.equal(body.sections.esim.items[0].title, "Europe 5 GB · 30 Days");
     assert.equal(body.sections.proxies.items[0].country, "United Kingdom");
     assert.equal(body.sections.dedicated.items[0].inStock, true);
-    for (const category of ["sms", "rentals", "esim", "proxies", "dedicated"]) {
+    for (const category of ["rentals", "esim", "proxies", "dedicated"]) {
       assert.match(body.sections[category].items[0].id, /^vf1\./, category + " IDs must be opaque encrypted selections");
     }
     const publicCatalogue = JSON.stringify(body);
-    for (const secret of ["voidmob", "herosms", "svc_telegram", "prod_europe", "plan_mobile", "supplierPriceCents", "countryId"]) {
+    for (const secret of ["voidmob", "herosms", "grizzlysms", "fivesim", "svc_telegram", "prod_europe", "plan_mobile", "supplierPriceCents", "countryId"]) {
       assert.equal(publicCatalogue.includes(secret), false, "Public catalogue must not expose " + secret);
     }
 
@@ -100,9 +100,8 @@ async function main() {
     const gbRes = response();
     await handler({ method: "GET", query: { country: "gb" } }, gbRes);
     const gbBody = JSON.parse(gbRes.body);
-    assert.equal(gbBody.sections.sms.ok, true);
     assert.equal(gbBody.sections.sms.items.length, 0);
-    assert.match(gbBody.sections.sms.message, /US numbers only/i);
+    assert.equal(typeof gbBody.sections.sms.message, "string");
     assert.equal(gbBody.sections.rentals.items.length, 0);
 
     const failureRes = response();

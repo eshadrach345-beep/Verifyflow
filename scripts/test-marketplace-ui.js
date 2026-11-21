@@ -66,10 +66,8 @@ for (const category of categories) {
   assert.ok(home.includes('/dashboard.html?category=' + category + '#catalogue'),
     "All services menu must link to the " + category + " catalogue");
 }
-assert.ok(home.includes('id="home-smm-grid"'), "Homepage must visibly reserve a Social Media Boosters product section");
-assert.ok(home.includes('/api/marketing-catalog'), "Homepage must load published public SMM products");
-assert.ok(home.includes("No Social Media Boosters have been published yet."),
-  "Homepage must explain when no SMM products are published");
+assert.ok(home.includes('Social Media Boosters') && home.includes('/dashboard.html?category=marketing#catalogue'),
+  "Homepage must provide a dedicated entry to the Social Media Boosters catalogue without expanding all products on the landing page");
 assert.ok(dashboard.includes('data-nav-category="marketing"'),
   "Dashboard top navigation must expose Social Media Boosters");
 assert.ok(dashboard.includes("No Social Media Boosters are published yet."),

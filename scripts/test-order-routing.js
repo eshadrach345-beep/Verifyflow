@@ -42,7 +42,7 @@ assert.ok(orderCreate.includes("error.status === 400") && orderCreate.includes("
 assert.ok(!checkout.includes("data-provider=") && !checkout.includes("data-country="), "Checkout DOM must not expose supplier routing attributes");
 assert.ok(!checkout.includes('if (category === "rentals" && item.provider === "herosms") return null;'));
 assert.ok(checkout.includes('fetch("/api/orders/create"'));
-assert.ok(orderCreate.includes("getCheckoutAmount(quote.salePriceCents)"), "Checkout must convert USD catalogue prices to the account-enabled payment currency");
+assert.ok(orderCreate.includes("getCheckoutAmount(quote.salePriceCents, billingCountry)"), "Checkout must convert USD catalogue prices using the customer billing country");
 assert.ok(orderCreate.includes("paymentAmountMinor") && orderCreate.includes("paymentCurrency"), "Squad request and stored payment must use the same actual currency amount");
 assert.ok(refresh.includes("refreshOrderFromSupplier"));
 assert.ok(fulfilment.includes('env.SQUAD_ENVIRONMENT || "").toUpperCase() !== "LIVE"'));
