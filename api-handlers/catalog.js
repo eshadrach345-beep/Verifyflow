@@ -181,16 +181,7 @@ module.exports = async function handler(req, res) {
       : Promise.resolve({ ok: false, items: [], countries: [], message: "5SIM API key is not configured." })
   ]);
 
-  const smsItems = [];
-    id: sealCatalogProductToken({
-      provider: "voidmob", productType: "sms_otp",
-      productId: String(service.id), country: requestedCountry
-    }),
-    name: service.name,
-    available: Boolean(service.available),
-    priceCents: retailPriceCents(service.quoted_price_cents, "sms"),
-    currency: "USD"
-  }));
+  const smsItems = []; // OTP listings are merged from GrizzlySMS and 5SIM below.
 
   const voidMobRentalItems = services.items.map(service => {
     const priceFields = [
