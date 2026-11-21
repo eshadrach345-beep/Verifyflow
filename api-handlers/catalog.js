@@ -1,4 +1,5 @@
 const { getCatalog: getHeroSmsCatalog } = require("../lib/herosms");
+const { getCatalog: getGrizzlySmsCatalog } = require("../lib/grizzlysms");
 const { sealCatalogProductToken } = require("../lib/catalog-token");
 const VOIDMOB_BASE = "https://dashboard.voidmob.com/api/v1";
 
@@ -121,7 +122,7 @@ module.exports = async function handler(req, res) {
     return json(res, 400, { ok: false, error: "Enter a valid two-letter country code." });
   }
 
-  if (!process.env.VOIDMOB_API_KEY && !(process.env.HEROSMS_RETAIL_API_KEY || process.env.HEROSMS_API_KEY)) {
+  if (!process.env.VOIDMOB_API_KEY && !(process.env.HEROSMS_RETAIL_API_KEY || process.env.HEROSMS_API_KEY) && !process.env.GRIZZLYSMS_API_KEY) {
     const unavailable = unavailableSection();
     return json(res, 200, {
       ok: false,
@@ -145,7 +146,7 @@ module.exports = async function handler(req, res) {
     Accept: "application/json"
   };
 
-  const [services, esim, proxies, dedicated, heroSms] = await Promise.all([
+  const [services, esim, proxies, dedicated, heroSms, grizzlySms] = await Promise.all([
     requestedCountry === "us"
       ? safeRead(
           () => supplierGet("/services", headers),
@@ -170,7 +171,10 @@ module.exports = async function handler(req, res) {
     ),
     (process.env.HEROSMS_RETAIL_API_KEY || process.env.HEROSMS_API_KEY)
       ? safeRead(() => getHeroSmsCatalog(requestedCountry), data => ({ smsItems: data.items || [], rentalItems: data.rentals || [], countries: data.countries || [], countryName: data.countryName }))
-      : Promise.resolve({ ok: false, items: [], rentals: [], countries: [], message: "HeroSMS retail API key is not configured. The Account API key is separate." })
+      : Promise.resolve({ ok: false, items: [], rentals: [], countries: [], message: "HeroSMS retail API key is not configured." }),
+    process.env.GRIZZLYSMS_API_KEY
+      ? safeRead(() => getGrizzlySmsCatalog(requestedCountry), data => ({ smsItems: data.items || [], countries: data.countries || [], countryName: data.countryName }))
+      : Promise.resolve({ ok: false, items: [], countries: [], message: "GrizzlySMS API key is not configured." })
   ]);
 
   const smsItems = services.items.map(service => ({
@@ -295,9 +299,13 @@ module.exports = async function handler(req, res) {
       currency: "USD"
     }))
   })).filter(item => item.durations.length) : [];
-  const mergedSmsItems = [...smsItems, ...heroSmsItems];
+  const grizzlySmsItems = grizzlySms.ok ? (grizzlySms.items?.smsItems || []).map(item => ({
+    id: sealCatalogProductToken({ provider:"grizzlysms", productType:"sms_otp", productId:String(item.id), country:String(item.countryCode || requestedCountry).toLowerCase(), countryId:Number(item.countryId), productName:String(item.name || item.id) }),
+    name:item.name, available:Boolean(item.available), supportsVerificationMethods:false, priceCents:Number(item.priceCents), currency:"USD"
+  })) : [];
+  const mergedSmsItems = [...smsItems, ...heroSmsItems, ...grizzlySmsItems];
   const mergedRentalItems = [...voidMobRentalItems, ...heroSmsRentalItems];
-  const smsOk = services.ok || heroSms.ok;
+  const smsOk = services.ok || heroSms.ok || grizzlySms.ok;
   const rentalOk = services.ok || heroSms.ok;
   const smsMessage = mergedSmsItems.length ? null : (!heroSms.ok && requestedCountry !== "us" ? services.message : null);
   const rentalMessage = mergedRentalItems.length ? null : (!heroSms.ok && requestedCountry !== "us" ? services.message : null);
@@ -316,7 +324,7 @@ module.exports = async function handler(req, res) {
     updatedAt: new Date().toISOString(),
     currency: "USD",
     countries: (() => {
-      const rows = heroSms.ok && Array.isArray(heroSms.items?.countries) ? heroSms.items.countries : [];
+      const rows = heroSms.ok && Array.isArray(heroSms.items?.countries) ? heroSms.items.countries : grizzlySms.ok && Array.isArray(grizzlySms.items?.countries) ? grizzlySms.items.countries : [];
       const valid = rows.filter(item => item && /^[a-z]{2}$/i.test(String(item.code || "")))
         .map(item => ({ code: String(item.code).toLowerCase(), name: String(item.name || item.code) }));
       if (!valid.some(item => item.code === "us") && process.env.VOIDMOB_API_KEY) valid.unshift({ code: "us", name: "United States" });
