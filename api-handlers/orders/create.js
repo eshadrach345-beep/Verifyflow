@@ -6,6 +6,7 @@ const { getSquadConfig, initiateSquadPayment } = require("../../lib/squad");
 const { quoteProduct: quoteVoidmobProduct } = require("../../lib/voidmob");
 const { quoteProduct: quoteHeroSmsProduct } = require("../../lib/herosms");
 const { quoteProduct: quoteGrizzlySmsProduct } = require("../../lib/grizzlysms");
+const { quoteProduct: quoteFiveSimProduct } = require("../../lib/fivesim");
 const { getCheckoutAmount } = require("../../lib/checkout-currency");
 const { applySquadMinimum } = require("../../lib/squad-minimum");
 const { calculateVat } = require("../../lib/vat");
@@ -240,7 +241,9 @@ module.exports = async function handler(req, res) {
         ? await quoteHeroSmsProduct(productType, input)
         : selection.provider === "grizzlysms"
           ? await quoteGrizzlySmsProduct(productType, input)
-          : await quoteVoidmobProduct(productType, input);
+          : selection.provider === "fivesim"
+            ? await quoteFiveSimProduct(productType, input)
+            : await quoteVoidmobProduct(productType, input);
     }
     traceCheckout("supplier_quote_ready");
 
@@ -248,6 +251,7 @@ module.exports = async function handler(req, res) {
       voidmob: process.env.VOIDMOB_FULFILMENT_ENABLED === "true" && process.env.VOIDMOB_AUTOBUY_CONFIRMED === "true",
       herosms: process.env.HEROSMS_FULFILMENT_ENABLED === "true" && process.env.HEROSMS_AUTOBUY_CONFIRMED === "true",
       grizzlysms: process.env.GRIZZLYSMS_FULFILMENT_ENABLED === "true" && process.env.GRIZZLYSMS_AUTOBUY_CONFIRMED === "true",
+      fivesim: process.env.FIVESIM_FULFILMENT_ENABLED === "true" && process.env.FIVESIM_AUTOBUY_CONFIRMED === "true",
       peakerr: process.env.PEAKERR_FULFILMENT_ENABLED === "true" && process.env.PEAKERR_AUTOBUY_CONFIRMED === "true",
       justanotherpanel: process.env.JUSTANOTHERPANEL_FULFILMENT_ENABLED === "true" && process.env.JUSTANOTHERPANEL_AUTOBUY_CONFIRMED === "true"
     };

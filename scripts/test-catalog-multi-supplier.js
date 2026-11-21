@@ -11,9 +11,11 @@ async function main() {
   const oldVoid = process.env.VOIDMOB_API_KEY;
   const oldHero = process.env.HEROSMS_RETAIL_API_KEY;
   const oldGrizzly = process.env.GRIZZLYSMS_API_KEY;
+  const oldFiveSim = process.env.FIVESIM_API_KEY;
   process.env.VOIDMOB_API_KEY = "void-test";
   process.env.HEROSMS_RETAIL_API_KEY = "hero-test";
   process.env.GRIZZLYSMS_API_KEY = "grizzly-test";
+  process.env.FIVESIM_API_KEY = "fivesim-test";
   global.fetch = async (input, options = {}) => {
     const url = new URL(String(input));
     if (url.hostname === "dashboard.voidmob.com") {
@@ -32,6 +34,11 @@ async function main() {
       if (action === "getPrices") return new Response(JSON.stringify({ "1": { tg: { cost: 0.25, count: 12 } } }), { status: 200 });
       return new Response("BAD_ACTION", { status: 200 });
     }
+    if (url.hostname === "5sim.net") {
+      if (url.pathname === "/v1/guest/countries") return new Response(JSON.stringify({ usa: { iso: { us: 1 }, text_en: "USA" } }), { status: 200 });
+      if (url.pathname === "/v1/guest/products/usa/any") return new Response(JSON.stringify({ telegram: { Category: "activation", Qty: 7, Price: 0.4 }, "30days": { Category: "hosting", Qty: 3, Price: 2 } }), { status: 200 });
+      throw new Error("Unexpected 5SIM endpoint: " + url.pathname);
+    }
     assert.equal(url.hostname, "hero-sms.com");
     const action = url.searchParams.get("action");
     if (action === "getCountries") return new Response(JSON.stringify({ "1": { id: 1, eng: "United States" } }), { status: 200 });
@@ -46,11 +53,11 @@ async function main() {
     const body = JSON.parse(res.body);
     assert.equal(res.statusCode, 200);
     assert.equal(body.ok, true);
-    assert.equal(body.sections.sms.items.length, 3);
+    assert.equal(body.sections.sms.items.length, 2);
     assert.equal(body.sections.sms.items.every(item => /^vf1\./.test(item.id)), true);
     const { openCatalogProductToken } = require("../lib/catalog-token");
     const decodedSms = body.sections.sms.items.map(item => openCatalogProductToken(item.id));
-    assert.deepEqual(decodedSms.map(item => item.provider).sort(), ["grizzlysms", "herosms", "voidmob"]);
+    assert.deepEqual(decodedSms.map(item => item.provider).sort(), ["fivesim", "grizzlysms"]);
     assert.equal(body.sections.sms.items.some(item => Object.hasOwn(item, "provider")), false);
     assert.equal(body.sections.sms.items.some(item => Object.hasOwn(item, "availableCount")), false);
     assert.equal(body.sections.rentals.items.length, 1);
@@ -59,7 +66,7 @@ async function main() {
     assert.equal(decodedRental.productType, "long_term_number");
     assert.equal(Object.hasOwn(body.sections.rentals.items[0], "provider"), false);
     assert.equal(Object.hasOwn(body, "supplierCoverage"), false, "public catalogue must not expose supplier coverage metadata");
-    for (const secret of ["voidmob", "herosms", "grizzlysms", "void-telegram", "countryId", "supplierPriceCents"]) {
+    for (const secret of ["voidmob", "herosms", "grizzlysms", "fivesim", "void-telegram", "countryId", "supplierPriceCents"]) {
       assert.equal(JSON.stringify(body).includes(secret), false, "Public catalogue must not expose " + secret);
     }
   } finally {
@@ -67,7 +74,8 @@ async function main() {
     if (oldVoid === undefined) delete process.env.VOIDMOB_API_KEY; else process.env.VOIDMOB_API_KEY = oldVoid;
     if (oldHero === undefined) delete process.env.HEROSMS_RETAIL_API_KEY; else process.env.HEROSMS_RETAIL_API_KEY = oldHero;
     if (oldGrizzly === undefined) delete process.env.GRIZZLYSMS_API_KEY; else process.env.GRIZZLYSMS_API_KEY = oldGrizzly;
+    if (oldFiveSim === undefined) delete process.env.FIVESIM_API_KEY; else process.env.FIVESIM_API_KEY = oldFiveSim;
   }
-  console.log("Multi-supplier catalogue tests passed (GrizzlySMS, HeroSMS and VoidMob inventory merged).");
+  console.log("Multi-supplier catalogue tests passed (GrizzlySMS and 5SIM OTP inventory only).");
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

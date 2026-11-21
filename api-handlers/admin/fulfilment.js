@@ -60,7 +60,7 @@ module.exports = async function handler(req, res) {
     );
     if (!job.rowCount) return sendJson(res, 404, { ok: false, error: "No fulfilment job exists for this order." });
     const retryUnknown = job.rows[0].status === "unknown" && String(body.action || "") === "retry_unknown" && job.rows[0].provider === "voidmob";
-    if (job.rows[0].status === "unknown" && ["herosms", "grizzlysms", "peakerr", "justanotherpanel"].includes(job.rows[0].provider)) {
+    if (job.rows[0].status === "unknown" && ["herosms", "grizzlysms", "fivesim", "peakerr", "justanotherpanel"].includes(job.rows[0].provider)) {
       return sendJson(res, 409, { ok: false, error: "This supplier has not confirmed the original request. Reconcile the order in the supplier dashboard before attempting any new purchase; automatic retry is disabled to prevent duplicate charges." });
     }
     if ((job.rows[0].status !== "pending" && !retryUnknown) || !["paid", "processing"].includes(job.rows[0].order_status)) {

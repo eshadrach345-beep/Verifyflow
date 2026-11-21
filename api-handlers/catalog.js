@@ -1,5 +1,6 @@
 const { getCatalog: getHeroSmsCatalog } = require("../lib/herosms");
 const { getCatalog: getGrizzlySmsCatalog } = require("../lib/grizzlysms");
+const { getCatalog: getFiveSimCatalog } = require("../lib/fivesim");
 const { sealCatalogProductToken } = require("../lib/catalog-token");
 const VOIDMOB_BASE = "https://dashboard.voidmob.com/api/v1";
 
@@ -122,7 +123,7 @@ module.exports = async function handler(req, res) {
     return json(res, 400, { ok: false, error: "Enter a valid two-letter country code." });
   }
 
-  if (!process.env.VOIDMOB_API_KEY && !(process.env.HEROSMS_RETAIL_API_KEY || process.env.HEROSMS_API_KEY) && !process.env.GRIZZLYSMS_API_KEY) {
+  if (!process.env.VOIDMOB_API_KEY && !(process.env.HEROSMS_RETAIL_API_KEY || process.env.HEROSMS_API_KEY) && !process.env.GRIZZLYSMS_API_KEY && !process.env.FIVESIM_API_KEY) {
     const unavailable = unavailableSection();
     return json(res, 200, {
       ok: false,
@@ -146,7 +147,7 @@ module.exports = async function handler(req, res) {
     Accept: "application/json"
   };
 
-  const [services, esim, proxies, dedicated, heroSms, grizzlySms] = await Promise.all([
+  const [services, esim, proxies, dedicated, heroSms, grizzlySms, fiveSim] = await Promise.all([
     requestedCountry === "us"
       ? safeRead(
           () => supplierGet("/services", headers),
@@ -174,10 +175,13 @@ module.exports = async function handler(req, res) {
       : Promise.resolve({ ok: false, items: [], rentals: [], countries: [], message: "HeroSMS retail API key is not configured." }),
     process.env.GRIZZLYSMS_API_KEY
       ? safeRead(() => getGrizzlySmsCatalog(requestedCountry), data => ({ smsItems: data.items || [], countries: data.countries || [], countryName: data.countryName }))
-      : Promise.resolve({ ok: false, items: [], countries: [], message: "GrizzlySMS API key is not configured." })
+      : Promise.resolve({ ok: false, items: [], countries: [], message: "GrizzlySMS API key is not configured." }),
+    process.env.FIVESIM_API_KEY
+      ? safeRead(() => getFiveSimCatalog(requestedCountry), data => ({ smsItems: data.items || [], countries: data.countries || [], countryName: data.countryName }))
+      : Promise.resolve({ ok: false, items: [], countries: [], message: "5SIM API key is not configured." })
   ]);
 
-  const smsItems = services.items.map(service => ({
+  const smsItems = [];
     id: sealCatalogProductToken({
       provider: "voidmob", productType: "sms_otp",
       productId: String(service.id), country: requestedCountry
@@ -271,18 +275,7 @@ module.exports = async function handler(req, res) {
 
   // HeroSMS is mapped into the same public shape, but supplier IDs, provider
   // names, country IDs, stock counters and supplier cost fields stay server-side.
-  const heroSmsItems = heroSms.ok ? (heroSms.items?.smsItems || []).map(item => ({
-    id: sealCatalogProductToken({
-      provider: "herosms", productType: "sms_otp",
-      productId: String(item.id), country: String(item.countryCode || requestedCountry).toLowerCase(),
-      countryId: Number(item.countryId), productName: String(item.name || item.id)
-    }),
-    name: item.name,
-    available: Boolean(item.available),
-    supportsVerificationMethods: true,
-    priceCents: Number(item.priceCents),
-    currency: "USD"
-  })) : [];
+  const heroSmsItems = []; // HeroSMS retired as an OTP supplier; number rentals remain available.
   const heroSmsRentalItems = heroSms.ok ? (heroSms.items?.rentalItems || []).map(item => ({
     id: sealCatalogProductToken({
       provider: "herosms", productType: "long_term_number",
@@ -303,11 +296,15 @@ module.exports = async function handler(req, res) {
     id: sealCatalogProductToken({ provider:"grizzlysms", productType:"sms_otp", productId:String(item.id), country:String(item.countryCode || requestedCountry).toLowerCase(), countryId:Number(item.countryId), productName:String(item.name || item.id) }),
     name:item.name, available:Boolean(item.available), supportsVerificationMethods:false, priceCents:Number(item.priceCents), currency:"USD"
   })) : [];
-  const mergedSmsItems = [...smsItems, ...heroSmsItems, ...grizzlySmsItems];
+  const fiveSimItems = fiveSim.ok ? (fiveSim.items?.smsItems || []).map(item => ({
+    id: sealCatalogProductToken({ provider:"fivesim", productType:"sms_otp", productId:String(item.id), country:String(item.countryCode || requestedCountry).toLowerCase(), productName:String(item.name || item.id) }),
+    name:item.name, available:Boolean(item.available), supportsVerificationMethods:false, priceCents:Number(item.priceCents), currency:"USD"
+  })) : [];
+  const mergedSmsItems = [...grizzlySmsItems, ...fiveSimItems];
   const mergedRentalItems = [...voidMobRentalItems, ...heroSmsRentalItems];
-  const smsOk = services.ok || heroSms.ok || grizzlySms.ok;
+  const smsOk = grizzlySms.ok || fiveSim.ok;
   const rentalOk = services.ok || heroSms.ok;
-  const smsMessage = mergedSmsItems.length ? null : (!heroSms.ok && requestedCountry !== "us" ? services.message : null);
+  const smsMessage = mergedSmsItems.length ? null : "SMS catalogues are temporarily unavailable.";
   const rentalMessage = mergedRentalItems.length ? null : (!heroSms.ok && requestedCountry !== "us" ? services.message : null);
   const sections = {
     sms: { ok: smsOk, items: mergedSmsItems, message: smsOk ? smsMessage : "SMS catalogues are temporarily unavailable." },
@@ -324,10 +321,10 @@ module.exports = async function handler(req, res) {
     updatedAt: new Date().toISOString(),
     currency: "USD",
     countries: (() => {
-      const rows = heroSms.ok && Array.isArray(heroSms.items?.countries) ? heroSms.items.countries : grizzlySms.ok && Array.isArray(grizzlySms.items?.countries) ? grizzlySms.items.countries : [];
+      const rows = grizzlySms.ok && Array.isArray(grizzlySms.items?.countries) ? grizzlySms.items.countries : fiveSim.ok && Array.isArray(fiveSim.items?.countries) ? fiveSim.items.countries : [];
       const valid = rows.filter(item => item && /^[a-z]{2}$/i.test(String(item.code || "")))
         .map(item => ({ code: String(item.code).toLowerCase(), name: String(item.name || item.code) }));
-      if (!valid.some(item => item.code === "us") && process.env.VOIDMOB_API_KEY) valid.unshift({ code: "us", name: "United States" });
+      if (!valid.some(item => item.code === "us") && (process.env.GRIZZLYSMS_API_KEY || process.env.FIVESIM_API_KEY)) valid.unshift({ code: "us", name: "United States" });
       return valid.sort((a, b) => (a.code === "us" ? -1 : b.code === "us" ? 1 : a.name.localeCompare(b.name)));
     })(),
     taxNote: "Displayed prices are before applicable VAT or local sales taxes. These are added separately at checkout based on the customer's billing location.",
