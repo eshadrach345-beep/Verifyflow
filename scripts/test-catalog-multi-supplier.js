@@ -35,7 +35,7 @@ async function main() {
       return new Response("BAD_ACTION", { status: 200 });
     }
     if (url.hostname === "5sim.net") {
-      if (url.pathname === "/v1/guest/countries") return new Response(JSON.stringify({ usa: { iso: { us: 1 }, text_en: "USA" } }), { status: 200 });
+      if (url.pathname === "/v1/guest/countries") return new Response(JSON.stringify({ usa: { iso: { us: 1 }, text_en: "USA" }, england: { iso: { gb: 1 }, text_en: "United Kingdom" } }), { status: 200 });
       if (url.pathname === "/v1/guest/products/usa/any") return new Response(JSON.stringify({ telegram: { Category: "activation", Qty: 7, Price: 0.4 }, "30days": { Category: "hosting", Qty: 3, Price: 2 } }), { status: 200 });
       throw new Error("Unexpected 5SIM endpoint: " + url.pathname);
     }
@@ -53,6 +53,8 @@ async function main() {
     const body = JSON.parse(res.body);
     assert.equal(res.statusCode, 200);
     assert.equal(body.ok, true);
+    assert.equal(body.countries.filter(item => item.code === "us").length, 1, "Merged supplier country lists must not duplicate the US");
+    assert.equal(body.countries.some(item => item.code === "gb"), true, "Country selection must union coverage from both OTP suppliers");
     assert.equal(body.sections.sms.items.length, 2);
     assert.equal(body.sections.sms.items.every(item => /^vf1\./.test(item.id)), true);
     const { openCatalogProductToken } = require("../lib/catalog-token");

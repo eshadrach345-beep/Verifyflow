@@ -312,10 +312,23 @@ module.exports = async function handler(req, res) {
     updatedAt: new Date().toISOString(),
     currency: "USD",
     countries: (() => {
-      const rows = grizzlySms.ok && Array.isArray(grizzlySms.items?.countries) ? grizzlySms.items.countries : fiveSim.ok && Array.isArray(fiveSim.items?.countries) ? fiveSim.items.countries : [];
-      const valid = rows.filter(item => item && /^[a-z]{2}$/i.test(String(item.code || "")))
-        .map(item => ({ code: String(item.code).toLowerCase(), name: String(item.name || item.code) }));
-      if (!valid.some(item => item.code === "us") && (process.env.GRIZZLYSMS_API_KEY || process.env.FIVESIM_API_KEY)) valid.unshift({ code: "us", name: "United States" });
+      const rows = [
+        ...(grizzlySms.ok && Array.isArray(grizzlySms.items?.countries) ? grizzlySms.items.countries : []),
+        ...(fiveSim.ok && Array.isArray(fiveSim.items?.countries) ? fiveSim.items.countries : [])
+      ];
+      const byCode = new Map();
+      for (const item of rows) {
+        const code = String(item?.code || "").toLowerCase();
+        if (!/^[a-z]{2}$/.test(code)) continue;
+        const name = String(item.name || code);
+        const existing = byCode.get(code);
+        // Keep the first supplier's canonical country label rather than duplicate aliases such as "USA (2)".
+        if (!existing || (/\(\d+\)$/.test(existing.name) && !/\(\d+\)$/.test(name))) {
+          byCode.set(code, { code, name });
+        }
+      }
+      const valid = [...byCode.values()];
+      if (!byCode.has("us") && (process.env.GRIZZLYSMS_API_KEY || process.env.FIVESIM_API_KEY)) valid.unshift({ code: "us", name: "United States" });
       return valid.sort((a, b) => (a.code === "us" ? -1 : b.code === "us" ? 1 : a.name.localeCompare(b.name)));
     })(),
     taxNote: "Displayed prices are before applicable VAT or local sales taxes. These are added separately at checkout based on the customer's billing location.",
