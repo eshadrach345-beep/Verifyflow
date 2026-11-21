@@ -20,6 +20,12 @@ function json(res, status, body, cacheControl = "private, no-store") {
   res.end(JSON.stringify(body));
 }
 
+function providerFulfilmentReady(providerPrefix) {
+  return process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED === "true" &&
+    process.env[providerPrefix + "_FULFILMENT_ENABLED"] === "true" &&
+    process.env[providerPrefix + "_AUTOBUY_CONFIRMED"] === "true";
+}
+
 function envNumber(name, fallback) {
   const value = Number(process.env[name]);
   return Number.isFinite(value) && value >= 0 && value <= 5000 ? value : fallback;
@@ -283,19 +289,23 @@ module.exports = async function handler(req, res) {
       currency: "USD"
     }))
   })).filter(item => item.durations.length) : [];
+  const grizzlyOrderingEnabled = providerFulfilmentReady("GRIZZLYSMS");
+  const fiveSimOrderingEnabled = providerFulfilmentReady("FIVESIM");
   const grizzlySmsItems = grizzlySms.ok ? (grizzlySms.items?.smsItems || []).map(item => ({
     id: sealCatalogProductToken({ provider:"grizzlysms", productType:"sms_otp", productId:String(item.id), country:String(item.countryCode || requestedCountry).toLowerCase(), countryId:Number(item.countryId), productName:String(item.name || item.id) }),
-    name:item.name, available:Boolean(item.available), supportsVerificationMethods:false, priceCents:Number(item.priceCents), currency:"USD"
+    name:item.name, available:Boolean(item.available) && grizzlyOrderingEnabled, orderingEnabled:grizzlyOrderingEnabled,
+    supportsVerificationMethods:false, priceCents:Number(item.priceCents), currency:"USD"
   })) : [];
   const fiveSimItems = fiveSim.ok ? (fiveSim.items?.smsItems || []).map(item => ({
     id: sealCatalogProductToken({ provider:"fivesim", productType:"sms_otp", productId:String(item.id), country:String(item.countryCode || requestedCountry).toLowerCase(), productName:String(item.name || item.id) }),
-    name:item.name, available:Boolean(item.available), supportsVerificationMethods:false, priceCents:Number(item.priceCents), currency:"USD"
+    name:item.name, available:Boolean(item.available) && fiveSimOrderingEnabled, orderingEnabled:fiveSimOrderingEnabled,
+    supportsVerificationMethods:false, priceCents:Number(item.priceCents), currency:"USD"
   })) : [];
   const mergedSmsItems = [...grizzlySmsItems, ...fiveSimItems];
   const mergedRentalItems = [...voidMobRentalItems, ...heroSmsRentalItems];
   const smsOk = grizzlySms.ok || fiveSim.ok;
   const rentalOk = services.ok || heroSms.ok;
-  const smsMessage = mergedSmsItems.length ? null : "SMS catalogues are temporarily unavailable.";
+  const smsMessage = mergedSmsItems.length ? (mergedSmsItems.some(item => item.orderingEnabled) ? null : "OTP ordering is temporarily paused while supplier auto-buy is being enabled.") : "SMS catalogues are temporarily unavailable.";
   const rentalMessage = mergedRentalItems.length ? null : (!heroSms.ok && requestedCountry !== "us" ? services.message : null);
   const sections = {
     sms: { ok: smsOk, items: mergedSmsItems, message: smsOk ? smsMessage : "SMS catalogues are temporarily unavailable." },

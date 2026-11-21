@@ -12,10 +12,20 @@ async function main() {
   const oldHero = process.env.HEROSMS_RETAIL_API_KEY;
   const oldGrizzly = process.env.GRIZZLYSMS_API_KEY;
   const oldFiveSim = process.env.FIVESIM_API_KEY;
+  const oldLiveOrders = process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED;
+  const oldGrizzlyFulfilment = process.env.GRIZZLYSMS_FULFILMENT_ENABLED;
+  const oldGrizzlyAutobuy = process.env.GRIZZLYSMS_AUTOBUY_CONFIRMED;
+  const oldFiveSimFulfilment = process.env.FIVESIM_FULFILMENT_ENABLED;
+  const oldFiveSimAutobuy = process.env.FIVESIM_AUTOBUY_CONFIRMED;
   process.env.VOIDMOB_API_KEY = "void-test";
   process.env.HEROSMS_RETAIL_API_KEY = "hero-test";
   process.env.GRIZZLYSMS_API_KEY = "grizzly-test";
   process.env.FIVESIM_API_KEY = "fivesim-test";
+  process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED = "true";
+  process.env.GRIZZLYSMS_FULFILMENT_ENABLED = "false";
+  process.env.GRIZZLYSMS_AUTOBUY_CONFIRMED = "false";
+  process.env.FIVESIM_FULFILMENT_ENABLED = "false";
+  process.env.FIVESIM_AUTOBUY_CONFIRMED = "false";
   global.fetch = async (input, options = {}) => {
     const url = new URL(String(input));
     if (url.hostname === "dashboard.voidmob.com") {
@@ -56,6 +66,9 @@ async function main() {
     assert.equal(body.countries.filter(item => item.code === "us").length, 1, "Merged supplier country lists must not duplicate the US");
     assert.equal(body.countries.some(item => item.code === "gb"), true, "Country selection must union coverage from both OTP suppliers");
     assert.equal(body.sections.sms.items.length, 2);
+    assert.equal(body.sections.sms.items.every(item => item.orderingEnabled === false && item.available === false), true,
+      "OTP products must not advertise availability while supplier auto-buy is disabled");
+    assert.match(body.sections.sms.message, /temporarily paused/i);
     assert.equal(body.sections.sms.items.every(item => /^vf1\./.test(item.id)), true);
     const { openCatalogProductToken } = require("../lib/catalog-token");
     const decodedSms = body.sections.sms.items.map(item => openCatalogProductToken(item.id));
@@ -77,6 +90,11 @@ async function main() {
     if (oldHero === undefined) delete process.env.HEROSMS_RETAIL_API_KEY; else process.env.HEROSMS_RETAIL_API_KEY = oldHero;
     if (oldGrizzly === undefined) delete process.env.GRIZZLYSMS_API_KEY; else process.env.GRIZZLYSMS_API_KEY = oldGrizzly;
     if (oldFiveSim === undefined) delete process.env.FIVESIM_API_KEY; else process.env.FIVESIM_API_KEY = oldFiveSim;
+    if (oldLiveOrders === undefined) delete process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED; else process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED = oldLiveOrders;
+    if (oldGrizzlyFulfilment === undefined) delete process.env.GRIZZLYSMS_FULFILMENT_ENABLED; else process.env.GRIZZLYSMS_FULFILMENT_ENABLED = oldGrizzlyFulfilment;
+    if (oldGrizzlyAutobuy === undefined) delete process.env.GRIZZLYSMS_AUTOBUY_CONFIRMED; else process.env.GRIZZLYSMS_AUTOBUY_CONFIRMED = oldGrizzlyAutobuy;
+    if (oldFiveSimFulfilment === undefined) delete process.env.FIVESIM_FULFILMENT_ENABLED; else process.env.FIVESIM_FULFILMENT_ENABLED = oldFiveSimFulfilment;
+    if (oldFiveSimAutobuy === undefined) delete process.env.FIVESIM_AUTOBUY_CONFIRMED; else process.env.FIVESIM_AUTOBUY_CONFIRMED = oldFiveSimAutobuy;
   }
   console.log("Multi-supplier catalogue tests passed (GrizzlySMS and 5SIM OTP inventory only).");
 }

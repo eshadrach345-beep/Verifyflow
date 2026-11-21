@@ -46,6 +46,9 @@ assert.ok(dashboard.includes("const dedupeProducts=") && dashboard.includes("pri
   "The customer catalogue must remove duplicate listings while retaining the highest retail price");
 assert.ok(dashboard.includes('data-vf-card-open') && checkout.includes('event.target.closest("[data-vf-card-open]")'),
   "Every product card must have a working Choose options action");
+assert.ok(dashboard.includes('const unavailable=/^(?:OUT OF STOCK|ORDERS PAUSED)$/i.test(String(tag));') &&
+  dashboard.includes('disabled aria-disabled="true"'),
+  "Out-of-stock and paused products must disable their checkout action");
 assert.ok(dashboard.includes('id="vf-category-backdrop"') && dashboard.includes('role="dialog"') &&
   dashboard.includes('aria-modal="true"') && dashboard.includes('document.body.classList.add("vf-category-open")'),
   "Dashboard All products navigation must open a real accessible off-canvas side drawer");
