@@ -9,7 +9,7 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 405, { ok: false, error: "Method not allowed." });
   }
   if (!sameOrigin(req)) return sendJson(res, 403, { ok: false, error: "Request could not be verified." });
-  if (process.env.CLOUDZY_RENEWAL_MANAGEMENT_CONFIRMED !== "true") {
+  if (process.env.CLOUDZY_RENEWAL_MANAGEMENT_CONFIRMED !== "true" || !process.env.CRON_SECRET) {
     return sendJson(res, 503, { ok: false, error: "RDP renewals are not enabled yet." });
   }
   let body;
