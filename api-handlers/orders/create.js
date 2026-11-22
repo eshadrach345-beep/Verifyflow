@@ -282,7 +282,7 @@ module.exports = async function handler(req, res) {
       }
       selectedProvider = selection.provider;
       if (selection.provider === "bitcall" && !["sms_otp", "esim", "hlr_lookup"].includes(productType)) {
-        return sendJson(res, 503, { ok: false, error: "This Bitcall service is not available for online purchase yet." });
+        return sendJson(res, 503, { ok: false, error: "This service is not available for online purchase yet." });
       }
       const input = {
         productId: selection.productId,
