@@ -54,7 +54,7 @@ module.exports = async function handler(req, res) {
        JOIN vf_users u ON u.id = o.user_id
        LEFT JOIN vf_fulfilment_jobs j ON j.order_id = o.id
        LEFT JOIN LATERAL (
-         SELECT status, amount_minor, payment_reference
+         SELECT status, amount_minor, currency, payment_reference
          FROM vf_payments
          WHERE order_id = o.id
          ORDER BY created_at DESC
