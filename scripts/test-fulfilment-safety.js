@@ -21,8 +21,9 @@ assert.equal(fulfilmentEnabledForOrder("grizzlysms",{}, {...liveApproved,GRIZZLY
 assert.equal(fulfilmentEnabledForOrder("grizzlysms",{sandboxTest:true},liveApproved),false);
 assert.equal(fulfilmentEnabledForOrder("fivesim",{noFulfilment:true},liveApproved),false);
 assert.equal(fulfilmentEnabledForOrder("justanotherpanel",{}, {...liveApproved,JUSTANOTHERPANEL_FULFILMENT_ENABLED:"false"}),false);
-const cloudzyApproved={...liveApproved,CLOUDZY_FULFILMENT_ENABLED:"true",CLOUDZY_AUTOBUY_CONFIRMED:"true",CLOUDZY_RENEWAL_MANAGEMENT_CONFIRMED:"true"};
+const cloudzyApproved={...liveApproved,CLOUDZY_FULFILMENT_ENABLED:"true",CLOUDZY_AUTOBUY_CONFIRMED:"true",CLOUDZY_RENEWAL_MANAGEMENT_CONFIRMED:"true",CRON_SECRET:"cron-secret"};
 assert.equal(fulfilmentEnabledForOrder("cloudzy",{},cloudzyApproved,"rdp_server"),true);
+assert.equal(fulfilmentEnabledForOrder("cloudzy",{}, {...cloudzyApproved,CRON_SECRET:""},"rdp_server"),false);
 assert.equal(fulfilmentEnabledForOrder("cloudzy",{}, {...cloudzyApproved,CLOUDZY_RENEWAL_MANAGEMENT_CONFIRMED:"false"},"rdp_server"),false);
 assert.equal(fulfilmentEnabledForOrder("cloudzy",{},cloudzyApproved,"sms_otp"),false);
 async function testFiveSimPaidOrderIsQueued() {
