@@ -27,16 +27,17 @@
       host.innerHTML = data.providers.map(provider => {
         const status = provider.connected ? "Connected" : "Not connected";
         const services = Number(provider.eligibleCount || 0);
-        return '<article class="admin-card"><strong>' + esc(provider.label) + '</strong>' +
-          '<div class="big">' + esc(status) + '</div>' +
-          '<small>Supplier wallet: <b>' + esc(walletLabel(provider)) + '</b></small>' +
+        const checked = data.updatedAt ? new Date(data.updatedAt).toLocaleString() : "Not checked";
+        return '<article class="admin-card supplier-card"><div class="supplier-card-head"><strong>' + esc(provider.label) + '</strong><span class="status ' + (provider.connected ? 'completed' : 'failed') + '">' + esc(status) + '</span></div>' +
+          '<div class="supplier-balance-label">Available supplier balance</div><div class="big">' + esc(walletLabel(provider)) + '</div>' +
           '<small>' + esc(provider.catalogueLabel || "Catalogue entries") + ': <b>' + esc(provider.totalServices ?? services) + '</b></small>' +
-          (provider.provider === "justanotherpanel" ? '<small>SMM services in supplier catalogue: <b>' + esc(services) + '</b></small>' : '') +
-          (provider.message ? '<small>' + esc(provider.message) + '</small>' : '') + (provider.provider === "justanotherpanel" ? minimumDepositControl(provider.provider, data.minimumDeposits?.[provider.provider]) : '') +
-          (services ? '<small>Sample available services: ' + provider.eligibleServices.slice(0, 8).map(item => esc(item.name) + ' · supplier rate: ' + esc(item.supplierRateReported || "not reported")).join("; ") + '</small><small>Set your own retail price per 1,000 in the Social Media Boosters product manager.</small>' : '') +
+          '<small>' + esc(provider.message || "") + '</small><small>Last checked: ' + esc(checked) + '</small>' +
+          minimumDepositControl(provider.provider, data.minimumDeposits?.[provider.provider]) +
           '</article>';
       }).join("");
-      host.insertAdjacentHTML("beforeend", '<p class="admin-foot">Set each supplier’s actual minimum deposit from its own dashboard. Funding suggestions use the supplier’s reported wallet balance and all pending supplier costs. If a balance cannot be verified, check it directly with the supplier before depositing. Saving a minimum deposit does not transfer money or place an order.</p>');
+      const cloudzy = data.cloudzy || {};
+      host.insertAdjacentHTML("beforeend", '<article class="admin-card supplier-card"><div class="supplier-card-head"><strong>Cloudzy · Windows RDP</strong><span class="status ' + (cloudzy.configured ? 'completed' : 'failed') + '">' + (cloudzy.configured ? 'Token configured' : 'Not configured') + '</span></div><div class="supplier-balance-label">Supplier wallet balance</div><div class="big">Not verified</div><small>' + esc(cloudzy.message || "Balance endpoint not verified.") + '</small><small>RDP catalogue and provisioning checks are shown separately in Launch Readiness.</small></article>');
+      host.insertAdjacentHTML("beforeend", '<p class="admin-foot">Balances are fetched from the supplier APIs when this panel loads. A missing balance is never treated as zero. Minimum deposit values are owner-entered guidance only; saving them does not transfer money or place an order. Cloudzy is shown as configured only when its API token exists; this does not prove API connectivity.</p>');
       if (!host.dataset.minimumDepositHandler) { host.dataset.minimumDepositHandler = "true"; host.addEventListener("click", async event => {
         const button = event.target.closest("[data-save-minimum]");
         if (!button) return;
