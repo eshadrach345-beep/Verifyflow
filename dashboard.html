@@ -625,6 +625,7 @@
       <button class="catalog-tab is-active" data-catalog-tab="all" type="button" aria-selected="true">All products</button>
       <button class="catalog-tab" data-catalog-tab="sms" type="button" aria-selected="false">SMS verification</button>
       <button class="catalog-tab" data-catalog-tab="esim" type="button" aria-selected="false">eSIM data</button>
+      <button class="catalog-tab" data-catalog-tab="hlr" type="button" aria-selected="false">HLR lookup</button>
       <button class="catalog-tab" data-catalog-tab="marketing" type="button" aria-selected="false">Social Media Boosters</button>
     </div>
     <div class="catalog-state-row"><div class="catalog-status" id="catalog-status" aria-live="polite">Loading all product categories…</div><span class="catalog-live-indicator"><i></i> Live listings</span></div>
@@ -670,8 +671,8 @@
  const ordersPanel=document.getElementById("customer-orders");
  const ordersList=document.getElementById("orders-list");
  const ordersCount=document.getElementById("orders-count");
- const categoryLabels={all:"All products",sms:"SMS verification",rentals:"Long-term numbers",esim:"eSIM data",proxies:"Mobile proxies",dedicated:"Dedicated numbers",marketing:"Social Media Boosters"};
- const categoryKeys=["sms","esim","marketing"];
+ const categoryLabels={all:"All products",sms:"SMS verification",rentals:"Long-term numbers",esim:"eSIM data",proxies:"Mobile proxies",dedicated:"Dedicated numbers",hlr:"HLR lookup",marketing:"Social Media Boosters"};
+ const categoryKeys=["sms","esim","hlr","marketing"];
  const params=new URLSearchParams(window.location.search);
  const requestedCategory=params.get("category");
  const requestedSearch=params.get("search")||params.get("q")||"";
@@ -687,7 +688,7 @@
  tabs.forEach(tab=>{const selected=tab.dataset.catalogTab===active;tab.classList.toggle("is-active",selected);tab.setAttribute("aria-selected",String(selected));});
 
  const esc=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
- const icons={sms:"✉",rentals:"◉",esim:"⌁",proxies:"◎",dedicated:"▣",marketing:"✦"};
+ const icons={sms:"✉",rentals:"◉",esim:"⌁",proxies:"◎",dedicated:"▣",hlr:"⌕",marketing:"✦"};
  const appBrands=[
   ["whatsapp","whatsapp.com"],["telegram","telegram.org"],["google","google.com"],["gmail","gmail.com"],
   ["instagram","instagram.com"],["facebook","facebook.com"],["tiktok","tiktok.com"],["discord","discord.com"],
@@ -815,6 +816,9 @@
    const features=[x.validityDays?x.validityDays+" days":null,x.networkType||null,x.routingLocation?"Routes via "+x.routingLocation:null].filter(Boolean).join(" · ");
    const detail="Digital mobile data for an unlocked, eSIM-compatible device. Check coverage and validity before purchase.";
    return card("esim",x.title||"eSIM data plan",data+" · "+(x.validityDays||"Flexible")+" days",detail,x.priceCents,"per plan · before VAT/tax",x.orderingEnabled===false?"ORDERS PAUSED":"DATA PLAN",x.currency,countries[0]||"",key,productDataAttribute);
+  }
+  if(category==="hlr"){
+   return card("hlr",x.title||"HLR number lookup",x.productCodeLabel||"Number intelligence","Check connectivity status, current network and number portability.",x.priceCents,"per number · before VAT/tax",x.orderingEnabled===false?"ORDERS PAUSED":"AVAILABLE",x.currency,"",key,productDataAttribute);
   }
   if(category==="proxies"){
    const type=String(x.type||"shared").toLowerCase();
