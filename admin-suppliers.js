@@ -30,9 +30,9 @@
         return '<article class="admin-card"><strong>' + esc(provider.label) + '</strong>' +
           '<div class="big">' + esc(status) + '</div>' +
           '<small>Supplier wallet: <b>' + esc(walletLabel(provider)) + '</b></small>' +
-          '<small>Catalogue entries checked: ' + esc(provider.totalServices ?? "—") + '</small>' +
-          '<small>SMM services in supplier catalogue: <b>' + esc(services) + '</b></small>' +
-          (provider.message ? '<small>' + esc(provider.message) + '</small>' : '') + minimumDepositControl(provider.provider, data.minimumDeposits?.[provider.provider]) +
+          '<small>' + esc(provider.catalogueLabel || "Catalogue entries") + ': <b>' + esc(provider.totalServices ?? services) + '</b></small>' +
+          (provider.provider === "justanotherpanel" ? '<small>SMM services in supplier catalogue: <b>' + esc(services) + '</b></small>' : '') +
+          (provider.message ? '<small>' + esc(provider.message) + '</small>' : '') + (provider.provider === "justanotherpanel" ? minimumDepositControl(provider.provider, data.minimumDeposits?.[provider.provider]) : '') +
           (services ? '<small>Sample available services: ' + provider.eligibleServices.slice(0, 8).map(item => esc(item.name) + ' · supplier rate: ' + esc(item.supplierRateReported || "not reported")).join("; ") + '</small><small>Set your own retail price per 1,000 in the Social Media Boosters product manager.</small>' : '') +
           '</article>';
       }).join("");
