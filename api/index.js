@@ -5,6 +5,38 @@
 const routes = {
   "account/profile": require("../api-handlers/account/profile"),
   "admin/access": require("../api-handlers/admin/access"),
+  "admin/webcall-config": async function webcallConfig(req, res) {
+    const { getSessionUser, sendJson } = require("../lib/auth");
+    if (req.method !== "GET") {
+      res.setHeader("Allow", "GET");
+      return sendJson(res, 405, { ok: false, error: "Method not allowed." });
+    }
+    res.setHeader("Cache-Control", "no-store, private");
+    try {
+      const user = await getSessionUser(req);
+      if (!user) return sendJson(res, 401, { ok: false, error: "Please sign in." });
+      const allowed = String(process.env.VERIFYFLOW_ADMIN_EMAILS || "")
+        .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
+      if (!allowed.includes(String(user.email || "").toLowerCase())) {
+        return sendJson(res, 403, { ok: false, error: "Not authorized." });
+      }
+      const key = String(process.env.BITCALL_WEBPHONE_EMBED_KEY || "").trim();
+      const sipDomain = String(process.env.BITCALL_WEBPHONE_SIP_DOMAIN || "").trim();
+      const sipUsername = String(process.env.BITCALL_WEBPHONE_SIP_USERNAME || "").trim();
+      if (!key || !sipDomain) {
+        return sendJson(res, 200, { ok: true, configured: false });
+      }
+      return sendJson(res, 200, {
+        ok: true,
+        configured: true,
+        key,
+        sip: { domain: sipDomain, ...(sipUsername ? { username: sipUsername } : {}) }
+      });
+    } catch (error) {
+      console.error("[admin/webcall-config]", error.code || error.message);
+      return sendJson(res, 503, { ok: false, error: "WebCall configuration could not be loaded." });
+    }
+  },
   "admin/fulfilment": require("../api-handlers/admin/fulfilment"),
   "admin/orders": require("../api-handlers/admin/orders"),
   "admin/payments": require("../api-handlers/admin/payments"),
