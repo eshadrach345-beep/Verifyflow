@@ -1,4 +1,5 @@
 const { getPool, getSessionUser, sendJson } = require("../lib/auth");
+const { decryptPassword } = require("../lib/cloudzy-credentials");
 
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") {
@@ -61,6 +62,22 @@ module.exports = async function handler(req, res) {
         LIMIT 25`,
       [user.id]
     );
+    const rdpResult = await getPool().query(
+      "SELECT s.order_id,s.server_id,s.hostname,s.region,s.os_template_id,s.server_state,s.ip_address,s.username,s.rdp_port,s.password_ciphertext,s.password_iv,s.password_auth_tag " +
+      "FROM vf_cloudzy_servers s JOIN vf_orders o ON o.id=s.order_id WHERE o.user_id=$1",
+      [user.id]
+    );
+    const rdpByOrder = new Map(rdpResult.rows.map(row => [row.order_id, {
+      status: row.server_state, server_id: row.server_id, hostname: row.hostname,
+      region: row.region, os_template_id: row.os_template_id, ip_address: row.ip_address,
+      username: row.username || "Administrator", password: decryptPassword(row),
+      rdp_port: Number(row.rdp_port || 3389)
+    }]));
+    for (const order of result.rows) {
+      if (order.product_type === "rdp_server") {
+        order.customer_service = rdpByOrder.get(order.id) || { status: order.fulfilment_status || "provisioning" };
+      }
+    }
     return sendJson(res, 200, { ok: true, orders: result.rows });
   } catch (error) {
     console.error("[orders/list]", error.code || error.message);
