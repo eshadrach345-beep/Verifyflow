@@ -99,7 +99,7 @@
     productsBody.innerHTML = orderedProducts.map(item =>
       '<tr><td><b>' + esc(item.productName) + '</b><br><span class="muted">' + esc(item.platform) + ' / ' + esc(item.subcategory || "Other") + '</span>' +
       (item.description ? '<br><span class="muted">' + esc(item.description) + '</span>' : '') + '</td>' +
-      '<td>' + esc(item.provider === "peakerr" ? "Peakerr" : "JustAnotherPanel") + '<br><span class="muted">Service ID ' + esc(item.serviceId) + '</span></td>' +
+      '<td>' + esc("JustAnotherPanel") + '<br><span class="muted">Service ID ' + esc(item.serviceId) + '</span></td>' +
       '<td>' + esc(item.min) + '–' + esc(item.max) + '</td>' +
       '<td><b>' + dollars(item.retailRateMinorPer1000) + '</b></td>' +
       '<td><b class="smm-markup-value">' + (Number.isFinite(Number(item.markupPercent)) ? esc(item.markupPercent) + '%' : '—') + '</b></td>' +
