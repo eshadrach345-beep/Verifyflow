@@ -47,7 +47,6 @@
       window.BitcallWebphone.init({
         key: config.key,
         sip: config.sip,
-        phoneSelectors: [],
         interceptTelLinks: false,
         behavior: {
           host: { mode: "confirm" },
