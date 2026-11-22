@@ -82,10 +82,10 @@ module.exports = async function handler(req, res) {
         const services = await getOtpServices(selected.providerCode);
         items = otpItems(services, country, selected.name, selected.providerCode);
       } else {
-        warnings.push("Bitcall does not currently list OTP coverage for this country.");
+        warnings.push("OTP offers are not currently available for this country.");
       }
     } catch (error) {
-      warnings.push("Bitcall OTP catalogue is temporarily unavailable.");
+      warnings.push("OTP offers are temporarily unavailable.");
       console.error("[catalog/bitcall-otp]", JSON.stringify({ code: error.code || "BITCALL_OTP_CATALOGUE_ERROR", status: error.status || null }));
     }
     try {
@@ -115,7 +115,7 @@ module.exports = async function handler(req, res) {
       }).filter(Boolean);
     } catch (error) {
       console.error("[catalog/bitcall-esim]", JSON.stringify({ code: error.code || "BITCALL_ESIM_CATALOGUE_ERROR", status: error.status || null }));
-      warnings.push("Bitcall eSIM catalogue is temporarily unavailable.");
+      warnings.push("eSIM plans are temporarily unavailable.");
     }
     try {
       const products = await getHlrProducts();
@@ -137,21 +137,22 @@ module.exports = async function handler(req, res) {
       }).filter(Boolean);
     } catch (error) {
       console.error("[catalog/bitcall-hlr]", JSON.stringify({ code: error.code || "BITCALL_HLR_CATALOGUE_ERROR", status: error.status || null }));
-      warnings.push("Bitcall HLR catalogue is temporarily unavailable.");
+      warnings.push("Number lookup products are temporarily unavailable.");
     }
   }
 
   const lockedMessage = "Offers are listed. Live purchases remain locked until payment and supplier fulfilment launch checks are confirmed.";
   const body = {
-    ok: true, country, updatedAt: new Date().toISOString(), currency: "USD", countries,
+    ok: true, country, updatedAt: new Date().toISOString(), currency: "USD",
+    countries: countries.map(({ code, name }) => ({ code, name })),
     taxNote: "Displayed prices are before applicable VAT or local sales taxes. Applicable taxes are added separately at checkout based on the customer's billing location.",
     sections: {
-      sms: { ok: true, items, message: items.length ? (items.some(item => item.orderingEnabled) ? null : lockedMessage) : warnings[0] || "No in-stock Bitcall OTP offers were returned for this country." },
-      rentals: unavailable("Bitcall long-term number rental purchasing is not enabled in this integration yet."),
+      sms: { ok: true, items, message: items.length ? (items.some(item => item.orderingEnabled) ? null : lockedMessage) : warnings[0] || "No in-stock OTP offers were returned for this country." },
+      rentals: unavailable("Long-term number rental offers are not currently available."),
       esim: { ok: true, items: esimItems, message: esimItems.length ? (esimItems.some(item => item.orderingEnabled) ? null : lockedMessage) : "No eSIM plans are currently available." },
       hlr: { ok: true, items: hlrItems, message: hlrItems.length ? (hlrItems.some(item => item.orderingEnabled) ? null : lockedMessage) : "No HLR products are currently available." },
       proxies: unavailable("This category is not currently offered."),
-      dedicated: unavailable("Bitcall dedicated number purchasing is not enabled in this integration yet.")
+      dedicated: unavailable("Dedicated number offers are not currently available.")
     },
     summary: { sms: items.length, rentals: 0, esim: esimItems.length, proxies: 0, dedicated: 0, hlr: hlrItems.length },
     warnings
