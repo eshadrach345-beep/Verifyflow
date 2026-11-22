@@ -13,6 +13,8 @@ const liveApproved = {
   GRIZZLYSMS_AUTOBUY_CONFIRMED: "true",
   FIVESIM_FULFILMENT_ENABLED: "true",
   FIVESIM_AUTOBUY_CONFIRMED: "true",
+  BITCALL_FULFILMENT_ENABLED: "true",
+  BITCALL_AUTOBUY_CONFIRMED: "true",
   PEAKERR_FULFILMENT_ENABLED: "true",
   PEAKERR_AUTOBUY_CONFIRMED: "true",
   JUSTANOTHERPANEL_FULFILMENT_ENABLED: "true",
@@ -23,6 +25,8 @@ assert.equal(fulfilmentEnabledForOrder("voidmob", {}, liveApproved), true);
 assert.equal(fulfilmentEnabledForOrder("herosms", {}, liveApproved), true);
 assert.equal(fulfilmentEnabledForOrder("grizzlysms", {}, liveApproved), true);
 assert.equal(fulfilmentEnabledForOrder("fivesim", {}, liveApproved), true);
+assert.equal(fulfilmentEnabledForOrder("bitcall", {}, liveApproved), true);
+assert.equal(fulfilmentEnabledForOrder("bitcall", {}, { ...liveApproved, BITCALL_AUTOBUY_CONFIRMED: "false" }), false);
 assert.equal(fulfilmentEnabledForOrder("peakerr", {}, liveApproved), true);
 assert.equal(fulfilmentEnabledForOrder("justanotherpanel", {}, liveApproved), true);
 assert.equal(fulfilmentEnabledForOrder("voidmob", {}, { ...liveApproved, SQUAD_ENVIRONMENT: "SANDBOX" }), false);
