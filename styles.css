@@ -1447,3 +1447,36 @@ input:focus,select:focus,textarea:focus{border-color:#7898bf!important;box-shado
  .catalog-item-visual{height:100%!important;min-height:112px}
  .catalog-item-copy{padding:13px!important}
 }
+
+
+/* Support chat must never sit over customer controls or the mobile navigation. */
+.vf-support-widget{
+  z-index:90;
+  pointer-events:none;
+}
+.vf-support-toggle,
+.vf-support-panel{
+  pointer-events:auto;
+}
+.vf-support-panel{
+  max-height:calc(100dvh - 120px);
+}
+@media(max-width:700px){
+  .vf-support-widget{
+    right:12px;
+    bottom:calc(78px + env(safe-area-inset-bottom));
+    z-index:90;
+  }
+  .vf-support-toggle{
+    min-height:42px;
+    padding:10px 14px;
+    font-size:12px;
+  }
+  .vf-support-panel{
+    right:0;
+    bottom:54px;
+    width:min(370px,calc(100vw - 24px));
+    height:min(500px,calc(100dvh - 170px - env(safe-area-inset-bottom)));
+    max-height:calc(100dvh - 170px - env(safe-area-inset-bottom));
+  }
+}
