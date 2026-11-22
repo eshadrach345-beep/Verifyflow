@@ -39,6 +39,7 @@ document.body.insertAdjacentHTML("beforeend", `
           <legend>How would you like to pay?</legend>
           <label><input type="radio" name="vf-payment-method" value="wallet"> <span>Pay from my VerifyFlow wallet <small id="vf-wallet-balance" class="vf-wallet-balance">Checking wallet balance…</small></span></label>
           <label><input type="radio" name="vf-payment-method" value="squad" checked> <span>Pay with Squad <small>Card, bank, USSD or bank transfer</small></span></label>
+          <label><input type="radio" name="vf-payment-method" value="nowpayments"> <span>Pay with Crypto <small>BTC, USDT and other supported cryptocurrencies</small></span></label>
           <a href="/account.html?panel=wallet" class="account-text-link">Fund your wallet ↗</a>
         </fieldset>
         <p class="vf-checkout-note">The final price is confirmed using a fresh supplier quote before payment.</p>
@@ -72,7 +73,7 @@ document.body.insertAdjacentHTML("beforeend", `
       walletBalanceLabel.textContent = "Available: " + money(walletBalanceMinor);
     } catch {
       walletBalanceMinor = null;
-      walletBalanceLabel.textContent = "Wallet balance could not be loaded. Squad checkout is available.";
+      walletBalanceLabel.textContent = "Wallet balance could not be loaded. Other payment methods are available.";
     }
   }
 
@@ -585,7 +586,7 @@ document.body.insertAdjacentHTML("beforeend", `
     }
     const paymentMethod = form.querySelector('input[name="vf-payment-method"]:checked')?.value || "squad";
     if (paymentMethod === "wallet" && walletBalanceMinor != null && walletBalanceMinor < renderEstimate(selected.estimate).total) {
-      message.textContent = "Your wallet balance is too low to cover this order. Fund your wallet or choose Squad.";
+      message.textContent = "Your wallet balance is too low to cover this order. Fund your wallet or choose another payment method.";
       submit.disabled = false;
       submit.textContent = "Continue to payment ↗";
       return;
