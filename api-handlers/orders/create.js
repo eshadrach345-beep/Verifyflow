@@ -3,11 +3,9 @@
 const { randomBytes, randomUUID } = require("node:crypto");
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
 const { getSquadConfig, initiateSquadPayment } = require("../../lib/squad");
-const { quoteProduct: quoteVoidmobProduct } = require("../../lib/voidmob");
-const { quoteProduct: quoteHeroSmsProduct } = require("../../lib/herosms");
 const { quoteProduct: quoteGrizzlySmsProduct } = require("../../lib/grizzlysms");
 const { quoteProduct: quoteFiveSimProduct } = require("../../lib/fivesim");
-const { quoteOtpProduct: quoteBitcallOtpProduct, quoteHlrProduct: quoteBitcallHlrProduct } = require("../../lib/bitcall");
+const { quoteHlrProduct: quoteBitcallHlrProduct } = require("../../lib/bitcall");
 const { getCheckoutAmount } = require("../../lib/checkout-currency");
 const { applySquadMinimum } = require("../../lib/squad-minimum");
 const { calculateVat } = require("../../lib/vat");
@@ -171,7 +169,7 @@ module.exports = async function handler(req, res) {
       ? (() => { const c = getSquadConfig(); return { environment: c.environment.toUpperCase() }; })()
       : { environment: String(process.env.SQUAD_ENVIRONMENT || "SANDBOX").toUpperCase() };
     const productType = String(body.productType || "");
-    let selectedProvider = String(body.provider || "voidmob").toLowerCase();
+    let selectedProvider = String(body.provider || "").toLowerCase();
     let quote;
 
     if (productType === "smm_service") {
@@ -229,8 +227,8 @@ module.exports = async function handler(req, res) {
         return sendJson(res, 400, { ok: false, error: "That product selection does not match the selected service. Refresh the catalogue." });
       }
       selectedProvider = selection.provider;
-      if (selection.provider === "bitcall" && !["sms_otp", "hlr_lookup"].includes(productType)) {
-        return sendJson(res, 503, { ok: false, error: "This Bitcall product is not yet open for ordering. Please check back shortly." });
+      if (selection.provider === "bitcall" && productType !== "hlr_lookup") {
+        return sendJson(res, 503, { ok: false, error: "Bitcall is only available for HLR lookup orders." });
       }
       const input = {
         productId: selection.productId,
@@ -244,25 +242,19 @@ module.exports = async function handler(req, res) {
       };
       quote = selection.provider === "bitcall" && productType === "hlr_lookup"
         ? await quoteBitcallHlrProduct(selection.productId, body.phoneNumbers)
-        : selection.provider === "bitcall"
-        ? await quoteBitcallOtpProduct(selection.productId, selection.countryCode)
-        : selection.provider === "herosms"
-        ? await quoteHeroSmsProduct(productType, input)
         : selection.provider === "grizzlysms"
           ? await quoteGrizzlySmsProduct(productType, input)
           : selection.provider === "fivesim"
             ? await quoteFiveSimProduct(productType, input)
-            : await quoteVoidmobProduct(productType, input);
+            : null;
+      if (!quote) return sendJson(res, 400, { ok: false, error: "That supplier is no longer supported. Refresh the catalogue and choose an available product." });
     }
     traceCheckout("supplier_quote_ready");
 
     const fulfilmentSwitches = {
-      voidmob: process.env.VOIDMOB_FULFILMENT_ENABLED === "true" && process.env.VOIDMOB_AUTOBUY_CONFIRMED === "true",
-      herosms: process.env.HEROSMS_FULFILMENT_ENABLED === "true" && process.env.HEROSMS_AUTOBUY_CONFIRMED === "true",
       grizzlysms: process.env.GRIZZLYSMS_FULFILMENT_ENABLED === "true" && process.env.GRIZZLYSMS_AUTOBUY_CONFIRMED === "true",
       fivesim: process.env.FIVESIM_FULFILMENT_ENABLED === "true" && process.env.FIVESIM_AUTOBUY_CONFIRMED === "true",
       bitcall: process.env.BITCALL_FULFILMENT_ENABLED === "true" && process.env.BITCALL_AUTOBUY_CONFIRMED === "true",
-      peakerr: process.env.PEAKERR_FULFILMENT_ENABLED === "true" && process.env.PEAKERR_AUTOBUY_CONFIRMED === "true",
       justanotherpanel: process.env.JUSTANOTHERPANEL_FULFILMENT_ENABLED === "true" && process.env.JUSTANOTHERPANEL_AUTOBUY_CONFIRMED === "true"
     };
     if (!Object.hasOwn(fulfilmentSwitches, selectedProvider)) {

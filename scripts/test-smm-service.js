@@ -3,8 +3,8 @@ const assert = require("node:assert/strict");
 const { placeSmmOrder, getSmmOrderStatus } = require("../lib/smm-service");
 
 async function main() {
-  const oldFetch = global.fetch, oldKey = process.env.PEAKERR_API_KEY;
-  process.env.PEAKERR_API_KEY = "test-smm-key";
+  const oldFetch = global.fetch, oldKey = process.env.JUSTANOTHERPANEL_API_KEY;
+  process.env.JUSTANOTHERPANEL_API_KEY = "test-smm-key";
   const calls = [];
   global.fetch = async (url, options) => {
     const values = new URLSearchParams(options.body);
@@ -15,7 +15,7 @@ async function main() {
     return new Response(JSON.stringify(payload), { status: 200, headers: { "Content-Type": "application/json" } });
   };
   try {
-    const created = await placeSmmOrder("peakerr", {
+    const created = await placeSmmOrder("justanotherpanel", {
       serviceId: "1234", link: "https://www.tiktok.com/@verifyflow/video/1", quantity: 1000
     });
     assert.equal(created.supplierOrderId, "876543");
@@ -23,14 +23,14 @@ async function main() {
     assert.equal(calls[0].values.get("action"), "add");
     assert.equal(calls[0].values.get("service"), "1234");
     assert.equal(calls[0].values.get("quantity"), "1000");
-    const status = await getSmmOrderStatus("peakerr", "876543");
+    const status = await getSmmOrderStatus("justanotherpanel", "876543");
     assert.equal(status.status, "In progress");
     assert.equal(status.remains, "450");
     assert.equal(calls[1].values.get("action"), "status");
-    assert.equal(calls.every(call => call.url === "https://peakerr.com/api/v2"), true);
+    assert.equal(calls.every(call => call.url === "https://justanotherpanel.com/api/v2"), true);
   } finally {
     global.fetch = oldFetch;
-    if (oldKey === undefined) delete process.env.PEAKERR_API_KEY; else process.env.PEAKERR_API_KEY = oldKey;
+    if (oldKey === undefined) delete process.env.JUSTANOTHERPANEL_API_KEY; else process.env.JUSTANOTHERPANEL_API_KEY = oldKey;
   }
   console.log("SMM order and supplier status tests passed.");
 }
