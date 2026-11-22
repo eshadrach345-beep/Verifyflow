@@ -1,6 +1,6 @@
 "use strict";
 const {
-  getOtpCountries, getOtpServices, supplierPriceUsdCents, retailPriceCents
+  getOtpCountries, getOtpServices, getEsimPlans, supplierPriceUsdCents, retailPriceCents
 } = require("../lib/bitcall");
 const { sealCatalogProductToken } = require("../lib/catalog-token");
 
@@ -33,7 +33,7 @@ module.exports = async function handler(req, res) {
       sections: {
         sms: unavailable("OTP catalogue is being connected. Please check again shortly."),
         rentals: unavailable("Long-term number offers will appear when Bitcall exposes supported rental products."),
-        esim: unavailable("eSIM catalogue is being connected."),
+        esim: { ok: true, items: esimItems, message: esimMessage },
         proxies: unavailable("This category is not currently offered."),
         dedicated: unavailable("Dedicated number offers will appear when supported by the supplier API.")
       },
@@ -82,6 +82,42 @@ module.exports = async function handler(req, res) {
       }
     }
     const items = [...offersByServiceId.values()];
+    let esimItems = [];
+    let esimMessage = "eSIM catalogue is temporarily unavailable.";
+    try {
+      const plans = await getEsimPlans();
+      esimItems = plans.items.map(plan => {
+        const planId = String(plan?.planId || "");
+        const countries = Array.isArray(plan?.countries) ? plan.countries.map(value => String(value).toUpperCase()).filter(value => /^[A-Z]{2}$/.test(value)) : [];
+        const countryCode = String(plan?.countryCode || countries[0] || "US").toUpperCase();
+        const amount = Number(plan?.price?.amount);
+        const currency = String(plan?.price?.currency || "").toUpperCase();
+        if (!/^pln_[A-Za-z0-9_-]{20,128}$/.test(planId) || !Number.isFinite(amount) || amount <= 0) return null;
+        const costUsdCents = supplierPriceUsdCents(amount, currency);
+        return {
+          id: sealCatalogProductToken({
+            provider: "bitcall", productType: "esim", productId: planId,
+            country: countryCode.toLowerCase(), productName: String(plan.name || "eSIM data plan")
+          }),
+          title: String(plan.name || "eSIM data plan"),
+          dataGb: plan.unlimitedData ? null : Number.isFinite(Number(plan.dataMb)) ? Math.round(Number(plan.dataMb) / 1024 * 100) / 100 : null,
+          unlimited: Boolean(plan.unlimitedData),
+          validityDays: Number(plan.validityDays) || null,
+          countries,
+          networkType: String(plan.network || plan.connectivity || ""),
+          routingLocation: String(plan.region || ""),
+          priceCents: retailPriceCents(costUsdCents),
+          currency: "USD",
+          orderingEnabled: false
+        };
+      }).filter(Boolean);
+      esimMessage = esimItems.length ? "eSIM plans are listed. Purchases will be enabled after secure installation-code delivery is completed." : "No eSIM plans are currently available.";
+    } catch (error) {
+      console.error("[catalog/esim]", JSON.stringify({ code: error.code || "BITCALL_ESIM_CATALOGUE_ERROR", status: error.status || null }));
+      esimMessage = error.code === "BITCALL_EUR_USD_RATE_MISSING" || error.code === "BITCALL_EUR_USD_RATE_INVALID"
+        ? "eSIM prices are temporarily unavailable while the EUR-to-USD rate is configured."
+        : "eSIM catalogue is temporarily unavailable.";
+    }
     const ready = providerFulfilmentReady();
     const countryList = [...countriesByIso.values()].sort((a, b) =>
       a.code === "us" ? -1 : b.code === "us" ? 1 : a.name.localeCompare(b.name));
@@ -99,7 +135,7 @@ module.exports = async function handler(req, res) {
         proxies: unavailable("This category is not currently offered."),
         dedicated: unavailable("Dedicated number offers will appear when supported by the supplier API.")
       },
-      summary: { sms: items.length, rentals: 0, esim: 0, proxies: 0, dedicated: 0 }
+      summary: { sms: items.length, rentals: 0, esim: esimItems.length, proxies: 0, dedicated: 0 }
     }, "public, s-maxage=60, stale-while-revalidate=300");
   } catch (error) {
     console.error("[catalog]", JSON.stringify({ code: error.code || "BITCALL_CATALOGUE_ERROR", status: error.status || null }));
