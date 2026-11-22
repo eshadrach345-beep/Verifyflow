@@ -1,4 +1,5 @@
 const { getPool, getSessionUser, sendJson } = require("../../lib/auth");
+const { calculateOrderEconomics } = require("../../lib/order-profit");
 
 function adminEmails() {
   return String(process.env.VERIFYFLOW_ADMIN_EMAILS || "")
@@ -77,17 +78,13 @@ module.exports = async function handler(req, res) {
       supplierOrderId: row.supplier_order_id,
       fulfilmentStatus: row.fulfilment_status || "not_queued",
       supplierStatus: row.supplier_status,
-      supplierCostMinor: row.supplier_cost_minor == null && row.metadata?.checkout?.supplierPriceCents == null
-        ? null : Number(row.supplier_cost_minor ?? row.metadata.checkout.supplierPriceCents),
-      supplierCostSource: row.supplier_cost_minor == null
-        ? (row.metadata?.checkout?.supplierPriceCents == null ? "unavailable" : "quoted")
-        : "actual",
-      supplierCurrency: String(row.supplier_currency || row.metadata?.checkout?.supplierCurrency ||
-        row.metadata?.checkout?.productSnapshot?.currency || "USD").toUpperCase(),
-      salePriceMinor: row.metadata?.checkout?.retailPriceCents == null
-        ? (String(row.currency || "USD").toUpperCase() === "USD" ? Number(row.subtotal_minor || 0) : null)
-        : Number(row.metadata.checkout.retailPriceCents),
-      grossProfitMinor: null,
+      ...calculateOrderEconomics({
+        metadata: row.metadata,
+        supplierCostMinor: row.supplier_cost_minor,
+        supplierCurrency: row.supplier_currency,
+        subtotalMinor: row.subtotal_minor,
+        orderCurrency: row.currency
+      }),
       lastErrorCode: row.last_error_code,
       lastErrorMessage: row.last_error_message,
       customerEmail: row.customer_email,
@@ -98,15 +95,6 @@ module.exports = async function handler(req, res) {
       createdAt: row.created_at,
       updatedAt: row.updated_at
     }));
-
-    for (const order of orders) {
-      // Retail and supplier costs are stored in USD cents; do not subtract them
-      // from NGN customer payment totals.
-      order.grossProfitMinor = order.salePriceMinor != null && order.supplierCostMinor != null &&
-        order.supplierCurrency === "USD"
-        ? Number(order.salePriceMinor) - Number(order.supplierCostMinor)
-        : null;
-    }
 
     const fundingMap = new Map();
     for (const order of orders) {
