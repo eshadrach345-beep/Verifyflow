@@ -7,6 +7,7 @@ const { quoteProduct: quoteVoidmobProduct } = require("../../lib/voidmob");
 const { quoteProduct: quoteHeroSmsProduct } = require("../../lib/herosms");
 const { quoteProduct: quoteGrizzlySmsProduct } = require("../../lib/grizzlysms");
 const { quoteProduct: quoteFiveSimProduct } = require("../../lib/fivesim");
+const { quoteOtpProduct: quoteBitcallOtpProduct } = require("../../lib/bitcall");
 const { getCheckoutAmount } = require("../../lib/checkout-currency");
 const { applySquadMinimum } = require("../../lib/squad-minimum");
 const { calculateVat } = require("../../lib/vat");
@@ -232,12 +233,15 @@ module.exports = async function handler(req, res) {
         productId: selection.productId,
         country: selection.country,
         countryId: selection.countryId,
+        countryCode: selection.countryCode,
         productName: selection.productName,
         durationDays: Number(body.durationDays),
         provider: selection.provider,
         verificationType: String(body.verificationType || "sms").toLowerCase()
       };
-      quote = selection.provider === "herosms"
+      quote = selection.provider === "bitcall"
+        ? await quoteBitcallOtpProduct(selection.productId, selection.countryCode)
+        : selection.provider === "herosms"
         ? await quoteHeroSmsProduct(productType, input)
         : selection.provider === "grizzlysms"
           ? await quoteGrizzlySmsProduct(productType, input)
@@ -252,6 +256,7 @@ module.exports = async function handler(req, res) {
       herosms: process.env.HEROSMS_FULFILMENT_ENABLED === "true" && process.env.HEROSMS_AUTOBUY_CONFIRMED === "true",
       grizzlysms: process.env.GRIZZLYSMS_FULFILMENT_ENABLED === "true" && process.env.GRIZZLYSMS_AUTOBUY_CONFIRMED === "true",
       fivesim: process.env.FIVESIM_FULFILMENT_ENABLED === "true" && process.env.FIVESIM_AUTOBUY_CONFIRMED === "true",
+      bitcall: process.env.BITCALL_FULFILMENT_ENABLED === "true" && process.env.BITCALL_AUTOBUY_CONFIRMED === "true",
       peakerr: process.env.PEAKERR_FULFILMENT_ENABLED === "true" && process.env.PEAKERR_AUTOBUY_CONFIRMED === "true",
       justanotherpanel: process.env.JUSTANOTHERPANEL_FULFILMENT_ENABLED === "true" && process.env.JUSTANOTHERPANEL_AUTOBUY_CONFIRMED === "true"
     };
