@@ -70,9 +70,9 @@ async function main() {
     assert.equal(hlrJob.status, "queued");
     assert.deepEqual(JSON.parse(calls.at(-1).body).numbers, ["+447700900123", "+2348012345678"]);
 
-    assert.throws(() => bitcall.request("GET", "/v1/otp/services", { env: {} }), error => error.code === "BITCALL_NOT_CONFIGURED");
-    assert.throws(() => bitcall.createOtpActivation(""), error => error.code === "BITCALL_SERVICE_ID_REQUIRED");
-    assert.throws(() => bitcall.getOtpActivation("not-an-activation"), error => error.code === "BITCALL_ACTIVATION_ID_INVALID");
+    await assert.rejects(() => bitcall.request("GET", "/v1/otp/services", { env: {} }), error => error.code === "BITCALL_NOT_CONFIGURED");
+    await assert.rejects(() => bitcall.createOtpActivation(""), error => error.code === "BITCALL_SERVICE_ID_REQUIRED");
+    await assert.rejects(() => bitcall.getOtpActivation("not-an-activation"), error => error.code === "BITCALL_ACTIVATION_ID_INVALID");
     assert.equal(calls.filter(call => call.method === "POST").length, 2, "the client must not retry chargeable requests");
     console.log("Bitcall client tests passed (auth, pagination, OTP, eSIM and HLR quotes, HLR batch submission, and no automatic purchase retries).");
   } finally {
