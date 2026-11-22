@@ -96,6 +96,10 @@
     }
   });
 
+  paymentMethod?.addEventListener("change", () => {
+    if (submit && !submit.disabled) submit.textContent = paymentMethod.value === "nowpayments" ? "Fund wallet with Crypto ↗" : "Fund wallet with Squad ↗";
+  });
+
   document.getElementById("wallet-refresh")?.addEventListener("click", load);
   window.VerifyFlowWallet = { load };
   if (!panel.hidden) load();
