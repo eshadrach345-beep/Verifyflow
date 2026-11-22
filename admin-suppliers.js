@@ -24,15 +24,7 @@
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || "Supplier report unavailable.");
-      const grizzly = data.grizzlySms || { configured: false, connected: false, balance: null, currency: "USD", message: "GrizzlySMS status unavailable." };
-      const grizzlyCard = '<article class="admin-card"><strong>GrizzlySMS</strong><div class="big">' + esc(grizzly.connected ? "Activation API connected" : grizzly.configured ? "API key rejected / unavailable" : "API key not configured") + '</div>' +
-        '<small>Account balance: <b>' + esc(grizzly.balance == null ? "—" : Number(grizzly.balance).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + (grizzly.currency || "USD")) + '</b></small>' +
-        '<small>' + esc(grizzly.message || "Read-only Grizzly activation balance check.") + '</small>' + minimumDepositControl("grizzlysms", data.minimumDeposits?.grizzlysms) + '</article>';
-      const fiveSim = data.fiveSim || { configured: false, connected: false, balance: null, currency: "USD", message: "5SIM status unavailable." };
-      const fiveSimCard = '<article class="admin-card"><strong>5SIM</strong><div class="big">' + esc(fiveSim.connected ? "Protocol API connected" : fiveSim.configured ? "API key rejected / unavailable" : "API key not configured") + '</div>' +
-        '<small>Account balance: <b>' + esc(fiveSim.balance == null ? "—" : Number(fiveSim.balance).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + (fiveSim.currency || "USD")) + '</b></small>' +
-        '<small>' + esc(fiveSim.message || "Read-only 5SIM protocol balance check.") + '</small>' + minimumDepositControl("fivesim", data.minimumDeposits?.fivesim) + '</article>';
-      host.innerHTML = grizzlyCard + fiveSimCard + data.providers.map(provider => {
+      host.innerHTML = data.providers.map(provider => {
         const status = provider.connected ? "Connected" : "Not connected";
         const services = Number(provider.eligibleCount || 0);
         return '<article class="admin-card"><strong>' + esc(provider.label) + '</strong>' +
