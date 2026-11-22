@@ -201,6 +201,10 @@ module.exports = async function handler(req, res) {
         return sendJson(res, 503, { ok: false, error: "RDP pricing is temporarily unavailable. Please contact support." });
       }
       const salePriceCents = Math.ceil(supplierPriceCents * (1 + markup / 100));
+      const expectedPriceCents = Number(body.expectedPriceCents);
+      if (!Number.isSafeInteger(expectedPriceCents) || expectedPriceCents !== salePriceCents) {
+        return sendJson(res, 409, { ok: false, error: "The RDP price has changed. Please refresh the quote before paying." });
+      }
       selectedProvider = "cloudzy";
       quote = {
         provider: "cloudzy",
