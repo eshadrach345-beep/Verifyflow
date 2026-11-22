@@ -1,7 +1,8 @@
 "use strict";
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
 const { readProvider } = require("../../lib/smm-catalog");
-const { getOtpCountries } = require("../../lib/bitcall");
+const { getBalance: getGrizzlyBalance, getCatalog: getGrizzlyCatalog } = require("../../lib/grizzlysms");
+const { getBalance: getFiveSimBalance, getCatalog: getFiveSimCatalog } = require("../../lib/fivesim");
 const SUPPLIERS = new Set(["justanotherpanel"]);
 function adminEmails() { return String(process.env.VERIFYFLOW_ADMIN_EMAILS || "").split(",").map(v => v.trim().toLowerCase()).filter(Boolean); }
 async function requireAdmin(req,res) {
@@ -12,25 +13,28 @@ async function requireAdmin(req,res) {
   if(!allowed.includes(String(user.email||"").toLowerCase())){sendJson(res,403,{ok:false,error:"You do not have admin access."});return false;}
   return true;
 }
-async function readBitcallStatus() {
-  if (!process.env.BITCALL_KEY_ID || !process.env.BITCALL_API_SECRET) {
-    return { provider: "bitcall", label: "Bitcall", connected: false, message: "API credentials are not configured.", balance: null, currency: null, eligibleServices: [], eligibleCount: 0, totalServices: null, catalogueLabel: "OTP countries" };
-  }
+async function readOtpSupplier(provider, label, keyName, getBalance, getCatalog) {
+  if (!process.env[keyName]) return {
+    provider, label, connected:false, message:"API key is not configured.",
+    balance:null, currency:"USD", eligibleServices:[], eligibleCount:0,
+    totalServices:null, catalogueLabel:"OTP services"
+  };
   try {
-    const countries = await getOtpCountries();
+    const [account, catalogue] = await Promise.all([getBalance(), getCatalog("us")]);
+    const count = Array.isArray(catalogue?.items) ? catalogue.items.length : 0;
     return {
-      provider: "bitcall", label: "Bitcall", connected: true,
-      message: "Bitcall API connected. Wallet balance is not displayed; account:read is optional.",
-      balance: null, currency: null, eligibleServices: [],
-      eligibleCount: countries.length, totalServices: countries.length,
-      catalogueLabel: "OTP countries"
+      provider, label, connected:true,
+      message:"API connected. US OTP catalogue checked; stock varies by country.",
+      balance:account.balance, currency:account.currency || "USD",
+      eligibleServices:[], eligibleCount:count, totalServices:count,
+      catalogueLabel:"US OTP services"
     };
   } catch (error) {
     return {
-      provider: "bitcall", label: "Bitcall", connected: false,
-      message: error.code === "INVALID_API_KEY" ? "Bitcall rejected the API key." : "Bitcall API connection could not be verified.",
-      balance: null, currency: null, eligibleServices: [], eligibleCount: 0,
-      totalServices: null, catalogueLabel: "OTP countries"
+      provider, label, connected:false,
+      message:error.status===401 ? "Supplier rejected the API key." : "Supplier API or catalogue could not be verified.",
+      balance:null, currency:"USD", eligibleServices:[], eligibleCount:0,
+      totalServices:null, catalogueLabel:"OTP services"
     };
   }
 }
@@ -55,11 +59,15 @@ module.exports=async function handler(req,res) {
       return sendJson(res,200,{ok:true,provider,minimumDepositMinor:minor});
     }
     const [providers,settings]=await Promise.all([
-      Promise.all([readBitcallStatus(), readProvider("justanotherpanel")]),
+      Promise.all([
+        readOtpSupplier("grizzlysms","GrizzlySMS","GRIZZLYSMS_API_KEY",getGrizzlyBalance,getGrizzlyCatalog),
+        readOtpSupplier("fivesim","5SIM","FIVESIM_API_KEY",getFiveSimBalance,getFiveSimCatalog),
+        readProvider("justanotherpanel")
+      ]),
       pool.query("SELECT provider, minimum_deposit_minor FROM vf_supplier_funding_settings WHERE provider = 'justanotherpanel'")
     ]);
     const minimumDeposits=Object.fromEntries(settings.rows.map(row=>[row.provider,row.minimum_deposit_minor==null?null:Number(row.minimum_deposit_minor)]));
-    return sendJson(res,200,{ok:true,updatedAt:new Date().toISOString(),providers:providers.map(({eligibleServices,...provider})=>({...provider,eligibleServices})),minimumDeposits});
+    return sendJson(res,200,{ok:true,updatedAt:new Date().toISOString(),providers,minimumDeposits});
   } catch(error) {
     console.error("[admin/suppliers]",error.code||error.message);
     return sendJson(res,503,{ok:false,error:"Supplier report is temporarily unavailable."});
