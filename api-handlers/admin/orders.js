@@ -100,11 +100,11 @@ module.exports = async function handler(req, res) {
     for (const order of orders) {
       if (!["voidmob", "herosms", "grizzlysms", "fivesim", "peakerr", "justanotherpanel"].includes(order.supplier) ||
           !["paid", "processing", "completed"].includes(order.status) || order.paymentStatus !== "paid") continue;
-      const key = order.supplier + "::" + order.platform;
+      const key = order.supplier + "::" + order.platform + "::" + order.paymentCurrency;
       const current = fundingMap.get(key) || {
         supplier: order.supplier,
         platform: order.platform,
-        currency: order.currency,
+        currency: order.paymentCurrency,
         orders: 0,
         amountMinor: 0,
         supplierCostMinor: 0,
