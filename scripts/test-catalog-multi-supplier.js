@@ -1,7 +1,7 @@
 "use strict";
 const assert = require("node:assert/strict");
 const handler = require("../api-handlers/catalog");
-const { openCatalogProductToken } = require("../lib/catalog-token");
+const { openCatalogProductToken, sealCatalogProductToken } = require("../lib/catalog-token");
 function response() {
   return { statusCode:0, headers:{}, setHeader(k,v){this.headers[k]=v;}, end(body){this.body=body;} };
 }
@@ -34,6 +34,8 @@ async function main() {
     throw new Error("Unexpected supplier host "+url.hostname);
   };
   try {
+    sealCatalogProductToken({provider:"grizzlysms",productType:"sms_otp",productId:"wa",country:"us",productName:"WhatsApp"});
+    sealCatalogProductToken({provider:"fivesim",productType:"sms_otp",productId:"WhatsApp",country:"us",productName:"WhatsApp"});
     const res=response();
     await handler({method:"GET",query:{country:"us"}},res);
     const body=JSON.parse(res.body);
