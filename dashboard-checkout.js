@@ -104,6 +104,7 @@ document.body.insertAdjacentHTML("beforeend", `
     if (category === "proxies") return { type: "mobile_proxy", id: item.id, available: item.available !== false, price: item.priceCents, planType: String(item.type || "shared").toLowerCase() };
     if (category === "dedicated") return { type: "dedicated_number", id: item.id, available: item.inStock === true, price: item.priceCents };
     if (category === "marketing") return { type: "smm_service", id: item.id, available: true, price: item.pricePer1000Minor, min: item.min, max: item.max };
+    if (category === "rdp") return { type: "rdp_server", id: item.id, available: item.orderingEnabled === true, price: item.priceCents };
     return null;
   }
 
@@ -135,6 +136,22 @@ document.body.insertAdjacentHTML("beforeend", `
       }
       if (!product.id || !Number.isSafeInteger(Number(product.price)) || Number(product.price) <= 0) return;
       const durations = product.durations || [];
+      if (category === "rdp") {
+        const regions = Array.isArray(item.regions) ? item.regions : [];
+        const osTemplates = Array.isArray(item.osTemplates) ? item.osTemplates : [];
+        if (!regions.length || !osTemplates.length) return;
+        const area = document.createElement("div");
+        area.className = "vf-buy-area vf-rdp-buy-area";
+        area.innerHTML = '<label>Server location<select data-rdp-region>' +
+          regions.map((region,index) => '<option value="' + esc(region.id) + '"' + (index===0?" selected":"") + '>' + esc(region.name) + '</option>').join("") +
+          '</select></label>' +
+          '<label>Windows version<select data-rdp-os>' +
+          osTemplates.map((os,index) => '<option value="' + esc(os.id) + '"' + (index===0?" selected":"") + '>' + esc(os.name) + '</option>').join("") +
+          '</select></label>' +
+          '<button class="vf-buy-button" type="button" data-vf-buy="true" data-product-type="rdp_server" data-product-id="' + esc(product.id) + '" data-product-name="' + esc(item.title || "Windows RDP Server") + '" data-product-price="' + esc(product.price) + '"' + (product.available ? "" : " disabled") + '>Continue to checkout →</button>';
+        card.querySelector(".catalog-item-copy")?.appendChild(area);
+        return;
+      }
       if (category === "proxies") {
         let proxyOptions = [];
         try { proxyOptions = JSON.parse(card.dataset.proxyOptions || "[]"); } catch { proxyOptions = []; }
@@ -430,7 +447,12 @@ document.body.insertAdjacentHTML("beforeend", `
       checkoutKey: key(),
       durationDays: Number(card?.querySelector("[data-rental-days]")?.value || 0),
       supportsVerificationMethods: button.dataset.herosmsMethods === "true",
-      verificationType: "sms"
+      verificationType: "sms",
+      ...(productType === "rdp_server" ? {
+        region: String(card?.querySelector("[data-rdp-region]")?.value || ""),
+        osTemplateId: String(card?.querySelector("[data-rdp-os]")?.value || ""),
+        billingCycle: "monthly"
+      } : {})
     };
     if (productType === "smm_service") selected.productName += " · " + smmQuantity.toLocaleString() + " units";
     const hlrWrap = document.getElementById("vf-hlr-numbers-wrap");
@@ -605,6 +627,11 @@ document.body.insertAdjacentHTML("beforeend", `
       payload.quantity = selected.quantity;
     }
     if (selected.productType === "hlr_lookup") payload.phoneNumbers = selected.phoneNumbers;
+    if (selected.productType === "rdp_server") {
+      payload.region = selected.region;
+      payload.osTemplateId = selected.osTemplateId;
+      payload.billingCycle = selected.billingCycle || "monthly";
+    }
     try {
       const response = await fetch("/api/orders/create", {
         method: "POST", credentials: "same-origin",
