@@ -1,7 +1,7 @@
 "use strict";
 
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
-const { getOtpCountries, getOtpServices, getEsimPlans } = require("../../lib/bitcall");
+const { getBalance: getBitcallBalance, getOtpCountries, getOtpServices, getEsimPlans } = require("../../lib/bitcall");
 const { readProvider } = require("../../lib/smm-catalog");
 const SUPPLIERS = new Set(["bitcall", "justanotherpanel"]);
 
@@ -29,19 +29,26 @@ async function readBitcall() {
   }
   try {
     const [countries, plans] = await Promise.all([getOtpCountries(), getEsimPlans()]);
-    const us = (Array.isArray(countries) ? countries : []).find(row =>
-      String(row?.iso2 || row?.isoCode || row?.countryIso || row?.alpha2 || "").toLowerCase() === "us" ||
-      /^us(?:[_-]|$)/i.test(providerCountryCode(row))
-    );
+    const us = (Array.isArray(countries) ? countries : []).find(row => /^us(?:[_-]|$)/i.test(providerCountryCode(row)));
     const code = providerCountryCode(us);
     const otp = code ? await getOtpServices(code) : { items: [] };
     const count = (Array.isArray(otp.items) ? otp.items : []).reduce((sum, service) =>
       sum + (Array.isArray(service.pools) ? service.pools.length : 0), 0) +
       (Array.isArray(plans.items) ? plans.items.length : 0);
+    let account = null, balanceMessage = "Account balance could not be verified.";
+    try {
+      account = await getBitcallBalance();
+      balanceMessage = "Spendable balance and reserved funds are returned by Bitcall.";
+    } catch (error) {
+      balanceMessage = Number(error.status) === 404
+        ? "This Bitcall key has no wallet of its own (tenant-owner key). Use an account-scoped key to view the balance."
+        : "Bitcall catalogue is connected, but the account balance could not be verified.";
+    }
     return {
       provider: "bitcall", label: "Bitcall", connected: true,
-      message: "Bitcall API connected. OTP and eSIM catalogues were checked. Supplier balance is not exposed by the configured integration.",
-      balance: null, currency: null, eligibleCount: count, totalServices: count,
+      message: "Bitcall API connected. OTP and eSIM catalogues checked. " + balanceMessage,
+      balance: account?.balance ?? null, reserved: account?.reserved ?? null,
+      currency: account?.currency || null, eligibleCount: count, totalServices: count,
       catalogueLabel: "US OTP pools and eSIM plans"
     };
   } catch (error) {
