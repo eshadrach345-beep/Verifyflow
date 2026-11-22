@@ -107,6 +107,7 @@
 .service-detail span{color:#66727b;flex:0 0 40%}
 .service-detail strong{color:#17232b;text-align:right;overflow-wrap:anywhere;font-weight:700}
 .order-card [data-order-refresh]{margin-top:10px;padding:0}
+.rdp-renewal-control{display:grid;gap:5px;margin-top:5px}.rdp-renewal-control button{justify-self:start}.rdp-renewal-control small{font-size:11px;line-height:1.5;color:#66727b}
 </style><style id="verifyflow-account-polish">
 /* Customer account and authentication readability pass */
 .account-page{background:#f1f4f7;padding:36px 22px 68px}
@@ -503,7 +504,16 @@
    add("RDP port",data.rdp_port||3389);
    add("Windows username",data.username||"Administrator");
    add("Windows password",data.password);
+   add("Next renewal",data.next_renewal_at?dateLabel(data.next_renewal_at):"Checking Cloudzy billing date");
+   add("Monthly renewal price",data.monthly_price_cents?currencyLabel(data.monthly_price_cents,"USD"):null);
+   add("Auto-renew",typeof data.auto_renew_enabled==="boolean"?(data.auto_renew_enabled?"On":"Off"):"Unavailable");
+   if(data.renewal_state==="insufficient_funds") add("Renewal notice","Your wallet balance is too low. Add funds before the renewal date.");
+   if(data.renewal_state==="past_due") add("Renewal notice","This RDP term has passed without renewal. Contact support to restore service.");
+   if(data.renewal_state==="error") add("Renewal notice","We could not confirm your renewal. Please contact support.");
    if(!data.password) add("Credentials","Being prepared — refresh service status shortly.");
+   if(data.next_renewal_at&&data.monthly_price_cents>0){
+    rows.push('<div class="rdp-renewal-control"><button class="account-text-link" type="button" data-rdp-autorenew="'+esc(order.id)+'" data-enabled="'+(data.auto_renew_enabled?"false":"true")+'">'+(data.auto_renew_enabled?"Turn off auto-renew":"Turn on auto-renew")+'</button><small>When enabled, your VerifyFlow wallet is charged '+esc(currencyLabel(data.monthly_price_cents,"USD"))+' before each monthly renewal. You can turn it off anytime before the next charge.</small></div>');
+   }
   }
   if(order.product_type==="hlr_lookup"){
    const results=Array.isArray(data.hlr_results)?data.hlr_results:(data.hlr_results?[data.hlr_results]:[]);
@@ -573,6 +583,19 @@
   renderProfile(data.profile||fallbackUser||{});
  }
  document.getElementById("order-list").addEventListener("click",async event=>{
+  const renewalButton=event.target.closest("[data-rdp-autorenew]");
+  if(renewalButton){
+   renewalButton.disabled=true;
+   const enabled=renewalButton.dataset.enabled==="true";
+   renewalButton.textContent="Updating…";
+   try{
+    const response=await fetch("/api/orders/rdp-renewal",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({orderId:renewalButton.dataset.rdpAutorenew,enabled})});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.ok)throw new Error(data.error||"The renewal setting could not be updated.");
+    await loadOrders();
+   }catch(error){renewalButton.disabled=false;renewalButton.textContent=error.message||"Update failed";}
+   return;
+  }
   const button=event.target.closest("[data-order-refresh]");
   if(!button)return;
   button.disabled=true;button.textContent="Refreshing…";
