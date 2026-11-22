@@ -11,6 +11,10 @@ const source = {
   productId: "plan_supplier_internal_987",
   country: "gb"
 };
+const bitcallSource = { provider: "bitcall", productType: "sms_otp", productId: "ALPHA-US-whatsapp", country: "us", countryCode: "US_1", productName: "WhatsApp" };
+const bitcallToken = sealCatalogProductToken(bitcallSource);
+assert.deepEqual(openCatalogProductToken(bitcallToken), bitcallSource);
+
 const token = sealCatalogProductToken(source);
 assert.match(token, /^vf1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
 assert.equal(token.includes(source.productId), false);
