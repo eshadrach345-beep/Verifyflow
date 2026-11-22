@@ -31,6 +31,9 @@ async function main() {
         meta: { page: 1, totalPages: 1, hasNext: false }
       }), { status: 200 });
     }
+    if (url.pathname === "/v1/esim/plans") {
+      return new Response(JSON.stringify({ data: [], meta: { page: 1, totalPages: 1, hasNext: false } }), { status: 200 });
+    }
     if (url.pathname === "/v1/otp/services") {
       assert.equal(url.searchParams.get("country_code"), "US_1");
       return new Response(JSON.stringify({
