@@ -63,8 +63,6 @@ assert.equal(get(incomplete, "fivesim_autobuy").status, "needs_action");
 assert.equal(get(incomplete, "justanotherpanel_autobuy").status, "optional");
 
 const safeDefaults = buildLaunchChecks(makeEnv({
-  VOIDMOB_FULFILMENT_ENABLED: "false",
-  VOIDMOB_AUTOBUY_CONFIRMED: "false",
   VERIFYFLOW_LIVE_ORDERS_ENABLED: "false"
 }), readyDatabase());
 assert.equal(get(safeDefaults, "grizzlysms_autobuy").status, "needs_action");
