@@ -45,6 +45,7 @@ document.body.insertAdjacentHTML("beforeend", `
         <p class="vf-checkout-note">For billing addresses outside Nigeria, Squad's minimum payment is $10. If your order costs less than $10, the difference is credited to your USD VerifyFlow wallet after successful payment.</p>
         <label id="vf-duration-wrap" class="catalog-duration" hidden>Rental period<select id="vf-duration-select"></select></label>
         <label id="vf-herosms-method-wrap" class="catalog-duration" hidden>Verification method<select id="vf-herosms-method-select"><option value="sms">SMS</option></select></label>
+        <label id="vf-hlr-numbers-wrap" class="catalog-duration" hidden>Phone numbers for lookup<textarea id="vf-hlr-numbers" rows="4" placeholder="+2348012345678&#10;+447700900123" autocomplete="off"></textarea><small>Enter international-format numbers, one per line. Up to 100 numbers per order.</small></label>
         <p class="vf-checkout-note">Catalogue prices are shown in USD. Squad checkout supports card, bank, USSD and transfer. Local Squad payments are converted to NGN using the configured rate. Enter the country associated with your billing address. VerifyFlow currently collects no VAT until the applicable tax treatment is confirmed.</p>
         <p id="vf-checkout-message" class="vf-checkout-message" role="status" aria-live="polite"></p>
         <button id="vf-checkout-submit" class="vf-buy-button" type="submit">Continue to secure payment ↗</button>
@@ -98,6 +99,7 @@ document.body.insertAdjacentHTML("beforeend", `
     if (category === "sms") return { type: "sms_otp", id: item.id, available: item.available === true, price: item.priceCents, supportsVerificationMethods: item.supportsVerificationMethods === true };
     if (category === "rentals") { const durations = (item.durations || []).filter(x => Number.isSafeInteger(Number(x.priceCents)) && Number(x.priceCents) > 0).map(x => ({ days: Number(x.days), price: Number(x.priceCents) })); return { type: "long_term_number", id: item.id, available: item.available === true, price: Math.min(...durations.map(x => x.price)), durations }; }
     if (category === "esim") return { type: "esim", id: item.id, available: item.orderingEnabled !== false, price: item.priceCents };
+    if (category === "hlr") return { type: "hlr_lookup", id: item.id, available: item.orderingEnabled !== false, price: item.priceCents };
     if (category === "proxies") return { type: "mobile_proxy", id: item.id, available: item.available !== false, price: item.priceCents, planType: String(item.type || "shared").toLowerCase() };
     if (category === "dedicated") return { type: "dedicated_number", id: item.id, available: item.inStock === true, price: item.priceCents };
     if (category === "marketing") return { type: "smm_service", id: item.id, available: true, price: item.pricePer1000Minor, min: item.min, max: item.max };
@@ -420,6 +422,7 @@ document.body.insertAdjacentHTML("beforeend", `
       estimate: productType === "smm_service"
         ? Math.ceil(Number(button.dataset.productPrice) * smmQuantity / 1000)
         : Number(button.dataset.productPrice),
+      unitPrice: Number(button.dataset.productPrice),
       targetUrl: smmTargetUrl,
       quantity: smmQuantity,
       durationPrices: JSON.parse(button.dataset.durationPrices || "[]"),
@@ -429,6 +432,10 @@ document.body.insertAdjacentHTML("beforeend", `
       verificationType: "sms"
     };
     if (productType === "smm_service") selected.productName += " · " + smmQuantity.toLocaleString() + " units";
+    const hlrWrap = document.getElementById("vf-hlr-numbers-wrap");
+    const hlrInput = document.getElementById("vf-hlr-numbers");
+    hlrWrap.hidden = selected.productType !== "hlr_lookup";
+    hlrInput.value = "";
     if (selected.productType === "long_term_number") {
       const chosen = selected.durationPrices.find(item => item.days === selected.durationDays);
       if (chosen) selected.estimate = chosen.price;
@@ -555,6 +562,27 @@ document.body.insertAdjacentHTML("beforeend", `
       return;
     }
     billingCountryInput.setCustomValidity("");
+    if (selected.productType === "hlr_lookup") {
+      const rawNumbers = String(document.getElementById("vf-hlr-numbers")?.value || "");
+      const numbers = rawNumbers.split(/[\r\n,;]+/).map(value => value.trim()).filter(Boolean);
+      if (!numbers.length || numbers.length > 100 || numbers.some(number => !/^\+?[1-9]\d{5,14}$/.test(number))) {
+        message.textContent = "Enter 1–100 valid international phone numbers, one per line.";
+        submit.disabled = false;
+        submit.textContent = "Continue to payment ↗";
+        document.getElementById("vf-hlr-numbers")?.focus();
+        return;
+      }
+      if (new Set(numbers).size !== numbers.length) {
+        message.textContent = "Remove duplicate phone numbers before continuing.";
+        submit.disabled = false;
+        submit.textContent = "Continue to payment ↗";
+        document.getElementById("vf-hlr-numbers")?.focus();
+        return;
+      }
+      selected.phoneNumbers = numbers;
+      selected.estimate = Number(selected.unitPrice || selected.estimate) * numbers.length;
+      renderEstimate(selected.estimate);
+    }
     const paymentMethod = form.querySelector('input[name="vf-payment-method"]:checked')?.value || "squad";
     if (paymentMethod === "wallet" && walletBalanceMinor != null && walletBalanceMinor < renderEstimate(selected.estimate).total) {
       message.textContent = "Your wallet balance is too low to cover this order. Fund your wallet or choose Squad.";
@@ -575,6 +603,7 @@ document.body.insertAdjacentHTML("beforeend", `
       payload.targetUrl = selected.targetUrl;
       payload.quantity = selected.quantity;
     }
+    if (selected.productType === "hlr_lookup") payload.phoneNumbers = selected.phoneNumbers;
     try {
       const response = await fetch("/api/orders/create", {
         method: "POST", credentials: "same-origin",
