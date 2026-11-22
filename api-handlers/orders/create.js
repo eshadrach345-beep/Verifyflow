@@ -180,7 +180,7 @@ module.exports = async function handler(req, res) {
       }
       const productResult = await getPool().query(
         "SELECT id, provider, supplier_service_id, platform, product_name, description, min_quantity, max_quantity, retail_rate_minor_per_1000, supplier_rate, supplier_currency " +
-        "FROM vf_smm_products WHERE id = $1 AND is_active = TRUE LIMIT 1",
+        "FROM vf_smm_products WHERE id = $1 AND is_active = TRUE AND provider = 'justanotherpanel' LIMIT 1",
         [productId]
       );
       if (!productResult.rowCount) return sendJson(res, 404, { ok: false, error: "That social media product is no longer available." });
