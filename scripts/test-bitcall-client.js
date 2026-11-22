@@ -58,6 +58,11 @@ async function main() {
     assert.equal(JSON.parse(calls.at(-1).body).serviceId, "POOL-US-whatsapp");
     const status = await bitcall.getOtpActivation(activation.activationId);
     assert.equal(status.code, "123456");
+    const otpQuote = await bitcall.quoteOtpProduct("POOL-US-whatsapp", "US_1");
+    assert.equal(otpQuote.provider, "bitcall");
+    assert.equal(otpQuote.supplierInput.countryCode, "US_1");
+    assert.equal(otpQuote.supplierPriceCents, 47);
+    assert.equal(otpQuote.supplierCurrency, "USD");
 
     const plans = await bitcall.getEsimPlans();
     assert.equal(plans.items[0].planId, "pln_12345678901234567890");
