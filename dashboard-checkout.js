@@ -43,11 +43,11 @@ document.body.insertAdjacentHTML("beforeend", `
           <a href="/account.html?panel=wallet" class="account-text-link">Fund your wallet ↗</a>
         </fieldset>
         <p class="vf-checkout-note">The final price is confirmed using a fresh supplier quote before payment.</p>
-        <p class="vf-checkout-note">For billing addresses outside Nigeria, Squad's minimum payment is $10. If your order costs less than $10, the difference is credited to your USD VerifyFlow wallet after successful payment.</p>
+        <p class="vf-checkout-note">Squad may apply a $10 minimum to international payments; any eligible surplus is credited to your USD VerifyFlow wallet. Crypto invoices are priced directly in USD.</p>
         <label id="vf-duration-wrap" class="catalog-duration" hidden>Rental period<select id="vf-duration-select"></select></label>
         <label id="vf-herosms-method-wrap" class="catalog-duration" hidden>Verification method<select id="vf-herosms-method-select"><option value="sms">SMS</option></select></label>
         <label id="vf-hlr-numbers-wrap" class="catalog-duration" hidden>Phone numbers for lookup<textarea id="vf-hlr-numbers" rows="4" placeholder="+2348012345678&#10;+447700900123" autocomplete="off"></textarea><small>Enter international-format numbers, one per line. Up to 100 numbers per order.</small></label>
-        <p class="vf-checkout-note">Catalogue prices are shown in USD. Squad checkout supports card, bank, USSD and transfer. Local Squad payments are converted to NGN using the configured rate. Enter the country associated with your billing address. VerifyFlow currently collects no VAT until the applicable tax treatment is confirmed.</p>
+        <p class="vf-checkout-note">Catalogue prices are shown in USD. Squad checkout supports card, bank, USSD and transfer; local Squad payments are converted to NGN. Crypto checkout is handled by NOWPayments. Enter the country associated with your billing address. VerifyFlow currently collects no VAT until the applicable tax treatment is confirmed.</p>
         <p id="vf-checkout-message" class="vf-checkout-message" role="status" aria-live="polite"></p>
         <button id="vf-checkout-submit" class="vf-buy-button" type="submit">Continue to secure payment ↗</button>
       </form>
