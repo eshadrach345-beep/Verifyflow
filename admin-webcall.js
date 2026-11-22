@@ -1,10 +1,9 @@
 "use strict";
 (() => {
   const connect = document.getElementById("bitcall-webcall-connect");
-  const disconnect = document.getElementById("bitcall-webcall-disconnect");
   const status = document.getElementById("bitcall-webcall-status");
   const mount = document.getElementById("bitcall-webcall-mount");
-  if (!connect || !disconnect || !status || !mount) return;
+  if (!connect || !status || !mount) return;
 
   let scriptPromise = null;
   let connected = false;
@@ -57,7 +56,6 @@
         }
       });
       connected = true;
-      disconnect.disabled = false;
       setStatus("WebPhone initialised. Allow microphone access when your browser asks. Calls use your Bitcall account and may be chargeable.", false);
       if (typeof window.BitcallWebphone.on === "function") {
         ["registered", "callStarted", "callIncoming", "callAnswered", "callEnded"].forEach(eventName => {
@@ -84,10 +82,5 @@
     }
   });
 
-  disconnect.addEventListener("click", () => {
-    // The published embed interface does not document a destroy/logout method.
-    // Do not call guessed SDK methods or claim the SIP session has ended.
-    setStatus("The widget has no documented disconnect method in the integration guide. Close the phone using its own controls and sign out of the Bitcall session there.", true);
-    disconnect.disabled = true;
-  });
+
 })();

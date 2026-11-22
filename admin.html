@@ -143,7 +143,7 @@ fetch("/api/admin/access",{credentials:"same-origin",cache:"no-store",headers:{A
 <h2>Bitcall WebCall · Admin phone</h2>
 <p class="muted">An internal browser phone for authorised VerifyFlow administrators. This does not expose the phone to customers or share your SIP account with customer accounts.</p>
 <div class="admin-alert" id="bitcall-webcall-status" role="status" aria-live="polite">WebCall is not connected. Select Connect to check the secure configuration.</div>
-<div class="webcall-actions"><button class="admin-btn" id="bitcall-webcall-connect" type="button">Connect WebPhone</button><button class="admin-btn" id="bitcall-webcall-disconnect" type="button" disabled>Disconnect</button></div>
+<div class="webcall-actions" style="display:flex;gap:10px;flex-wrap:wrap"><button class="admin-btn" id="bitcall-webcall-connect" type="button">Connect WebPhone</button></div>
 <div id="bitcall-webcall-mount" class="webcall-mount" aria-live="polite"><div class="muted">The Bitcall phone will load here after you connect.</div></div>
 <p class="admin-foot">Configuration uses a dedicated Bitcall WebPhone embed key, restricted to verifyflow.us.ci in Bitcall if domain allowlisting is available. Never put BITCALL_API_SECRET or your SIP password in this page. Calls are placed through your own Bitcall account and may incur charges. Customer access, individual SIP provisioning, call attribution and wallet billing are not enabled.</p>
 </section>
@@ -205,4 +205,5 @@ fetch("/api/admin/access",{credentials:"same-origin",cache:"no-store",headers:{A
 <script src="/admin-fulfilment.js" defer></script>
 <script src="/admin-readiness.js" defer></script>
 <script src="/admin-support.js" defer></script>
-<script src="/admin-webcall.js" defer></script>\n</body></html>
+<script src="/admin-webcall.js" defer></script>
+</body></html>
