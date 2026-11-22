@@ -90,7 +90,7 @@ module.exports = async function handler(req, res) {
         Math.round(Number(payload.price_amount) * 100) === Number(p.amount_minor) &&
         !payload.parent_payment_id;
       const paid = status === "finished" && amountMatches;
-      const next = paid ? "paid" : status === "failed" || status === "expired" || status === "refunded" ? status : "pending";
+      const next = paid ? "paid" : status === "failed" || status === "expired" ? status : status === "refunded" ? "reversed" : "pending";
       await client.query(
         "UPDATE vf_payments SET status=CASE WHEN status='paid' THEN status ELSE $2 END,provider_status=$3,transaction_reference=$4,provider_response=$5::jsonb,verified_at=CASE WHEN $6 THEN NOW() ELSE verified_at END,updated_at=NOW() WHERE id=$1",
         [p.payment_id, amountMatches ? next : "amount_mismatch", status, paymentId, JSON.stringify(safePayload), paid]
