@@ -39,6 +39,8 @@ assert.ok(smm.includes('action: "status"'));
 assert.ok(smm.includes("service, link, quantity"));
 assert.ok(catalog.includes("getOtpCountries") && catalog.includes("getOtpServices"), "Bitcall is the sole active OTP catalogue provider");
 assert.ok(bitcall.includes("createOtpActivation") && bitcall.includes("getOtpActivation"), "Bitcall OTP purchase and polling operations are available");
+assert.ok(bitcall.includes("quoteHlrProduct") && bitcall.includes("submitHlrLookup") && bitcall.includes("getHlrResults"), "Bitcall HLR quote, submit and results operations are available");
+assert.ok(orderCreate.includes("quoteBitcallHlrProduct") && fulfilment.includes("submitHlrLookup"), "HLR checkout and fulfilment must use Bitcall");
 assert.ok(fulfilment.includes("BITCALL_OUTCOME_UNKNOWN"), "Ambiguous Bitcall purchases must never be retried automatically");
 assert.ok(catalog.includes("sealCatalogProductToken") && orderCreate.includes("openCatalogProductToken"), "Supplier selections are encrypted for customers and resolved server-side");
 assert.ok(orderCreate.includes("error.status === 400") && orderCreate.includes("INVALID_CATALOG_SELECTION"), "Invalid or tampered catalogue selections must return a client error");
