@@ -44,6 +44,15 @@ async function main() {
     if (parsed.pathname === "/v1/esim/plans") {
       return new Response(JSON.stringify({ data: [{ planId: "pln_12345678901234567890", price: { amount: 3, currency: "EUR" } }], meta: { totalPages: 1 } }), { status: 200 });
     }
+    if (parsed.pathname === "/v1/esim/orders" && options.method === "POST") {
+      return new Response(JSON.stringify({ data: { orderId: "ord_esim_1234567890", status: "pending" } }), { status: 202 });
+    }
+    if (parsed.pathname === "/v1/esim/orders/ord_esim_1234567890") {
+      return new Response(JSON.stringify({ data: { orderId: "ord_esim_1234567890", status: "delivered", esims: [{ iccid: "89012345678901234567" }] } }), { status: 200 });
+    }
+    if (parsed.pathname === "/v1/esim/profiles/89012345678901234567") {
+      return new Response(JSON.stringify({ data: { iccid: "89012345678901234567", activationCode: "LPA:1$SM-DP.EXAMPLE$MATCHING", appleInstallUrl: "https://example.test/install" } }), { status: 200 });
+    }
     if (parsed.pathname === "/v1/hlr/products") {
       return new Response(JSON.stringify({ data: [{ productCode: "hlr:V11", category: "hlr", price: { amount: 1, currency: "EUR" } }], meta: { hasNext: false } }), { status: 200 });
     }
@@ -78,6 +87,11 @@ async function main() {
 
     const plans = await bitcall.getEsimPlans();
     assert.equal(plans.items[0].planId, "pln_12345678901234567890");
+    const esimOrder = await bitcall.createEsimOrder("pln_12345678901234567890");
+    assert.equal(esimOrder.orderId, "ord_esim_1234567890");
+    const esimDetail = await bitcall.getEsimOrder(esimOrder.orderId);
+    const esimProfile = await bitcall.getEsimProfile(esimDetail.esims[0].iccid);
+    assert.equal(esimProfile.activationCode.startsWith("LPA:"), true);
     const products = await bitcall.getHlrProducts();
     assert.equal(products[0].productCode, "hlr:V11");
     const hlrQuote = await bitcall.quoteHlrProduct("hlr:V11", ["+447700900123"]);
@@ -90,7 +104,7 @@ async function main() {
     await assert.rejects(() => bitcall.request("GET", "/v1/otp/services", { env: {} }), error => error.code === "BITCALL_NOT_CONFIGURED");
     await assert.rejects(() => bitcall.createOtpActivation(""), error => error.code === "BITCALL_SERVICE_ID_REQUIRED");
     await assert.rejects(() => bitcall.getOtpActivation("not-an-activation"), error => error.code === "BITCALL_ACTIVATION_ID_INVALID");
-    assert.equal(calls.filter(call => call.method === "POST").length, 2, "the client must not retry chargeable requests");
+    assert.equal(calls.filter(call => call.method === "POST").length, 3, "the client must not retry chargeable requests");
     console.log("Bitcall client tests passed (auth, account balance, pagination, exact OTP quote, activation, eSIM and HLR APIs, and no automatic purchase retries).");
   } finally {
     global.fetch = oldFetch;
