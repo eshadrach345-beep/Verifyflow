@@ -137,7 +137,6 @@ module.exports = async function handler(req, res) {
               productName: "HLR number lookup"
             }),
             title: "HLR number lookup",
-            productCodeLabel: String(product.productCode),
             priceCents: retailPriceCents(costUsdCents),
             currency: "USD",
             orderingEnabled: providerFulfilmentReady()
