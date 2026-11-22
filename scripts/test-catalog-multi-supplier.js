@@ -9,12 +9,13 @@ function response() {
 
 async function main() {
   const oldFetch = global.fetch;
-  const names = ["BITCALL_KEY_ID", "BITCALL_API_SECRET", "VERIFYFLOW_EUR_USD_RATE", "VERIFYFLOW_LIVE_ORDERS_ENABLED", "BITCALL_FULFILMENT_ENABLED", "BITCALL_AUTOBUY_CONFIRMED"];
+  const names = ["BITCALL_KEY_ID", "BITCALL_API_SECRET", "VERIFYFLOW_EUR_USD_RATE", "VERIFYFLOW_LIVE_ORDERS_ENABLED", "BITCALL_FULFILMENT_ENABLED", "BITCALL_AUTOBUY_CONFIRMED", "VERIFYFLOW_CATALOG_TOKEN_SECRET"];
   const saved = Object.fromEntries(names.map(name => [name, process.env[name]]));
   Object.assign(process.env, {
     BITCALL_KEY_ID: "ak_test_example",
     BITCALL_API_SECRET: "test-secret",
     VERIFYFLOW_EUR_USD_RATE: "1.10",
+    VERIFYFLOW_CATALOG_TOKEN_SECRET: "test-only-catalog-token-secret-32",
     VERIFYFLOW_LIVE_ORDERS_ENABLED: "true",
     BITCALL_FULFILMENT_ENABLED: "false",
     BITCALL_AUTOBUY_CONFIRMED: "false"
