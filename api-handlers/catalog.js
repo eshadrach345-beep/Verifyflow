@@ -1,6 +1,7 @@
 "use strict";
-const { getCatalog: getGrizzlySmsCatalog } = require("../lib/grizzlysms");
-const { getCatalog: getFiveSimCatalog } = require("../lib/fivesim");
+const {
+  getOtpCountries, getOtpServices, supplierPriceUsdCents, retailPriceCents
+} = require("../lib/bitcall");
 const { sealCatalogProductToken } = require("../lib/catalog-token");
 
 function json(res, status, body, cacheControl = "private, no-store") {
@@ -10,60 +11,113 @@ function json(res, status, body, cacheControl = "private, no-store") {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.end(JSON.stringify(body));
 }
-function providerFulfilmentReady(prefix) {
+function providerFulfilmentReady() {
   return process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED === "true" &&
-    process.env[prefix + "_FULFILMENT_ENABLED"] === "true" &&
-    process.env[prefix + "_AUTOBUY_CONFIRMED"] === "true";
+    process.env.BITCALL_FULFILMENT_ENABLED === "true" &&
+    process.env.BITCALL_AUTOBUY_CONFIRMED === "true";
+}
+function isoCountry(countryCode) {
+  const match = String(countryCode || "").match(/^([A-Z]{2})_[A-Za-z0-9_-]+$/);
+  return match ? match[1].toLowerCase() : "";
 }
 function unavailable(message) { return { ok: false, items: [], message }; }
-async function safeRead(task) {
-  try { return { ok: true, data: await task(), message: null }; }
-  catch (error) {
-    console.error("[catalog]", JSON.stringify({ code: error.code || "CATALOGUE_ERROR", status: error.status || null }));
-    return { ok: false, data: null, message: "SMS catalogues are temporarily unavailable. Please refresh shortly." };
-  }
-}
+
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") { res.setHeader("Allow", "GET"); return json(res, 405, { ok: false, error: "Method not allowed." }); }
   const country = String(req.query?.country || "us").trim().toLowerCase();
   if (!/^[a-z]{2}$/.test(country)) return json(res, 400, { ok: false, error: "Enter a valid two-letter country code." });
-  const [grizzly, fiveSim] = await Promise.all([
-    process.env.GRIZZLYSMS_API_KEY ? safeRead(() => getGrizzlySmsCatalog(country)) : Promise.resolve({ ok: false, data: null }),
-    process.env.FIVESIM_API_KEY ? safeRead(() => getFiveSimCatalog(country)) : Promise.resolve({ ok: false, data: null })
-  ]);
-  const grizzlyReady = providerFulfilmentReady("GRIZZLYSMS");
-  const fiveSimReady = providerFulfilmentReady("FIVESIM");
-  const mapItems = (result, provider, ready) => (result.data?.items || []).map(item => ({
-    id: sealCatalogProductToken({
-      provider, productType: "sms_otp", productId: String(item.id),
-      country: String(item.countryCode || country).toLowerCase(),
-      ...(item.countryId == null ? {} : { countryId: Number(item.countryId) }),
-      productName: String(item.name || item.id)
-    }),
-    name: item.name, available: Boolean(item.available) && ready,
-    orderingEnabled: ready, supportsVerificationMethods: false,
-    priceCents: Number(item.priceCents), currency: "USD"
-  }));
-  const items = [...mapItems(grizzly, "grizzlysms", grizzlyReady), ...mapItems(fiveSim, "fivesim", fiveSimReady)];
-  const ok = grizzly.ok || fiveSim.ok;
-  const countries = [...(grizzly.data?.countries || []), ...(fiveSim.data?.countries || [])];
-  const byCode = new Map();
-  for (const item of countries) {
-    const code = String(item?.code || "").toLowerCase();
-    if (/^[a-z]{2}$/.test(code) && !byCode.has(code)) byCode.set(code, { code, name: String(item.name || code) });
+  if (!process.env.BITCALL_KEY_ID || !process.env.BITCALL_API_SECRET) {
+    return json(res, 200, {
+      ok: false, country, updatedAt: new Date().toISOString(), currency: "USD", countries: [],
+      taxNote: "Displayed prices are before applicable VAT or local sales taxes.",
+      sections: {
+        sms: unavailable("OTP catalogue is being connected. Please check again shortly."),
+        rentals: unavailable("Long-term number offers will appear when Bitcall exposes supported rental products."),
+        esim: unavailable("eSIM catalogue is being connected."),
+        proxies: unavailable("This category is not currently offered."),
+        dedicated: unavailable("Dedicated number offers will appear when supported by the supplier API.")
+      },
+      summary: { sms: 0, rentals: 0, esim: 0, proxies: 0, dedicated: 0 }
+    }, "private, no-store");
   }
-  if (!byCode.has("us") && (process.env.GRIZZLYSMS_API_KEY || process.env.FIVESIM_API_KEY)) byCode.set("us", { code: "us", name: "United States" });
-  const sections = {
-    sms: { ok, items, message: items.length ? (items.some(item => item.orderingEnabled) ? null : "OTP ordering is temporarily paused while supplier auto-buy is being enabled.") : "SMS catalogues are temporarily unavailable." },
-    rentals: unavailable("This category is temporarily unavailable."),
-    esim: unavailable("This category is temporarily unavailable."),
-    proxies: unavailable("This category is temporarily unavailable."),
-    dedicated: unavailable("This category is temporarily unavailable.")
-  };
-  return json(res, 200, {
-    ok, country, updatedAt: new Date().toISOString(), currency: "USD",
-    countries: [...byCode.values()].sort((a,b) => a.code === "us" ? -1 : b.code === "us" ? 1 : a.name.localeCompare(b.name)),
-    taxNote: "Displayed prices are before applicable VAT or local sales taxes. These are added separately at checkout based on the customer's billing location.",
-    sections, summary: { sms: items.length, rentals: 0, esim: 0, proxies: 0, dedicated: 0 }
-  }, "public, s-maxage=300, stale-while-revalidate=3600");
+
+  try {
+    const sourceCountries = await getOtpCountries();
+    const countriesByIso = new Map();
+    for (const item of sourceCountries) {
+      const code = isoCountry(item?.countryCode);
+      if (!code || !String(item?.name || "").trim()) continue;
+      if (!countriesByIso.has(code)) countriesByIso.set(code, { code, name: String(item.name).trim() });
+    }
+    const countryCodes = sourceCountries
+      .map(item => String(item?.countryCode || ""))
+      .filter(code => isoCountry(code) === country);
+    const offersByServiceId = new Map();
+    for (const countryCode of countryCodes) {
+      const catalogue = await getOtpServices(countryCode);
+      for (const service of catalogue.items) {
+        for (const pool of Array.isArray(service.pools) ? service.pools : []) {
+          const serviceId = String(pool?.serviceId || "");
+          const availableCount = Number(pool?.availableCount || 0);
+          const amount = Number(pool?.price?.amount);
+          const currency = String(pool?.price?.currency || "").toUpperCase();
+          if (!serviceId || availableCount <= 0 || !Number.isFinite(amount) || amount <= 0) continue;
+          const costUsdCents = supplierPriceUsdCents(amount, currency);
+          const item = {
+            id: sealCatalogProductToken({
+              provider: "bitcall", productType: "sms_otp", productId: serviceId,
+              country, countryCode, productName: String(service.name || service.slug || serviceId)
+            }),
+            name: String(service.name || service.slug || "SMS verification"),
+            countryCode: country.toUpperCase(),
+            countryName: countriesByIso.get(country)?.name || country.toUpperCase(),
+            available: true,
+            orderingEnabled: providerFulfilmentReady(),
+            supportsVerificationMethods: false,
+            priceCents: retailPriceCents(costUsdCents),
+            currency: "USD"
+          };
+          offersByServiceId.set(serviceId, item);
+        }
+      }
+    }
+    const items = [...offersByServiceId.values()];
+    const ready = providerFulfilmentReady();
+    const countryList = [...countriesByIso.values()].sort((a, b) =>
+      a.code === "us" ? -1 : b.code === "us" ? 1 : a.name.localeCompare(b.name));
+    const message = !items.length
+      ? "No in-stock OTP offers were returned for this country."
+      : ready ? null : "OTP catalogue is available, but live supplier purchases remain locked pending final launch approval.";
+    return json(res, 200, {
+      ok: true, country, updatedAt: new Date().toISOString(), currency: "USD",
+      countries: countryList,
+      taxNote: "Displayed prices are before applicable VAT or local sales taxes. These are added separately at checkout based on the customer's billing location.",
+      sections: {
+        sms: { ok: true, items, message },
+        rentals: unavailable("Long-term number offers will appear when Bitcall exposes supported rental products."),
+        esim: unavailable("eSIM catalogue is being connected."),
+        proxies: unavailable("This category is not currently offered."),
+        dedicated: unavailable("Dedicated number offers will appear when supported by the supplier API.")
+      },
+      summary: { sms: items.length, rentals: 0, esim: 0, proxies: 0, dedicated: 0 }
+    }, "public, s-maxage=60, stale-while-revalidate=300");
+  } catch (error) {
+    console.error("[catalog]", JSON.stringify({ code: error.code || "BITCALL_CATALOGUE_ERROR", status: error.status || null }));
+    const message = error.code === "BITCALL_EUR_USD_RATE_MISSING" || error.code === "BITCALL_EUR_USD_RATE_INVALID"
+      ? "OTP prices are temporarily unavailable while the EUR-to-USD rate is configured."
+      : error.code === "BITCALL_NOT_CONFIGURED"
+        ? "OTP catalogue is being connected. Please check again shortly."
+        : "Bitcall OTP catalogue is temporarily unavailable. Please refresh shortly.";
+    return json(res, 200, {
+      ok: false, country, updatedAt: new Date().toISOString(), currency: "USD", countries: [],
+      sections: {
+        sms: unavailable(message),
+        rentals: unavailable("Long-term number offers are not currently available."),
+        esim: unavailable("eSIM catalogue is being connected."),
+        proxies: unavailable("This category is not currently offered."),
+        dedicated: unavailable("Dedicated number offers are not currently available.")
+      },
+      summary: { sms: 0, rentals: 0, esim: 0, proxies: 0, dedicated: 0 }
+    }, "private, no-store");
+  }
 };
