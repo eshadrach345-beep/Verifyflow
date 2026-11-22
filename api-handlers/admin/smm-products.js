@@ -4,7 +4,7 @@ const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../
 const { readProvider } = require("../../lib/smm-catalog");
 const { classifySmmService } = require("../../lib/smm-categorizer");
 
-const PROVIDERS = ["peakerr", "justanotherpanel"];
+const PROVIDERS = ["justanotherpanel"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function adminEmails() {
@@ -83,7 +83,7 @@ module.exports = async function handler(req, res) {
       let productsMessage = null;
       try {
         const result = await getPool().query(
-          "SELECT id, provider, supplier_service_id, platform, subcategory, classification_status, product_name, description, supplier_rate, supplier_currency, min_quantity, max_quantity, retail_rate_minor_per_1000, is_active, created_at, updated_at FROM vf_smm_products ORDER BY updated_at DESC LIMIT 500"
+          "SELECT id, provider, supplier_service_id, platform, subcategory, classification_status, product_name, description, supplier_rate, supplier_currency, min_quantity, max_quantity, retail_rate_minor_per_1000, is_active, created_at, updated_at FROM vf_smm_products WHERE provider = 'justanotherpanel' ORDER BY updated_at DESC LIMIT 500"
         );
         products = result.rows.map(productRow);
       } catch (error) {
@@ -147,7 +147,7 @@ module.exports = async function handler(req, res) {
     }
 
     const provider = String(body.provider || "").toLowerCase();
-    if (!PROVIDERS.includes(provider)) return sendJson(res, 400, { ok: false, error: "Choose Peakerr or JustAnotherPanel." });
+    if (!PROVIDERS.includes(provider)) return sendJson(res, 400, { ok: false, error: "Choose JustAnotherPanel." });
     const markupPercent = Number(body.markupPercent);
     if (!Number.isFinite(markupPercent) || markupPercent < 0 || markupPercent > 1000) {
       return sendJson(res, 400, { ok: false, error: "Enter a markup percentage between 0 and 1,000." });
