@@ -1,9 +1,8 @@
 "use strict";
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
-const { readProvider } = require("../../lib/smm-catalog");
 const { getBalance: getGrizzlyBalance, getCatalog: getGrizzlyCatalog } = require("../../lib/grizzlysms");
 const { getBalance: getFiveSimBalance, getCatalog: getFiveSimCatalog } = require("../../lib/fivesim");
-const SUPPLIERS = new Set(["justanotherpanel"]);
+const SUPPLIERS = new Set(["grizzlysms", "fivesim"]);
 function adminEmails() { return String(process.env.VERIFYFLOW_ADMIN_EMAILS || "").split(",").map(v => v.trim().toLowerCase()).filter(Boolean); }
 async function requireAdmin(req,res) {
   const user=await getSessionUser(req);
@@ -61,13 +60,18 @@ module.exports=async function handler(req,res) {
     const [providers,settings]=await Promise.all([
       Promise.all([
         readOtpSupplier("grizzlysms","GrizzlySMS","GRIZZLYSMS_API_KEY",getGrizzlyBalance,getGrizzlyCatalog),
-        readOtpSupplier("fivesim","5SIM","FIVESIM_API_KEY",getFiveSimBalance,getFiveSimCatalog),
-        readProvider("justanotherpanel")
+        readOtpSupplier("fivesim","5SIM","FIVESIM_API_KEY",getFiveSimBalance,getFiveSimCatalog)
       ]),
-      pool.query("SELECT provider, minimum_deposit_minor FROM vf_supplier_funding_settings WHERE provider = 'justanotherpanel'")
+      pool.query("SELECT provider, minimum_deposit_minor FROM vf_supplier_funding_settings WHERE provider = ANY($1::text[])",[["grizzlysms","fivesim"]])
     ]);
     const minimumDeposits=Object.fromEntries(settings.rows.map(row=>[row.provider,row.minimum_deposit_minor==null?null:Number(row.minimum_deposit_minor)]));
-    return sendJson(res,200,{ok:true,updatedAt:new Date().toISOString(),providers,minimumDeposits});
+    const cloudzy = {
+      configured: Boolean(String(process.env.CLOUDZY_API_TOKEN || "").trim()),
+      balance: null,
+      currency: null,
+      message: "Cloudzy balance is not shown because the scoped-token balance endpoint has not been verified."
+    };
+    return sendJson(res,200,{ok:true,updatedAt:new Date().toISOString(),providers,minimumDeposits,cloudzy});
   } catch(error) {
     console.error("[admin/suppliers]",error.code||error.message);
     return sendJson(res,503,{ok:false,error:"Supplier report is temporarily unavailable."});
