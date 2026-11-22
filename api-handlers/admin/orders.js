@@ -39,7 +39,7 @@ module.exports = async function handler(req, res) {
            WHEN 'mobile_proxy' THEN 'Mobile proxies'
            ELSE 'Other'
          END) AS platform,
-         o.status, o.currency, o.subtotal_minor, o.total_minor,
+         o.status, o.currency, o.subtotal_minor, o.total_minor, o.metadata,
          o.supplier_order_id, o.created_at, o.updated_at,
          j.status AS fulfilment_status, j.supplier_status,
          j.supplier_cost_minor, j.supplier_currency,
@@ -47,6 +47,7 @@ module.exports = async function handler(req, res) {
          u.email AS customer_email,
          p.status AS payment_status,
          p.amount_minor AS payment_amount_minor,
+         p.currency AS payment_currency,
          p.payment_reference
        FROM vf_orders o
        JOIN vf_users u ON u.id = o.user_id
@@ -76,21 +77,41 @@ module.exports = async function handler(req, res) {
       supplierOrderId: row.supplier_order_id,
       fulfilmentStatus: row.fulfilment_status || "not_queued",
       supplierStatus: row.supplier_status,
-      supplierCostMinor: row.supplier_cost_minor == null ? null : Number(row.supplier_cost_minor),
-      supplierCurrency: row.supplier_currency || "USD",
+      supplierCostMinor: row.supplier_cost_minor == null && row.metadata?.checkout?.supplierPriceCents == null
+        ? null : Number(row.supplier_cost_minor ?? row.metadata.checkout.supplierPriceCents),
+      supplierCostSource: row.supplier_cost_minor == null
+        ? (row.metadata?.checkout?.supplierPriceCents == null ? "unavailable" : "quoted")
+        : "actual",
+      supplierCurrency: String(row.supplier_currency || row.metadata?.checkout?.supplierCurrency ||
+        row.metadata?.checkout?.productSnapshot?.currency || "USD").toUpperCase(),
+      salePriceMinor: row.metadata?.checkout?.retailPriceCents == null
+        ? (String(row.currency || "USD").toUpperCase() === "USD" ? Number(row.subtotal_minor || 0) : null)
+        : Number(row.metadata.checkout.retailPriceCents),
+      grossProfitMinor: null,
       lastErrorCode: row.last_error_code,
       lastErrorMessage: row.last_error_message,
       customerEmail: row.customer_email,
       paymentStatus: row.payment_status || "not_started",
       paymentAmountMinor: row.payment_amount_minor == null ? null : Number(row.payment_amount_minor),
+      paymentCurrency: String(row.payment_currency || row.currency || "USD").toUpperCase(),
       paymentReference: row.payment_reference,
       createdAt: row.created_at,
       updatedAt: row.updated_at
     }));
 
+    for (const order of orders) {
+      // Retail and supplier costs are stored in USD cents; do not subtract them
+      // from NGN customer payment totals.
+      order.grossProfitMinor = order.salePriceMinor != null && order.supplierCostMinor != null &&
+        order.supplierCurrency === "USD"
+        ? Number(order.salePriceMinor) - Number(order.supplierCostMinor)
+        : null;
+    }
+
     const fundingMap = new Map();
     for (const order of orders) {
-      if (!["voidmob", "herosms", "peakerr", "justanotherpanel"].includes(order.supplier) || !["paid", "processing", "completed", "failed"].includes(order.status) || order.paymentStatus !== "paid") continue;
+      if (!["voidmob", "herosms", "grizzlysms", "fivesim", "peakerr", "justanotherpanel"].includes(order.supplier) ||
+          !["paid", "processing", "completed"].includes(order.status) || order.paymentStatus !== "paid") continue;
       const key = order.supplier + "::" + order.platform;
       const current = fundingMap.get(key) || {
         supplier: order.supplier,
@@ -101,16 +122,20 @@ module.exports = async function handler(req, res) {
         supplierCostMinor: 0,
         grossMarginMinor: 0,
         supplierCurrency: order.supplierCurrency,
+        salesUsdMinor: 0,
         ordersWithQuotedCost: 0,
+        ordersWithActualCost: 0,
         awaitingSupplierSubmission: 0,
         needsAttention: 0
       };
       current.orders += 1;
-      if (current.currency === order.currency) current.amountMinor += order.totalMinor;
+      if (current.currency === order.paymentCurrency) current.amountMinor += order.paymentAmountMinor ?? order.totalMinor;
+      if (order.salePriceMinor != null) current.salesUsdMinor += order.salePriceMinor;
       if (order.supplierCostMinor != null && current.supplierCurrency === order.supplierCurrency) {
         current.supplierCostMinor += order.supplierCostMinor;
-        current.grossMarginMinor += order.totalMinor - order.supplierCostMinor;
+        if (order.grossProfitMinor != null) current.grossMarginMinor += order.grossProfitMinor;
         current.ordersWithQuotedCost += 1;
+        if (order.supplierCostSource === "actual") current.ordersWithActualCost += 1;
       }
       if (!order.supplierOrderId) current.awaitingSupplierSubmission += 1;
       if (["failed", "unknown"].includes(order.fulfilmentStatus)) current.needsAttention += 1;
@@ -125,7 +150,7 @@ module.exports = async function handler(req, res) {
         b.awaitingSupplierSubmission - a.awaitingSupplierSubmission ||
         b.amountMinor - a.amountMinor
       ),
-      note: "Supplier cost is the saved supplier quote or actual charge in USD. Customer totals are sales revenue. Supplier deposits are not transferred automatically."
+      note: "Supplier cost is the saved actual charge when available, otherwise the original supplier quote. Gross profit is retail price before VAT minus supplier cost, shown in USD and before payment fees, refunds, operating costs or admin pay. NGN customer payments are displayed separately and are not mixed with USD supplier costs."
     });
   } catch (error) {
     console.error("[admin/orders]", error.code || error.message);
