@@ -6,8 +6,10 @@ async function main() {
   const oldFetch = global.fetch;
   const oldId = process.env.BITCALL_KEY_ID;
   const oldSecret = process.env.BITCALL_API_SECRET;
+  const oldRate = process.env.VERIFYFLOW_EUR_USD_RATE;
   process.env.BITCALL_KEY_ID = "ak_test_example";
   process.env.BITCALL_API_SECRET = "test-secret-never-log";
+  process.env.VERIFYFLOW_EUR_USD_RATE = "1.10";
   const calls = [];
   global.fetch = async (url, options) => {
     calls.push({ url: String(url), headers: options.headers, method: options.method, body: options.body });
@@ -34,7 +36,10 @@ async function main() {
       return new Response(JSON.stringify({ data: [{ planId: "pln_12345678901234567890", price: { amount: 3, currency: "EUR" } }], meta: { totalPages: 1 } }), { status: 200 });
     }
     if (parsed.pathname === "/v1/hlr/products") {
-      return new Response(JSON.stringify({ data: [{ productCode: "HLR", unitPrice: { amount: 0.02, currency: "EUR" } }] }), { status: 200 });
+      return new Response(JSON.stringify({ data: [{ productCode: "hlr:V11", category: "hlr", price: { amount: 1, currency: "EUR" } }], meta: { hasNext: false } }), { status: 200 });
+    }
+    if (parsed.pathname === "/v1/hlr/lookups" && options.method === "POST") {
+      return new Response(JSON.stringify({ data: { jobId: "123e4567-e89b-12d3-a456-426614174000", status: "queued", price: { amount: 0.04, currency: "EUR" } } }), { status: 202 });
     }
     return new Response(JSON.stringify({ data: {} }), { status: 200 });
   };
@@ -57,17 +62,24 @@ async function main() {
     const plans = await bitcall.getEsimPlans();
     assert.equal(plans.items[0].planId, "pln_12345678901234567890");
     const products = await bitcall.getHlrProducts();
-    assert.equal(products[0].productCode, "HLR");
+    assert.equal(products[0].productCode, "hlr:V11");
+    const hlrQuote = await bitcall.quoteHlrProduct("hlr:V11", ["+447700900123"]);
+    assert.equal(hlrQuote.salePriceCents, 171);
+    assert.equal(hlrQuote.supplierCurrency, "EUR");
+    const hlrJob = await bitcall.submitHlrLookup({ lookupType: "hlr-batch", productCode: "hlr:V11", numbers: ["+447700900123", "+2348012345678"] });
+    assert.equal(hlrJob.status, "queued");
+    assert.deepEqual(JSON.parse(calls.at(-1).body).numbers, ["+447700900123", "+2348012345678"]);
 
     assert.throws(() => bitcall.request("GET", "/v1/otp/services", { env: {} }), error => error.code === "BITCALL_NOT_CONFIGURED");
     assert.throws(() => bitcall.createOtpActivation(""), error => error.code === "BITCALL_SERVICE_ID_REQUIRED");
     assert.throws(() => bitcall.getOtpActivation("not-an-activation"), error => error.code === "BITCALL_ACTIVATION_ID_INVALID");
-    assert.equal(calls.filter(call => call.method === "POST").length, 1, "the client must not retry chargeable requests");
-    console.log("Bitcall client tests passed (auth, pagination, opaque country codes, OTP rent/poll, eSIM/HLR catalogue reads, and no purchase retries).");
+    assert.equal(calls.filter(call => call.method === "POST").length, 2, "the client must not retry chargeable requests");
+    console.log("Bitcall client tests passed (auth, pagination, OTP, eSIM and HLR quotes, HLR batch submission, and no automatic purchase retries).");
   } finally {
     global.fetch = oldFetch;
     if (oldId === undefined) delete process.env.BITCALL_KEY_ID; else process.env.BITCALL_KEY_ID = oldId;
     if (oldSecret === undefined) delete process.env.BITCALL_API_SECRET; else process.env.BITCALL_API_SECRET = oldSecret;
+    if (oldRate === undefined) delete process.env.VERIFYFLOW_EUR_USD_RATE; else process.env.VERIFYFLOW_EUR_USD_RATE = oldRate;
   }
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
