@@ -75,7 +75,7 @@ async function main() {
     assert.equal(JSON.stringify(body.sections.hlr.items).includes("hlr:V11"), false, "supplier HLR product codes must remain private");
     assert.equal(body.sections.rentals.items.length, 0);
     assert.equal(body.sections.dedicated.items.length, 0);
-    for (const secret of ["bitcall", "ALPHA-US-whatsapp", "countryCode", "supplierPriceCents", "supplierInput"]) {
+    for (const secret of ["bitcall", "ALPHA-US-whatsapp", "US_1", "supplierPriceCents", "supplierInput"]) {
       assert.equal(JSON.stringify(body).includes(secret), false, "public catalogue must not expose " + secret);
     }
     console.log("Bitcall OTP catalogue tests passed (country identifiers, EUR-to-USD retail pricing, encrypted selections, and fulfilment gate).");
