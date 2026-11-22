@@ -229,6 +229,9 @@ module.exports = async function handler(req, res) {
         return sendJson(res, 400, { ok: false, error: "That product selection does not match the selected service. Refresh the catalogue." });
       }
       selectedProvider = selection.provider;
+      if (selection.provider === "bitcall" && productType !== "sms_otp") {
+        return sendJson(res, 503, { ok: false, error: "This Bitcall product is not yet open for ordering. Please check back shortly." });
+      }
       const input = {
         productId: selection.productId,
         country: selection.country,
