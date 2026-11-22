@@ -1,6 +1,5 @@
 "use strict";
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
-const { readProvider } = require("../../lib/smm-catalog");
 const { getBalance: getGrizzlyBalance, getCatalog: getGrizzlyCatalog } = require("../../lib/grizzlysms");
 const { getBalance: getFiveSimBalance, getCatalog: getFiveSimCatalog } = require("../../lib/fivesim");
 const SUPPLIERS = new Set(["grizzlysms", "fivesim"]);
