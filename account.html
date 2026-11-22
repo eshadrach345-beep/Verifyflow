@@ -498,7 +498,7 @@
    const results=Array.isArray(data.hlr_results)?data.hlr_results:(data.hlr_results?[data.hlr_results]:[]);
    results.slice(0,100).forEach((entry,index)=>{
     const result=entry&&typeof entry.result==="object"?entry.result:(entry&&typeof entry==="object"?entry:{});
-    add("Number",entry.number||entry.msisdn||result.number||("Lookup "+(index+1)));
+    add("Number",entry.number||entry.msisdn||result.number||data.hlr_number||("Lookup "+(index+1)));
     add("Connectivity",result.connectivityStatus||result.status);
     add("Network",result.currentNetwork||result.originalNetwork||result.network);
     add("Ported",typeof result.ported==="boolean"?(result.ported?"Yes":"No"):null);
