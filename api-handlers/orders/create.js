@@ -6,7 +6,7 @@ const { getSquadConfig, initiateSquadPayment } = require("../../lib/squad");
 const { createInvoice } = require("../../lib/nowpayments");
 const { quoteProduct: quoteGrizzlySmsProduct } = require("../../lib/grizzlysms");
 const { quoteProduct: quoteFiveSimProduct } = require("../../lib/fivesim");
-const { quoteHlrProduct: quoteBitcallHlrProduct } = require("../../lib/bitcall");
+const { quoteOtpProduct: quoteBitcallOtpProduct, quoteEsimProduct: quoteBitcallEsimProduct, quoteHlrProduct: quoteBitcallHlrProduct } = require("../../lib/bitcall");
 const { getCheckoutAmount } = require("../../lib/checkout-currency");
 const { applySquadMinimum } = require("../../lib/squad-minimum");
 const { calculateVat } = require("../../lib/vat");
@@ -283,8 +283,8 @@ module.exports = async function handler(req, res) {
         return sendJson(res, 400, { ok: false, error: "That product selection does not match the selected service. Refresh the catalogue." });
       }
       selectedProvider = selection.provider;
-      if (selection.provider === "bitcall" && productType !== "hlr_lookup") {
-        return sendJson(res, 503, { ok: false, error: "Bitcall is only available for HLR lookup orders." });
+      if (selection.provider === "bitcall" && !["sms_otp", "esim", "hlr_lookup"].includes(productType)) {
+        return sendJson(res, 503, { ok: false, error: "This Bitcall service is not available for online purchase yet." });
       }
       const input = {
         productId: selection.productId,
@@ -296,21 +296,19 @@ module.exports = async function handler(req, res) {
         provider: selection.provider,
         verificationType: String(body.verificationType || "sms").toLowerCase()
       };
-      quote = selection.provider === "bitcall" && productType === "hlr_lookup"
-        ? await quoteBitcallHlrProduct(selection.productId, body.phoneNumbers)
-        : selection.provider === "grizzlysms"
-          ? await quoteGrizzlySmsProduct(productType, input)
-          : selection.provider === "fivesim"
-            ? await quoteFiveSimProduct(productType, input)
+      quote = selection.provider === "bitcall" && productType === "sms_otp"
+        ? await quoteBitcallOtpProduct(selection.productId, selection.countryCode || String(selection.country || "us").toUpperCase())
+        : selection.provider === "bitcall" && productType === "esim"
+          ? await quoteBitcallEsimProduct(selection.productId)
+          : selection.provider === "bitcall" && productType === "hlr_lookup"
+            ? await quoteBitcallHlrProduct(selection.productId, body.phoneNumbers)
             : null;
       if (!quote) return sendJson(res, 400, { ok: false, error: "That supplier is no longer supported. Refresh the catalogue and choose an available product." });
     }
     traceCheckout("supplier_quote_ready");
 
     const fulfilmentSwitches = {
-      grizzlysms: process.env.GRIZZLYSMS_FULFILMENT_ENABLED === "true" && process.env.GRIZZLYSMS_AUTOBUY_CONFIRMED === "true",
-      fivesim: process.env.FIVESIM_FULFILMENT_ENABLED === "true" && process.env.FIVESIM_AUTOBUY_CONFIRMED === "true",
-      bitcall: process.env.BITCALL_FULFILMENT_ENABLED === "true" && process.env.BITCALL_AUTOBUY_CONFIRMED === "true",
+      bitcall: Boolean(process.env.BITCALL_KEY_ID && process.env.BITCALL_API_SECRET) && process.env.BITCALL_FULFILMENT_ENABLED === "true" && process.env.BITCALL_AUTOBUY_CONFIRMED === "true",
       justanotherpanel: process.env.JUSTANOTHERPANEL_FULFILMENT_ENABLED === "true" && process.env.JUSTANOTHERPANEL_AUTOBUY_CONFIRMED === "true",
       cloudzy: process.env.CLOUDZY_FULFILMENT_ENABLED === "true" && process.env.CLOUDZY_AUTOBUY_CONFIRMED === "true" && process.env.CLOUDZY_RENEWAL_MANAGEMENT_CONFIRMED === "true" && Boolean(process.env.CRON_SECRET)
     };
