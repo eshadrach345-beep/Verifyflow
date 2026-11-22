@@ -8,9 +8,12 @@ function makeEnv(overrides = {}) {
     SQUAD_API_BASE_URL: "https://sandbox-api-d.squadco.com",
     SQUAD_WEBHOOK_URL: "https://verifyflow.us.ci/api/payments/squad-webhook",
     VERIFYFLOW_LIVE_ORDERS_ENABLED: "true",
-    VOIDMOB_API_KEY: "voidmob-key-present",
-    VOIDMOB_FULFILMENT_ENABLED: "true",
-    VOIDMOB_AUTOBUY_CONFIRMED: "true",
+    GRIZZLYSMS_API_KEY: "grizzly-key-present",
+    GRIZZLYSMS_FULFILMENT_ENABLED: "true",
+    GRIZZLYSMS_AUTOBUY_CONFIRMED: "true",
+    FIVESIM_API_KEY: "fivesim-key-present",
+    FIVESIM_FULFILMENT_ENABLED: "true",
+    FIVESIM_AUTOBUY_CONFIRMED: "true",
     VERIFYFLOW_SQUAD_WEBHOOK_CONFIRMED: "true",
     VERIFYFLOW_LEGAL_BUSINESS_NAME: "Example Trading Ltd",
     VERIFYFLOW_BUSINESS_ADDRESS: "Business address supplied by owner",
@@ -43,9 +46,11 @@ assert.equal(get(complete, "schema").status, "ready");
 assert.ok(REQUIRED_MIGRATIONS.includes("010_smm_categories"), "Launch readiness must require the SMM category migration");
 assert.ok(REQUIRED_MIGRATIONS.includes("011_squad_payment_provider"), "Launch readiness must require the Squad payment migration");
 assert.equal(get(complete, "email_security").status, "needs_action");
-assert.equal(get(complete, "peakerr").required, false);
+assert.equal(get(complete, "grizzlysms_key").status, "review");
+assert.equal(get(complete, "fivesim_key").status, "review");
 assert.equal(get(complete, "justanotherpanel").required, false);
-assert.equal(get(complete, "peakerr_autobuy").required, false);
+assert.equal(get(complete, "grizzlysms_autobuy").status, "review");
+assert.equal(get(complete, "fivesim_autobuy").status, "review");
 assert.equal(get(complete, "justanotherpanel_autobuy").status, "optional");
 
 const incomplete = buildLaunchChecks({}, { connected: false, tables: [], migrations: [] });
@@ -53,8 +58,8 @@ assert.equal(get(incomplete, "database").status, "needs_action");
 assert.equal(get(incomplete, "schema").status, "needs_action");
 assert.equal(get(incomplete, "squad_credentials").status, "needs_action");
 assert.equal(get(incomplete, "squad_credentials").status, "needs_action");
-assert.equal(get(incomplete, "voidmob_autobuy").status, "needs_action");
-assert.equal(get(incomplete, "peakerr_autobuy").status, "optional");
+assert.equal(get(incomplete, "grizzlysms_autobuy").status, "needs_action");
+assert.equal(get(incomplete, "fivesim_autobuy").status, "needs_action");
 assert.equal(get(incomplete, "justanotherpanel_autobuy").status, "optional");
 
 const safeDefaults = buildLaunchChecks(makeEnv({
@@ -62,22 +67,21 @@ const safeDefaults = buildLaunchChecks(makeEnv({
   VOIDMOB_AUTOBUY_CONFIRMED: "false",
   VERIFYFLOW_LIVE_ORDERS_ENABLED: "false"
 }), readyDatabase());
-assert.equal(get(safeDefaults, "voidmob_autobuy").status, "needs_action");
+assert.equal(get(safeDefaults, "grizzlysms_autobuy").status, "needs_action");
+assert.equal(get(safeDefaults, "fivesim_autobuy").status, "needs_action");
 assert.equal(get(safeDefaults, "live_orders").status, "needs_action");
 
 const smmApproved = buildLaunchChecks(makeEnv({
-  PEAKERR_FULFILMENT_ENABLED: "true",
-  PEAKERR_AUTOBUY_CONFIRMED: "true",
   JUSTANOTHERPANEL_FULFILMENT_ENABLED: "true",
   JUSTANOTHERPANEL_AUTOBUY_CONFIRMED: "true"
 }), readyDatabase());
-assert.equal(get(smmApproved, "peakerr_autobuy").status, "review");
 assert.equal(get(smmApproved, "justanotherpanel_autobuy").status, "review");
 
 const noSecretsReturned = JSON.stringify(complete);
 assert.equal(noSecretsReturned.includes("key-present"), false);
 assert.equal(noSecretsReturned.includes("squad-secret-present"), false);
 assert.equal(noSecretsReturned.includes("secret-present"), false);
-assert.equal(noSecretsReturned.includes("voidmob-key-present"), false);
+assert.equal(noSecretsReturned.includes("grizzly-key-present"), false);
+assert.equal(noSecretsReturned.includes("fivesim-key-present"), false);
 
 console.log("Launch readiness checks passed (database, migrations, launch gates and secret redaction).");
