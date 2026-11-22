@@ -25,7 +25,7 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 200, { ok: true, renewal: result });
   } catch (error) {
     if (error.code === "ORDER_NOT_FOUND") return sendJson(res, 404, { ok: false, error: "That RDP order could not be found." });
-    if (error.code === "RDP_RENEWAL_WINDOW_CLOSED" || error.code === "RDP_SERVER_NOT_ACTIVE") {
+    if (error.code === "RDP_RENEWAL_WINDOW_CLOSED" || error.code === "RDP_SERVER_NOT_ACTIVE" || error.code === "RDP_RENEWAL_PREVIOUS_ATTEMPT_FAILED") {
       return sendJson(res, 409, { ok: false, error: error.message });
     }
     if (error.code === "RDP_RENEWAL_NOT_READY") return sendJson(res, 409, { ok: false, error: error.message });
