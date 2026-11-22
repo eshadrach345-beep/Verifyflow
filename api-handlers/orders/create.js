@@ -161,7 +161,7 @@ module.exports = async function handler(req, res) {
     traceCheckout("session_verified");
     if (!user) return sendJson(res, 401, { ok: false, error: "Please sign in before placing an order." });
 
-    // Squad is the only hosted payment gateway. Wallet purchases remain internal.
+    // Hosted payment gateways are Squad and NOWPayments. Wallet purchases remain internal.
     const paymentMethod = String(body.paymentMethod || "squad").toLowerCase();
     if (!["wallet", "squad", "nowpayments"].includes(paymentMethod)) {
       return sendJson(res, 400, { ok: false, error: "Choose Wallet, Squad or Crypto as your payment method." });
