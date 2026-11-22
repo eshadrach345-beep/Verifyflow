@@ -52,4 +52,10 @@ const nonUsdSupplier = calculateOrderEconomics({
 });
 assert.equal(nonUsdSupplier.grossProfitMinor, null, "Do not subtract different currencies without a verified FX rate");
 
+const eurConverted = calculateOrderEconomics({
+  metadata: { checkout: { retailPriceCents: 250, supplierPriceCents: 100 } },
+  supplierCurrency: "EUR", orderCurrency: "USD", subtotalMinor: 250, eurUsdRate: "1.10"
+});
+assert.equal(eurConverted.grossProfitMinor, 140, "EUR supplier cost must be converted to USD before calculating gross profit");
+
 console.log("Admin order economics tests passed (actual vs quoted supplier cost, USD/NGN separation and unknown costs).");
