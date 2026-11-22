@@ -21,7 +21,7 @@ module.exports = async function handler(req, res) {
   }
   try {
     const catalog = await getRdpCatalog();
-    const orderingEnabled = process.env.SQUAD_ENVIRONMENT === "LIVE" &&
+    const orderingEnabled = String(process.env.SQUAD_ENVIRONMENT || "").toUpperCase() === "LIVE" &&
       process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED === "true" &&
       process.env.CLOUDZY_FULFILMENT_ENABLED === "true" &&
       process.env.CLOUDZY_AUTOBUY_CONFIRMED === "true" &&
