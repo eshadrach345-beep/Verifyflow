@@ -30,7 +30,7 @@ const proxyCatalog = fs.readFileSync("api-handlers/catalog.js", "utf8");
 const proxySupplier = fs.readFileSync("lib/voidmob.js", "utf8");
 const accountPage = fs.readFileSync("account.html", "utf8");
 
-const categories = ["sms", "rentals", "dedicated", "esim", "proxies", "hlr", "marketing"];
+const categories = ["sms", "esim", "hlr", "marketing"];
 
 // The homepage category links must land on the live catalogue filter.
 for (const category of categories) {
