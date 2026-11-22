@@ -25,7 +25,9 @@ assert.equal(fulfilmentEnabledForOrder("voidmob", {}, liveApproved), true);
 assert.equal(fulfilmentEnabledForOrder("herosms", {}, liveApproved), true);
 assert.equal(fulfilmentEnabledForOrder("grizzlysms", {}, liveApproved), true);
 assert.equal(fulfilmentEnabledForOrder("fivesim", {}, liveApproved), true);
-assert.equal(fulfilmentEnabledForOrder("bitcall", {}, liveApproved), true);
+assert.equal(fulfilmentEnabledForOrder("bitcall", {}, liveApproved, "sms_otp"), true);
+assert.equal(fulfilmentEnabledForOrder("bitcall", {}, liveApproved, "hlr_lookup"), true);
+assert.equal(fulfilmentEnabledForOrder("bitcall", {}, liveApproved, "esim"), false);
 assert.equal(fulfilmentEnabledForOrder("bitcall", {}, { ...liveApproved, BITCALL_AUTOBUY_CONFIRMED: "false" }), false);
 assert.equal(fulfilmentEnabledForOrder("peakerr", {}, liveApproved), true);
 assert.equal(fulfilmentEnabledForOrder("justanotherpanel", {}, liveApproved), true);
@@ -72,7 +74,7 @@ async function testFiveSimPaidOrderIsQueued() {
   assert.equal(jobInsert.values[1], "fivesim", "5SIM job must retain the selected supplier");
 }
 testFiveSimPaidOrderIsQueued().then(() => {
-  console.log("Fulfilment safety tests passed (sandbox hard stop, paid 5SIM queueing and live approval gates).");
+  console.log("Fulfilment safety tests passed (sandbox hard stop, Bitcall OTP/HLR gates, and paid 5SIM queueing).");
 }).catch(error => {
   console.error(error);
   process.exitCode = 1;
