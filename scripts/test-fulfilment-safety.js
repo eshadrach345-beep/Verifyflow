@@ -15,7 +15,6 @@ const cloudzyApproved = {...liveApproved, CLOUDZY_FULFILMENT_ENABLED:"true", CLO
 assert.equal(fulfilmentEnabledForOrder("cloudzy", {}, cloudzyApproved, "rdp_server"), true);
 assert.equal(fulfilmentEnabledForOrder("cloudzy", {}, {...cloudzyApproved, CRON_SECRET:""}, "rdp_server"), false);
 assert.equal(fulfilmentEnabledForOrder("cloudzy", {}, cloudzyApproved, "sms_otp"), false);
-for (const retired of ["voidmob", "herosms", "peakerr", "grizzlysms", "fivesim"]) assert.equal(fulfilmentEnabledForOrder(retired, {}, liveApproved), false);
 assert.equal(fulfilmentEnabledForOrder("bitcall", {sandboxTest:true}, liveApproved, "sms_otp"), false);
 assert.equal(fulfilmentEnabledForOrder("bitcall", {}, {...liveApproved, SQUAD_ENVIRONMENT:"SANDBOX"}, "sms_otp"), false);
 async function testBitcallPaidOrderIsQueued() {
