@@ -9,6 +9,7 @@
   const count = document.getElementById("wallet-transaction-count");
   const form = document.getElementById("wallet-fund-form");
   const amount = document.getElementById("wallet-fund-amount");
+  const paymentMethod = document.getElementById("wallet-fund-method");
   const submit = document.getElementById("wallet-fund-submit");
   const fundMessage = document.getElementById("wallet-fund-message");
 
@@ -70,12 +71,13 @@
       return;
     }
     submit.disabled = true;
-    submit.textContent = "Preparing Squad checkout…";
+    const provider = paymentMethod?.value || "squad";
+    submit.textContent = provider === "nowpayments" ? "Preparing crypto checkout…" : "Preparing Squad checkout…";
     try {
       const response = await fetch("/api/wallet/deposit", {
         method: "POST", credentials: "same-origin",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ amountUsdCents: Math.round(usd * 100) })
+        body: JSON.stringify({ amountUsdCents: Math.round(usd * 100), paymentMethod: provider })
       });
       const data = await response.json().catch(() => ({}));
       if (response.status === 401) {
@@ -85,12 +87,12 @@
       if (!response.ok || !data.ok || typeof data.checkoutUrl !== "string") {
         throw new Error(data.error || "Wallet funding could not be started.");
       }
-      fundMessage.textContent = "Squad checkout is ready. Your balance will update after the payment is verified.";
+      fundMessage.textContent = (provider === "nowpayments" ? "Crypto invoice is ready. Your balance will update after the payment is verified." : "Squad checkout is ready. Your balance will update after the payment is verified.");
       window.location.assign(data.checkoutUrl);
     } catch (error) {
       fundMessage.textContent = error.message || "Please try again.";
       submit.disabled = false;
-      submit.textContent = "Fund wallet with Squad ↗";
+      submit.textContent = (paymentMethod?.value === "nowpayments" ? "Fund wallet with Crypto ↗" : "Fund wallet with Squad ↗");
     }
   });
 
