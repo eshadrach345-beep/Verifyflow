@@ -818,7 +818,7 @@
    return card("esim",x.title||"eSIM data plan",data+" · "+(x.validityDays||"Flexible")+" days",detail,x.priceCents,"per plan · before VAT/tax",x.orderingEnabled===false?"ORDERS PAUSED":"DATA PLAN",x.currency,countries[0]||"",key,productDataAttribute);
   }
   if(category==="hlr"){
-   return card("hlr",x.title||"HLR number lookup",x.productCodeLabel||"Number intelligence","Check connectivity status, current network and number portability.",x.priceCents,"per number · before VAT/tax",x.orderingEnabled===false?"ORDERS PAUSED":"AVAILABLE",x.currency,"",key,productDataAttribute);
+   return card("hlr",x.title||"HLR number lookup","Number intelligence","Check connectivity status, current network and number portability.",x.priceCents,"per number · before VAT/tax",x.orderingEnabled===false?"ORDERS PAUSED":"AVAILABLE",x.currency,"",key,productDataAttribute);
   }
   if(category==="proxies"){
    const type=String(x.type||"shared").toLowerCase();
