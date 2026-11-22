@@ -26,6 +26,15 @@ async function main() {
         meta: { page: 2, totalPages: 2, hasNext: false }
       }), { status: 200 });
     }
+    if (parsed.pathname === "/v1/otp/services/POOL-US-whatsapp") {
+      return new Response(JSON.stringify({ data: [{
+        serviceId: "POOL-US-whatsapp", name: "WhatsApp", availableCount: 4,
+        price: { amount: 0.42, currency: "EUR" }, country: { countryCode: "US_1", name: "United States" }
+      }] }), { status: 200 });
+    }
+    if (parsed.pathname === "/v1/balance") {
+      return new Response(JSON.stringify({ balance: 25, reserved: 2, currency: "EUR" }), { status: 200 });
+    }
     if (parsed.pathname === "/v1/otp/activations" && options.method === "POST") {
       return new Response(JSON.stringify({ data: { activationId: "ord_EXAMPLE_activation_000000000000000001", status: "waiting" } }), { status: 201 });
     }
@@ -58,6 +67,9 @@ async function main() {
     assert.equal(JSON.parse(calls.at(-1).body).serviceId, "POOL-US-whatsapp");
     const status = await bitcall.getOtpActivation(activation.activationId);
     assert.equal(status.code, "123456");
+    const account = await bitcall.getBalance();
+    assert.equal(account.balance, 25);
+    assert.equal(account.reserved, 2);
     const otpQuote = await bitcall.quoteOtpProduct("POOL-US-whatsapp", "US_1");
     assert.equal(otpQuote.provider, "bitcall");
     assert.equal(otpQuote.supplierInput.countryCode, "US_1");
@@ -79,7 +91,7 @@ async function main() {
     await assert.rejects(() => bitcall.createOtpActivation(""), error => error.code === "BITCALL_SERVICE_ID_REQUIRED");
     await assert.rejects(() => bitcall.getOtpActivation("not-an-activation"), error => error.code === "BITCALL_ACTIVATION_ID_INVALID");
     assert.equal(calls.filter(call => call.method === "POST").length, 2, "the client must not retry chargeable requests");
-    console.log("Bitcall client tests passed (auth, pagination, OTP, eSIM and HLR quotes, HLR batch submission, and no automatic purchase retries).");
+    console.log("Bitcall client tests passed (auth, account balance, pagination, exact OTP quote, activation, eSIM and HLR APIs, and no automatic purchase retries).");
   } finally {
     global.fetch = oldFetch;
     if (oldId === undefined) delete process.env.BITCALL_KEY_ID; else process.env.BITCALL_KEY_ID = oldId;
