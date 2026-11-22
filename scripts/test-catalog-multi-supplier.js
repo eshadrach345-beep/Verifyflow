@@ -31,6 +31,9 @@ async function main() {
         meta: { page: 1, totalPages: 1, hasNext: false }
       }), { status: 200 });
     }
+    if (url.pathname === "/v1/hlr/products") {
+      return new Response(JSON.stringify({ data: [{ productCode: "hlr:V11", category: "hlr", price: { amount: 1, currency: "EUR" } }], meta: { page: 1, hasNext: false } }), { status: 200 });
+    }
     if (url.pathname === "/v1/esim/plans") {
       return new Response(JSON.stringify({ data: [], meta: { page: 1, totalPages: 1, hasNext: false } }), { status: 200 });
     }
@@ -65,6 +68,11 @@ async function main() {
     assert.equal(selection.countryCode, "US_1");
     assert.equal(selection.productId, "ALPHA-US-whatsapp");
     assert.equal(body.sections.esim.items.length, 0);
+    assert.equal(body.sections.hlr.items.length, 1);
+    assert.equal(body.sections.hlr.items[0].priceCents, 171);
+    assert.equal(body.sections.hlr.items[0].orderingEnabled, false);
+    assert.equal(openCatalogProductToken(body.sections.hlr.items[0].id).productType, "hlr_lookup");
+    assert.equal(JSON.stringify(body.sections.hlr.items).includes("hlr:V11"), false, "supplier HLR product codes must remain private");
     assert.equal(body.sections.rentals.items.length, 0);
     assert.equal(body.sections.dedicated.items.length, 0);
     for (const secret of ["bitcall", "ALPHA-US-whatsapp", "countryCode", "supplierPriceCents", "supplierInput"]) {
