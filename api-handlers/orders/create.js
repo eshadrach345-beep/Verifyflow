@@ -13,6 +13,7 @@ const { calculateVat } = require("../../lib/vat");
 const { ensureWalletAccount, postWalletTransaction } = require("../../lib/wallet");
 const { enqueuePaidOrder, processFulfilmentForOrder } = require("../../lib/fulfilment");
 const { openCatalogProductToken } = require("../../lib/catalog-token");
+const { getRdpCatalog, quotePlan: quoteCloudzyPlan } = require("../../lib/cloudzy");
 
 function validCheckoutKey(value) {
   return typeof value === "string" && /^[A-Za-z0-9_-]{20,80}$/.test(value);
@@ -173,7 +174,50 @@ module.exports = async function handler(req, res) {
     let selectedProvider = String(body.provider || "").toLowerCase();
     let quote;
 
-    if (productType === "smm_service") {
+    if (productType === "rdp_server") {
+      const selection = openCatalogProductToken(String(body.productId || ""));
+      if (selection.provider !== "cloudzy" || selection.productType !== "rdp_server") {
+        return sendJson(res, 400, { ok: false, error: "Choose a valid Cloudzy RDP plan from the catalogue." });
+      }
+      const region = String(body.region || "").trim();
+      const osTemplateId = String(body.osTemplateId || "").trim();
+      const billingCycle = String(body.billingCycle || "monthly").trim().toLowerCase();
+      const catalog = await getRdpCatalog();
+      const plan = catalog.plans.find(item => item.id === selection.productId);
+      const selectedRegion = catalog.regions.find(item => item.id === region);
+      const selectedOs = plan?.osTemplates.find(item => item.id === osTemplateId);
+      if (!plan || !selectedRegion || !selectedOs || !["hourly", "daily", "weekly", "monthly", "quarterly", "semi-annually", "annually"].includes(billingCycle)) {
+        return sendJson(res, 400, { ok: false, error: "The selected RDP plan, location or Windows version is no longer available. Refresh the catalogue." });
+      }
+      if (plan.inStock === false) return sendJson(res, 409, { ok: false, error: "This RDP plan is currently out of stock. Choose another plan." });
+      const cloudzyQuote = await quoteCloudzyPlan({ planId: plan.id, region, billingCycle });
+      const supplierPriceCents = Number(cloudzyQuote.grandTotalCents);
+      const supplierCurrency = String(cloudzyQuote.currency || "USD").toUpperCase();
+      if (!Number.isSafeInteger(supplierPriceCents) || supplierPriceCents <= 0 || supplierCurrency !== "USD") {
+        return sendJson(res, 503, { ok: false, error: "Cloudzy could not confirm the final USD price for this RDP configuration." });
+      }
+      const markup = Number(process.env.CLOUDZY_RETAIL_MARKUP_PERCENT || 20);
+      if (!Number.isFinite(markup) || markup < 0 || markup > 200) {
+        return sendJson(res, 503, { ok: false, error: "RDP pricing is temporarily unavailable. Please contact support." });
+      }
+      const salePriceCents = Math.ceil(supplierPriceCents * (1 + markup / 100));
+      selectedProvider = "cloudzy";
+      quote = {
+        provider: "cloudzy",
+        productName: "Windows RDP · " + plan.name,
+        salePriceCents,
+        supplierPriceCents,
+        supplierCurrency,
+        supplierInput: { planId: plan.id, region, osTemplateId, billingCycle },
+        productSnapshot: {
+          platform: "Windows RDP",
+          planId: plan.id, planName: plan.name, region, regionName: selectedRegion.name,
+          osTemplateId, osTemplateName: selectedOs.name, billingCycle,
+          cpuCores: plan.cpuCores, memoryMb: plan.memoryMb, diskGb: plan.diskGb,
+          bandwidthTb: plan.bandwidthTb, cloudzyQuote
+        }
+      };
+    } else if (productType === "smm_service") {
       const productId = String(body.productId || "");
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productId)) {
         return sendJson(res, 400, { ok: false, error: "Choose a valid social media product from the catalogue." });
@@ -256,7 +300,8 @@ module.exports = async function handler(req, res) {
       grizzlysms: process.env.GRIZZLYSMS_FULFILMENT_ENABLED === "true" && process.env.GRIZZLYSMS_AUTOBUY_CONFIRMED === "true",
       fivesim: process.env.FIVESIM_FULFILMENT_ENABLED === "true" && process.env.FIVESIM_AUTOBUY_CONFIRMED === "true",
       bitcall: process.env.BITCALL_FULFILMENT_ENABLED === "true" && process.env.BITCALL_AUTOBUY_CONFIRMED === "true",
-      justanotherpanel: process.env.JUSTANOTHERPANEL_FULFILMENT_ENABLED === "true" && process.env.JUSTANOTHERPANEL_AUTOBUY_CONFIRMED === "true"
+      justanotherpanel: process.env.JUSTANOTHERPANEL_FULFILMENT_ENABLED === "true" && process.env.JUSTANOTHERPANEL_AUTOBUY_CONFIRMED === "true",
+      cloudzy: process.env.CLOUDZY_FULFILMENT_ENABLED === "true" && process.env.CLOUDZY_AUTOBUY_CONFIRMED === "true"
     };
     if (!Object.hasOwn(fulfilmentSwitches, selectedProvider)) {
       return sendJson(res, 400, { ok: false, error: "Choose a supported supplier." });
