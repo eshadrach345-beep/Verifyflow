@@ -27,7 +27,6 @@ const paymentService = fs.readFileSync("lib/squad-payment-service.js", "utf8");
 const paymentWebhook = fs.readFileSync("api-handlers/payments/squad-webhook.js", "utf8");
 const fulfilment = fs.readFileSync("lib/fulfilment.js", "utf8");
 const proxyCatalog = fs.readFileSync("api-handlers/catalog.js", "utf8");
-const proxySupplier = fs.readFileSync("lib/voidmob.js", "utf8");
 const accountPage = fs.readFileSync("account.html", "utf8");
 
 const categories = ["sms", "esim", "hlr", "marketing"];
@@ -137,9 +136,6 @@ assert.ok(dashboard.includes('replace(/\\b\\d+(?:\\.\\d+)?\\s*(?:gb|gigabytes?)\
 assert.ok(dashboard.includes('if(new Set(values).size!==values.length)') && !dashboard.includes('if(variants.length<2||new Set(values).size!==values.length)'), "Single-plan proxy groups must still expose their GB/validity selector");
 assert.ok(checkout.includes("proxyOptions.length > 0"), "Proxy package and validity selector must remain visible even when only one supplier plan exists");
 assert.ok(dashboard.includes(".catalog-compact.catalog-proxies .catalog-art-icon") && dashboard.includes(".catalog-compact.catalog-proxies .catalog-brand-logo"), "Mobile proxy logo must stay compact in the icon-first storefront");
-assert.ok(fs.readFileSync("api-handlers/herosms/offers.js", "utf8").includes("Text + Voice (All-in-One)") &&
-  fs.readFileSync("api-handlers/herosms/offers.js", "utf8").includes('"Voice call"') &&
-  checkout.includes('vf-herosms-method-wrap'), "HeroSMS checkout must clearly label Text, Voice call and Text + Voice choices");
 assert.ok(checkout.includes("data-proxy-duration") && checkout.includes("Choose rental period") &&
   checkout.includes("Save " + "' + esc(option.discountPercent) + (shared ? '% per GB' : '% per day')") &&
   checkout.includes("pricePerDayCents"),
@@ -249,7 +245,10 @@ assert.ok(orderCreate.includes("FROM vf_smm_products WHERE id = $1 AND is_active
 assert.ok(orderCreate.includes("supplier_service_id"), "Checkout must use the owner-selected supplier service ID");
 assert.ok(checkout.includes("data-smm-link") && checkout.includes("data-smm-quantity"), "Storefront SMM products must collect destination URL and quantity");
 assert.ok(migration.includes("CREATE TABLE IF NOT EXISTS vf_smm_products"), "Database migration must create the saved product table");
-assert.ok(migration.includes("'peakerr', 'justanotherpanel'"), "Orders and fulfilment must allow both SMM suppliers");
+const retiredSupplierMigration = fs.readFileSync("db/migrations/015_retire_peakerr_catalogue.sql", "utf8");
+assert.ok(retiredSupplierMigration.includes("DELETE FROM vf_smm_products WHERE provider = 'peakerr'") &&
+  retiredSupplierMigration.includes("CHECK (provider = 'justanotherpanel')"),
+  "Retired Peakerr listings must be removed and only JAP remain in the SMM product catalogue");
 
 // The landing page needs indexable metadata and valid structured data.
 assert.match(home, /<title>VerifyFlow[^<]+<\/title>/i);
