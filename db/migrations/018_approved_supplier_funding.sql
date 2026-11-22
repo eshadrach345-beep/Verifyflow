@@ -1,4 +1,6 @@
--- Expand the supplier funding settings allowlist to the two approved OTP providers.
+-- Remove obsolete funding preferences and allow only the two approved OTP providers.
+DELETE FROM vf_supplier_funding_settings WHERE provider NOT IN ('grizzlysms', 'fivesim');
+
 ALTER TABLE vf_supplier_funding_settings
   DROP CONSTRAINT IF EXISTS vf_supplier_funding_settings_provider_check;
 
