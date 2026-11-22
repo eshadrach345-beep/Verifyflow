@@ -6,10 +6,11 @@ process.env.DATABASE_URL = "postgres://verifyflow-test:secret@example.invalid/ve
 const { sealCatalogProductToken, openCatalogProductToken } = require("../lib/catalog-token");
 
 const source = {
-  provider: "voidmob",
-  productType: "mobile_proxy",
-  productId: "plan_supplier_internal_987",
-  country: "gb"
+  provider: "bitcall",
+  productType: "sms_otp",
+  productId: "ALPHA-GB-whatsapp",
+  country: "gb",
+  countryCode: "GB_1"
 };
 const bitcallSource = { provider: "bitcall", productType: "sms_otp", productId: "ALPHA-US-whatsapp", country: "us", countryCode: "US_1", productName: "WhatsApp" };
 const bitcallToken = sealCatalogProductToken(bitcallSource);
@@ -21,9 +22,9 @@ assert.equal(token.includes(source.productId), false);
 assert.equal(token.toLowerCase().includes(source.provider), false);
 assert.deepEqual(openCatalogProductToken(token), source);
 
-const other = sealCatalogProductToken({ ...source, provider: "herosms", productType: "sms_otp", productId: "telegram" });
+const other = sealCatalogProductToken({ ...source, productId: "BRAVO-GB-telegram", productName: "Telegram" });
 assert.deepEqual(openCatalogProductToken(other), {
-  provider: "herosms", productType: "sms_otp", productId: "telegram", country: "gb"
+  provider: "bitcall", productType: "sms_otp", productId: "BRAVO-GB-telegram", country: "gb", countryCode: "GB_1", productName: "Telegram"
 });
 assert.notEqual(token, sealCatalogProductToken(source), "Tokens should use fresh IVs");
 
