@@ -59,7 +59,7 @@ async function main() {
     const body = JSON.parse(res.body);
 
     assert.equal(res.statusCode, 200);
-    assert.equal(res.headers["Cache-Control"], "public, s-maxage=300, stale-while-revalidate=3600");
+    assert.equal(res.headers["Cache-Control"], "private, no-store", "an unconfigured supplier catalogue must not be cached publicly");
     assert.equal(body.ok, true);
     assert.equal(body.country, "us");
     assert.equal(body.summary.sms, 0); // OTP now comes only from GrizzlySMS and 5SIM, which this legacy-supplier fixture does not configure.
