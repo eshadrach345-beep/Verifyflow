@@ -186,6 +186,13 @@ module.exports = async function handler(req, res) {
       const plan = catalog.plans.find(item => item.id === selection.productId);
       const selectedRegion = catalog.regions.find(item => item.id === region);
       const selectedOs = plan?.osTemplates.find(item => item.id === osTemplateId);
+      const renewalMigrations = await getPool().query(
+        "SELECT version FROM vf_schema_migrations WHERE version = ANY($1::text[])",
+        [["017_cloudzy_rdp", "018_cloudzy_renewal_lifecycle"]]
+      );
+      if (renewalMigrations.rowCount !== 2) {
+        return sendJson(res, 503, { ok: false, error: "RDP ordering is not ready yet. Please try again later." });
+      }
       if (!plan || !selectedRegion || !selectedOs || billingCycle !== "monthly") {
         return sendJson(res, 400, { ok: false, error: "Cloudzy RDP is currently sold on a monthly term only. Refresh the catalogue and choose a monthly plan." });
       }
@@ -305,7 +312,7 @@ module.exports = async function handler(req, res) {
       fivesim: process.env.FIVESIM_FULFILMENT_ENABLED === "true" && process.env.FIVESIM_AUTOBUY_CONFIRMED === "true",
       bitcall: process.env.BITCALL_FULFILMENT_ENABLED === "true" && process.env.BITCALL_AUTOBUY_CONFIRMED === "true",
       justanotherpanel: process.env.JUSTANOTHERPANEL_FULFILMENT_ENABLED === "true" && process.env.JUSTANOTHERPANEL_AUTOBUY_CONFIRMED === "true",
-      cloudzy: process.env.CLOUDZY_FULFILMENT_ENABLED === "true" && process.env.CLOUDZY_AUTOBUY_CONFIRMED === "true" && process.env.CLOUDZY_RENEWAL_MANAGEMENT_CONFIRMED === "true"
+      cloudzy: process.env.CLOUDZY_FULFILMENT_ENABLED === "true" && process.env.CLOUDZY_AUTOBUY_CONFIRMED === "true" && process.env.CLOUDZY_RENEWAL_MANAGEMENT_CONFIRMED === "true" && Boolean(process.env.CRON_SECRET)
     };
     if (!Object.hasOwn(fulfilmentSwitches, selectedProvider)) {
       return sendJson(res, 400, { ok: false, error: "Choose a supported supplier." });
