@@ -12,8 +12,7 @@ async function main() {
   assert.equal(numericValue("12.5"), 12.5);
   assert.equal(numericValue("not-a-number"), null);
 
-  const old = { fetch: global.fetch, retired: process.env.RETIRED_API_KEY, jap: process.env.JUSTANOTHERPANEL_API_KEY };
-  process.env.RETIRED_API_KEY = "test-retired";
+  const old = { fetch: global.fetch, jap: process.env.JUSTANOTHERPANEL_API_KEY };
   process.env.JUSTANOTHERPANEL_API_KEY = "test-jap";
   const requests = [];
   global.fetch = async (url, options) => {
@@ -38,7 +37,7 @@ async function main() {
     assert.equal(provider.eligibleServices[1].supplierRateReported, "0.80");
     assert.equal(provider.eligibleServices[1].rateUnit, "per_1000");
     assert.equal(provider.eligibleServices[1].supplierCurrency, "NGN");
-    assert(requests.every(item => item.url === "https://retirederr.com/api/v2"));
+    assert(requests.every(item => item.url === "https://justanotherpanel.com/api/v2"));
     assert(requests.some(item => item.action === "services"));
 
     // Node's AbortError exposes legacy DOMException code 20. It must be
@@ -49,7 +48,6 @@ async function main() {
     assert.match(timedOut.message, /timed out/i);
   } finally {
     global.fetch = old.fetch;
-    if (old.retired === undefined) delete process.env.RETIRED_API_KEY; else process.env.RETIRED_API_KEY = old.retired;
     if (old.jap === undefined) delete process.env.JUSTANOTHERPANEL_API_KEY; else process.env.JUSTANOTHERPANEL_API_KEY = old.jap;
   }
   console.log("SMM supplier catalogue tests passed (all supplier services are available for owner selection).");
