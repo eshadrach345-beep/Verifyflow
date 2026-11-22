@@ -37,6 +37,7 @@ module.exports = async function handler(req, res) {
            WHEN 'long_term_number' THEN 'Long-term numbers'
            WHEN 'dedicated_number' THEN 'Dedicated numbers'
            WHEN 'esim' THEN 'eSIM'
+           WHEN 'hlr_lookup' THEN 'HLR lookups'
            WHEN 'mobile_proxy' THEN 'Mobile proxies'
            ELSE 'Other'
          END) AS platform,
@@ -83,7 +84,8 @@ module.exports = async function handler(req, res) {
         supplierCostMinor: row.supplier_cost_minor,
         supplierCurrency: row.supplier_currency,
         subtotalMinor: row.subtotal_minor,
-        orderCurrency: row.currency
+        orderCurrency: row.currency,
+        eurUsdRate: process.env.VERIFYFLOW_EUR_USD_RATE
       }),
       lastErrorCode: row.last_error_code,
       lastErrorMessage: row.last_error_message,
@@ -98,7 +100,7 @@ module.exports = async function handler(req, res) {
 
     const fundingMap = new Map();
     for (const order of orders) {
-      if (!["voidmob", "herosms", "grizzlysms", "fivesim", "peakerr", "justanotherpanel"].includes(order.supplier) ||
+      if (!["voidmob", "herosms", "grizzlysms", "fivesim", "bitcall", "peakerr", "justanotherpanel"].includes(order.supplier) ||
           !["paid", "processing", "completed"].includes(order.status) || order.paymentStatus !== "paid") continue;
       const key = order.supplier + "::" + order.platform + "::" + order.paymentCurrency;
       const current = fundingMap.get(key) || {
