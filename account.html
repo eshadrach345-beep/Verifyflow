@@ -495,6 +495,16 @@
    if(data.code)add("Latest code",data.code);
    add("Expires",data.expires_at?dateLabel(data.expires_at):null);
   }
+  if(order.product_type==="rdp_server"){
+   add("Server status",data.status);
+   add("Server name",data.hostname);
+   add("Region",data.region);
+   add("Server IP",data.ip_address);
+   add("RDP port",data.rdp_port||3389);
+   add("Windows username",data.username||"Administrator");
+   add("Windows password",data.password);
+   if(!data.password) add("Credentials","Being prepared — refresh service status shortly.");
+  }
   if(order.product_type==="hlr_lookup"){
    const results=Array.isArray(data.hlr_results)?data.hlr_results:(data.hlr_results?[data.hlr_results]:[]);
    results.slice(0,100).forEach((entry,index)=>{
@@ -582,8 +592,10 @@
  let accountOrderRefreshBusy=false;
  async function autoRefreshActiveOrders(){
   if(accountOrderRefreshBusy||document.visibilityState==="hidden")return;
-  const pending=currentOrders.filter(order=>order.has_active_delivery&&["sms_otp","smm_service"].includes(order.product_type)&&
-   (order.product_type==="sms_otp"?order.customer_delivery?.status==="waiting":!["completed","failed","unknown"].includes(String(order.fulfilment_status||"").toLowerCase())));
+  const pending=currentOrders.filter(order=>order.has_active_delivery&&["sms_otp","smm_service","rdp_server"].includes(order.product_type)&&
+   (order.product_type==="sms_otp"?order.customer_delivery?.status==="waiting":
+    order.product_type==="rdp_server"?!order.customer_service?.password&&!["failed","unknown"].includes(String(order.fulfilment_status||"").toLowerCase()):
+    !["completed","failed","unknown"].includes(String(order.fulfilment_status||"").toLowerCase())));
   if(!pending.length)return;
   accountOrderRefreshBusy=true;
   try{

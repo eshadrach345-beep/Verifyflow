@@ -53,6 +53,8 @@ const routes = {
   "auth/reset-password": require("../api-handlers/auth/reset-password"),
   "auth/verify-email": require("../api-handlers/auth/verify-email"),
   "catalog": require("../api-handlers/catalog"),
+  "cloudzy/catalog": require("../api-handlers/cloudzy/catalog"),
+  "cloudzy/quote": require("../api-handlers/cloudzy/quote"),
   "marketing-catalog": require("../api-handlers/marketing-catalog"),
   "db-status": require("../api-handlers/db-status"),
   "health": require("../api-handlers/health"),
