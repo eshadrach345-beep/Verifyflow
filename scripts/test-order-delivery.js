@@ -41,6 +41,8 @@ assert.equal(rental.received, true);
 
 assert.equal(mapSupplierState("sms_otp", "code_received"), "completed");
 assert.equal(mapSupplierState("long_term_number", "active"), "completed");
+assert.equal(mapSupplierState("hlr_lookup", "completed"), "completed");
+assert.equal(mapSupplierState("hlr_lookup", "partially_completed"), "completed");
 
 const orderApi = fs.readFileSync("api-handlers/orders.js", "utf8");
 const dashboard = fs.readFileSync("dashboard.html", "utf8");
@@ -51,4 +53,6 @@ assert.ok(!orderApi.includes("o.metadata AS"), "Raw order metadata must not be r
 assert.match(dashboard, /verification code/i);
 assert.ok(dashboard.includes("Check for SMS"));
 assert.ok(account.includes("Latest code"));
+assert.ok(orderApi.includes("hlr_results"));
+assert.ok(account.includes("Connectivity") && account.includes("Ported"), "HLR results must be visible in customer order details.");
 console.log("Customer order delivery tests passed (OTP parsing, customer-safe fields and dashboard rendering).");
