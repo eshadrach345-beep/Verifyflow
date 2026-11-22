@@ -1,6 +1,7 @@
 "use strict";
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
 const { readProvider } = require("../../lib/smm-catalog");
+const { getOtpCountries } = require("../../lib/bitcall");
 const SUPPLIERS = new Set(["justanotherpanel"]);
 function adminEmails() { return String(process.env.VERIFYFLOW_ADMIN_EMAILS || "").split(",").map(v => v.trim().toLowerCase()).filter(Boolean); }
 async function requireAdmin(req,res) {
@@ -10,6 +11,28 @@ async function requireAdmin(req,res) {
   if(!allowed.length){sendJson(res,503,{ok:false,error:"Admin access is not configured."});return false;}
   if(!allowed.includes(String(user.email||"").toLowerCase())){sendJson(res,403,{ok:false,error:"You do not have admin access."});return false;}
   return true;
+}
+async function readBitcallStatus() {
+  if (!process.env.BITCALL_KEY_ID || !process.env.BITCALL_API_SECRET) {
+    return { provider: "bitcall", label: "Bitcall", connected: false, message: "API credentials are not configured.", balance: null, currency: null, eligibleServices: [], eligibleCount: 0, totalServices: null, catalogueLabel: "OTP countries" };
+  }
+  try {
+    const countries = await getOtpCountries();
+    return {
+      provider: "bitcall", label: "Bitcall", connected: true,
+      message: "Bitcall API connected. Wallet balance is not displayed; account:read is optional.",
+      balance: null, currency: null, eligibleServices: [],
+      eligibleCount: countries.length, totalServices: countries.length,
+      catalogueLabel: "OTP countries"
+    };
+  } catch (error) {
+    return {
+      provider: "bitcall", label: "Bitcall", connected: false,
+      message: error.code === "INVALID_API_KEY" ? "Bitcall rejected the API key." : "Bitcall API connection could not be verified.",
+      balance: null, currency: null, eligibleServices: [], eligibleCount: 0,
+      totalServices: null, catalogueLabel: "OTP countries"
+    };
+  }
 }
 async function balance(provider, key, read) {
   if(!process.env[key]) return {configured:false,connected:false,balance:null,currency:"USD",message:provider+" API key is not configured."};
@@ -32,7 +55,7 @@ module.exports=async function handler(req,res) {
       return sendJson(res,200,{ok:true,provider,minimumDepositMinor:minor});
     }
     const [providers,settings]=await Promise.all([
-      Promise.all([readProvider("justanotherpanel")]),
+      Promise.all([readBitcallStatus(), readProvider("justanotherpanel")]),
       pool.query("SELECT provider, minimum_deposit_minor FROM vf_supplier_funding_settings WHERE provider = 'justanotherpanel'")
     ]);
     const minimumDeposits=Object.fromEntries(settings.rows.map(row=>[row.provider,row.minimum_deposit_minor==null?null:Number(row.minimum_deposit_minor)]));
