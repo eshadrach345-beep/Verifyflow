@@ -134,9 +134,18 @@
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || "Social media product manager unavailable.");
       providers = data.providers || [];
+      supplierSelect.innerHTML = providers.map(provider =>
+        '<option value="' + esc(provider.provider) + '">' + esc(provider.label) +
+        (provider.connected ? ' · connected' : ' · not connected') + '</option>'
+      ).join("");
+      supplierSelect.disabled = providers.length === 0;
+      if (providers.length && !providers.some(provider => provider.provider === supplierSelect.value)) {
+        supplierSelect.value = providers[0].provider;
+      }
       products = data.products || [];
       productsTableReady = data.productsTableReady !== false;
       productsSetupMessage = data.productsMessage || productsSetupMessage;
+      serviceSelect.disabled = false;
       renderServices(serviceSelect.value);
       saveButton.disabled = !productsTableReady;
       renderProducts();
