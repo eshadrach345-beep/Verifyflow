@@ -27,7 +27,7 @@ assert.ok(smm.includes('action: "add"')&&smm.includes('action: "status"'));
 assert.ok(smm.includes("service, link, quantity"));
 assert.ok(catalog.includes('getCatalog: getGrizzlyCatalog'));
 assert.ok(catalog.includes('getCatalog: getFiveSimCatalog'));
-assert.ok(catalog.includes('provider: "grizzlysms"')&&catalog.includes('provider: "fivesim"'));
+assert.ok(catalog.includes('otpItems("grizzlysms"')&&catalog.includes('otpItems("fivesim"'));
 assert.ok(smmCatalog.includes("justanotherpanel"));
 assert.ok(!smmCatalog.includes("peakerr"));
 assert.ok(!orderCreate.includes("voidmob")&&!orderCreate.includes("herosms")&&!orderCreate.includes("peakerr"));
