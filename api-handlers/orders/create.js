@@ -323,10 +323,13 @@ module.exports = async function handler(req, res) {
       return sendJson(res, 503, { ok: false, error: "A current price could not be confirmed for this product." });
     }
 
+    const tax = calculateVat(quote.salePriceCents);
+    if (productType === "rdp_server") quote.supplierInput.renewalPriceCents = tax.totalUsdMinor;
+
     if (paymentMethod === "wallet") {
       try {
         const result = await createWalletOrder({
-          user, checkoutKey, productType, selectedProvider, quote, tax: calculateVat(quote.salePriceCents),
+          user, checkoutKey, productType, selectedProvider, quote, tax,
           billingCountry,
           sandboxMode: String(config.environment || "").toUpperCase() !== "LIVE"
         });
@@ -338,7 +341,6 @@ module.exports = async function handler(req, res) {
       }
     }
 
-    const tax = calculateVat(quote.salePriceCents);
     const checkoutAmount = paymentMethod === "nowpayments"
       ? { currency: "USD", amountMinor: tax.totalUsdMinor, usdNgnRate: null }
       : getCheckoutAmount(tax.totalUsdMinor, billingCountry);
