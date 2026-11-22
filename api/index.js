@@ -61,6 +61,8 @@ const routes = {
   "orders": require("../api-handlers/orders"),
   "orders/create": require("../api-handlers/orders/create"),
   "orders/refresh": require("../api-handlers/orders/refresh"),
+  "orders/rdp-renewal": require("../api-handlers/orders/rdp-renewal"),
+  "cron/cloudzy-renewals": require("../api-handlers/cron/cloudzy-renewals"),
   "support/chat": require("../api-handlers/support-chat"),
   "wallet": require("../api-handlers/wallet/index"),
   "wallet/deposit": require("../api-handlers/wallet/deposit"),
