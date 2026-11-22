@@ -163,7 +163,8 @@ module.exports = async function handler(req, res) {
       sections: {
         sms: { ok: true, items, message },
         rentals: unavailable("Long-term number offers will appear when Bitcall exposes supported rental products."),
-        esim: unavailable("eSIM catalogue is being connected."),
+        esim: { ok: true, items: esimItems, message: esimMessage },
+        hlr: { ok: true, items: hlrItems, message: hlrMessage },
         proxies: unavailable("This category is not currently offered."),
         dedicated: unavailable("Dedicated number offers will appear when supported by the supplier API.")
       },
@@ -186,7 +187,7 @@ module.exports = async function handler(req, res) {
         dedicated: unavailable("Dedicated number offers are not currently available."),
         hlr: unavailable("HLR lookup catalogue is temporarily unavailable.")
       },
-      summary: { sms: 0, rentals: 0, esim: 0, proxies: 0, dedicated: 0 }
+      summary: { sms: 0, rentals: 0, esim: 0, proxies: 0, dedicated: 0, hlr: 0 }
     }, "private, no-store");
   }
 };
