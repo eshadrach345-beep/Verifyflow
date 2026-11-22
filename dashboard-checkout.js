@@ -513,6 +513,26 @@ document.body.insertAdjacentHTML("beforeend", `
           message.textContent = (error.message || "Could not load HeroSMS verification options.") + " Please close checkout and refresh the catalogue before paying.";
         });
     }
+    if (selected.productType === "rdp_server") {
+      try {
+        const quoteResponse = await fetch("/api/cloudzy/quote", {
+          method: "POST", credentials: "same-origin", cache: "no-store",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ productId: selected.productId, region: selected.region, osTemplateId: selected.osTemplateId, billingCycle: selected.billingCycle })
+        });
+        const quote = await quoteResponse.json().catch(() => ({}));
+        if (!quoteResponse.ok || !quote.ok || !Number.isSafeInteger(Number(quote.priceCents))) throw new Error(quote.error || "The RDP configuration could not be priced. Refresh and try again.");
+        selected.estimate = Number(quote.priceCents);
+        selected.expectedPriceCents = Number(quote.priceCents);
+        selected.productName += " · " + quote.regionName + " · " + quote.osTemplateName + " · Monthly";
+        document.getElementById("vf-checkout-product").textContent = selected.productName;
+        renderEstimate(selected.estimate);
+      } catch (error) {
+        message.textContent = error.message || "The RDP quote could not be confirmed.";
+        delete button.dataset.vfOpening;
+        return;
+      }
+    }
     dialog.showModal();
     // Do not hold the checkout modal open while the wallet API responds.
     refreshWalletBalance();
@@ -631,6 +651,7 @@ document.body.insertAdjacentHTML("beforeend", `
       payload.region = selected.region;
       payload.osTemplateId = selected.osTemplateId;
       payload.billingCycle = selected.billingCycle || "monthly";
+      payload.expectedPriceCents = selected.expectedPriceCents;
     }
     try {
       const response = await fetch("/api/orders/create", {
