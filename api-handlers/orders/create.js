@@ -186,8 +186,8 @@ module.exports = async function handler(req, res) {
       const plan = catalog.plans.find(item => item.id === selection.productId);
       const selectedRegion = catalog.regions.find(item => item.id === region);
       const selectedOs = plan?.osTemplates.find(item => item.id === osTemplateId);
-      if (!plan || !selectedRegion || !selectedOs || !["hourly", "daily", "weekly", "monthly", "quarterly", "semi-annually", "annually"].includes(billingCycle)) {
-        return sendJson(res, 400, { ok: false, error: "The selected RDP plan, location or Windows version is no longer available. Refresh the catalogue." });
+      if (!plan || !selectedRegion || !selectedOs || billingCycle !== "monthly") {
+        return sendJson(res, 400, { ok: false, error: "Cloudzy RDP is currently sold on a monthly term only. Refresh the catalogue and choose a monthly plan." });
       }
       if (plan.inStock === false) return sendJson(res, 409, { ok: false, error: "This RDP plan is currently out of stock. Choose another plan." });
       const cloudzyQuote = await quoteCloudzyPlan({ planId: plan.id, region, billingCycle });
@@ -212,7 +212,7 @@ module.exports = async function handler(req, res) {
         salePriceCents,
         supplierPriceCents,
         supplierCurrency,
-        supplierInput: { planId: plan.id, region, osTemplateId, billingCycle },
+        supplierInput: { planId: plan.id, region, osTemplateId, billingCycle, retailPriceCents: salePriceCents },
         productSnapshot: {
           platform: "Windows RDP",
           planId: plan.id, planName: plan.name, region, regionName: selectedRegion.name,
