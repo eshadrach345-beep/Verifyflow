@@ -14,7 +14,8 @@ function json(res, status, body, cacheControl = "private, no-store") {
   res.end(JSON.stringify(body));
 }
 function bitcallReady() {
-  return process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED === "true" &&
+  return Boolean(process.env.BITCALL_KEY_ID && process.env.BITCALL_API_SECRET) &&
+    process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED === "true" &&
     process.env.BITCALL_FULFILMENT_ENABLED === "true" &&
     process.env.BITCALL_AUTOBUY_CONFIRMED === "true";
 }
