@@ -186,8 +186,15 @@ module.exports = async function handler(req, res) {
       const plan = catalog.plans.find(item => item.id === selection.productId);
       const selectedRegion = catalog.regions.find(item => item.id === region);
       const selectedOs = plan?.osTemplates.find(item => item.id === osTemplateId);
-      if (!plan || !selectedRegion || !selectedOs || !["hourly", "daily", "weekly", "monthly", "quarterly", "semi-annually", "annually"].includes(billingCycle)) {
-        return sendJson(res, 400, { ok: false, error: "The selected RDP plan, location or Windows version is no longer available. Refresh the catalogue." });
+      const renewalMigrations = await getPool().query(
+        "SELECT version FROM vf_schema_migrations WHERE version = ANY($1::text[])",
+        [["017_cloudzy_rdp", "018_cloudzy_renewal_lifecycle"]]
+      );
+      if (renewalMigrations.rowCount !== 2) {
+        return sendJson(res, 503, { ok: false, error: "RDP ordering is not ready yet. Please try again later." });
+      }
+      if (!plan || !selectedRegion || !selectedOs || billingCycle !== "monthly") {
+        return sendJson(res, 400, { ok: false, error: "Cloudzy RDP is currently sold on a monthly term only. Refresh the catalogue and choose a monthly plan." });
       }
       if (plan.inStock === false) return sendJson(res, 409, { ok: false, error: "This RDP plan is currently out of stock. Choose another plan." });
       const cloudzyQuote = await quoteCloudzyPlan({ planId: plan.id, region, billingCycle });
@@ -212,7 +219,7 @@ module.exports = async function handler(req, res) {
         salePriceCents,
         supplierPriceCents,
         supplierCurrency,
-        supplierInput: { planId: plan.id, region, osTemplateId, billingCycle },
+        supplierInput: { planId: plan.id, region, osTemplateId, billingCycle, retailPriceCents: salePriceCents },
         productSnapshot: {
           platform: "Windows RDP",
           planId: plan.id, planName: plan.name, region, regionName: selectedRegion.name,
@@ -305,7 +312,7 @@ module.exports = async function handler(req, res) {
       fivesim: process.env.FIVESIM_FULFILMENT_ENABLED === "true" && process.env.FIVESIM_AUTOBUY_CONFIRMED === "true",
       bitcall: process.env.BITCALL_FULFILMENT_ENABLED === "true" && process.env.BITCALL_AUTOBUY_CONFIRMED === "true",
       justanotherpanel: process.env.JUSTANOTHERPANEL_FULFILMENT_ENABLED === "true" && process.env.JUSTANOTHERPANEL_AUTOBUY_CONFIRMED === "true",
-      cloudzy: process.env.CLOUDZY_FULFILMENT_ENABLED === "true" && process.env.CLOUDZY_AUTOBUY_CONFIRMED === "true" && process.env.CLOUDZY_RENEWAL_MANAGEMENT_CONFIRMED === "true"
+      cloudzy: process.env.CLOUDZY_FULFILMENT_ENABLED === "true" && process.env.CLOUDZY_AUTOBUY_CONFIRMED === "true" && process.env.CLOUDZY_RENEWAL_MANAGEMENT_CONFIRMED === "true" && Boolean(process.env.CRON_SECRET)
     };
     if (!Object.hasOwn(fulfilmentSwitches, selectedProvider)) {
       return sendJson(res, 400, { ok: false, error: "Choose a supported supplier." });
@@ -323,10 +330,13 @@ module.exports = async function handler(req, res) {
       return sendJson(res, 503, { ok: false, error: "A current price could not be confirmed for this product." });
     }
 
+    const tax = calculateVat(quote.salePriceCents);
+    if (productType === "rdp_server") quote.supplierInput.renewalPriceCents = tax.totalUsdMinor;
+
     if (paymentMethod === "wallet") {
       try {
         const result = await createWalletOrder({
-          user, checkoutKey, productType, selectedProvider, quote, tax: calculateVat(quote.salePriceCents),
+          user, checkoutKey, productType, selectedProvider, quote, tax,
           billingCountry,
           sandboxMode: String(config.environment || "").toUpperCase() !== "LIVE"
         });
@@ -338,7 +348,6 @@ module.exports = async function handler(req, res) {
       }
     }
 
-    const tax = calculateVat(quote.salePriceCents);
     const checkoutAmount = paymentMethod === "nowpayments"
       ? { currency: "USD", amountMinor: tax.totalUsdMinor, usdNgnRate: null }
       : getCheckoutAmount(tax.totalUsdMinor, billingCountry);

@@ -63,7 +63,7 @@ module.exports = async function handler(req, res) {
       [user.id]
     );
     const rdpResult = await getPool().query(
-      "SELECT s.order_id,s.server_id,s.hostname,s.region,s.os_template_id,s.server_state,s.ip_address,s.username,s.rdp_port,s.password_ciphertext,s.password_iv,s.password_auth_tag " +
+      "SELECT s.order_id,s.server_id,s.hostname,s.region,s.os_template_id,s.server_state,s.ip_address,s.username,s.rdp_port,s.password_ciphertext,s.password_iv,s.password_auth_tag,s.next_renewal_at,s.monthly_retail_price_cents,s.auto_renew_enabled,s.renewal_state " +
       "FROM vf_cloudzy_servers s JOIN vf_orders o ON o.id=s.order_id WHERE o.user_id=$1",
       [user.id]
     );
@@ -71,7 +71,9 @@ module.exports = async function handler(req, res) {
       status: row.server_state, server_id: row.server_id, hostname: row.hostname,
       region: row.region, os_template_id: row.os_template_id, ip_address: row.ip_address,
       username: row.username || "Administrator", password: decryptPassword(row),
-      rdp_port: Number(row.rdp_port || 3389)
+      rdp_port: Number(row.rdp_port || 3389), next_renewal_at: row.next_renewal_at,
+      monthly_price_cents: Number(row.monthly_retail_price_cents || 0),
+      auto_renew_enabled: row.auto_renew_enabled === true, renewal_state: row.renewal_state || "idle"
     }]));
     for (const order of result.rows) {
       if (order.product_type === "rdp_server") {

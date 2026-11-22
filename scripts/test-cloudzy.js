@@ -6,6 +6,7 @@ async function main() {
   process.env.CLOUDZY_API_TOKEN = "hpt_test_token";
   process.env.CLOUDZY_API_BASE_URL = "https://dash.cloudzy.com/api";
   const calls = [];
+  let autoRenew = false;
   const originalFetch = global.fetch;
   global.fetch = async (url, options = {}) => {
     calls.push({ url: String(url), options });
@@ -30,10 +31,13 @@ async function main() {
       ] };
     } else if (String(url).endsWith("/pricing/quote")) {
       payload = { data: { grandTotalCents: 1500, subtotalMonthlyCents: 1500, currency: "USD" } };
-    } else if (String(url).endsWith("/services")) {
+    } else if (String(url).endsWith("/services") && options.method === "POST") {
       payload = { data: { id: "server-123", state: "provisioning" } };
+    } else if (String(url).endsWith("/services/server-123") && options.method === "PATCH") {
+      autoRenew = JSON.parse(options.body).autoRenew;
+      payload = { data: { id: "server-123", state: "active", autoRenew } };
     } else {
-      payload = { data: { id: "server-123", state: "active", ipAddress: "192.0.2.10" } };
+      payload = { data: { id: "server-123", state: "active", ipAddress: "192.0.2.10", autoRenew, nextRenewalAt: "2026-12-22T00:00:00.000Z" } };
     }
     return new Response(JSON.stringify(payload), { status: 200, headers: { "Content-Type": "application/json" } });
   };
@@ -61,6 +65,14 @@ async function main() {
     assert.equal(JSON.parse(createCall.options.body).osTemplateId, "win-2022");
     assert.equal(cloudzy.extractIpAddress({ ipAddress: "192.0.2.10" }), "192.0.2.10");
     assert.equal(cloudzy.extractPassword({ password: "sample" }), "sample");
+    const server = await cloudzy.getServer("server-123");
+    assert.equal(cloudzy.extractNextRenewalAt(server), "2026-12-22T00:00:00.000Z");
+    assert.equal(cloudzy.extractAutoRenew(server), false);
+    await cloudzy.updateServer("server-123", { autoRenew: true });
+    assert.equal(autoRenew, true);
+    const updateCall = calls.find(call => call.options.method === "PATCH");
+    assert.equal(updateCall.options.headers.Authorization, "Bearer hpt_test_token");
+    assert.deepEqual(JSON.parse(updateCall.options.body), { autoRenew: true });
     await assert.rejects(
       () => cloudzy.quotePlan({ planId: "p", region: "r", billingCycle: "fortnightly" }),
       error => error.code === "CLOUDZY_INVALID_BILLING_CYCLE"

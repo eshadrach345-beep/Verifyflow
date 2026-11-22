@@ -25,7 +25,8 @@ module.exports = async function handler(req, res) {
       process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED === "true" &&
       process.env.CLOUDZY_FULFILMENT_ENABLED === "true" &&
       process.env.CLOUDZY_AUTOBUY_CONFIRMED === "true" &&
-      process.env.CLOUDZY_RENEWAL_MANAGEMENT_CONFIRMED === "true";
+      process.env.CLOUDZY_RENEWAL_MANAGEMENT_CONFIRMED === "true" &&
+      Boolean(process.env.CRON_SECRET);
     const markup = Number(process.env.CLOUDZY_RETAIL_MARKUP_PERCENT || 20);
     if (!Number.isFinite(markup) || markup < 0 || markup > 200) {
       return json(res, 503, { ok: false, items: [], regions: catalog.regions, osTemplates: catalog.osTemplates, message: "RDP pricing is temporarily unavailable." });

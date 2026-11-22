@@ -30,6 +30,9 @@ const proxyCatalog = fs.readFileSync("api-handlers/catalog.js", "utf8");
 const accountPage = fs.readFileSync("account.html", "utf8");
 
 const categories = ["sms", "esim", "hlr", "marketing"];
+assert.ok(dashboard.includes('data-catalog-tab="rdp"'), "Dashboard must expose the Cloudzy RDP category");
+assert.ok(checkout.includes('category === "rdp"') && checkout.includes('data-rdp-region'), "RDP cards must offer Cloudzy region and Windows template selection");
+assert.ok(accountPage.includes("data-rdp-autorenew") && accountPage.includes("Next renewal"), "RDP orders must expose renewal date and auto-renew controls");
 
 // The homepage category links must land on the live catalogue filter.
 for (const category of categories) {

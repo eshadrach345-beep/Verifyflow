@@ -49,5 +49,11 @@
         }
       ]
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/cloudzy-renewals",
+      "schedule": "0 2 * * *"
+    }
   ]
 }
