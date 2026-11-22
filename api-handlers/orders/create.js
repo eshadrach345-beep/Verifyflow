@@ -4,9 +4,7 @@ const { randomBytes, randomUUID } = require("node:crypto");
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
 const { getSquadConfig, initiateSquadPayment } = require("../../lib/squad");
 const { createInvoice } = require("../../lib/nowpayments");
-const { quoteProduct: quoteGrizzlySmsProduct } = require("../../lib/grizzlysms");
-const { quoteProduct: quoteFiveSimProduct } = require("../../lib/fivesim");
-const { quoteHlrProduct: quoteBitcallHlrProduct } = require("../../lib/bitcall");
+const { quoteOtpProduct: quoteBitcallOtpProduct, quoteEsimProduct: quoteBitcallEsimProduct, quoteHlrProduct: quoteBitcallHlrProduct } = require("../../lib/bitcall");
 const { getCheckoutAmount } = require("../../lib/checkout-currency");
 const { applySquadMinimum } = require("../../lib/squad-minimum");
 const { calculateVat } = require("../../lib/vat");
@@ -283,8 +281,8 @@ module.exports = async function handler(req, res) {
         return sendJson(res, 400, { ok: false, error: "That product selection does not match the selected service. Refresh the catalogue." });
       }
       selectedProvider = selection.provider;
-      if (selection.provider === "bitcall" && productType !== "hlr_lookup") {
-        return sendJson(res, 503, { ok: false, error: "Bitcall is only available for HLR lookup orders." });
+      if (selection.provider === "bitcall" && !["sms_otp", "esim", "hlr_lookup"].includes(productType)) {
+        return sendJson(res, 503, { ok: false, error: "This service is not available for online purchase yet." });
       }
       const input = {
         productId: selection.productId,
@@ -296,21 +294,19 @@ module.exports = async function handler(req, res) {
         provider: selection.provider,
         verificationType: String(body.verificationType || "sms").toLowerCase()
       };
-      quote = selection.provider === "bitcall" && productType === "hlr_lookup"
-        ? await quoteBitcallHlrProduct(selection.productId, body.phoneNumbers)
-        : selection.provider === "grizzlysms"
-          ? await quoteGrizzlySmsProduct(productType, input)
-          : selection.provider === "fivesim"
-            ? await quoteFiveSimProduct(productType, input)
+      quote = selection.provider === "bitcall" && productType === "sms_otp"
+        ? await quoteBitcallOtpProduct(selection.productId, selection.countryCode || String(selection.country || "us").toUpperCase())
+        : selection.provider === "bitcall" && productType === "esim"
+          ? await quoteBitcallEsimProduct(selection.productId)
+          : selection.provider === "bitcall" && productType === "hlr_lookup"
+            ? await quoteBitcallHlrProduct(selection.productId, body.phoneNumbers)
             : null;
       if (!quote) return sendJson(res, 400, { ok: false, error: "That supplier is no longer supported. Refresh the catalogue and choose an available product." });
     }
     traceCheckout("supplier_quote_ready");
 
     const fulfilmentSwitches = {
-      grizzlysms: process.env.GRIZZLYSMS_FULFILMENT_ENABLED === "true" && process.env.GRIZZLYSMS_AUTOBUY_CONFIRMED === "true",
-      fivesim: process.env.FIVESIM_FULFILMENT_ENABLED === "true" && process.env.FIVESIM_AUTOBUY_CONFIRMED === "true",
-      bitcall: process.env.BITCALL_FULFILMENT_ENABLED === "true" && process.env.BITCALL_AUTOBUY_CONFIRMED === "true",
+      bitcall: Boolean(process.env.BITCALL_KEY_ID && process.env.BITCALL_API_SECRET) && process.env.BITCALL_FULFILMENT_ENABLED === "true" && process.env.BITCALL_AUTOBUY_CONFIRMED === "true",
       justanotherpanel: process.env.JUSTANOTHERPANEL_FULFILMENT_ENABLED === "true" && process.env.JUSTANOTHERPANEL_AUTOBUY_CONFIRMED === "true",
       cloudzy: process.env.CLOUDZY_FULFILMENT_ENABLED === "true" && process.env.CLOUDZY_AUTOBUY_CONFIRMED === "true" && process.env.CLOUDZY_RENEWAL_MANAGEMENT_CONFIRMED === "true" && Boolean(process.env.CRON_SECRET)
     };
@@ -516,7 +512,7 @@ module.exports = async function handler(req, res) {
       error.code === "SUPPLIER_NOT_CONFIGURED" ? 503 :
       error.code === "COUNTRY_UNAVAILABLE" || error.code === "INVALID_DURATION" ? 400 : 503;
     const messages = {
-      COUNTRY_UNAVAILABLE: "SMS verification and long-term rentals currently use US numbers only.",
+      COUNTRY_UNAVAILABLE: "This service is not currently available in the selected country.",
       PRODUCT_UNAVAILABLE: "That product is currently unavailable. Please refresh the catalogue.",
       PRODUCT_NOT_FOUND: "That product could not be found. Please refresh the catalogue.",
       INVALID_DURATION: "Choose one of the available rental periods.",
@@ -528,12 +524,12 @@ module.exports = async function handler(req, res) {
       SUPPLIER_PRICE_INVALID: "A current product price could not be confirmed.",
       INVALID_PRODUCT: "Please select a valid product from the catalogue.",
       INVALID_CATALOG_SELECTION: "That product selection is no longer valid. Refresh the catalogue and try again.",
-      BITCALL_NOT_CONFIGURED: "Bitcall API credentials are not configured yet. Please contact support.",
-      BITCALL_EUR_USD_RATE_MISSING: "The EUR-to-USD pricing rate is not configured yet. Please contact support.",
-      BITCALL_EUR_USD_RATE_INVALID: "The EUR-to-USD pricing rate is invalid. Please contact support.",
-      BITCALL_CURRENCY_UNSUPPORTED: "This supplier price currency is not supported yet. Please contact support.",
+      BITCALL_NOT_CONFIGURED: "This service is temporarily unavailable. Please contact support.",
+      BITCALL_EUR_USD_RATE_MISSING: "Product pricing is temporarily unavailable. Please contact support.",
+      BITCALL_EUR_USD_RATE_INVALID: "Product pricing is temporarily unavailable. Please contact support.",
+      BITCALL_CURRENCY_UNSUPPORTED: "This product is temporarily unavailable. Please contact support.",
       BITCALL_HLR_NUMBERS_INVALID: "Enter valid international phone numbers, one per line.",
-      BITCALL_PRODUCT_UNAVAILABLE: "That supplier product is no longer available. Refresh the catalogue and try again."
+      BITCALL_PRODUCT_UNAVAILABLE: "That product is no longer available. Refresh the catalogue and try again."
     };
     return sendJson(res, status, { ok: false, error: messages[error.code] || "We couldn't prepare this order. Please refresh the catalogue and try again." });
   }

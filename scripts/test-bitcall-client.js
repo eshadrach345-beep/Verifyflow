@@ -26,6 +26,15 @@ async function main() {
         meta: { page: 2, totalPages: 2, hasNext: false }
       }), { status: 200 });
     }
+    if (parsed.pathname === "/v1/otp/services/POOL-US-whatsapp") {
+      return new Response(JSON.stringify({ data: [{
+        serviceId: "POOL-US-whatsapp", name: "WhatsApp", availableCount: 4,
+        price: { amount: 0.42, currency: "EUR" }, country: { countryCode: "US_1", name: "United States" }
+      }] }), { status: 200 });
+    }
+    if (parsed.pathname === "/v1/balance") {
+      return new Response(JSON.stringify({ balance: 25, reserved: 2, currency: "EUR" }), { status: 200 });
+    }
     if (parsed.pathname === "/v1/otp/activations" && options.method === "POST") {
       return new Response(JSON.stringify({ data: { activationId: "ord_EXAMPLE_activation_000000000000000001", status: "waiting" } }), { status: 201 });
     }
@@ -34,6 +43,15 @@ async function main() {
     }
     if (parsed.pathname === "/v1/esim/plans") {
       return new Response(JSON.stringify({ data: [{ planId: "pln_12345678901234567890", price: { amount: 3, currency: "EUR" } }], meta: { totalPages: 1 } }), { status: 200 });
+    }
+    if (parsed.pathname === "/v1/esim/orders" && options.method === "POST") {
+      return new Response(JSON.stringify({ data: { orderId: "ord_esim_1234567890", status: "pending" } }), { status: 202 });
+    }
+    if (parsed.pathname === "/v1/esim/orders/ord_esim_1234567890") {
+      return new Response(JSON.stringify({ data: { orderId: "ord_esim_1234567890", status: "delivered", esims: [{ iccid: "89012345678901234567" }] } }), { status: 200 });
+    }
+    if (parsed.pathname === "/v1/esim/profiles/89012345678901234567") {
+      return new Response(JSON.stringify({ data: { iccid: "89012345678901234567", activationCode: "LPA:1$SM-DP.EXAMPLE$MATCHING", appleInstallUrl: "https://example.test/install" } }), { status: 200 });
     }
     if (parsed.pathname === "/v1/hlr/products") {
       return new Response(JSON.stringify({ data: [{ productCode: "hlr:V11", category: "hlr", price: { amount: 1, currency: "EUR" } }], meta: { hasNext: false } }), { status: 200 });
@@ -58,14 +76,27 @@ async function main() {
     assert.equal(JSON.parse(calls.at(-1).body).serviceId, "POOL-US-whatsapp");
     const status = await bitcall.getOtpActivation(activation.activationId);
     assert.equal(status.code, "123456");
+    const account = await bitcall.getBalance();
+    assert.equal(account.balance, 25);
+    assert.equal(account.reserved, 2);
+    const otpQuote = await bitcall.quoteOtpProduct("POOL-US-whatsapp", "US_1");
+    assert.equal(otpQuote.provider, "bitcall");
+    assert.equal(otpQuote.supplierInput.countryCode, "US_1");
+    assert.equal(otpQuote.supplierPriceCents, 47);
+    assert.equal(otpQuote.supplierCurrency, "USD");
 
     const plans = await bitcall.getEsimPlans();
     assert.equal(plans.items[0].planId, "pln_12345678901234567890");
+    const esimOrder = await bitcall.createEsimOrder("pln_12345678901234567890");
+    assert.equal(esimOrder.orderId, "ord_esim_1234567890");
+    const esimDetail = await bitcall.getEsimOrder(esimOrder.orderId);
+    const esimProfile = await bitcall.getEsimProfile(esimDetail.esims[0].iccid);
+    assert.equal(esimProfile.activationCode.startsWith("LPA:"), true);
     const products = await bitcall.getHlrProducts();
     assert.equal(products[0].productCode, "hlr:V11");
     const hlrQuote = await bitcall.quoteHlrProduct("hlr:V11", ["+447700900123"]);
     assert.equal(hlrQuote.salePriceCents, 171);
-    assert.equal(hlrQuote.supplierCurrency, "EUR");
+    assert.equal(hlrQuote.supplierCurrency, "USD");
     const hlrJob = await bitcall.submitHlrLookup({ lookupType: "hlr-batch", productCode: "hlr:V11", numbers: ["+447700900123", "+2348012345678"] });
     assert.equal(hlrJob.status, "queued");
     assert.deepEqual(JSON.parse(calls.at(-1).body).numbers, ["+447700900123", "+2348012345678"]);
@@ -73,8 +104,8 @@ async function main() {
     await assert.rejects(() => bitcall.request("GET", "/v1/otp/services", { env: {} }), error => error.code === "BITCALL_NOT_CONFIGURED");
     await assert.rejects(() => bitcall.createOtpActivation(""), error => error.code === "BITCALL_SERVICE_ID_REQUIRED");
     await assert.rejects(() => bitcall.getOtpActivation("not-an-activation"), error => error.code === "BITCALL_ACTIVATION_ID_INVALID");
-    assert.equal(calls.filter(call => call.method === "POST").length, 2, "the client must not retry chargeable requests");
-    console.log("Bitcall client tests passed (auth, pagination, OTP, eSIM and HLR quotes, HLR batch submission, and no automatic purchase retries).");
+    assert.equal(calls.filter(call => call.method === "POST").length, 3, "the client must not retry chargeable requests");
+    console.log("Bitcall client tests passed (auth, account balance, pagination, exact OTP quote, activation, eSIM and HLR APIs, and no automatic purchase retries).");
   } finally {
     global.fetch = oldFetch;
     if (oldId === undefined) delete process.env.BITCALL_KEY_ID; else process.env.BITCALL_KEY_ID = oldId;
