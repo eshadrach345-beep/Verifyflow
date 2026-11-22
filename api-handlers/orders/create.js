@@ -3,6 +3,7 @@
 const { randomBytes, randomUUID } = require("node:crypto");
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
 const { getSquadConfig, initiateSquadPayment } = require("../../lib/squad");
+const { createInvoice } = require("../../lib/nowpayments");
 const { quoteProduct: quoteGrizzlySmsProduct } = require("../../lib/grizzlysms");
 const { quoteProduct: quoteFiveSimProduct } = require("../../lib/fivesim");
 const { quoteHlrProduct: quoteBitcallHlrProduct } = require("../../lib/bitcall");
@@ -162,8 +163,8 @@ module.exports = async function handler(req, res) {
 
     // Squad is the only hosted payment gateway. Wallet purchases remain internal.
     const paymentMethod = String(body.paymentMethod || "squad").toLowerCase();
-    if (!["wallet", "squad"].includes(paymentMethod)) {
-      return sendJson(res, 400, { ok: false, error: "Choose Wallet or Squad as your payment method." });
+    if (!["wallet", "squad", "nowpayments"].includes(paymentMethod)) {
+      return sendJson(res, 400, { ok: false, error: "Choose Wallet, Squad or Crypto as your payment method." });
     }
     const config = paymentMethod === "squad"
       ? (() => { const c = getSquadConfig(); return { environment: c.environment.toUpperCase() }; })()
@@ -289,14 +290,17 @@ module.exports = async function handler(req, res) {
     }
 
     const tax = calculateVat(quote.salePriceCents);
-    const checkoutAmount = getCheckoutAmount(tax.totalUsdMinor, billingCountry);
+    const checkoutAmount = paymentMethod === "nowpayments"
+      ? { currency: "USD", amountMinor: tax.totalUsdMinor, usdNgnRate: null }
+      : getCheckoutAmount(tax.totalUsdMinor, billingCountry);
     const paymentCurrency = checkoutAmount.currency;
-    // Squad's USD minimum is applied only to international USD payments.
-    // Any surplus is credited to the customer's USD wallet after verified payment.
-    const minimumCharge = applySquadMinimum(checkoutAmount.amountMinor, paymentCurrency);
+    // Squad minimum applies only to Squad; crypto invoices are priced in USD.
+    const minimumCharge = paymentMethod === "squad" ? applySquadMinimum(checkoutAmount.amountMinor, paymentCurrency) : { amountMinor: checkoutAmount.amountMinor, walletSurplusMinor: 0 };
     const paymentAmountMinor = minimumCharge.amountMinor;
     const walletSurplusMinor = minimumCharge.walletSurplusMinor;
-    const subtotalCheckoutAmount = getCheckoutAmount(quote.salePriceCents, billingCountry);
+    const subtotalCheckoutAmount = paymentMethod === "nowpayments"
+      ? { currency: "USD", amountMinor: quote.salePriceCents }
+      : getCheckoutAmount(quote.salePriceCents, billingCountry);
     const subtotalPaymentMinor = subtotalCheckoutAmount.amountMinor;
     const vatPaymentMinor = paymentAmountMinor - subtotalPaymentMinor - walletSurplusMinor;
 
@@ -396,6 +400,18 @@ module.exports = async function handler(req, res) {
         traceCheckout("squad_session_ready");
         checkoutUrl = initialized.checkoutUrl;
         providerResponse = initialized.raw;
+      } else if (paymentMethod === "nowpayments") {
+        const base = (process.env.PUBLIC_APP_URL || "https://verifyflow.us.ci").replace(/\/+$/, "");
+        const initialized = await createInvoice({
+          amountMinor: paymentAmountMinor, orderId: paymentReference,
+          description: "VerifyFlow order " + orderNumber,
+          successUrl: base + "/payment-return.html?paymentReference=" + encodeURIComponent(paymentReference),
+          cancelUrl: base + "/account.html?panel=orders"
+        });
+        checkoutUrl = initialized.invoiceUrl;
+        transactionReference = initialized.invoiceId;
+        providerResponse = initialized.raw;
+        traceCheckout("nowpayments_invoice_ready");
       }
       await pool.query(
         "UPDATE vf_payments SET checkout_url = $2, transaction_reference = $3, status = 'pending', provider_response = $4::jsonb, updated_at = NOW() WHERE payment_reference = $1",
@@ -403,7 +419,7 @@ module.exports = async function handler(req, res) {
       );
       await pool.query(
         "INSERT INTO vf_order_events (order_id, event_type, message, details) VALUES ($1, 'checkout_created', $2, $3::jsonb)",
-        [orderId, "Secure " + paymentCurrency + " Squad checkout was created.", JSON.stringify({ paymentReference, amountMinor: paymentAmountMinor, subtotalMinor: subtotalPaymentMinor, vatMinor: vatPaymentMinor, walletSurplusMinor, vatRate: tax.rate, currency: paymentCurrency, retailUsdMinor: quote.salePriceCents, retailUsdTotalMinor: tax.totalUsdMinor, vatUsdMinor: tax.vatMinor, usdNgnRate: checkoutAmount.usdNgnRate })]
+        [orderId, "Secure " + paymentCurrency + " " + (paymentMethod === "nowpayments" ? "NOWPayments crypto" : "Squad") + " checkout was created.", JSON.stringify({ paymentReference, amountMinor: paymentAmountMinor, subtotalMinor: subtotalPaymentMinor, vatMinor: vatPaymentMinor, walletSurplusMinor, vatRate: tax.rate, currency: paymentCurrency, retailUsdMinor: quote.salePriceCents, retailUsdTotalMinor: tax.totalUsdMinor, vatUsdMinor: tax.vatMinor, usdNgnRate: checkoutAmount.usdNgnRate })]
       );
       traceCheckout("checkout_response_ready");
       return sendJson(res, 200, {
