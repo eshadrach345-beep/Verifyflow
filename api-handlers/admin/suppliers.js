@@ -1,9 +1,7 @@
 "use strict";
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
 const { readProvider } = require("../../lib/smm-catalog");
-const { getBalance: getGrizzlySmsBalance } = require("../../lib/grizzlysms");
-const { getBalance: getFiveSimBalance } = require("../../lib/fivesim");
-const SUPPLIERS = new Set(["grizzlysms", "fivesim", "peakerr", "justanotherpanel"]);
+const SUPPLIERS = new Set(["justanotherpanel"]);
 function adminEmails() { return String(process.env.VERIFYFLOW_ADMIN_EMAILS || "").split(",").map(v => v.trim().toLowerCase()).filter(Boolean); }
 async function requireAdmin(req,res) {
   const user=await getSessionUser(req);
@@ -33,14 +31,12 @@ module.exports=async function handler(req,res) {
       await pool.query("INSERT INTO vf_supplier_funding_settings (provider, minimum_deposit_minor, currency, updated_at) VALUES ($1,$2,'USD',NOW()) ON CONFLICT (provider) DO UPDATE SET minimum_deposit_minor=EXCLUDED.minimum_deposit_minor,updated_at=NOW()",[provider,minor]);
       return sendJson(res,200,{ok:true,provider,minimumDepositMinor:minor});
     }
-    const [providers,grizzlySms,fiveSim,settings]=await Promise.all([
-      Promise.all([readProvider("peakerr"),readProvider("justanotherpanel")]),
-      balance("GrizzlySMS","GRIZZLYSMS_API_KEY",getGrizzlySmsBalance),
-      balance("5SIM","FIVESIM_API_KEY",getFiveSimBalance),
-      pool.query("SELECT provider, minimum_deposit_minor FROM vf_supplier_funding_settings")
+    const [providers,settings]=await Promise.all([
+      Promise.all([readProvider("justanotherpanel")]),
+      pool.query("SELECT provider, minimum_deposit_minor FROM vf_supplier_funding_settings WHERE provider = 'justanotherpanel'")
     ]);
     const minimumDeposits=Object.fromEntries(settings.rows.map(row=>[row.provider,row.minimum_deposit_minor==null?null:Number(row.minimum_deposit_minor)]));
-    return sendJson(res,200,{ok:true,updatedAt:new Date().toISOString(),providers:providers.map(({eligibleServices,...provider})=>({...provider,eligibleServices})),grizzlySms,fiveSim,minimumDeposits});
+    return sendJson(res,200,{ok:true,updatedAt:new Date().toISOString(),providers:providers.map(({eligibleServices,...provider})=>({...provider,eligibleServices})),minimumDeposits});
   } catch(error) {
     console.error("[admin/suppliers]",error.code||error.message);
     return sendJson(res,503,{ok:false,error:"Supplier report is temporarily unavailable."});
