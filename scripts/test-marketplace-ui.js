@@ -123,9 +123,6 @@ assert.ok(dashboard.includes("Receive an SMS code on a temporary number") &&
   dashboard.includes("Keep the same number for a selected period") &&
   dashboard.includes("Order this service for a public profile or post"),
   "All catalogue product families must have concise, useful customer-facing descriptions");
-assert.ok(proxyCatalog.includes('/proxy_plans?type=all&available=true'), "Proxy catalogue must request only currently purchasable plans");
-assert.ok(proxyCatalog.includes("pricePerGbCents") && proxyCatalog.includes("Number(plan.data_gb)"),
-  "Shared mobile proxy catalogue must expose a derived per-GB price");
 assert.ok(dashboard.includes("Unlimited traffic") && dashboard.includes('"Unlimited traffic · "') &&
   dashboard.includes("pricePerDayCents"),
   "Dedicated proxy terms must show unlimited traffic, the selected term and an effective daily rate");
@@ -179,9 +176,7 @@ assert.ok(walletDepositApi.includes("SQUAD_CONFIG_MISSING") &&
   walletApi.includes("42P10") && fs.readFileSync("lib/launch-readiness.js", "utf8").includes("vf_wallet_topups") &&
   squadMigration.includes("provider IN ('monnify','squad')"),
   "Wallet funding must expose Squad setup errors and migration 011 must retain historical payment-provider attribution");
-assert.ok(proxyCatalog.includes("Math.min(configuredPercent, 18)") &&
-  proxySupplier.includes("Math.min(requestedPercent, 18)"),
-  "Proxy quote and catalogue retail margins must both be capped at a competitive 18 percent");
+assert.ok(!dashboard.includes('data-catalog-tab="proxies"'), "Mobile proxy category must remain hidden until its supplier API is verified.");
 assert.ok(walletMigration.includes("CREATE TABLE IF NOT EXISTS vf_wallet_accounts") &&
   walletMigration.includes("CREATE TABLE IF NOT EXISTS vf_wallet_transactions") &&
   walletMigration.includes("CREATE TABLE IF NOT EXISTS vf_wallet_topups"),
