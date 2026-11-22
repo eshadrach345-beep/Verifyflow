@@ -123,10 +123,10 @@ fetch("/api/admin/access",{credentials:"same-origin",cache:"no-store",headers:{A
 <p class="muted">Manage the JustAnotherPanel catalogue, set retail markup and publish selected services to the VerifyFlow storefront.</p>
 <div class="admin-alert" id="smm-product-message" role="status" aria-live="polite">Connect the JAP API in Vercel to load its catalogue and publish products.</div>
 <form id="smm-product-form" class="smm-product-form">
-<label>Supplier<select id="smm-provider" disabled><option value="">Awaiting approved supplier</option></select></label>
-<label>Supplier service<select id="smm-service-id" disabled><option value="">Supplier connection required</option></select></label>
+<label>Supplier<select id="smm-provider"><option value="">Awaiting approved supplier</option></select></label>
+<label>Supplier service<select id="smm-service-id"><option value="">Supplier connection required</option></select></label>
 <label>Main category / platform<input id="smm-platform" placeholder="Choose from JAP catalogue"></label>
-<label>Subcategory<input id="smm-subcategory" disabled placeholder="Awaiting supplier"></label>
+<label>Subcategory<input id="smm-subcategory" placeholder="e.g. Followers, Likes, Views"></label>
 <label>Storefront product name<input id="smm-product-name" placeholder="Storefront product name"></label>
 <label>Retail markup (%)<input id="smm-markup-percent" type="number" value="50"></label>
 <label class="smm-description">Product description<textarea id="smm-description"></textarea></label>
