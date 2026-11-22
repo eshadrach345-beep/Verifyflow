@@ -234,3 +234,9 @@ body{padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
  .admin-wrap{max-width:430px!important}
  .admin-workspace-nav{bottom:0!important}
 }
+
+.admin-top-actions{display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important}
+.admin-workspace-nav a span{display:block!important;font-size:9px!important;line-height:1.1!important}
+.admin-workspace-nav a{font-size:15px!important;line-height:1!important}
+.admin-quick-action-button{font:inherit!important;text-align:left!important;cursor:pointer!important}
+#admin-logout{background:#35354e!important}
