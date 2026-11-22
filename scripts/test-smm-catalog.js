@@ -40,6 +40,13 @@ async function main() {
     assert.equal(provider.eligibleServices[1].supplierCurrency, "NGN");
     assert(requests.every(item => item.url === "https://peakerr.com/api/v2"));
     assert(requests.some(item => item.action === "services"));
+
+    // Node's AbortError exposes legacy DOMException code 20. It must be
+    // reported as a supplier timeout, not as an unknown numeric error.
+    global.fetch = async () => { throw new DOMException("The operation was aborted.", "AbortError"); };
+    const timedOut = await readProvider("justanotherpanel");
+    assert.equal(timedOut.connected, false);
+    assert.match(timedOut.message, /timed out/i);
   } finally {
     global.fetch = old.fetch;
     if (old.peak === undefined) delete process.env.PEAKERR_API_KEY; else process.env.PEAKERR_API_KEY = old.peak;
