@@ -24,20 +24,6 @@
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || "Supplier report unavailable.");
-      const voidMob = data.voidMob || { connected: false, message: "VoidMob account status unavailable." };
-      const voidMobCard = '<article class="admin-card"><strong>VoidMob</strong><div class="big">' + esc(voidMob.connected ? "API connected" : "API not connected") + '</div>' +
-        '<small>Wallet balance: <b>' + esc(voidMob.balanceFormatted || "—") + '</b></small>' +
-        '<small>' + esc(voidMob.message || "Read-only account check.") + '</small>' + minimumDepositControl("voidmob", data.minimumDeposits?.voidmob) + '</article>';
-      const hero = data.heroSms || { connected: false, accountKeyConfigured: false, retailApiConfigured: false, message: "HeroSMS account balance status unavailable." };
-      const retail = data.heroSmsRetail || { configured: false, connected: false, countryCount: 0, message: "HeroSMS retail catalogue status unavailable." };
-      const retailStatus = retail.connected ? "Retail catalogue API connected" : retail.configured ? "Retail catalogue API not responding" : "Retail catalogue key not configured";
-      const accountStatus = hero.connected ? "Account balance connected" : hero.accountKeyConfigured ? "Account balance key rejected / unavailable" : "Account balance key not configured";
-      const heroCard = '<article class="admin-card"><strong>HeroSMS</strong><div class="big">' + esc(retailStatus) + '</div>' +
-        '<small>Retail catalogue check: <b>' + esc(retail.countryCount || 0) + ' countries' + '</b></small>' +
-        '<small>Account balance API: <b>' + esc(accountStatus) + '</b></small>' +
-        '<small>Account balance: <b>' + esc(hero.balance == null ? "—" : Number(hero.balance).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + (hero.currency || "USD")) + '</b></small>' +
-        '<small>' + esc(retail.message || "Retail catalogue and account balance are checked independently.") + '</small>' +
-        (hero.message ? '<small>' + esc(hero.message) + '</small>' : '') + minimumDepositControl("herosms", data.minimumDeposits?.herosms) + '</article>';
       const grizzly = data.grizzlySms || { configured: false, connected: false, balance: null, currency: "USD", message: "GrizzlySMS status unavailable." };
       const grizzlyCard = '<article class="admin-card"><strong>GrizzlySMS</strong><div class="big">' + esc(grizzly.connected ? "Activation API connected" : grizzly.configured ? "API key rejected / unavailable" : "API key not configured") + '</div>' +
         '<small>Account balance: <b>' + esc(grizzly.balance == null ? "—" : Number(grizzly.balance).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + (grizzly.currency || "USD")) + '</b></small>' +
@@ -46,7 +32,7 @@
       const fiveSimCard = '<article class="admin-card"><strong>5SIM</strong><div class="big">' + esc(fiveSim.connected ? "Protocol API connected" : fiveSim.configured ? "API key rejected / unavailable" : "API key not configured") + '</div>' +
         '<small>Account balance: <b>' + esc(fiveSim.balance == null ? "—" : Number(fiveSim.balance).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + (fiveSim.currency || "USD")) + '</b></small>' +
         '<small>' + esc(fiveSim.message || "Read-only 5SIM protocol balance check.") + '</small>' + minimumDepositControl("fivesim", data.minimumDeposits?.fivesim) + '</article>';
-      host.innerHTML = voidMobCard + heroCard + grizzlyCard + fiveSimCard + data.providers.map(provider => {
+      host.innerHTML = grizzlyCard + fiveSimCard + data.providers.map(provider => {
         const status = provider.connected ? "Connected" : "Not connected";
         const services = Number(provider.eligibleCount || 0);
         return '<article class="admin-card"><strong>' + esc(provider.label) + '</strong>' +
