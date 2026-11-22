@@ -1,6 +1,6 @@
 "use strict";
 const {
-  getOtpCountries, getOtpServices, getEsimPlans, supplierPriceUsdCents, retailPriceCents
+  getOtpCountries, getOtpServices, getEsimPlans, getHlrProducts, supplierPriceUsdCents, retailPriceCents
 } = require("../lib/bitcall");
 const { sealCatalogProductToken } = require("../lib/catalog-token");
 
@@ -34,10 +34,12 @@ module.exports = async function handler(req, res) {
         sms: unavailable("OTP catalogue is being connected. Please check again shortly."),
         rentals: unavailable("Long-term number offers will appear when Bitcall exposes supported rental products."),
         esim: { ok: true, items: esimItems, message: esimMessage },
+        hlr: { ok: true, items: hlrItems, message: hlrMessage },
         proxies: unavailable("This category is not currently offered."),
-        dedicated: unavailable("Dedicated number offers will appear when supported by the supplier API.")
+        dedicated: unavailable("Dedicated number offers will appear when supported by the supplier API."),
+        hlr: unavailable("HLR lookup catalogue is being connected.")
       },
-      summary: { sms: 0, rentals: 0, esim: 0, proxies: 0, dedicated: 0 }
+      summary: { sms: 0, rentals: 0, esim: 0, proxies: 0, dedicated: 0, hlr: 0 }
     }, "private, no-store");
   }
 
@@ -83,6 +85,8 @@ module.exports = async function handler(req, res) {
     }
     const items = [...offersByServiceId.values()];
     let esimItems = [];
+    let hlrItems = [];
+    let hlrMessage = "HLR lookup catalogue is temporarily unavailable.";
     let esimMessage = "eSIM catalogue is temporarily unavailable.";
     try {
       const plans = await getEsimPlans();
@@ -118,6 +122,36 @@ module.exports = async function handler(req, res) {
         ? "eSIM prices are temporarily unavailable while the EUR-to-USD rate is configured."
         : "eSIM catalogue is temporarily unavailable.";
     }
+    try {
+      const products = await getHlrProducts();
+      hlrItems = products.filter(product => String(product?.category || "").toLowerCase() === "hlr" && String(product?.productCode || "").trim())
+        .map(product => {
+          const amount = Number(product.price?.amount);
+          const currency = String(product.price?.currency || "").toUpperCase();
+          if (!Number.isFinite(amount) || amount <= 0) return null;
+          const costUsdCents = supplierPriceUsdCents(amount, currency);
+          return {
+            id: sealCatalogProductToken({
+              provider: "bitcall", productType: "hlr_lookup",
+              productId: String(product.productCode), country: "us",
+              productName: "HLR number lookup"
+            }),
+            title: "HLR number lookup",
+            productCodeLabel: String(product.productCode),
+            priceCents: retailPriceCents(costUsdCents),
+            currency: "USD",
+            orderingEnabled: providerFulfilmentReady()
+          };
+        }).filter(Boolean);
+      hlrMessage = hlrItems.length
+        ? providerFulfilmentReady() ? null : "HLR catalogue is available, but live supplier purchases remain locked pending final launch approval."
+        : "No HLR products are currently available.";
+    } catch (error) {
+      console.error("[catalog/hlr]", JSON.stringify({ code: error.code || "BITCALL_HLR_CATALOGUE_ERROR", status: error.status || null }));
+      hlrMessage = error.code === "BITCALL_EUR_USD_RATE_MISSING" || error.code === "BITCALL_EUR_USD_RATE_INVALID"
+        ? "HLR prices are temporarily unavailable while the EUR-to-USD rate is configured."
+        : "HLR lookup catalogue is temporarily unavailable.";
+    }
     const ready = providerFulfilmentReady();
     const countryList = [...countriesByIso.values()].sort((a, b) =>
       a.code === "us" ? -1 : b.code === "us" ? 1 : a.name.localeCompare(b.name));
@@ -135,7 +169,7 @@ module.exports = async function handler(req, res) {
         proxies: unavailable("This category is not currently offered."),
         dedicated: unavailable("Dedicated number offers will appear when supported by the supplier API.")
       },
-      summary: { sms: items.length, rentals: 0, esim: esimItems.length, proxies: 0, dedicated: 0 }
+      summary: { sms: items.length, rentals: 0, esim: esimItems.length, proxies: 0, dedicated: 0, hlr: hlrItems.length }
     }, "public, s-maxage=60, stale-while-revalidate=300");
   } catch (error) {
     console.error("[catalog]", JSON.stringify({ code: error.code || "BITCALL_CATALOGUE_ERROR", status: error.status || null }));
@@ -151,7 +185,8 @@ module.exports = async function handler(req, res) {
         rentals: unavailable("Long-term number offers are not currently available."),
         esim: unavailable("eSIM catalogue is being connected."),
         proxies: unavailable("This category is not currently offered."),
-        dedicated: unavailable("Dedicated number offers are not currently available.")
+        dedicated: unavailable("Dedicated number offers are not currently available."),
+        hlr: unavailable("HLR lookup catalogue is temporarily unavailable.")
       },
       summary: { sms: 0, rentals: 0, esim: 0, proxies: 0, dedicated: 0 }
     }, "private, no-store");
