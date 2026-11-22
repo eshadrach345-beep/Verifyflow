@@ -494,6 +494,17 @@
    if(data.code)add("Latest code",data.code);
    add("Expires",data.expires_at?dateLabel(data.expires_at):null);
   }
+  if(order.product_type==="hlr_lookup"){
+   const results=Array.isArray(data.hlr_results)?data.hlr_results:(data.hlr_results?[data.hlr_results]:[]);
+   results.slice(0,100).forEach((entry,index)=>{
+    const result=entry&&typeof entry.result==="object"?entry.result:(entry&&typeof entry==="object"?entry:{});
+    add("Number",entry.number||entry.msisdn||result.number||("Lookup "+(index+1)));
+    add("Connectivity",result.connectivityStatus||result.status);
+    add("Network",result.currentNetwork||result.originalNetwork||result.network);
+    add("Ported",typeof result.ported==="boolean"?(result.ported?"Yes":"No"):null);
+    add("Reachable",typeof result.reachable==="boolean"?(result.reachable?"Yes":"No"):null);
+   });
+  }
   if(order.product_type==="esim"){
    let lpa=data.activation_code||"";
    if(lpa&&!String(lpa).startsWith("LPA:")&&data.smdp_address)lpa="LPA:1$"+data.smdp_address+"$"+lpa;
