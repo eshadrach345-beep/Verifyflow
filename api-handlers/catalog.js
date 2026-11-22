@@ -46,7 +46,7 @@ function otpItems(provider, catalog, country) {
     return {
       id: sealCatalogProductToken({
         provider, productType: "sms_otp", productId, country,
-        countryCode: country, productName: name
+        productName: name
       }),
       name,
       countryCode: country.toUpperCase(),
