@@ -46,6 +46,7 @@ module.exports = async function handler(req, res) {
 
     const client = await pool.connect();
     let fulfilOrderId = null;
+    let fulfilmentAllowed = false;
     try {
       await client.query("BEGIN");
       const topupResult = await client.query(
@@ -102,6 +103,7 @@ module.exports = async function handler(req, res) {
         );
         await enqueuePaidOrder(client, p.order_id);
         fulfilOrderId = p.order_id;
+        fulfilmentAllowed = !p.order_metadata?.sandboxTest;
       }
       await client.query("COMMIT");
     } catch (error) {
@@ -110,7 +112,7 @@ module.exports = async function handler(req, res) {
     } finally {
       client.release();
     }
-    if (fulfilOrderId && process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED === "true") {
+    if (fulfilOrderId && fulfilmentAllowed && process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED === "true") {
       try { await processFulfilmentForOrder(fulfilOrderId); }
       catch (error) { console.error("[nowpayments fulfilment]", error.code || error.message); }
     }
