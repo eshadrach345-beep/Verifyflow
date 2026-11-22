@@ -3,6 +3,7 @@ const { randomBytes } = require("node:crypto");
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
 const { getCheckoutAmount } = require("../../lib/checkout-currency");
 const { initiateSquadPayment } = require("../../lib/squad");
+const { createInvoice } = require("../../lib/nowpayments");
 
 module.exports = async function handler(req,res) {
   if(req.method!=="POST"){res.setHeader("Allow","POST");return sendJson(res,405,{ok:false,error:"Method not allowed."});}
@@ -11,32 +12,40 @@ module.exports = async function handler(req,res) {
   try{
     const user=await getSessionUser(req);
     if(!user) return sendJson(res,401,{ok:false,error:"Please sign in to fund your wallet."});
+    const paymentMethod=String(body.paymentMethod||"squad").toLowerCase();
+    if(!["squad","nowpayments"].includes(paymentMethod)) return sendJson(res,400,{ok:false,error:"Choose Squad or Crypto as your payment method."});
     const walletAmountMinor=Number(body.amountUsdCents);
     if(!Number.isSafeInteger(walletAmountMinor)||walletAmountMinor<500||walletAmountMinor>100000)
       return sendJson(res,400,{ok:false,error:"Wallet funding must be between $5 and $1,000 per deposit."});
-    const checkout=getCheckoutAmount(walletAmountMinor);
-    if(checkout.currency!=="NGN") return sendJson(res,503,{ok:false,error:"Squad wallet deposits currently require NGN checkout conversion."});
+    const checkout=paymentMethod==="squad" ? getCheckoutAmount(walletAmountMinor) : {currency:"USD",amountMinor:walletAmountMinor};
+    if(paymentMethod==="squad" && checkout.currency!=="NGN") return sendJson(res,503,{ok:false,error:"Squad wallet deposits currently require NGN checkout conversion."});
     const paymentReference="VFWALLET_"+randomBytes(12).toString("hex").toUpperCase();
     const base=(process.env.PUBLIC_APP_URL||"https://verifyflow.us.ci").replace(/\/+$/,"");
     const callbackUrl=base+"/payment-return.html?paymentReference="+encodeURIComponent(paymentReference);
     const pool=getPool();
     await pool.query(
-      "INSERT INTO vf_wallet_topups (user_id,payment_reference,payment_currency,payment_amount_minor,wallet_amount_minor,status,provider) VALUES ($1,$2,$3,$4,$5,'initiated','squad')",
-      [user.id,paymentReference,checkout.currency,checkout.amountMinor,walletAmountMinor]
+      "INSERT INTO vf_wallet_topups (user_id,payment_reference,payment_currency,payment_amount_minor,wallet_amount_minor,status,provider) VALUES ($1,$2,$3,$4,$5,'initiated',$6)",
+      [user.id,paymentReference,checkout.currency,checkout.amountMinor,walletAmountMinor,paymentMethod]
     );
     try{
-      const initialized=await initiateSquadPayment({
-        email:user.email, customerName:user.full_name, amountMinor:checkout.amountMinor,
-        currency:checkout.currency, reference:paymentReference, callbackUrl,
-        metadata:{type:"wallet_deposit",userId:user.id,walletAmountMinor}
-      });
-      await pool.query("UPDATE vf_wallet_topups SET checkout_url=$2,status='pending',provider_response=$3::jsonb,updated_at=NOW() WHERE payment_reference=$1",
-        [paymentReference,initialized.checkoutUrl,JSON.stringify({provider:"squad",environment:process.env.SQUAD_ENVIRONMENT||"sandbox"})]);
-      return sendJson(res,200,{ok:true,checkoutUrl:initialized.checkoutUrl,paymentReference,walletAmountMinor,paymentAmountMinor:checkout.amountMinor,currency:checkout.currency,usdNgnRate:checkout.usdNgnRate,provider:"squad",note:"Wallet funds are credited only after server-side Squad verification."});
+      let initialized;
+      if(paymentMethod==="nowpayments"){
+        initialized=await createInvoice({amountMinor:walletAmountMinor,orderId:paymentReference,description:"VerifyFlow wallet deposit",successUrl:callbackUrl});
+      }else{
+        initialized=await initiateSquadPayment({
+          email:user.email, customerName:user.full_name, amountMinor:checkout.amountMinor,
+          currency:checkout.currency, reference:paymentReference, callbackUrl,
+          metadata:{type:"wallet_deposit",userId:user.id,walletAmountMinor}
+        });
+      }
+      const checkoutUrl=initialized.invoiceUrl||initialized.checkoutUrl;
+      await pool.query("UPDATE vf_wallet_topups SET checkout_url=$2,status='pending',transaction_reference=$3,provider_response=$4::jsonb,updated_at=NOW() WHERE payment_reference=$1",
+        [paymentReference,checkoutUrl,paymentMethod==="nowpayments"?initialized.invoiceId:null,JSON.stringify({provider:paymentMethod,environment:process.env.SQUAD_ENVIRONMENT||"sandbox"})]);
+      return sendJson(res,200,{ok:true,checkoutUrl,paymentReference,walletAmountMinor,paymentAmountMinor:checkout.amountMinor,currency:checkout.currency,usdNgnRate:checkout.usdNgnRate,provider:paymentMethod,note:"Wallet funds are credited only after the provider payment is verified."});
     }catch(error){
       await pool.query("UPDATE vf_wallet_topups SET status='failed',provider_status='INITIALIZATION_FAILED',updated_at=NOW() WHERE payment_reference=$1",[paymentReference]).catch(()=>{});
-      console.error("[wallet/deposit/squad]", { code:error.code||"SQUAD_INITIATION_FAILED", status:error.status||null, providerCode:error.providerCode||null, providerMessage:error.providerMessage||"No provider response details" });
-      return sendJson(res,502,{ok:false,error:"Squad could not start wallet funding. No wallet balance has been added."});
+      console.error("[wallet/deposit/"+paymentMethod+"]", { code:error.code||"PAYMENT_INITIATION_FAILED", status:error.status||null, providerCode:error.providerCode||null, providerMessage:error.providerMessage||"No provider response details" });
+      return sendJson(res,502,{ok:false,error:"The selected payment provider could not start wallet funding. No wallet balance has been added."});
     }
   }catch(error){
     console.error("[wallet/deposit]",error.code||error.message);

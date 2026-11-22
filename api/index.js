@@ -63,7 +63,8 @@ const routes = {
   "wallet": require("../api-handlers/wallet/index"),
   "wallet/deposit": require("../api-handlers/wallet/deposit"),
   "payments/verify": require("../api-handlers/payments/verify"),
-  "payments/squad-webhook": require("../api-handlers/payments/squad-webhook")
+  "payments/squad-webhook": require("../api-handlers/payments/squad-webhook"),
+  "webhooks/nowpayments": require("../api-handlers/payments/nowpayments-webhook")
 };
 
 module.exports = async function handler(req, res) {

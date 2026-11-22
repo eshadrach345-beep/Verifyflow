@@ -13,16 +13,21 @@ module.exports=async function handler(req,res){
   const user=await getSessionUser(req);
   if(!user)return sendJson(res,401,{ok:false,error:"Please sign in to verify this payment."});
   if(ref.startsWith("VFWALLET_")){
-   const found=await getPool().query("SELECT payment_reference,provider FROM vf_wallet_topups WHERE payment_reference=$1 AND user_id=$2 LIMIT 1",[ref,user.id]);
+   const found=await getPool().query("SELECT payment_reference,provider,status AS payment_status,provider_status FROM vf_wallet_topups WHERE payment_reference=$1 AND user_id=$2 LIMIT 1",[ref,user.id]);
    if(!found.rowCount)return sendJson(res,404,{ok:false,error:"This wallet deposit could not be found in your account."});
-   if(found.rows[0].provider!=="squad")return sendJson(res,409,{ok:false,error:"This legacy payment cannot be verified through the active checkout gateway."});
+   if(found.rows[0].provider==="nowpayments"){
+    const account=await getPool().query("SELECT balance_minor FROM vf_wallet_accounts WHERE user_id=$1",[user.id]);
+    return sendJson(res,200,{ok:true,payment:{paymentReference:ref,status:found.rows[0].payment_status,providerStatus:found.rows[0].provider_status},wallet:{balanceMinor:Number(account.rows[0]?.balance_minor||0),currency:"USD"}});
+   }
+   if(found.rows[0].provider!=="squad")return sendJson(res,409,{ok:false,error:"This payment cannot be verified through the active checkout gateway."});
    const result=await verifyAndApplySquadPayment(ref);
    return sendJson(res,200,{ok:true,payment:result,wallet:result.walletBalanceMinor==null?undefined:{balanceMinor:result.walletBalanceMinor,currency:"USD"}});
   }
   const owned=await getPool().query(
-   "SELECT p.payment_reference,p.provider FROM vf_payments p JOIN vf_orders o ON o.id=p.order_id WHERE p.payment_reference=$1 AND o.user_id=$2 LIMIT 1",[ref,user.id]);
+   "SELECT p.payment_reference,p.provider,p.status AS payment_status,p.provider_status FROM vf_payments p JOIN vf_orders o ON o.id=p.order_id WHERE p.payment_reference=$1 AND o.user_id=$2 LIMIT 1",[ref,user.id]);
   if(!owned.rowCount)return sendJson(res,404,{ok:false,error:"This payment could not be found in your account."});
-  if(owned.rows[0].provider!=="squad")return sendJson(res,409,{ok:false,error:"This legacy payment cannot be verified through the active checkout gateway."});
+  if(owned.rows[0].provider==="nowpayments")return sendJson(res,200,{ok:true,payment:{paymentReference:ref,status:owned.rows[0].payment_status,providerStatus:owned.rows[0].provider_status}});
+  if(owned.rows[0].provider!=="squad")return sendJson(res,409,{ok:false,error:"This payment cannot be verified through the active checkout gateway."});
   const result=await verifyAndApplySquadPayment(ref);
   return sendJson(res,200,{ok:true,payment:result});
  }catch(error){
