@@ -7,7 +7,7 @@ const { quoteProduct: quoteVoidmobProduct } = require("../../lib/voidmob");
 const { quoteProduct: quoteHeroSmsProduct } = require("../../lib/herosms");
 const { quoteProduct: quoteGrizzlySmsProduct } = require("../../lib/grizzlysms");
 const { quoteProduct: quoteFiveSimProduct } = require("../../lib/fivesim");
-const { quoteOtpProduct: quoteBitcallOtpProduct } = require("../../lib/bitcall");
+const { quoteOtpProduct: quoteBitcallOtpProduct, quoteHlrProduct: quoteBitcallHlrProduct } = require("../../lib/bitcall");
 const { getCheckoutAmount } = require("../../lib/checkout-currency");
 const { applySquadMinimum } = require("../../lib/squad-minimum");
 const { calculateVat } = require("../../lib/vat");
@@ -229,7 +229,7 @@ module.exports = async function handler(req, res) {
         return sendJson(res, 400, { ok: false, error: "That product selection does not match the selected service. Refresh the catalogue." });
       }
       selectedProvider = selection.provider;
-      if (selection.provider === "bitcall" && productType !== "sms_otp") {
+      if (selection.provider === "bitcall" && !["sms_otp", "hlr_lookup"].includes(productType)) {
         return sendJson(res, 503, { ok: false, error: "This Bitcall product is not yet open for ordering. Please check back shortly." });
       }
       const input = {
@@ -242,7 +242,9 @@ module.exports = async function handler(req, res) {
         provider: selection.provider,
         verificationType: String(body.verificationType || "sms").toLowerCase()
       };
-      quote = selection.provider === "bitcall"
+      quote = selection.provider === "bitcall" && productType === "hlr_lookup"
+        ? await quoteBitcallHlrProduct(selection.productId, body.phoneNumbers)
+        : selection.provider === "bitcall"
         ? await quoteBitcallOtpProduct(selection.productId, selection.countryCode)
         : selection.provider === "herosms"
         ? await quoteHeroSmsProduct(productType, input)
