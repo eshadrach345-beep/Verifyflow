@@ -26,7 +26,8 @@ module.exports = async function handler(req, res) {
                 'startCount', COALESCE(o.metadata#>>'{fulfilment,serviceData,start_count}', o.metadata#>>'{fulfilment,serviceData,startCount}'),
                 'quantity', o.metadata#>>'{checkout,productSnapshot,quantity}',
                 'targetUrl', o.metadata#>>'{checkout,productSnapshot,targetUrl}',
-                'message', o.metadata#>>'{fulfilment,customerDelivery,message}'
+                'message', o.metadata#>>'{fulfilment,customerDelivery,message}',
+                'hlr_results', COALESCE(o.metadata#>'{fulfilment,serviceData,results}', o.metadata#>'{fulfilment,serviceData,result}')
               )) AS customer_service,
               (SELECT j.status FROM vf_fulfilment_jobs j WHERE j.order_id = o.id LIMIT 1) AS fulfilment_status,
               COALESCE((
