@@ -30,6 +30,7 @@
         const checked = data.updatedAt ? new Date(data.updatedAt).toLocaleString() : "Not checked";
         return '<article class="admin-card supplier-card"><div class="supplier-card-head"><strong>' + esc(provider.label) + '</strong><span class="status ' + (provider.connected ? 'completed' : 'failed') + '">' + esc(status) + '</span></div>' +
           '<div class="supplier-balance-label">Available supplier balance</div><div class="big">' + esc(walletLabel(provider)) + '</div>' +
+          (provider.reserved == null ? '' : '<small>Reserved funds: <b>' + esc(Number(provider.reserved).toLocaleString("en-US", { maximumFractionDigits: 6 })) + ' ' + esc(provider.currency || '') + '</b></small>') +
           '<small>' + esc(provider.catalogueLabel || "Catalogue entries") + ': <b>' + esc(provider.totalServices ?? services) + '</b></small>' +
           '<small>' + esc(provider.message || "") + '</small><small>Last checked: ' + esc(checked) + '</small>' +
           minimumDepositControl(provider.provider, data.minimumDeposits?.[provider.provider]) +
