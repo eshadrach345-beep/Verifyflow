@@ -17,8 +17,8 @@ module.exports = async function handler(req,res) {
     const walletAmountMinor=Number(body.amountUsdCents);
     if(!Number.isSafeInteger(walletAmountMinor)||walletAmountMinor<500||walletAmountMinor>100000)
       return sendJson(res,400,{ok:false,error:"Wallet funding must be between $5 and $1,000 per deposit."});
-    const checkout=getCheckoutAmount(walletAmountMinor);
-    if(checkout.currency!=="NGN") return sendJson(res,503,{ok:false,error:"Squad wallet deposits currently require NGN checkout conversion."});
+    const checkout=paymentMethod==="squad" ? getCheckoutAmount(walletAmountMinor) : {currency:"USD",amountMinor:walletAmountMinor};
+    if(paymentMethod==="squad" && checkout.currency!=="NGN") return sendJson(res,503,{ok:false,error:"Squad wallet deposits currently require NGN checkout conversion."});
     const paymentReference="VFWALLET_"+randomBytes(12).toString("hex").toUpperCase();
     const base=(process.env.PUBLIC_APP_URL||"https://verifyflow.us.ci").replace(/\/+$/,"");
     const callbackUrl=base+"/payment-return.html?paymentReference="+encodeURIComponent(paymentReference);
