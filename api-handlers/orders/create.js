@@ -461,7 +461,13 @@ module.exports = async function handler(req, res) {
       SUPPLIER_NOT_CONFIGURED: "The supplier catalogue is temporarily unavailable.",
       SUPPLIER_PRICE_INVALID: "A current product price could not be confirmed.",
       INVALID_PRODUCT: "Please select a valid product from the catalogue.",
-      INVALID_CATALOG_SELECTION: "That product selection is no longer valid. Refresh the catalogue and try again."
+      INVALID_CATALOG_SELECTION: "That product selection is no longer valid. Refresh the catalogue and try again.",
+      BITCALL_NOT_CONFIGURED: "Bitcall API credentials are not configured yet. Please contact support.",
+      BITCALL_EUR_USD_RATE_MISSING: "The EUR-to-USD pricing rate is not configured yet. Please contact support.",
+      BITCALL_EUR_USD_RATE_INVALID: "The EUR-to-USD pricing rate is invalid. Please contact support.",
+      BITCALL_CURRENCY_UNSUPPORTED: "This supplier price currency is not supported yet. Please contact support.",
+      BITCALL_HLR_NUMBERS_INVALID: "Enter valid international phone numbers, one per line.",
+      BITCALL_PRODUCT_UNAVAILABLE: "That supplier product is no longer available. Refresh the catalogue and try again."
     };
     return sendJson(res, status, { ok: false, error: messages[error.code] || "We couldn't prepare this order. Please refresh the catalogue and try again." });
   }
