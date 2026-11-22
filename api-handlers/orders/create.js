@@ -512,7 +512,7 @@ module.exports = async function handler(req, res) {
       error.code === "SUPPLIER_NOT_CONFIGURED" ? 503 :
       error.code === "COUNTRY_UNAVAILABLE" || error.code === "INVALID_DURATION" ? 400 : 503;
     const messages = {
-      COUNTRY_UNAVAILABLE: "SMS verification and long-term rentals currently use US numbers only.",
+      COUNTRY_UNAVAILABLE: "This service is not currently available in the selected country.",
       PRODUCT_UNAVAILABLE: "That product is currently unavailable. Please refresh the catalogue.",
       PRODUCT_NOT_FOUND: "That product could not be found. Please refresh the catalogue.",
       INVALID_DURATION: "Choose one of the available rental periods.",
@@ -524,12 +524,12 @@ module.exports = async function handler(req, res) {
       SUPPLIER_PRICE_INVALID: "A current product price could not be confirmed.",
       INVALID_PRODUCT: "Please select a valid product from the catalogue.",
       INVALID_CATALOG_SELECTION: "That product selection is no longer valid. Refresh the catalogue and try again.",
-      BITCALL_NOT_CONFIGURED: "Bitcall API credentials are not configured yet. Please contact support.",
-      BITCALL_EUR_USD_RATE_MISSING: "The EUR-to-USD pricing rate is not configured yet. Please contact support.",
-      BITCALL_EUR_USD_RATE_INVALID: "The EUR-to-USD pricing rate is invalid. Please contact support.",
-      BITCALL_CURRENCY_UNSUPPORTED: "This supplier price currency is not supported yet. Please contact support.",
+      BITCALL_NOT_CONFIGURED: "This service is temporarily unavailable. Please contact support.",
+      BITCALL_EUR_USD_RATE_MISSING: "Product pricing is temporarily unavailable. Please contact support.",
+      BITCALL_EUR_USD_RATE_INVALID: "Product pricing is temporarily unavailable. Please contact support.",
+      BITCALL_CURRENCY_UNSUPPORTED: "This product is temporarily unavailable. Please contact support.",
       BITCALL_HLR_NUMBERS_INVALID: "Enter valid international phone numbers, one per line.",
-      BITCALL_PRODUCT_UNAVAILABLE: "That supplier product is no longer available. Refresh the catalogue and try again."
+      BITCALL_PRODUCT_UNAVAILABLE: "That product is no longer available. Refresh the catalogue and try again."
     };
     return sendJson(res, status, { ok: false, error: messages[error.code] || "We couldn't prepare this order. Please refresh the catalogue and try again." });
   }
