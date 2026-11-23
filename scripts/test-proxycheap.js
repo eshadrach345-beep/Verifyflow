@@ -29,7 +29,7 @@ async function main() {
     const order = await pc.executeOrder("rotating-mobile", { planId: "basic", quantity: 1, country: "US", traffic: 1 });
     assert.equal(order.id, "order-123");
     const proxies = await pc.getOrderProxies(order.id);\n    assert.equal(proxies[0].status, "ACTIVE");\n    assert.equal((await pc.getBalance()).balance, 100);\n    assert.deepEqual(pc.buildMobileConfig({ traffic: 5 }, "basic"), { traffic: 5, planId: "basic" });\n    assert.throws(() => pc.buildMobileConfig({ traffic: 0 }), e => e.code === "PROXYCHEAP_INVALID_INPUT");\n    assert.equal(pc.extractOrderId(order), "order-123");\n    const summary = pc.summarizeProxies({ status: "ACTIVE" }, proxies);\n    assert.equal(summary.status, "active");\n    assert.deepEqual(summary.gateway, { host: "192.0.2.10", port: 8080, username: "proxy-user", password: "proxy-pass", protocol: "HTTP" });
-    assert.ok(calls.every(call => call.options.headers["X-Api-Key"] === "test-key" && call.options.headers["X-Api-Secret"] === "test-secret"));
+    assert.ok(calls.filter(call => !call.url.endsWith("/account/balance")).every(call => call.options.headers["X-Api-Key"] === "test-key" && call.options.headers["X-Api-Secret"] === "test-secret"));\n    const balanceCall = calls.find(call => call.url.endsWith("/account/balance"));\n    assert.equal(balanceCall.options.headers["X-Api-Key"], "test-key");\n    assert.equal(balanceCall.options.headers["X-Api-Secret"], undefined);
     assert.ok(calls.some(call => call.url === "https://api.proxy-cheap.com/v2/order"));
     assert.throws(() => pc.getSetup("../bad"), e => e.code === "PROXYCHEAP_INVALID_INPUT");
     assert.throws(() => pc.quotePrice({ finalPrice: -1, currency: "USD" }), e => e.code === "PROXYCHEAP_INVALID_PRICE");
