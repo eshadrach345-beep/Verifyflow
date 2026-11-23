@@ -9,6 +9,13 @@ function isAdmin(user) {
   return Boolean(user?.email && allowed.includes(String(user.email).toLowerCase()));
 }
 
+function serviceRows(payload) {
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.items)) return payload.items;
+  if (Array.isArray(payload?.services)) return payload.services;
+  return [];
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store, private");
   if (req.method !== "GET") {
@@ -19,18 +26,17 @@ module.exports = async function handler(req, res) {
     const user = await getSessionUser(req);
     if (!user) return sendJson(res, 401, { ok: false, error: "Please sign in." });
     if (!isAdmin(user)) return sendJson(res, 403, { ok: false, error: "Not authorized." });
-    const [servicesResponse, balanceResponse] = await Promise.all([pc.getServices(), pc.getBalance()]);
-    const services = Array.isArray(servicesResponse) ? servicesResponse
-      : Array.isArray(servicesResponse?.items) ? servicesResponse.items
-      : Array.isArray(servicesResponse?.services) ? servicesResponse.services : [];
-    const balance = Number(balanceResponse?.balance);
+    const raw = await pc.getServices();
     return sendJson(res, 200, {
-      ok: true, configured: true, serviceCount: services.length,
-      balance: Number.isFinite(balance) ? balance : null,
-      currency: String(balanceResponse?.currency || "USD").toUpperCase()
+      ok: true, configured: true, serviceCount: serviceRows(raw).length,
+      balance: null, balanceAvailable: false,
+      note: "The documented Proxy-Cheap API catalogue does not expose an account-balance endpoint."
     });
   } catch (error) {
     console.error("[admin/proxycheap-probe]", error.code || "PROXYCHEAP_PROBE_FAILED");
-    return sendJson(res, 503, { ok: false, configured: error.code !== "PROXYCHEAP_NOT_CONFIGURED", error: error.code || "PROXYCHEAP_PROBE_FAILED" });
+    return sendJson(res, 503, {
+      ok: false, configured: error.code !== "PROXYCHEAP_NOT_CONFIGURED",
+      error: error.code || "PROXYCHEAP_PROBE_FAILED"
+    });
   }
 };
