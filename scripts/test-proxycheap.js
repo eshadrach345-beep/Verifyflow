@@ -35,6 +35,7 @@ async function main() {
     assert.deepEqual(pc.buildMobileConfig({ traffic: 5 }, "basic"), { traffic: 5, planId: "basic" });
     assert.deepEqual(pc.buildMobileConfig({ traffic: 5, planId: "basic" }), { traffic: 5, planId: "basic" });
     assert.throws(() => pc.buildMobileConfig({ traffic: 0 }), e => e.code === "PROXYCHEAP_INVALID_INPUT");
+    assert.throws(() => pc.buildMobileConfig({ traffic: 1.5 }), e => e.code === "PROXYCHEAP_INVALID_INPUT");
     assert.equal(pc.extractOrderId(order), "order-123");
     const summary = pc.summarizeProxies({ status: "ACTIVE" }, proxies);
     assert.equal(summary.status, "active");
