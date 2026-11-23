@@ -52,8 +52,6 @@
       submit.disabled = false;
     }
   });
-  loadPrices();
-})();
   purchaseForm.addEventListener("submit", async event => {
     event.preventDefault();
     if (!selectedDomain) return;
@@ -72,3 +70,6 @@
       purchaseButton.disabled = true;
     } catch (error) { purchaseStatus.textContent = error.message || "Domain registration could not be completed."; purchaseButton.disabled = false; }
   });
+  loadPrices();
+})();
+
