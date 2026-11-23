@@ -54,7 +54,7 @@ function productRow(row) {
     supplierRate: row.supplier_rate == null ? null : String(row.supplier_rate),
     supplierCurrency: row.supplier_currency,
     min: Number(row.min_quantity), max: Number(row.max_quantity),
-    retailRateMinorPer1000: Number(row.retail_rate_minor_per_1000),
+    retailRateMinorPer1000: calculateSmmRetailRateMinorPer1000({ supplierRate: row.supplier_rate, supplierCurrency: row.supplier_currency, usdNgnRate: process.env.VERIFYFLOW_USD_NGN_RATE || 1400 }) ?? Number(row.retail_rate_minor_per_1000),
     markupPercent: (() => {
       const rate = Number(row.supplier_rate), currency = String(row.supplier_currency || "").toUpperCase();
       const fx = Number(process.env.VERIFYFLOW_USD_NGN_RATE || 1400);
