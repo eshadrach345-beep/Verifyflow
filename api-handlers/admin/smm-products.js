@@ -182,8 +182,10 @@ module.exports = async function handler(req, res) {
       };
     };
 
-    if (body.action === "bulk") {
-      const ids = Array.isArray(body.serviceIds) ? [...new Set(body.serviceIds.map(value => String(value).trim()).filter(Boolean))] : [];
+    if (body.action === "bulk" || body.action === "bulk-all") {
+      const ids = body.action === "bulk-all"
+        ? [...new Set((supplier.eligibleServices || []).map(item => String(item.id).trim()).filter(Boolean))]
+        : Array.isArray(body.serviceIds) ? [...new Set(body.serviceIds.map(value => String(value).trim()).filter(Boolean))] : [];
       if (!ids.length || ids.length > 10000) return sendJson(res, 400, { ok: false, error: "Select between 1 and 10,000 supplier services." });
       const serviceMap = new Map((supplier.eligibleServices || []).map(item => [String(item.id), item]));
       const rows = [], invalid = [];
