@@ -942,8 +942,11 @@ html,body{background:var(--vfr-bg)!important}
    const detail=capabilities.voice||capabilities.sms
      ?"Mobile connectivity with "+included.join(", ")+". Check the plan's listed allowances, coverage and validity before purchase."
      :"Digital mobile data for an unlocked, eSIM-compatible device. Check coverage and validity before purchase.";
-   const planType=capabilities.voice||capabilities.sms?included.join(" + ").toUpperCase():"DATA ONLY";
-   return card("esim",x.title||"eSIM plan",data+" · "+(x.validityDays||"Flexible")+" days"+(features?" · "+features:""),detail,x.priceCents,"per plan · before VAT/tax",x.orderingEnabled===false?"ORDERS PAUSED":planType,x.currency,countries[0]||"",key,productDataAttribute);
+   const dataOnlyBadge=x.orderingEnabled===false?"ORDERS PAUSED":"DATA PLAN";
+   const planType=capabilities.voice||capabilities.sms
+    ?(x.orderingEnabled===false?"ORDERS PAUSED":included.join(" + ").toUpperCase())
+    :dataOnlyBadge;
+   return card("esim",x.title||"eSIM plan",data+" · "+(x.validityDays||"Flexible")+" days"+(features?" · "+features:""),detail,x.priceCents,"per plan · before VAT/tax",planType,x.currency,countries[0]||"",key,productDataAttribute);
   }
   if(category==="hlr"){
    return card("hlr",x.title||"HLR number lookup","Number intelligence","Check connectivity status, current network and number portability.",x.priceCents,"per number · before VAT/tax",x.orderingEnabled===false?"ORDERS PAUSED":"AVAILABLE",x.currency,"",key,productDataAttribute);
