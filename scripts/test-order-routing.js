@@ -49,4 +49,4 @@ assert.ok(!checkout.includes("data-provider=") && !checkout.includes("data-count
 assert.ok(checkout.includes('fetch("/api/orders/create"'));
 assert.ok(orderCreate.includes("paymentAmountMinor") && orderCreate.includes("paymentCurrency"));
 assert.ok(refresh.includes("refreshOrderFromSupplier"));
-console.log("Approved supplier routing audit passed (Bitcall OTP/eSIM/HLR, JAP SMM, Cloudzy RDP and checkout/payment flow).");
+console.log("Approved supplier routing audit passed (Bitcall OTP/eSIM/HLR, JAP SMM, Cloudzy RDP, Proxy-Cheap mobile proxies and checkout/payment flow).");
