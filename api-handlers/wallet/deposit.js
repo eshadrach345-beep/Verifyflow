@@ -5,8 +5,7 @@ const { getCheckoutAmount } = require("../../lib/checkout-currency");
 const { initiateSquadPayment } = require("../../lib/squad");
 const { createInvoice } = require("../../lib/nowpayments");
 
-async function poolOrCreateProfile(userId) {
-  const { getPool } = require("../../lib/auth");
+async function getCustomerBillingProfile(userId) {
   const result = await getPool().query(
     "SELECT country_code FROM vf_customer_profiles WHERE user_id=$1 LIMIT 1",
     [userId]
@@ -28,7 +27,7 @@ module.exports = async function handler(req,res) {
       return sendJson(res,400,{ok:false,error:"Wallet funding must be between $5 and $1,000 per deposit."});
     let checkout={currency:"USD",amountMinor:walletAmountMinor};
     if(paymentMethod==="squad"){
-      const profile=await poolOrCreateProfile(user.id);
+      const profile=await getCustomerBillingProfile(user.id);
       const countryCode=String(profile?.country_code||"").trim().toUpperCase();
       const billingCountry=countryCode==="NG"?"Nigeria":countryCode;
       checkout=getCheckoutAmount(walletAmountMinor,billingCountry);

@@ -13,7 +13,7 @@ function bucketDomains(value) {
   if (Array.isArray(value)) return value.flatMap(bucketDomains);
   if (typeof value === "string") {
     const domain = value.trim().toLowerCase();
-    return /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/.test(domain) ? [domain] : [];
+    return /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain) ? [domain] : [];
   }
   if (typeof value !== "object") return [];
   // NameSilo's JSON wrapper can return either arrays or singleton XML-style
