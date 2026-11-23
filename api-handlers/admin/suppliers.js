@@ -68,13 +68,12 @@ async function readProxyCheap() {
       eligibleCount: 0, totalServices: null, catalogueLabel: "Proxy services" };
   }
   try {
-    const [catalogue, account] = await Promise.all([proxycheap.getServices(), proxycheap.getBalance()]);
+    const catalogue = await proxycheap.getServices();
     const rows = Array.isArray(catalogue) ? catalogue : Array.isArray(catalogue?.items) ? catalogue.items :
       Array.isArray(catalogue?.services) ? catalogue.services : [];
-    const balance = Number(account?.balance);
     return { provider: "proxycheap", label: "Proxy-Cheap", connected: true, supportsFundingSettings: false,
-      message: "Proxy-Cheap API connected. Service catalogue and account balance verified.",
-      balance: Number.isFinite(balance) ? balance : null, currency: String(account?.currency || "USD").toUpperCase(),
+      message: "Proxy-Cheap API connected. Service catalogue verified; the documented API does not expose account balance.",
+      balance: null, currency: "USD",
       eligibleCount: rows.length, totalServices: rows.length, catalogueLabel: "Proxy services" };
   } catch (error) {
     return { provider: "proxycheap", label: "Proxy-Cheap", connected: false, supportsFundingSettings: false,
