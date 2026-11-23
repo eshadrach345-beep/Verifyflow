@@ -48,6 +48,7 @@ assert.ok(REQUIRED_MIGRATIONS.includes("018_cloudzy_renewal_lifecycle"));
 assert.ok(REQUIRED_MIGRATIONS.includes("019_restore_approved_supplier_funding"));
 assert.ok(REQUIRED_MIGRATIONS.includes("021_proxycheap_mobile_proxies"));
 assert.ok(REQUIRED_MIGRATIONS.includes("022_proxycheap_webhook_events"));
+assert.ok(REQUIRED_MIGRATIONS.includes("023_restore_current_rdp_wallet_schema"));
 assert.ok(REQUIRED_TABLES.includes("vf_proxycheap_webhook_events"));
 assert.equal(get(complete, "cloudzy_renewal_cron").status, "needs_action");
 const cronReady = buildLaunchChecks(makeEnv({ CRON_SECRET: "cron-secret-present" }), readyDatabase());
