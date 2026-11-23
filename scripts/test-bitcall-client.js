@@ -91,6 +91,7 @@ async function main() {
     assert.deepEqual(esimQuote.productSnapshot.capabilities, { data: true, voice: true, sms: true, fiveG: true });
     assert.equal(esimQuote.productSnapshot.smsCount, 10);
     assert.equal(esimQuote.productSnapshot.voiceMinutes, 10);
+    assert.equal(esimQuote.salePriceCents, 611); // EUR 3.00 × 1.10 USD rate × 1.85 = USD 6.11
     const esimOrder = await bitcall.createEsimOrder("pln_12345678901234567890");
     assert.equal(esimOrder.orderId, "ord_esim_1234567890");
     const esimDetail = await bitcall.getEsimOrder(esimOrder.orderId);
