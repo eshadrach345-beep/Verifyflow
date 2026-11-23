@@ -175,7 +175,7 @@ assert.ok(walletDepositApi.includes("SQUAD_CONFIG_MISSING") &&
   walletApi.includes("42P10") && fs.readFileSync("lib/launch-readiness.js", "utf8").includes("vf_wallet_topups") &&
   squadMigration.includes("provider IN ('monnify','squad')"),
   "Wallet funding must expose Squad setup errors and migration 011 must retain historical payment-provider attribution");
-assert.ok(!dashboard.includes('data-catalog-tab="proxies"'), "Mobile proxy category must remain hidden until its supplier API is verified.");
+assert.ok(dashboard.includes('data-catalog-tab="proxies"'), "Mobile proxy category must be visible so customers can browse Proxy-Cheap offers.");
 assert.ok(walletMigration.includes("CREATE TABLE IF NOT EXISTS vf_wallet_accounts") &&
   walletMigration.includes("CREATE TABLE IF NOT EXISTS vf_wallet_transactions") &&
   walletMigration.includes("CREATE TABLE IF NOT EXISTS vf_wallet_topups"),
