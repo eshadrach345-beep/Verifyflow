@@ -85,7 +85,9 @@ function countryRows(rows) {
   return result.sort((a, b) => a.code === "us" ? -1 : b.code === "us" ? 1 : a.name.localeCompare(b.name));
 }
 function otpItems(catalog, country, countryName, providerCode) {
-  const items = [];
+  const cheapest = new Map();
+  const normalize = value => String(value || "").normalize("NFKD")
+    .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   for (const service of Array.isArray(catalog?.items) ? catalog.items : []) {
     for (const pool of Array.isArray(service?.pools) ? service.pools : []) {
       const serviceId = String(pool?.serviceId || pool?.id || "").trim();
@@ -96,7 +98,7 @@ function otpItems(catalog, country, countryName, providerCode) {
       let cost;
       try { cost = supplierPriceUsdCents(amount, currency); } catch { continue; }
       const name = String(service.name || service.slug || serviceId);
-      items.push({
+      const item = {
         id: sealCatalogProductToken({
           provider: "bitcall", productType: "sms_otp", productId: serviceId,
           country, countryCode: providerCode, productName: name
@@ -105,10 +107,19 @@ function otpItems(catalog, country, countryName, providerCode) {
         available: true, availableCount, orderingEnabled: bitcallReady(),
         supportsVerificationMethods: false,
         priceCents: otpRetailPriceCents(cost), currency: "USD"
-      });
+      };
+      // Bitcall can return several supplier pools for the same app and country.
+      // Publish only the cheapest in-stock pool and keep its exact service ID
+      // so the checkout quote refers to the same pool as the displayed price.
+      const key = normalize(name) + "|" + country.toLowerCase();
+      const previous = cheapest.get(key);
+      if (!previous || item.priceCents < previous.priceCents ||
+          (item.priceCents === previous.priceCents && item.availableCount > previous.availableCount)) {
+        cheapest.set(key, item);
+      }
     }
   }
-  return items;
+  return [...cheapest.values()];
 }
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") {
