@@ -233,6 +233,13 @@ module.exports = async function handler(req, res) {
       }
       selectedProvider = "proxycheap";
       const serviceId = proxycheap.safeId(selection.productId, "service ID");
+      const proxyMigration = await getPool().query(
+        "SELECT version FROM vf_schema_migrations WHERE version = $1",
+        ["021_proxycheap_mobile_proxies"]
+      );
+      if (proxyMigration.rowCount !== 1) {
+        return sendJson(res, 503, { ok: false, error: "Mobile proxy ordering is waiting for a database update. Please try again shortly." });
+      }
       const proxyConfig = proxycheap.buildMobileConfig(body.proxyConfig || {}, selection.planId);
       await proxycheap.getSetup(serviceId, selection.planId);
       const supplierQuote = await proxycheap.getPrice(serviceId, proxyConfig);
