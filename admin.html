@@ -120,7 +120,7 @@ fetch("/api/admin/access",{credentials:"same-origin",cache:"no-store",headers:{A
 <div class="admin-alert" id="message" role="status" aria-live="polite">Checking admin access…</div>
 <section class="admin-section" id="smm-products-manager">
 <h2>Social Media Boosters — Product Manager</h2>
-<p class="muted">Manage the JustAnotherPanel catalogue, set retail markup and publish selected services to the VerifyFlow storefront.</p>
+<p class="muted">Manage the JustAnotherPanel catalogue, apply the fixed 85% retail profit and publish selected services to the VerifyFlow storefront.</p>
 <div class="admin-alert" id="smm-product-message" role="status" aria-live="polite">Connect the JAP API in Vercel to load its catalogue and publish products.</div>
 <form id="smm-product-form" class="smm-product-form">
 <label>Supplier<select id="smm-provider"><option value="">Awaiting approved supplier</option></select></label>
@@ -128,7 +128,7 @@ fetch("/api/admin/access",{credentials:"same-origin",cache:"no-store",headers:{A
 <label>Main category / platform<input id="smm-platform" placeholder="Choose from JAP catalogue"></label>
 <label>Subcategory<input id="smm-subcategory" placeholder="e.g. Followers, Likes, Views"></label>
 <label>Storefront product name<input id="smm-product-name" placeholder="Storefront product name"></label>
-<label>Retail markup (%)<input id="smm-markup-percent" type="number" value="50"></label>
+<label>Retail profit (%)<input id="smm-markup-percent" type="number" value="85" readonly aria-readonly="true"></label>
 <label class="smm-description">Product description<textarea id="smm-description"></textarea></label>
 <div class="smm-selected-service" id="smm-selected-service">Load the JAP catalogue to choose services.</div>
 <div class="smm-actions"><button class="admin-btn" id="smm-save" type="submit">Save product</button><button class="admin-btn" id="smm-reset" type="button">Clear form</button></div>
