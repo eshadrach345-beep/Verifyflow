@@ -119,15 +119,23 @@ module.exports = async function handler(req, res) {
     try {
       const registration = await namesilo.registerDomain({ domain, years, contact });
       const supplierDomain = registration?.domain || registration?.domains?.domain || domain;
+      const contactFallback = Number(registration?.code) === 302;
+      const finalStatus = contactFallback ? "processing" : "completed";
+      const serviceData = { domain: supplierDomain, years, registered: true, registrantEmail: contact.email,
+        registrantContactStatus: contactFallback ? "account_profile_fallback_review_required" : "customer_details_accepted",
+        registeredAt: new Date().toISOString() };
       await pool.query(
-        "UPDATE vf_orders SET status='completed',supplier_order_id=$2,metadata=jsonb_set(COALESCE(metadata,'{}'::jsonb),'{fulfilment}',$3::jsonb,true),updated_at=NOW() WHERE id=$1",
-        [orderId,domain,JSON.stringify({status:"completed",supplierStatus:"registered",serviceData:{domain:supplierDomain,years,registered:true,registrantEmail:contact.email,registeredAt:new Date().toISOString()}})]
+        "UPDATE vf_orders SET status=$3,supplier_order_id=$2,metadata=jsonb_set(COALESCE(metadata,'{}'::jsonb),'{fulfilment}',$4::jsonb,true),updated_at=NOW() WHERE id=$1",
+        [orderId,domain,finalStatus,JSON.stringify({status:finalStatus,supplierStatus:"registered",serviceData})]
       );
       await pool.query(
-        "INSERT INTO vf_order_events (order_id,event_type,message,details) VALUES ($1,'fulfilment_completed','Your domain registration was confirmed by NameSilo.',$2::jsonb)",
-        [orderId,JSON.stringify({domain,years})]
+        "INSERT INTO vf_order_events (order_id,event_type,message,details) VALUES ($1,$2,$3,$4::jsonb)",
+        [orderId,contactFallback ? "registrant_contact_review_required" : "fulfilment_completed",
+          contactFallback ? "NameSilo registered the domain using the account contact profile. Registrant details require support review." : "Your domain registration was confirmed by NameSilo.",
+          JSON.stringify({domain,years,contactFallback})]
       );
-      return sendJson(res,200,{ok:true,orderId,orderNumber,domain,status:"completed"});
+      return sendJson(res,200,{ok:true,orderId,orderNumber,domain,status:finalStatus,
+        message:contactFallback ? "The domain is registered, but NameSilo used its account contact profile. Support review is required." : "Domain registration completed."});
     } catch (error) {
       const uncertain = ["NAMESILO_TIMEOUT","NAMESILO_BAD_RESPONSE","NAMESILO_NETWORK_ERROR"].includes(error.code) || Number(error.status||0)>=500;
       if (uncertain) {
