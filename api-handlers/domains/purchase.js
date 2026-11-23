@@ -44,7 +44,6 @@ module.exports = async function handler(req, res) {
     }
 
     // Resolve the exact extension price and recheck availability immediately before charging.
-    const registryExtension = domain.split(".").slice(-2).join(".");
     if (["us", "ca", "eu"].includes(domain.split(".").pop())) {
       return sendJson(res, 400, { ok: false, error: "This extension requires additional registry eligibility information that VerifyFlow does not collect yet. Choose another extension for now." });
     }
