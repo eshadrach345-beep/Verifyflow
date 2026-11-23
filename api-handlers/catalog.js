@@ -2,7 +2,7 @@
 
 const {
   getOtpCountries, getOtpServices, getEsimPlans, getHlrProducts,
-  supplierPriceUsdCents, retailPriceCents
+  supplierPriceUsdCents, retailPriceCents, otpRetailPriceCents
 } = require("../lib/bitcall");
 const { sealCatalogProductToken } = require("../lib/catalog-token");
 const proxycheap = require("../lib/proxycheap");
@@ -104,7 +104,7 @@ function otpItems(catalog, country, countryName, providerCode) {
         name, countryCode: country.toUpperCase(), countryName,
         available: true, availableCount, orderingEnabled: bitcallReady(),
         supportsVerificationMethods: false,
-        priceCents: retailPriceCents(cost), currency: "USD"
+        priceCents: otpRetailPriceCents(cost), currency: "USD"
       });
     }
   }
