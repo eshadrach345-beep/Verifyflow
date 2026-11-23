@@ -43,6 +43,8 @@ assert.equal(mapSupplierState("sms_otp", "code_received"), "completed");
 assert.equal(mapSupplierState("long_term_number", "active"), "completed");
 assert.equal(mapSupplierState("hlr_lookup", "completed"), "completed");
 assert.equal(mapSupplierState("hlr_lookup", "partially_completed"), "completed");
+assert.equal(mapSupplierState("mobile_proxy", "active"), "completed");
+assert.equal(mapSupplierState("mobile_proxy", "pending"), "submitted");
 
 const orderApi = fs.readFileSync("api-handlers/orders.js", "utf8");
 const dashboard = fs.readFileSync("dashboard.html", "utf8");
