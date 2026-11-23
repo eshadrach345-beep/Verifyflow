@@ -291,3 +291,17 @@ assert.ok(dashboard.includes('const categoryKeys=["sms","esim","hlr","marketing"
 assert.ok(dashboard.includes('data-catalog-tab="hlr"') && checkout.includes('type: "hlr_lookup"') && checkout.includes("vf-hlr-numbers"), "HLR lookup cards must collect international phone numbers before checkout.");
 assert.ok(orderCreate.includes('checkoutUrl, paymentReference') && !orderCreate.includes('checkoutUrl: provider.checkoutUrl, paymentReference'), "The shared checkout response must use the initialized URL for Squad checkout.");
 assert.ok(orderCreate.includes("providerMessage") && orderCreate.includes("providerStatus"), "Payment failures must preserve safe provider diagnostics.");
+
+const panelTheme = fs.readFileSync("panel-theme.css", "utf8");
+const panelShell = fs.readFileSync("panel-shell.js", "utf8");
+assert.ok(proxyCatalog.includes("const cheapest = new Map()") && proxyCatalog.includes("item.priceCents < previous.priceCents"),
+  "Bitcall OTP catalogue must deduplicate pools server-side and keep the cheapest in-stock pool");
+for (const page of [home, dashboard, accountPage]) {
+  assert.ok(page.includes('href="/panel-theme.css"'), "Customer pages must load the shared dark panel theme");
+  assert.ok(page.includes('src="/panel-shell.js"'), "Customer pages must load the shared mobile panel navigation");
+}
+assert.ok(panelTheme.includes("--panel-bg:#272941") && panelTheme.includes("--panel-teal:#00b99a"),
+  "The customer panel theme must match the supplied dark navy and teal reference");
+assert.ok(panelShell.includes("Home") && panelShell.includes("eSIM") && panelShell.includes("OTP") &&
+  panelShell.includes("Top up") && panelShell.includes("More services & account"),
+  "The mobile panel must provide the five reference navigation destinations");
