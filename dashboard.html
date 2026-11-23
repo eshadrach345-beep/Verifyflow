@@ -872,7 +872,7 @@ html,body{background:var(--vfr-bg)!important}
  };
  // Collapse exact storefront duplicates without merging genuinely different
  // package sizes, countries, terms or quantity limits. When two listings match,
- // retain the higher customer retail price.
+ // retain the cheapest available offer.
  const dedupeProducts=(category,items)=>{
   const groups=new Map();
   const clean=value=>String(value??"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
@@ -889,7 +889,7 @@ html,body{background:var(--vfr-bg)!important}
    const key=identity.join("|");
    if(identity.every(part=>!String(part))) continue;
    const previous=groups.get(key);
-   if(!previous||priceOf(item)>previous.price) groups.set(key,{item,index,price:priceOf(item)});
+   if(!previous||priceOf(item)<previous.price) groups.set(key,{item,index,price:priceOf(item)});
   }
   return [...groups.values()].sort((a,b)=>a.index-b.index).map(entry=>entry.item);
  };
