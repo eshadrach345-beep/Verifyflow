@@ -42,7 +42,7 @@ async function main() {
       return new Response(JSON.stringify({ data: { activationId: "ord_EXAMPLE_activation_000000000000000001", status: "received", code: "123456" } }), { status: 200 });
     }
     if (parsed.pathname === "/v1/esim/plans") {
-      return new Response(JSON.stringify({ data: [{ planId: "pln_12345678901234567890", price: { amount: 3, currency: "EUR" } }], meta: { totalPages: 1 } }), { status: 200 });
+      return new Response(JSON.stringify({ data: [{ planId: "pln_12345678901234567890", name: "1 GB - 10 SMS - 10 Mins - 7 days", dataMb: 1024, validityDays: 7, capabilities: { data: true, voice: true, sms: true, fiveG: true }, price: { amount: 3, currency: "EUR" } }], meta: { totalPages: 1 } }), { status: 200 });
     }
     if (parsed.pathname === "/v1/esim/orders" && options.method === "POST") {
       return new Response(JSON.stringify({ data: { orderId: "ord_esim_1234567890", status: "pending" } }), { status: 202 });
@@ -87,6 +87,10 @@ async function main() {
 
     const plans = await bitcall.getEsimPlans();
     assert.equal(plans.items[0].planId, "pln_12345678901234567890");
+    const esimQuote = await bitcall.quoteEsimProduct("pln_12345678901234567890");
+    assert.deepEqual(esimQuote.productSnapshot.capabilities, { data: true, voice: true, sms: true, fiveG: true });
+    assert.equal(esimQuote.productSnapshot.smsCount, 10);
+    assert.equal(esimQuote.productSnapshot.voiceMinutes, 10);
     const esimOrder = await bitcall.createEsimOrder("pln_12345678901234567890");
     assert.equal(esimOrder.orderId, "ord_esim_1234567890");
     const esimDetail = await bitcall.getEsimOrder(esimOrder.orderId);
