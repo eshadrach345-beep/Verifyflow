@@ -305,9 +305,10 @@ module.exports = async function handler(req, res) {
       const productName = String(product.platform) + " " + String(product.product_name);
       quote = {
         provider: selectedProvider, productName, salePriceCents, supplierPriceCents,
-        supplierCurrency: product.supplier_currency || null,
+        supplierCurrency: "USD",
         supplierInput: {
           serviceId: String(product.supplier_service_id),
+          supplierRateCurrency: String(product.supplier_currency || "").toUpperCase(),
           link: target.toString(),
           quantity
         },
@@ -315,7 +316,9 @@ module.exports = async function handler(req, res) {
           productId: String(product.id), platform: String(product.platform),
           productName: String(product.product_name), supplierServiceId: String(product.supplier_service_id),
           supplier: selectedProvider, quantity, targetUrl: target.toString(),
-          retailRateMinorPer1000: Number(product.retail_rate_minor_per_1000),
+          supplierRate: supplierRate,
+          supplierRateCurrency: String(product.supplier_currency || "").toUpperCase(),
+          retailRateMinorPer1000: smmPrice.retailRateMinorPer1000,
           minQuantity: Number(product.min_quantity), maxQuantity: Number(product.max_quantity)
         }
       };
