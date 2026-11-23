@@ -14,7 +14,7 @@ async function main() {
     else if (String(url).endsWith("/v2/order/rotating-mobile")) payload = { serviceId: "rotating-mobile", countries: ["US", "GB"] };
     else if (String(url).endsWith("/price")) payload = { finalPrice: 4.25, currency: "USD" };
     else if (String(url).endsWith("/execute")) payload = { id: "order-123", totalPrice: "4.25" };
-    else if (String(url).endsWith("/orders/order-123/proxies")) payload = [{ id: 1, status: "ACTIVE" }];
+    else if (String(url).endsWith("/orders/order-123/proxies")) payload = [{ id: 1, status: "ACTIVE", proxyType: "HTTP", authentication: { username: "proxy-user", password: "proxy-pass" }, connection: { connectIp: "192.0.2.10", httpPort: 8080 } }];\n    else if (String(url).endsWith("/account/balance")) payload = { balance: 100 };
     return new Response(JSON.stringify(payload), { status: 200, headers: { "Content-Type": "application/json" } });
   };
   try {
@@ -28,7 +28,7 @@ async function main() {
     assert.deepEqual(pc.quotePrice(quote), { supplierPriceCents: 425, salePriceCents: 702, supplierCurrency: "USD" });
     const order = await pc.executeOrder("rotating-mobile", { planId: "basic", quantity: 1, country: "US", traffic: 1 });
     assert.equal(order.id, "order-123");
-    assert.equal((await pc.getOrderProxies(order.id))[0].status, "ACTIVE");
+    const proxies = await pc.getOrderProxies(order.id);\n    assert.equal(proxies[0].status, "ACTIVE");\n    assert.equal((await pc.getBalance()).balance, 100);\n    assert.deepEqual(pc.buildMobileConfig({ traffic: 5 }, "basic"), { traffic: 5, planId: "basic" });\n    assert.throws(() => pc.buildMobileConfig({ traffic: 0 }), e => e.code === "PROXYCHEAP_INVALID_INPUT");\n    assert.equal(pc.extractOrderId(order), "order-123");\n    const summary = pc.summarizeProxies({ status: "ACTIVE" }, proxies);\n    assert.equal(summary.status, "active");\n    assert.deepEqual(summary.gateway, { host: "192.0.2.10", port: 8080, username: "proxy-user", password: "proxy-pass", protocol: "HTTP" });
     assert.ok(calls.every(call => call.options.headers["X-Api-Key"] === "test-key" && call.options.headers["X-Api-Secret"] === "test-secret"));
     assert.ok(calls.some(call => call.url === "https://api.proxy-cheap.com/v2/order"));
     assert.throws(() => pc.getSetup("../bad"), e => e.code === "PROXYCHEAP_INVALID_INPUT");
