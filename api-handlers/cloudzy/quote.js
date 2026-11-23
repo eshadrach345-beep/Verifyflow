@@ -31,12 +31,12 @@ module.exports = async function handler(req, res) {
     const quote = await quotePlan({ planId: plan.id, region, billingCycle });
     const supplierPriceCents = Number(quote.grandTotalCents);
     const currency = String(quote.currency || "USD").toUpperCase();
-    const markup = Number(process.env.CLOUDZY_RETAIL_MARKUP_PERCENT || 20);
-    if (!Number.isSafeInteger(supplierPriceCents) || supplierPriceCents <= 0 || currency !== "USD" || !Number.isFinite(markup) || markup < 0 || markup > 200) {
+    const markup = 80; // Fixed 80% profit on supplier cost.
+    if (!Number.isSafeInteger(supplierPriceCents) || supplierPriceCents <= 0 || currency !== "USD") {
       return sendJson(res, 503, { ok: false, error: "Cloudzy could not confirm a valid final price. Please try again." });
     }
     return sendJson(res, 200, {
-      ok: true, priceCents: Math.ceil(supplierPriceCents * (1 + markup / 100)),
+      ok: true, priceCents: Math.ceil(supplierPriceCents * 1.80 - 1e-9),
       currency: "USD", billingCycle, planName: plan.name, regionName: selectedRegion.name,
       osTemplateName: selectedOs.name
     });
