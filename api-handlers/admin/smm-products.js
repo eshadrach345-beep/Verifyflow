@@ -148,10 +148,9 @@ module.exports = async function handler(req, res) {
 
     const provider = String(body.provider || "").toLowerCase();
     if (!PROVIDERS.includes(provider)) return sendJson(res, 400, { ok: false, error: "Choose JustAnotherPanel." });
-    const markupPercent = Number(body.markupPercent);
-    if (!Number.isFinite(markupPercent) || markupPercent < 0 || markupPercent > 1000) {
-      return sendJson(res, 400, { ok: false, error: "Enter a markup percentage between 0 and 1,000." });
-    }
+    // VerifyFlow SMM retail pricing is fixed at an 85% profit-on-cost markup.
+    // Ignore client-supplied markup so individual and bulk publishing cannot drift.
+    const markupPercent = 85;
     const supplier = await readProvider(provider);
     if (!supplier.connected) return sendJson(res, 503, { ok: false, error: supplier.message || "Supplier catalogue is unavailable." });
     const fx = Number(process.env.VERIFYFLOW_USD_NGN_RATE || 1400);
