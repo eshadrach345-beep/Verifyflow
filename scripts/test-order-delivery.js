@@ -55,4 +55,6 @@ assert.ok(dashboard.includes("Check for SMS"));
 assert.ok(account.includes("Latest code"));
 assert.ok(orderApi.includes("hlr_results"));
 assert.ok(account.includes("Connectivity") && account.includes("Ported"), "HLR results must be visible in customer order details.");
+assert.ok(orderApi.includes("serviceData,gateway"), "Proxy gateway details must be restricted to the authenticated customer order response.");
+assert.ok(account.includes('order.product_type==="mobile_proxy"&&data.gateway'), "Mobile proxy host and credentials must render in the customer's order details.");
 console.log("Customer order delivery tests passed (OTP parsing, customer-safe fields and dashboard rendering).");
