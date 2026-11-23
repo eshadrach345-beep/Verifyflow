@@ -162,7 +162,7 @@ module.exports = async function handler(req, res) {
             fiveG: plan.capabilities?.fiveG === true
           },
           countries: supportedCountries, networkType: String(plan.network || plan.connectivity || ""),
-          routingLocation: String(plan.region || ""), priceCents: retailPriceCents(cost),
+          routingLocation: String(plan.region || ""), priceCents: Math.ceil(cost * 1.85 - 1e-9),
           currency: "USD", orderingEnabled: bitcallReady()
         };
       }).filter(Boolean);
