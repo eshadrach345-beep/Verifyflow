@@ -305,7 +305,7 @@ assert.ok(panelTheme.includes("--panel-bg:#272941") && panelTheme.includes("--pa
 assert.ok(panelShell.includes("Home") && panelShell.includes("eSIM") && panelShell.includes("OTP") &&
   panelShell.includes("Top up") && panelShell.includes("More services & account"),
   "The mobile panel must provide the five reference navigation destinations");
-assert.ok(dashboard.includes('data-catalog-tab="proxies"') && dashboard.includes('"proxies"'),
+assert.ok(dashboard.includes('data-catalog-tab="proxies"') && dashboard.includes('const categoryKeys=["sms","esim","proxies"'),
   "Mobile proxy products must be reachable from the customer catalogue category");
 assert.ok(home.includes('/dashboard.html?category=proxies#catalogue'),
   "Homepage services menu must link to the mobile proxy catalogue");
