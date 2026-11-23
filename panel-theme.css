@@ -302,3 +302,34 @@ button:disabled{opacity:.55}
   .vf-panel-more{background:#30324f!important;border:1px solid #4a4d6d!important}
   .vf-panel-more a{background:#393c5a!important;border:1px solid #4a4d6d!important;color:#e5e7f5!important}
 }
+
+
+/* Account, wallet and profile screens follow the same Bitcall panel system */
+@media(max-width:760px){
+ .account-page{min-height:calc(100dvh - 74px)!important;background:#292b48!important;padding:16px 13px 30px!important}
+ .account-wrap{max-width:none!important;width:100%!important}
+ .account-breadcrumb{color:#00c99b!important;font-size:11px!important}
+ .account-hero{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important;padding:16px!important;border-radius:14px!important;background:#30324f!important;border:1px solid #414463!important;box-shadow:none!important}
+ .account-avatar{background:#e8e8f4!important;color:#353853!important;border-radius:50%!important}
+ .account-hero h1{font-size:19px!important;color:#e5e7f5!important}
+ .account-hero p{font-size:11px!important;color:#a7acc5!important}
+ .account-hero-actions{display:flex!important;gap:8px!important}
+ .account-dashboard-link,.account-signout{flex:1!important;text-align:center!important;background:#383b59!important;color:#e5e7f5!important;border:1px solid #4a4d6d!important;border-radius:9px!important;padding:9px!important;font-size:11px!important}
+ .account-nav{display:flex!important;gap:7px!important;overflow-x:auto!important;white-space:nowrap!important;padding:5px 0 10px!important;scrollbar-width:none!important}
+ .account-nav button{flex:0 0 auto!important;border-radius:9px!important;background:#383b59!important;border:1px solid #4a4d6d!important;color:#c3c7db!important;padding:9px 12px!important;font-size:10px!important}
+ .account-nav button[aria-selected="true"]{background:#00c99b!important;border-color:#00c99b!important;color:#153b4b!important}
+ .account-card,.account-stat,.account-loading,.account-error{background:#30324f!important;color:#e5e7f5!important;border:1px solid #414463!important;border-radius:13px!important;box-shadow:none!important}
+ .account-card h2,.account-stat strong{color:#e5e7f5!important}
+ .account-card-intro,.account-stat span,.account-stat small,.account-detail dt{color:#a7acc5!important}
+ .account-summary,.account-overview-grid,.orders-layout{display:grid!important;grid-template-columns:1fr!important;gap:9px!important}
+ .account-stat{padding:13px!important}
+ .account-detail dd{color:#e5e7f5!important}
+ .profile-field label{color:#c3c7db!important}
+ .profile-field input,.profile-field select,.profile-field textarea{background:#242640!important;border:1px solid #4a4d6d!important;color:#e5e7f5!important;border-radius:9px!important}
+ .profile-field small,.profile-message,.wallet-message{color:#a7acc5!important}
+ .profile-save,.account-text-link{background:#00c99b!important;color:#153b4b!important;border:0!important;border-radius:9px!important}
+ .wallet-balance-amount{color:#00c99b!important}
+ .wallet-transactions,.account-activity-list,.order-list,.order-row{color:#e5e7f5!important}
+ .wallet-transaction,.activity-row{border-color:#414463!important}
+ .site-footer{background:#22243e!important;color:#a7acc5!important}
+}
