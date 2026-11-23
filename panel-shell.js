@@ -39,6 +39,8 @@
     '<a href="/dashboard.html?category=proxies#catalogue"><span>◎</span>Mobile proxies</a>' +
     '<a href="/dashboard.html?category=marketing#catalogue"><span>✦</span>Social Media</a>' +
     '<a href="/dashboard.html?category=rdp#catalogue"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 12h.01M12 12h.01M17 12h.01"/></svg></span>RDP servers</a>' +
+    '<a href="/domains.html"><span>⌘</span>Domain names</a>' +
+    '<a href="/namesilo-services.html"><span>▤</span>Hosting &amp; business tools</a>' +
     '<a href="/account.html"><span>◉</span>My account & orders</a>' +
     '<a href="/account.html#panel-wallet"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M7 15h4"/></svg></span>Wallet activity</a>' +
     '<a href="/faq.html"><span>?</span>Help & support</a>';
