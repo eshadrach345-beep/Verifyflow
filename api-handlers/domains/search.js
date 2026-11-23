@@ -24,14 +24,20 @@ module.exports = async function handler(req, res) {
   if (!namesilo.configured()) return json(res, 503, { ok: false, configured: false, error: "Domain search is temporarily unavailable." });
   try {
     const reply = await namesilo.checkAvailability(domain);
-    const result = Array.isArray(reply?.available) ? reply.available :
-      Array.isArray(reply?.domains) ? reply.domains : [];
-    const direct = result.find(item => String(item?.domain || item?.name || "").toLowerCase() === domain);
+    const availableGroup = reply?.available;
+    const unavailableGroup = reply?.unavailable;
+    const namesFrom = value => {
+      if (Array.isArray(value)) return value.map(item => String(item?.domain || item?.name || item || "").toLowerCase());
+      if (value && typeof value === "object") return Object.values(value).map(item => String(item?.domain || item?.name || item || "").toLowerCase());
+      if (typeof value === "string") return value.toLowerCase().split(/[\\s,]+/).filter(Boolean);
+      return [];
+    };
+    const isAvailable = namesFrom(availableGroup).includes(domain);
+    const isUnavailable = namesFrom(unavailableGroup).includes(domain);
     return json(res, 200, {
       ok: true, domain,
-      available: direct ? String(direct.available ?? direct.status ?? "").toLowerCase() === "yes" ||
-        direct.available === true || direct.status === "available" : null,
-      result: direct || reply
+      available: isAvailable ? true : isUnavailable ? false : null,
+      result: reply
     });
   } catch (error) {
     console.error("[domains/search]", error.code || "NAMESILO_ERROR");
