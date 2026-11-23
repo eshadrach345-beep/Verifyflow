@@ -16,6 +16,8 @@ async function getCustomerBillingProfile(userId) {
 module.exports = async function handler(req,res) {
   if(req.method!=="POST"){res.setHeader("Allow","POST");return sendJson(res,405,{ok:false,error:"Method not allowed."});}
   if(!sameOrigin(req)) return sendJson(res,403,{ok:false,error:"Request could not be verified."});
+  // Preview deployments share production database credentials; never initiate real wallet payments there.
+  if(process.env.VERCEL_ENV==="preview") return sendJson(res,503,{ok:false,error:"Wallet funding is available only on the live VerifyFlow website."});
   let body; try{body=await readJson(req);}catch{return sendJson(res,400,{ok:false,error:"Enter a valid wallet amount."});}
   try{
     const user=await getSessionUser(req);
