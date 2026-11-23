@@ -18,6 +18,7 @@ async function readRawBody(req) {
 
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") { res.setHeader("Allow", "POST"); return sendJson(res, 405, { ok: false, error: "Method not allowed." }); }
+  if (process.env.VERCEL_ENV === "preview") return sendJson(res, 503, { ok: false, error: "Payment webhooks are accepted only by the live VerifyFlow deployment." });
   try {
     const raw = await readRawBody(req);
     let payload;
