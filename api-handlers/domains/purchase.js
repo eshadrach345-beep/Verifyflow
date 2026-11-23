@@ -70,7 +70,9 @@ module.exports = async function handler(req, res) {
       if (existing.rowCount) {
         const row = existing.rows[0];
         await client.query("COMMIT");
-        return sendJson(res, 409, { ok: false, error: "This domain checkout has already been submitted.", orderNumber: row.order_number, status: row.status });
+        return sendJson(res, 200, { ok: true, reused: true, orderId: row.id, orderNumber: row.order_number,
+          domain: row.metadata?.checkout?.productSnapshot?.domain || domain, status: row.status,
+          message: row.status === "completed" ? "This domain was already registered by this checkout." : "This checkout already exists. Check its status in your orders; no second charge or registration was started." });
       }
       await ensureWalletAccount(client, user.id);
       const wallet = await client.query("SELECT balance_minor FROM vf_wallet_accounts WHERE user_id=$1 FOR UPDATE", [user.id]);
