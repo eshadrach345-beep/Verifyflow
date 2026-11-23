@@ -43,12 +43,43 @@
     '<a href="/account.html#panel-wallet"><span>▱</span>Wallet activity</a>' +
     '<a href="/faq.html"><span>?</span>Help & support</a>';
   document.body.append(backdrop, more, nav);
+  const topbar = document.querySelector(".vf-topbar");
+  const accountLink = topbar?.querySelector(".vf-account");
+  if (topbar && accountLink) {
+    const balanceLink = document.createElement("a");
+    balanceLink.className = "vf-panel-balance";
+    balanceLink.href = "/account.html#panel-wallet";
+    balanceLink.innerHTML = '<small>Wallet balance</small><strong id="vf-panel-balance-value">Sign in</strong>';
+    const appsButton = document.createElement("button");
+    appsButton.type = "button";
+    appsButton.className = "vf-panel-header-action";
+    appsButton.setAttribute("aria-label", "Open services menu");
+    appsButton.innerHTML = "▦";
+    const alertsLink = document.createElement("a");
+    alertsLink.className = "vf-panel-header-action";
+    alertsLink.href = "/account.html#panel-orders";
+    alertsLink.setAttribute("aria-label", "View your orders");
+    alertsLink.innerHTML = "♧";
+    topbar.insertBefore(balanceLink, accountLink);
+    topbar.insertBefore(appsButton, accountLink);
+    topbar.insertBefore(alertsLink, accountLink);
+    fetch("/api/wallet", { credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" } })
+      .then(response => response.ok ? response.json() : null)
+      .then(data => {
+        const value = document.getElementById("vf-panel-balance-value");
+        if (value && data?.ok) value.textContent = new Intl.NumberFormat("en-US", {
+          style: "currency", currency: "USD"
+        }).format(Number(data.wallet?.balanceMinor || 0) / 100);
+      }).catch(() => {});
+  }
   const trigger = document.getElementById("vf-panel-more-trigger");
+  const headerApps = document.querySelector(".vf-panel-header-action[aria-label='Open services menu']");
   const close = () => {
     more.hidden = true;
     backdrop.hidden = true;
     trigger.setAttribute("aria-expanded", "false");
   };
+  headerApps?.addEventListener("click", () => trigger.click());
   trigger.addEventListener("click", () => {
     const opening = more.hidden;
     more.hidden = !opening;
