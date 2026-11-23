@@ -44,6 +44,10 @@ module.exports = async function handler(req, res) {
     }
 
     // Resolve the exact extension price and recheck availability immediately before charging.
+    const registryExtension = domain.split(".").slice(-2).join(".");
+    if (["us", "ca", "eu"].includes(domain.split(".").pop())) {
+      return sendJson(res, 400, { ok: false, error: "This extension requires additional registry eligibility information that VerifyFlow does not collect yet. Choose another extension for now." });
+    }
     const prices = await namesilo.getPrices();
     const price = prices.filter(item => domain.endsWith(item.tld)).sort((a, b) => b.tld.length - a.tld.length)[0];
     if (!price) return sendJson(res, 400, { ok: false, error: "NameSilo does not currently return a registration price for this extension." });
