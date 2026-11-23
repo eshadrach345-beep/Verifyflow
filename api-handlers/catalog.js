@@ -4,7 +4,8 @@ const {
   getOtpCountries, getOtpServices, getEsimPlans, getHlrProducts,
   supplierPriceUsdCents, retailPriceCents
 } = require("../lib/bitcall");
-const { sealCatalogProductToken } = require("../lib/catalog-token");\nconst proxycheap = require("../lib/proxycheap");
+const { sealCatalogProductToken } = require("../lib/catalog-token");
+const proxycheap = require("../lib/proxycheap");
 
 function json(res, status, body, cacheControl = "private, no-store") {
   res.statusCode = status;
