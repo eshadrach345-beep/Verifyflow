@@ -44,9 +44,8 @@ module.exports = async function handler(req, res) {
     }
 
     // Resolve the exact extension price and recheck availability immediately before charging.
-    const tld = "." + domain.split(".").pop();
     const prices = await namesilo.getPrices();
-    const price = prices.find(item => item.tld === tld);
+    const price = prices.filter(item => domain.endsWith(item.tld)).sort((a, b) => b.tld.length - a.tld.length)[0];
     if (!price) return sendJson(res, 400, { ok: false, error: "NameSilo does not currently return a registration price for this extension." });
     const supplierPriceCents = Math.ceil(price.registrationUsd * years * 100);
     const markup = Number(process.env.NAMESILO_RETAIL_MARKUP_PERCENT || 20);
