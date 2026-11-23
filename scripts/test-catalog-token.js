@@ -16,7 +16,11 @@ const bitcallSource = { provider: "bitcall", productType: "sms_otp", productId: 
 const bitcallToken = sealCatalogProductToken(bitcallSource);
 assert.deepEqual(openCatalogProductToken(bitcallToken), bitcallSource);
 
-const proxySource = { provider: "proxycheap", productType: "mobile_proxy", productId: "rotating-mobile", planId: "basic", productName: "Rotating Mobile Proxy" };\nconst proxyToken = sealCatalogProductToken(proxySource);\nassert.deepEqual(openCatalogProductToken(proxyToken), proxySource);\n\nconst token = sealCatalogProductToken(source);
+const proxySource = { provider: "proxycheap", productType: "mobile_proxy", productId: "rotating-mobile", planId: "basic", productName: "Rotating Mobile Proxy" };
+const proxyToken = sealCatalogProductToken(proxySource);
+assert.deepEqual(openCatalogProductToken(proxyToken), proxySource);
+
+const token = sealCatalogProductToken(source);
 assert.match(token, /^vf1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
 assert.equal(token.includes(source.productId), false);
 assert.equal(token.toLowerCase().includes(source.provider), false);
