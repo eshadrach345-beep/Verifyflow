@@ -30,7 +30,7 @@
 .vf-domain-table th{color:#718096;font-size:10px;text-transform:uppercase;letter-spacing:.7px}
 .vf-domain-table td:first-child{font-weight:800;color:#1c3551}
 .vf-domain-table-wrap{overflow:auto}
-.vf-domain-alert{font-size:12px;line-height:1.6;color:#9b5d25;background:#fff7e9;border:1px solid #f4e4c7;padding:13px;border-radius:9px;margin-top:12px}
+.vf-domain-contact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.vf-domain-contact label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:#45546a}.vf-domain-contact input,.vf-domain-contact select{width:100%;box-sizing:border-box;border:1px solid #dbe2ec;border-radius:9px;padding:12px;font:500 14px Inter}.vf-domain-contact .wide{grid-column:1/-1}.vf-domain-contact button{border:0;border-radius:9px;background:#147e83;color:white;font:800 13px Inter;padding:14px 20px;cursor:pointer}.vf-domain-contact button:disabled{opacity:.6;cursor:wait}@media(max-width:620px){.vf-domain-contact-grid{grid-template-columns:1fr}.vf-domain-contact .wide{grid-column:auto}}.vf-domain-alert{font-size:12px;line-height:1.6;color:#9b5d25;background:#fff7e9;border:1px solid #f4e4c7;padding:13px;border-radius:9px;margin-top:12px}
 @media(max-width:620px){.vf-domain-hero{padding:25px 19px}.vf-domain-search{flex-direction:column}.vf-domain-search button{padding:15px}.vf-domain-result{align-items:flex-start;flex-direction:column}.vf-domain-table{min-width:520px}}
 </style>
 </head>
@@ -50,11 +50,18 @@
 <h2>Domain search result</h2><p class="vf-domain-muted">Availability is checked live with NameSilo. A search does not reserve a domain.</p>
 <div id="vf-domain-result" class="vf-domain-muted">Enter a domain above to check its availability.</div>
 </section>
+<section class="vf-domain-panel" id="vf-domain-purchase-panel" hidden>
+<h2>Register this domain</h2><p class="vf-domain-muted">Enter the registrant details exactly as they should appear in the domain registration record. Payment is currently accepted from your VerifyFlow USD wallet.</p>
+<form id="vf-domain-purchase-form" class="vf-domain-contact"><div class="vf-domain-contact-grid">
+<label>First name<input name="firstName" autocomplete="given-name" required maxlength="64"></label><label>Last name<input name="lastName" autocomplete="family-name" required maxlength="64"></label>
+<label class="wide">Street address<input name="address" autocomplete="street-address" required maxlength="180"></label><label>City<input name="city" required maxlength="80"></label><label>State / region<input name="state" required maxlength="80"></label><label>Postal code<input name="postalCode" required maxlength="24"></label><label>Country<input name="country" required maxlength="64"></label><label>Email<input name="email" type="email" required maxlength="254"></label><label>Phone (include country code)<input name="phone" type="tel" required maxlength="32" placeholder="+234…"></label>
+<label>Registration term<select name="years"><option value="1">1 year</option><option value="2">2 years</option><option value="3">3 years</option><option value="5">5 years</option><option value="10">10 years</option></select></label></div>
+<p class="vf-domain-muted">Verify spelling and contact details before paying. Domain registrations are generally not reversible after successful registration.</p><button type="submit" id="vf-domain-buy-submit">Register with wallet</button><div id="vf-domain-purchase-status" role="status" aria-live="polite"></div></form></section>
 <section class="vf-domain-panel">
 <h2>Domain extension catalogue</h2><p class="vf-domain-muted">Live supplier prices for all extensions returned by NameSilo. Prices are shown in USD.</p>
 <div id="vf-domain-catalogue" class="vf-domain-muted">Loading NameSilo's current domain price catalogue…</div>
 </section>
-<div class="vf-domain-alert">Registration checkout will be enabled after the NameSilo API key is configured and the secure customer contact, wallet payment and order-fulfilment checks are completed. No domain is purchased by a search.</div>
+<div class="vf-domain-alert">Availability is not reserved by a search. NameSilo confirms the final registration; an uncertain supplier response is held for reconciliation to prevent duplicate purchases.</div>
 </main></div>
 <script src="/domains.js" defer></script>
 </body></html>
