@@ -172,6 +172,7 @@ document.body.insertAdjacentHTML("beforeend", `
                 '</option>';
             }).join("") +
             '</select><small data-proxy-price-summary></small></label>' +
+            '<label>Traffic allowance (GB)<input type="number" min="0.1" max="1000" step="0.1" value="1" data-proxy-traffic required></label>' +
             '<button class="vf-buy-button" type="button" data-vf-buy="true" data-product-type="mobile_proxy" data-product-id="' +
             esc(proxyOptions[0].id) + '" data-product-name="' + esc(item.name || "Mobile proxy") +
             '" data-product-price="' + esc(proxyOptions[0].priceCents) + '">Continue to checkout →</button>';
@@ -452,6 +453,9 @@ document.body.insertAdjacentHTML("beforeend", `
         region: String(card?.querySelector("[data-rdp-region]")?.value || ""),
         osTemplateId: String(card?.querySelector("[data-rdp-os]")?.value || ""),
         billingCycle: "monthly"
+      } : {}),
+      ...(productType === "mobile_proxy" ? {
+        proxyConfig: { traffic: Number(card?.querySelector("[data-proxy-traffic]")?.value || 1) }
       } : {})
     };
     if (productType === "smm_service") selected.productName += " · " + smmQuantity.toLocaleString() + " units";
@@ -532,6 +536,39 @@ document.body.insertAdjacentHTML("beforeend", `
         delete button.dataset.vfOpening;
         return;
       }
+    }
+    if (selected.productType === "mobile_proxy") {
+      const traffic = Number(selected.proxyConfig?.traffic);
+      if (!Number.isFinite(traffic) || traffic <= 0 || traffic > 1000) {
+        message.textContent = "Choose a traffic allowance greater than 0 GB and no more than 1,000 GB.";
+        return;
+      }
+      selected.proxyConfig.traffic = Math.round(traffic * 1000) / 1000;
+      submit.disabled = true;
+      submit.textContent = "Checking live proxy price…";
+      try {
+        const response = await fetch("/api/proxies/quote", {
+          method: "POST", credentials: "same-origin", cache: "no-store",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ productId: selected.productId, proxyConfig: selected.proxyConfig })
+        });
+        const quote = await response.json().catch(() => ({}));
+        if (!response.ok || !quote.ok || !Number.isSafeInteger(Number(quote.priceCents))) {
+          throw new Error(quote.error || "The mobile proxy price could not be confirmed.");
+        }
+        selected.expectedPriceCents = Number(quote.priceCents);
+        selected.estimate = selected.expectedPriceCents;
+        selected.productName = "Rotating Mobile Proxy · " + selected.proxyConfig.traffic + " GB";
+        document.getElementById("vf-checkout-product").textContent = selected.productName;
+        renderEstimate(selected.estimate);
+      } catch (error) {
+        message.textContent = error.message || "The mobile proxy quote failed. No payment has been started.";
+        submit.disabled = false;
+        submit.textContent = "Continue to secure payment ↗";
+        return;
+      }
+      submit.disabled = false;
+      submit.textContent = "Continue to secure payment ↗";
     }
     dialog.showModal();
     // Do not hold the checkout modal open while the wallet API responds.
@@ -651,6 +688,10 @@ document.body.insertAdjacentHTML("beforeend", `
       payload.region = selected.region;
       payload.osTemplateId = selected.osTemplateId;
       payload.billingCycle = selected.billingCycle || "monthly";
+      payload.expectedPriceCents = selected.expectedPriceCents;
+    }
+    if (selected.productType === "mobile_proxy") {
+      payload.proxyConfig = selected.proxyConfig;
       payload.expectedPriceCents = selected.expectedPriceCents;
     }
     try {
