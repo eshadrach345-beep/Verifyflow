@@ -5,6 +5,7 @@ const {
   supplierPriceUsdCents, retailPriceCents
 } = require("../lib/bitcall");
 const { sealCatalogProductToken } = require("../lib/catalog-token");
+const proxycheap = require("../lib/proxycheap");
 
 function json(res, status, body, cacheControl = "private, no-store") {
   res.statusCode = status;
@@ -20,6 +21,51 @@ function bitcallReady() {
     process.env.BITCALL_AUTOBUY_CONFIRMED === "true";
 }
 function unavailable(message) { return { ok: false, items: [], message }; }
+function proxyServiceRows(payload) {
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.items)) return payload.items;
+  if (Array.isArray(payload?.services)) return payload.services;
+  if (Array.isArray(payload?.data)) return payload.data;
+  return [];
+}
+function proxycheapReady() {
+  return Boolean(process.env.PROXYCHEAP_API_KEY && process.env.PROXYCHEAP_API_SECRET) &&
+    process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED === "true" &&
+    process.env.PROXYCHEAP_FULFILMENT_ENABLED === "true" &&
+    process.env.PROXYCHEAP_AUTOBUY_CONFIRMED === "true";
+}
+async function mobileProxyRows() {
+  const raw = await proxycheap.getServices();
+  const services = proxyServiceRows(raw);
+  const mobile = services.filter(service =>
+    String(service?.id || service?.serviceId || "").toLowerCase() === "rotating-mobile"
+  );
+  const items = [];
+  for (const service of mobile) {
+    const serviceId = String(service.id || service.serviceId);
+    const plans = Array.isArray(service.plans) && service.plans.length ? service.plans : [null];
+    for (const plan of plans) {
+      const planId = plan?.id || plan?.planId || null;
+      await proxycheap.getSetup(serviceId, planId || undefined);
+      const config = proxycheap.buildMobileConfig({ traffic: 1 }, planId || undefined);
+      const priced = await proxycheap.getPrice(serviceId, config);
+      const quote = proxycheap.quotePrice(priced);
+      const name = String(plan?.name || service.name || "Rotating Mobile Proxy").slice(0, 160);
+      items.push({
+        id: sealCatalogProductToken({
+          provider: "proxycheap", productType: "mobile_proxy", productId: serviceId,
+          planId: planId || undefined, productName: name
+        }),
+        name: "Rotating Mobile Proxy" + (plan?.name ? " · " + name : ""),
+        type: "shared", dataGb: 1, durationDays: 0, period: "traffic-based",
+        priceCents: quote.salePriceCents, pricePerGbCents: quote.salePriceCents,
+        currency: "USD", available: proxycheapReady(), orderingEnabled: proxycheapReady(),
+        serviceIdLabel: serviceId
+      });
+    }
+  }
+  return items;
+}
 function validCountry(value) {
   const code = String(value || "").trim().toLowerCase();
   return /^[a-z]{2}$/.test(code) ? code : "";
@@ -72,7 +118,7 @@ module.exports = async function handler(req, res) {
   const country = validCountry(req.query?.country || "us");
   if (!country) return json(res, 400, { ok: false, error: "Enter a valid two-letter country code." });
 
-  let countries = [], items = [], esimItems = [], hlrItems = [];
+  let countries = [], items = [], esimItems = [], hlrItems = [], proxyItems = [];
   const warnings = [];
   const configured = Boolean(process.env.BITCALL_KEY_ID && process.env.BITCALL_API_SECRET);
   if (configured) {
@@ -142,6 +188,16 @@ module.exports = async function handler(req, res) {
     }
   }
 
+  if (process.env.PROXYCHEAP_API_KEY && process.env.PROXYCHEAP_API_SECRET) {
+    try {
+      proxyItems = await mobileProxyRows();
+      if (!proxyItems.length) warnings.push("Proxy-Cheap has no supported rotating mobile proxy service available.");
+    } catch (error) {
+      console.error("[catalog/proxycheap]", JSON.stringify({ code: error.code || "PROXYCHEAP_CATALOGUE_ERROR", status: error.status || null }));
+      warnings.push("Mobile proxy offers are temporarily unavailable.");
+    }
+  }
+
   const lockedMessage = "Offers are listed. Live purchases remain locked until payment and supplier fulfilment launch checks are confirmed.";
   const body = {
     ok: true, country, updatedAt: new Date().toISOString(), currency: "USD",
@@ -152,10 +208,10 @@ module.exports = async function handler(req, res) {
       rentals: unavailable("Long-term number rental offers are not currently available."),
       esim: { ok: true, items: esimItems, message: esimItems.length ? (esimItems.some(item => item.orderingEnabled) ? null : lockedMessage) : "No eSIM plans are currently available." },
       hlr: { ok: true, items: hlrItems, message: hlrItems.length ? (hlrItems.some(item => item.orderingEnabled) ? null : lockedMessage) : "No HLR products are currently available." },
-      proxies: unavailable("This category is not currently offered."),
+      proxies: { ok: true, items: proxyItems, message: proxyItems.length ? (proxyItems.some(item => item.orderingEnabled) ? null : lockedMessage) : "Mobile proxy offers are not currently available." },
       dedicated: unavailable("Dedicated number offers are not currently available.")
     },
-    summary: { sms: items.length, rentals: 0, esim: esimItems.length, proxies: 0, dedicated: 0, hlr: hlrItems.length },
+    summary: { sms: items.length, rentals: 0, esim: esimItems.length, proxies: proxyItems.length, dedicated: 0, hlr: hlrItems.length },
     warnings
   };
   return json(res, 200, body, "public, s-maxage=30, stale-while-revalidate=120");

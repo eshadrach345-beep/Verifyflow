@@ -43,6 +43,8 @@ assert.equal(mapSupplierState("sms_otp", "code_received"), "completed");
 assert.equal(mapSupplierState("long_term_number", "active"), "completed");
 assert.equal(mapSupplierState("hlr_lookup", "completed"), "completed");
 assert.equal(mapSupplierState("hlr_lookup", "partially_completed"), "completed");
+assert.equal(mapSupplierState("mobile_proxy", "active"), "completed");
+assert.equal(mapSupplierState("mobile_proxy", "pending"), "submitted");
 
 const orderApi = fs.readFileSync("api-handlers/orders.js", "utf8");
 const dashboard = fs.readFileSync("dashboard.html", "utf8");
@@ -55,4 +57,6 @@ assert.ok(dashboard.includes("Check for SMS"));
 assert.ok(account.includes("Latest code"));
 assert.ok(orderApi.includes("hlr_results"));
 assert.ok(account.includes("Connectivity") && account.includes("Ported"), "HLR results must be visible in customer order details.");
+assert.ok(orderApi.includes("serviceData,gateway"), "Proxy gateway details must be restricted to the authenticated customer order response.");
+assert.ok(account.includes('order.product_type==="mobile_proxy"') && account.includes('if(data.gateway)'), "Mobile proxy host and credentials must render in the customer's order details.");
 console.log("Customer order delivery tests passed (OTP parsing, customer-safe fields and dashboard rendering).");
