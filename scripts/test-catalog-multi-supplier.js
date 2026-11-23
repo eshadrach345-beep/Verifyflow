@@ -30,7 +30,11 @@ async function main() {
       meta: { hasNext: false }
     }), { status: 200 });
     if (url.pathname === "/v1/hlr/products") return new Response(JSON.stringify({
-      data: [{ productCode: "hlr:V11", category: "hlr", price: { amount: 1, currency: "EUR" } }],
+      data: [
+        { productCode: "hlr:V11", category: "hlr", price: { amount: 1, currency: "EUR" } },
+        { productCode: "mnp:V11", category: "mnp", price: { amount: 0.5, currency: "EUR" } },
+        { productCode: "nt:V11", category: "nt", price: { amount: 0.25, currency: "EUR" } }
+      ],
       meta: { hasNext: false }
     }), { status: 200 });
     if (url.pathname === "/v2/order") return new Response(JSON.stringify({
@@ -48,7 +52,11 @@ async function main() {
     assert.equal(body.ok, true);
     assert.equal(body.sections.sms.items.length, 1);
     assert.equal(body.sections.esim.items.length, 1);
-    assert.equal(body.sections.hlr.items.length, 1);
+    assert.equal(body.sections.hlr.items.length, 3);
+    assert.deepEqual(body.sections.hlr.items.map(item => item.lookupCategory), ["hlr", "mnp", "nt"]);
+    assert.deepEqual(body.sections.hlr.items.map(item => item.title), [
+      "HLR number lookup", "MNP number portability", "Number type lookup"
+    ]);
     assert.equal(body.sections.proxies.items.length, 1);
     assert.equal(body.sections.proxies.items[0].available, false);
     assert.equal(openCatalogProductToken(body.sections.proxies.items[0].id).provider, "proxycheap");
@@ -61,7 +69,7 @@ async function main() {
     assert.equal(body.countries[0].code, "us");
     assert.equal(body.sections.rentals.items.length, 0);
     assert.equal(JSON.stringify(body).includes("bitcall-test-secret"), false);
-    console.log("Bitcall OTP/eSIM/HLR catalogue tests passed (country routing, sealed supplier IDs, USD retail pricing and fulfilment gate).");
+    console.log("Bitcall OTP/eSIM/HLR/MNP/NT catalogue tests passed (country routing, sealed supplier IDs, USD retail pricing and fulfilment gate).");
   } finally {
     global.fetch = oldFetch;
     for (const name of names) { if (saved[name] === undefined) delete process.env[name]; else process.env[name] = saved[name]; }
