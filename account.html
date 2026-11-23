@@ -540,13 +540,17 @@
    add("Start count",data.startCount);
    add("Target URL",snapshot.targetUrl);
   }
-  if(order.product_type==="mobile_proxy"&&data.gateway){
-   const gateway=data.gateway;
-   add("Proxy host",gateway.host);
-   add("Port",gateway.port);
-   add("Username",gateway.username);
-   add("Password",gateway.password);
-   add("Protocol",gateway.protocol||"HTTP");
+  if(order.product_type==="mobile_proxy"){
+   if(data.gateway){
+    const gateway=data.gateway;
+    add("Proxy host",gateway.host);
+    add("Port",gateway.port);
+    add("Username",gateway.username);
+    add("Password",gateway.password);
+    add("Protocol",gateway.protocol||"HTTP");
+   }else{
+    add("Proxy credentials","Being prepared — refresh service status shortly.");
+   }
   }
   if(!rows.length)return "";
   return '<div class="order-service-details">'+rows.join("")+'</div>';
@@ -615,9 +619,10 @@
  let accountOrderRefreshBusy=false;
  async function autoRefreshActiveOrders(){
   if(accountOrderRefreshBusy||document.visibilityState==="hidden")return;
-  const pending=currentOrders.filter(order=>order.has_active_delivery&&["sms_otp","smm_service","rdp_server"].includes(order.product_type)&&
+  const pending=currentOrders.filter(order=>order.has_active_delivery&&["sms_otp","smm_service","rdp_server","mobile_proxy"].includes(order.product_type)&&
    (order.product_type==="sms_otp"?order.customer_delivery?.status==="waiting":
     order.product_type==="rdp_server"?!order.customer_service?.password&&!["failed","unknown"].includes(String(order.fulfilment_status||"").toLowerCase()):
+    order.product_type==="mobile_proxy"?!order.customer_service?.gateway&&!["failed","unknown"].includes(String(order.fulfilment_status||"").toLowerCase())&&Date.now()-new Date(order.created_at).getTime()<30*60*1000:
     !["completed","failed","unknown"].includes(String(order.fulfilment_status||"").toLowerCase())));
   if(!pending.length)return;
   accountOrderRefreshBusy=true;
