@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 async function main() {
   process.env.PROXYCHEAP_API_KEY = "test-key";
   process.env.PROXYCHEAP_API_SECRET = "test-secret";
-  process.env.PROXYCHEAP_MARGIN_PERCENT = "65";
+  process.env.PROXYCHEAP_MARGIN_PERCENT = "65"; // ignored: pricing is fixed at 80%.
   const calls = [];
   const originalFetch = global.fetch;
   global.fetch = async (url, options = {}) => {
@@ -26,7 +26,7 @@ async function main() {
     const setup = await pc.getSetup("rotating-mobile", "basic");
     assert.deepEqual(setup.countries, ["US", "GB"]);
     const quote = await pc.getPrice("rotating-mobile", { planId: "basic", quantity: 1, country: "US", traffic: 1 });
-    assert.deepEqual(pc.quotePrice(quote), { supplierPriceCents: 425, salePriceCents: 702, supplierCurrency: "USD" });
+    assert.deepEqual(pc.quotePrice(quote), { supplierPriceCents: 425, salePriceCents: 765, supplierCurrency: "USD" });
     const order = await pc.executeOrder("rotating-mobile", { planId: "basic", quantity: 1, country: "US", traffic: 1 });
     assert.equal(order.id, "order-123");
     const proxies = await pc.getOrderProxies(order.id);

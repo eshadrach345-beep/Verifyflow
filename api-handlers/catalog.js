@@ -2,7 +2,7 @@
 
 const {
   getOtpCountries, getOtpServices, getEsimPlans, getHlrProducts,
-  supplierPriceUsdCents, retailPriceCents
+  supplierPriceUsdCents, retailPriceCents, otpRetailPriceCents
 } = require("../lib/bitcall");
 const { sealCatalogProductToken } = require("../lib/catalog-token");
 const proxycheap = require("../lib/proxycheap");
@@ -85,7 +85,9 @@ function countryRows(rows) {
   return result.sort((a, b) => a.code === "us" ? -1 : b.code === "us" ? 1 : a.name.localeCompare(b.name));
 }
 function otpItems(catalog, country, countryName, providerCode) {
-  const items = [];
+  const cheapest = new Map();
+  const normalize = value => String(value || "").normalize("NFKD")
+    .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   for (const service of Array.isArray(catalog?.items) ? catalog.items : []) {
     for (const pool of Array.isArray(service?.pools) ? service.pools : []) {
       const serviceId = String(pool?.serviceId || pool?.id || "").trim();
@@ -96,7 +98,7 @@ function otpItems(catalog, country, countryName, providerCode) {
       let cost;
       try { cost = supplierPriceUsdCents(amount, currency); } catch { continue; }
       const name = String(service.name || service.slug || serviceId);
-      items.push({
+      const item = {
         id: sealCatalogProductToken({
           provider: "bitcall", productType: "sms_otp", productId: serviceId,
           country, countryCode: providerCode, productName: name
@@ -104,11 +106,20 @@ function otpItems(catalog, country, countryName, providerCode) {
         name, countryCode: country.toUpperCase(), countryName,
         available: true, availableCount, orderingEnabled: bitcallReady(),
         supportsVerificationMethods: false,
-        priceCents: retailPriceCents(cost), currency: "USD"
-      });
+        priceCents: otpRetailPriceCents(cost), currency: "USD"
+      };
+      // Bitcall can return several supplier pools for the same app and country.
+      // Publish only the cheapest in-stock pool and keep its exact service ID
+      // so the checkout quote refers to the same pool as the displayed price.
+      const key = normalize(name) + "|" + country.toLowerCase();
+      const previous = cheapest.get(key);
+      if (!previous || item.priceCents < previous.priceCents ||
+          (item.priceCents === previous.priceCents && item.availableCount > previous.availableCount)) {
+        cheapest.set(key, item);
+      }
     }
   }
-  return items;
+  return [...cheapest.values()];
 }
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") {
@@ -152,11 +163,17 @@ module.exports = async function handler(req, res) {
             provider: "bitcall", productType: "esim", productId: planId,
             country: countryCode.toLowerCase(), productName: String(plan.name || "eSIM data plan")
           }),
-          title: String(plan.name || "eSIM data plan"),
+          title: String(plan.name || "eSIM plan"),
           dataGb: plan.unlimitedData ? null : Number.isFinite(Number(plan.dataMb)) ? Math.round(Number(plan.dataMb) / 1024 * 100) / 100 : null,
           unlimited: Boolean(plan.unlimitedData), validityDays: Number(plan.validityDays) || null,
+          capabilities: {
+            data: plan.capabilities?.data !== false,
+            voice: plan.capabilities?.voice === true,
+            sms: plan.capabilities?.sms === true,
+            fiveG: plan.capabilities?.fiveG === true
+          },
           countries: supportedCountries, networkType: String(plan.network || plan.connectivity || ""),
-          routingLocation: String(plan.region || ""), priceCents: retailPriceCents(cost),
+          routingLocation: String(plan.region || ""), priceCents: Math.ceil(cost * 1.80 - 1e-9),
           currency: "USD", orderingEnabled: bitcallReady()
         };
       }).filter(Boolean);
@@ -167,18 +184,22 @@ module.exports = async function handler(req, res) {
     try {
       const products = await getHlrProducts();
       hlrItems = products.filter(product =>
-        String(product?.category || "").toLowerCase() === "hlr" && String(product?.productCode || "").trim()
+        ["hlr", "mnp", "nt"].includes(String(product?.category || "").toLowerCase()) &&
+        String(product?.productCode || "").trim()
       ).map(product => {
+        const category = String(product.category || "hlr").toLowerCase();
         const amount = Number(product.price?.amount), currency = String(product.price?.currency || "").toUpperCase();
         if (!Number.isFinite(amount) || amount <= 0) return null;
         let cost;
         try { cost = supplierPriceUsdCents(amount, currency); } catch { return null; }
+        const title = category === "mnp" ? "MNP number portability" :
+          category === "nt" ? "Number type lookup" : "HLR number lookup";
         return {
           id: sealCatalogProductToken({
             provider: "bitcall", productType: "hlr_lookup", productId: String(product.productCode),
-            country: "us", productName: "HLR number lookup"
+            country: "us", productName: title
           }),
-          title: "HLR number lookup", priceCents: retailPriceCents(cost),
+          title, lookupCategory: category, priceCents: Math.ceil(cost * 1.80 - 1e-9),
           currency: "USD", orderingEnabled: bitcallReady()
         };
       }).filter(Boolean);

@@ -36,16 +36,17 @@ assert.ok(accountPage.includes("data-rdp-autorenew") && accountPage.includes("Ne
 
 // The homepage category links must land on the live catalogue filter.
 for (const category of categories) {
-  assert.ok(home.includes("/dashboard.html?category=" + category + "#catalogue"),
-    "Homepage must link to the " + category + " catalogue category");
+  assert.ok(dashboard.includes('data-menu-category="' + category + '"') ||
+    dashboard.includes('data-nav-category="' + category + '"'),
+    "Dashboard home must expose the " + category + " catalogue category");
   assert.ok(dashboard.includes('data-catalog-tab="' + category + '"'),
     "Dashboard must expose the " + category + " category tab");
 }
 assert.ok(dashboard.includes('data-catalog-tab="all"'), "Dashboard must expose All products");
 assert.ok(dashboard.includes('id="smm-platform-filter"') && dashboard.includes('id="smm-subcategory-filter"'), "Social Media catalogue must expose platform and service-type filters");
 assert.ok(dashboard.includes('active!=="marketing"||category!=="marketing"'), "SMM filters must not hide products when customers return to All products");
-assert.ok(dashboard.includes("const dedupeProducts=") && dashboard.includes("priceOf(item)>previous.price"),
-  "The customer catalogue must remove duplicate listings while retaining the highest retail price");
+assert.ok(dashboard.includes("const dedupeProducts=") && dashboard.includes("priceOf(item)<previous.price"),
+  "The customer catalogue must remove duplicate listings while retaining the cheapest retail price");
 assert.ok(dashboard.includes('data-vf-card-open') && checkout.includes('event.target.closest("[data-vf-card-open]")'),
   "Every product card must have a working Choose options action");
 assert.ok(dashboard.includes('const unavailable=/^(?:OUT OF STOCK|ORDERS PAUSED)$/i.test(String(tag));') &&
@@ -61,18 +62,19 @@ assert.ok(dashboard.includes("categoryLogoFor") && dashboard.includes("data-fall
 assert.ok(dashboard.includes("catalog-brand-logo"), "Product cards must render image assets rather than text-only icons");
 assert.ok(dashboard.includes('params.get("search")'), "Dashboard must hydrate search from the URL");
 
-// The homepage All services control must open a real category menu rather than act as an anchor.
-assert.match(home, /<button[^>]*id="vf-services-trigger"[^>]*aria-controls="vf-services-menu"/);
-assert.ok(home.includes('id="vf-services-menu"'), "Homepage must contain the All services menu panel");
-assert.ok(home.includes("off-canvas drawer"), "Homepage must wire the All services side drawer");
-assert.ok(home.includes('id="vf-services-backdrop"') && home.includes('role="dialog"'), "All services drawer must include its modal panel and backdrop");
-assert.ok(home.includes('event.key === "Escape"') && home.includes('event.key === "Tab"'), "All services drawer must support Escape and keyboard focus handling");
+// The root route is now the customer dashboard, so validate its accessible category drawer.
+assert.ok(home.includes('id="vf-category-toggle"') && home.includes('aria-controls="vf-category-menu"'),
+  "Dashboard home must expose the category drawer trigger");
+assert.ok(home.includes('id="vf-category-menu"') && home.includes('id="vf-category-backdrop"') &&
+  home.includes('role="dialog"') && home.includes('aria-modal="true"'),
+  "Dashboard category drawer must be an accessible modal panel");
 for (const category of categories) {
-  assert.ok(home.includes('/dashboard.html?category=' + category + '#catalogue'),
-    "All services menu must link to the " + category + " catalogue");
+  assert.ok(dashboard.includes('data-menu-category="' + category + '"') ||
+    dashboard.includes('data-nav-category="' + category + '"'),
+    "Dashboard category drawer must expose " + category);
 }
-assert.ok(home.includes('Social Media Boosters') && home.includes('/dashboard.html?category=marketing#catalogue'),
-  "Homepage must provide a dedicated entry to the Social Media Boosters catalogue without expanding all products on the landing page");
+assert.ok(home.includes('Social Media Boosters') && dashboard.includes('data-menu-category="marketing"'),
+  "Dashboard home must expose the Social Media Boosters catalogue entry");
 assert.ok(dashboard.includes('data-nav-category="marketing"'),
   "Dashboard top navigation must expose Social Media Boosters");
 assert.ok(dashboard.includes("No Social Media Boosters are published yet."),
@@ -175,7 +177,7 @@ assert.ok(walletDepositApi.includes("SQUAD_CONFIG_MISSING") &&
   walletApi.includes("42P10") && fs.readFileSync("lib/launch-readiness.js", "utf8").includes("vf_wallet_topups") &&
   squadMigration.includes("provider IN ('monnify','squad')"),
   "Wallet funding must expose Squad setup errors and migration 011 must retain historical payment-provider attribution");
-assert.ok(!dashboard.includes('data-catalog-tab="proxies"'), "Mobile proxy category must remain hidden until its supplier API is verified.");
+assert.ok(dashboard.includes('data-catalog-tab="proxies"'), "Mobile proxy category must be visible so customers can browse Proxy-Cheap offers.");
 assert.ok(walletMigration.includes("CREATE TABLE IF NOT EXISTS vf_wallet_accounts") &&
   walletMigration.includes("CREATE TABLE IF NOT EXISTS vf_wallet_transactions") &&
   walletMigration.includes("CREATE TABLE IF NOT EXISTS vf_wallet_topups"),
@@ -287,7 +289,32 @@ assert.ok(dashboard.includes('active==="marketing"?results:results.slice(0,rende
 assert.ok(dashboard.includes("all platforms shown") && dashboard.includes("renderMarketingHierarchy(visible)"), "All social platforms must be listed with expandable service groups.");
 assert.ok(checkout.includes('class="vf-smm-live-total"') && checkout.includes('Math.ceil(Number(product.price) * quantity / 1000)'), "SMM quantity changes must show the calculated total before checkout.");
 assert.ok(checkout.includes('if (category === "esim") return { type: "esim"') && checkout.includes('if (category === "dedicated") return { type: "dedicated_number"') && checkout.includes('window.location.assign(data.checkoutUrl)'), "eSIM and dedicated-number cards must use the shared secure checkout redirect.");
-assert.ok(dashboard.includes('const categoryKeys=["sms","esim","hlr","marketing","rdp"]') && dashboard.includes('x.orderingEnabled===false?"ORDERS PAUSED":"DATA PLAN"') && checkout.includes("available: item.orderingEnabled !== false"), "Bitcall eSIM plans must be listed but checkout stays disabled until activation credentials can be delivered securely.");
+assert.ok(dashboard.includes('const categoryKeys=["sms","esim","proxies","hlr","marketing","rdp"]') && dashboard.includes('x.orderingEnabled===false?"ORDERS PAUSED":"DATA PLAN"') && checkout.includes("available: item.orderingEnabled !== false"), "Bitcall eSIM plans must be listed but checkout stays disabled until activation credentials can be delivered securely.");
 assert.ok(dashboard.includes('data-catalog-tab="hlr"') && checkout.includes('type: "hlr_lookup"') && checkout.includes("vf-hlr-numbers"), "HLR lookup cards must collect international phone numbers before checkout.");
 assert.ok(orderCreate.includes('checkoutUrl, paymentReference') && !orderCreate.includes('checkoutUrl: provider.checkoutUrl, paymentReference'), "The shared checkout response must use the initialized URL for Squad checkout.");
 assert.ok(orderCreate.includes("providerMessage") && orderCreate.includes("providerStatus"), "Payment failures must preserve safe provider diagnostics.");
+
+const panelTheme = fs.readFileSync("panel-theme.css", "utf8");
+const panelShell = fs.readFileSync("panel-shell.js", "utf8");
+assert.ok(proxyCatalog.includes("const cheapest = new Map()") && proxyCatalog.includes("item.priceCents < previous.priceCents"),
+  "Bitcall OTP catalogue must deduplicate pools server-side and keep the cheapest in-stock pool");
+for (const page of [home, dashboard, accountPage]) {
+  assert.ok(page.includes('href="/panel-theme.css"'), "Customer pages must load the shared dark panel theme");
+  assert.ok(page.includes('src="/panel-shell.js"'), "Customer pages must load the shared mobile panel navigation");
+}
+assert.ok(panelTheme.includes("--panel-bg:#272941") && panelTheme.includes("--panel-teal:#00b99a"),
+  "The customer panel theme must match the supplied dark navy and teal reference");
+assert.ok(panelShell.includes("Home") && panelShell.includes("eSIM") && panelShell.includes("OTP") &&
+  panelShell.includes("Top up") && panelShell.includes("More services & account"),
+  "The mobile panel must provide the five reference navigation destinations");
+assert.ok(dashboard.includes('data-catalog-tab="proxies"') && dashboard.includes('const categoryKeys=["sms","esim","proxies"'),
+  "Mobile proxy products must be reachable from the customer catalogue category");
+assert.ok(panelShell.includes('/dashboard.html?category=proxies#catalogue'),
+  "Mobile More menu must link to the mobile proxy catalogue");
+assert.ok(proxyCatalog.includes('proxies: { ok: true, items: proxyItems'),
+  "The customer catalogue API must expose the Proxy-Cheap mobile proxy section");
+
+assert.ok(panelTheme.includes("Bitcall mobile dashboard reference"), "Mobile dashboard must include the Bitcall reference layout");
+assert.ok(panelTheme.includes(".account-page{min-height:calc(100dvh - 74px)"), "Account and wallet screens must use the same mobile panel theme");
+assert.ok(panelShell.includes('href: "/dashboard.html"') && panelShell.includes('category === "esim"'), "Mobile bottom navigation must route to dashboard, eSIM and OTP sections");
+assert.ok(home.includes('id="catalogue"') && home.includes('href="/panel-theme.css"'), "The main domain must render the Bitcall-style dashboard directly");

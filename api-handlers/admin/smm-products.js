@@ -148,10 +148,9 @@ module.exports = async function handler(req, res) {
 
     const provider = String(body.provider || "").toLowerCase();
     if (!PROVIDERS.includes(provider)) return sendJson(res, 400, { ok: false, error: "Choose JustAnotherPanel." });
-    const markupPercent = Number(body.markupPercent);
-    if (!Number.isFinite(markupPercent) || markupPercent < 0 || markupPercent > 1000) {
-      return sendJson(res, 400, { ok: false, error: "Enter a markup percentage between 0 and 1,000." });
-    }
+    // VerifyFlow SMM retail pricing is fixed at an 80% profit-on-cost markup.
+    // Ignore client-supplied markup so individual and bulk publishing cannot drift.
+    const markupPercent = 80;
     const supplier = await readProvider(provider);
     if (!supplier.connected) return sendJson(res, 503, { ok: false, error: supplier.message || "Supplier catalogue is unavailable." });
     const fx = Number(process.env.VERIFYFLOW_USD_NGN_RATE || 1400);
@@ -161,7 +160,7 @@ module.exports = async function handler(req, res) {
       const currency = String(service.supplierCurrency || "").toUpperCase();
       const usdCost = currency === "USD" ? rate : currency === "NGN" && Number.isFinite(fx) && fx > 0 ? rate / fx : null;
       if (usdCost === null) return null;
-      const retail = Math.ceil(usdCost * (1 + markupPercent / 100) * 100 - 1e-9);
+      const retail = Math.ceil(usdCost * (1.80) * 100 - 1e-9);
       return Number.isSafeInteger(retail) && retail > 0 ? retail : null;
     };
     const serviceMeta = service => {
@@ -182,8 +181,10 @@ module.exports = async function handler(req, res) {
       };
     };
 
-    if (body.action === "bulk") {
-      const ids = Array.isArray(body.serviceIds) ? [...new Set(body.serviceIds.map(value => String(value).trim()).filter(Boolean))] : [];
+    if (body.action === "bulk" || body.action === "bulk-all") {
+      const ids = body.action === "bulk-all"
+        ? [...new Set((supplier.eligibleServices || []).map(item => String(item.id).trim()).filter(Boolean))]
+        : Array.isArray(body.serviceIds) ? [...new Set(body.serviceIds.map(value => String(value).trim()).filter(Boolean))] : [];
       if (!ids.length || ids.length > 10000) return sendJson(res, 400, { ok: false, error: "Select between 1 and 10,000 supplier services." });
       const serviceMap = new Map((supplier.eligibleServices || []).map(item => [String(item.id), item]));
       const rows = [], invalid = [];

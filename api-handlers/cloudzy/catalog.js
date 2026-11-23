@@ -27,10 +27,7 @@ module.exports = async function handler(req, res) {
       process.env.CLOUDZY_AUTOBUY_CONFIRMED === "true" &&
       process.env.CLOUDZY_RENEWAL_MANAGEMENT_CONFIRMED === "true" &&
       Boolean(process.env.CRON_SECRET);
-    const markup = Number(process.env.CLOUDZY_RETAIL_MARKUP_PERCENT || 20);
-    if (!Number.isFinite(markup) || markup < 0 || markup > 200) {
-      return json(res, 503, { ok: false, items: [], regions: catalog.regions, osTemplates: catalog.osTemplates, message: "RDP pricing is temporarily unavailable." });
-    }
+    const markup = 80; // Fixed 80% profit on supplier cost.
     const items = catalog.plans.map(plan => ({
       id: sealCatalogProductToken({
         provider: "cloudzy", productType: "rdp_server", productId: plan.id,
@@ -44,7 +41,7 @@ module.exports = async function handler(req, res) {
       memoryMb: plan.memoryMb,
       diskGb: plan.diskGb,
       bandwidthTb: plan.bandwidthTb,
-      priceCents: Math.ceil(plan.priceCents * (1 + markup / 100)),
+      priceCents: Math.ceil(plan.priceCents * 1.80 - 1e-9),
       currency: plan.currency,
       available: plan.inStock,
       orderingEnabled: orderingEnabled && plan.inStock,
