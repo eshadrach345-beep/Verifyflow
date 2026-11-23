@@ -10,6 +10,7 @@
   const form = document.getElementById("wallet-fund-form");
   const amount = document.getElementById("wallet-fund-amount");
   const paymentMethod = document.getElementById("wallet-fund-method");
+  const country = document.getElementById("wallet-fund-country");
   const submit = document.getElementById("wallet-fund-submit");
   const fundMessage = document.getElementById("wallet-fund-message");
 
@@ -72,12 +73,20 @@
     }
     submit.disabled = true;
     const provider = paymentMethod?.value || "squad";
+    const countryCode = country?.value || "";
+    if (provider === "squad" && !/^[A-Z]{2}$/.test(countryCode)) {
+      fundMessage.textContent = "Select the country you are paying from before continuing.";
+      submit.disabled = false;
+      submit.textContent = "Fund wallet with Squad ↗";
+      country?.focus();
+      return;
+    }
     submit.textContent = provider === "nowpayments" ? "Preparing crypto checkout…" : "Preparing Squad checkout…";
     try {
       const response = await fetch("/api/wallet/deposit", {
         method: "POST", credentials: "same-origin",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ amountUsdCents: Math.round(usd * 100), paymentMethod: provider })
+        body: JSON.stringify({ amountUsdCents: Math.round(usd * 100), paymentMethod: provider, countryCode })
       });
       const data = await response.json().catch(() => ({}));
       if (response.status === 401) {
