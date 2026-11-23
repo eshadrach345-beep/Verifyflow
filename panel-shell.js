@@ -43,7 +43,35 @@
     '<a href="/account.html#panel-wallet"><span>▱</span>Wallet activity</a>' +
     '<a href="/faq.html"><span>?</span>Help & support</a>';
   document.body.append(backdrop, more, nav);
-  const topbar = document.querySelector(".vf-topbar");
+
+  const profileRequest = fetch("/api/auth/me", {
+    credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" }
+  }).then(response => response.ok ? response.json() : null).then(data => {
+    const user = data?.user;
+    const heading = document.querySelector(".dash-heading h1");
+    const stripTitle = document.querySelector(".customer-strip-copy strong");
+    const stripText = document.querySelector(".customer-strip-copy span");
+    const stripLink = document.querySelector(".customer-strip > a");
+    const account = document.querySelector(".vf-account");
+    if (user) {
+      const firstName = String(user.fullName || user.email || "there").trim().split(/[\s@]+/)[0];
+      if (heading) heading.textContent = "Welcome, " + firstName + "!";
+      if (stripTitle) stripTitle.textContent = user.fullName ? "Your account is ready" : "Finish setting up your account";
+      if (stripText) stripText.textContent = user.fullName
+        ? "Your wallet, orders and services are ready in one place."
+        : "Add your name and country. It only takes a minute.";
+      if (stripLink) {
+        stripLink.href = user.fullName ? "/account.html" : "/account.html?panel=profile#panel-profile";
+        stripLink.innerHTML = (user.fullName ? "View profile" : "Finish setup") + " <b>→</b>";
+      }
+      if (account) account.setAttribute("aria-label", "Account for " + String(user.fullName || user.email));
+    } else {
+      if (stripTitle) stripTitle.textContent = "Create your VerifyFlow account";
+      if (stripText) stripText.textContent = "Sign in to manage your wallet, orders and service activity.";
+      if (stripLink) { stripLink.href = "/account.html"; stripLink.innerHTML = "Sign in / Register <b>→</b>"; }
+    }
+  }).catch(() => {});
+\n  const topbar = document.querySelector(".vf-topbar");
   const accountLink = topbar?.querySelector(".vf-account");
   if (topbar && accountLink) {
     const balanceLink = document.createElement("a");
