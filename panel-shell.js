@@ -2,14 +2,14 @@
 (() => {
   if (document.getElementById("vf-panel-nav")) return;
   const links = [
-    { key: "home", label: "Home", icon: "⌂", href: "/" },
+    { key: "home", label: "Home", icon: "⌂", href: "/dashboard.html" },
     { key: "esim", label: "eSIM", icon: "▤", href: "/dashboard.html?category=esim#catalogue" },
     { key: "otp", label: "OTP", icon: "▣", href: "/dashboard.html?category=sms#catalogue" },
     { key: "topup", label: "Top up", icon: "▱", href: "/account.html#panel-wallet" }
   ];
   const path = location.pathname;
   const category = new URLSearchParams(location.search).get("category") || "";
-  const active = path === "/" ? "home" :
+  const active = (path === "/" || (path.endsWith("dashboard.html") && !category)) ? "home" :
     path.endsWith("account.html") && location.hash.includes("wallet") ? "topup" :
     category === "esim" ? "esim" : category === "sms" ? "otp" : "";
   const nav = document.createElement("nav");
