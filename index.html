@@ -669,7 +669,7 @@ html,body{background:var(--vfr-bg)!important}
 @media(min-width:760px){.dash-shell{padding-top:28px!important}.dash-wrap{max-width:760px!important}.vf-topbar{max-width:760px!important}.vf-reference-quick-card{min-height:86px!important}.vf-reference-panel p{min-height:32px!important}}
 @media(max-width:360px){.vf-reference-quick-card{grid-template-columns:30px minmax(0,1fr) 10px!important;padding:9px!important}.vf-quick-icon{width:29px!important;height:29px!important}.vf-reference-panel{padding:10px!important}.vf-reference-panel p{font-size:9px!important}}
 </style>  <link rel="stylesheet" href="/panel-theme.css">
-<link rel="stylesheet" href="/empla-storefront.css?v=1"></head><body><header class="vf-store-header"><div class="vf-topbar">
+<link rel="stylesheet" href="/empla-storefront.css?v=2"></head><body><header class="vf-store-header"><div class="vf-topbar">
 <a class="brand vf-store-brand" href="/" aria-label="VerifyFlow home"><img class="vf-logo-image" src="/assets/verifyflow-logo.webp" alt="VerifyFlow" width="178" height="54"></a>
 <button class="vf-location" id="vf-category-toggle" type="button" aria-expanded="false" aria-controls="vf-category-menu"><small>Explore</small><strong>All products <span aria-hidden="true">⌄</span></strong></button>
 <form class="vf-search" action="/dashboard.html#catalogue" method="get" role="search"><label class="sr-only" for="vf-dash-search">Search all products</label><input id="vf-dash-search" name="search" type="search" placeholder="Search every product, service or country..." autocomplete="off"><button type="submit" aria-label="Search all products">⌕</button></form>
@@ -684,7 +684,7 @@ html,body{background:var(--vfr-bg)!important}
 <a class="vf-slide" href="#catalogue" data-nav-category="marketing" style="--slide-x:0%;--slide-y:100%" aria-label="Social Media Services" tabindex="-1"></a>
 <a class="vf-slide" href="#catalogue" data-nav-category="rdp" style="--slide-x:50%;--slide-y:100%" aria-label="RDP Servers" tabindex="-1"></a>
 <a class="vf-slide" href="/domains.html" style="--slide-x:100%;--slide-y:100%" aria-label="Domain Names" tabindex="-1"></a>
-</div><button class="vf-slide-arrow prev" type="button" aria-label="Previous service slide">‹</button><button class="vf-slide-arrow next" type="button" aria-label="Next service slide">›</button><div class="vf-slide-dots" aria-label="Choose service slide"></div></section><main class="dash-shell">
+</div><button class="vf-slide-arrow prev" type="button" aria-label="Previous service slide">‹</button><button class="vf-slide-arrow next" type="button" aria-label="Next service slide">›</button><div class="vf-slide-dots" aria-label="Choose service slide"></div></section><div class="vf-domain-feature"><div><span class="vf-domain-feature-kicker">NEW ON VERIFYFLOW</span><strong>Find and register your domain name</strong><small>Search availability and compare registration prices.</small></div><a href="/domains.html">Explore domains <span aria-hidden="true">↗</span></a></div><main class="dash-shell">
 <div class="dash-wrap">
   <a class="dash-crumb" href="/">← BACK TO HOME</a>
   <div class="dash-heading">
@@ -940,7 +940,7 @@ html,body{background:var(--vfr-bg)!important}
   const productDataAttribute=' data-product-json="'+esc(JSON.stringify(x))+'"';
   if(category==="rdp"){
    const specs=[x.cpuCores?x.cpuCores+" vCPU":null,x.memoryMb?Math.round(x.memoryMb/1024*10)/10+" GB RAM":null,x.diskGb?x.diskGb+" GB NVMe":null,x.bandwidthTb?x.bandwidthTb+" TB transfer":null].filter(Boolean).join(" · ");
-   return card("rdp",x.title||"Windows RDP Server",specs||"Windows Remote Desktop", "Provision a Windows virtual server with remote desktop access. Choose your region and Windows version before checkout.",x.priceCents,"starting monthly price · final configuration quote at checkout",x.orderingEnabled?"AVAILABLE":"ORDERS PAUSED",x.currency,"",key,productDataAttribute);
+   return card("rdp",x.title||"Windows RDP Server",specs||"Windows Remote Desktop", "Provision a Windows virtual server with remote desktop access. Choose your region and Windows version before checkout.",x.priceCents,"per month · final configuration quote at checkout",x.orderingEnabled?"AVAILABLE":"ORDERS PAUSED",x.currency,"",key,productDataAttribute);
   }
   if(category==="sms"){
    return card("sms",x.name||"SMS verification","One-time verification · "+String(catalogue.country||"us").toUpperCase(), "Receive an SMS code on a temporary number for this service.",x.priceCents,"per activation · before VAT/tax",x.orderingEnabled===false?"ORDERS PAUSED":x.available?"AVAILABLE":"OUT OF STOCK",x.currency,catalogue.country,key,productDataAttribute);
@@ -1164,16 +1164,14 @@ html,body{background:var(--vfr-bg)!important}
    // Published social booster services are always shown from the lowest retail
    // price per 1,000 to the highest. This is recalculated on every catalogue load,
    // so newly bulk-imported services automatically land in the right price order.
-   const orderedRows=["sms","rentals"].includes(category)
-    ? [...rows].sort((a,b)=>smsPopularity(a)-smsPopularity(b)||String(a.name||"").localeCompare(String(b.name||"")))
-    : category==="marketing"
-    ? [...rows].sort((a,b)=>{
-       const priceA=Number(a.pricePer1000Minor),priceB=Number(b.pricePer1000Minor);
-       const validA=Number.isSafeInteger(priceA)&&priceA>0,validB=Number.isSafeInteger(priceB)&&priceB>0;
-       if(validA!==validB)return validA?-1:1;
-       return validA?priceA-priceB:String(a.name||"").localeCompare(String(b.name||""));
-      })
-    : rows;
+   // All customer-facing offers are ordered by final retail price, cheapest first.
+   // Social services use their retail price-per-1,000 field; other categories use cents.
+   const orderedRows=[...rows].sort((a,b)=>{
+    const priceOf=item=>category==="marketing"?Number(item.pricePer1000Minor):Number(item.priceCents);
+    const pa=priceOf(a),pb=priceOf(b),va=Number.isFinite(pa)&&pa>=0,vb=Number.isFinite(pb)&&pb>=0;
+    if(va!==vb)return va?-1:1;
+    return va?pa-pb:String(a.name||a.title||"").localeCompare(String(b.name||b.title||""));
+   });
    orderedRows.filter(item=>{
       const serviceKey=productKey(category,item);
       const itemCountries=category==="esim"?(Array.isArray(item.countries)?item.countries:[])
