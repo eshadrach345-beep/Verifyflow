@@ -10,6 +10,7 @@
   const purchaseStatus = document.getElementById("vf-domain-purchase-status");
   const purchaseButton = document.getElementById("vf-domain-buy-submit");
   let selectedDomain = "";
+  let selectedCheckoutKey = "";
   const money = value => "$" + Number(value).toFixed(2);
   const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
@@ -40,6 +41,7 @@
       const label = available === true ? "Available" : available === false ? "Already registered" : "Availability response received";
       result.innerHTML = '<div class="vf-domain-result"><strong>' + escapeHtml(data.domain) + '</strong><span class="vf-domain-status">' + label + '</span></div><p class="vf-domain-muted">Confirm the final price and availability at checkout before registering. Search results do not reserve a domain.</p>';
       selectedDomain = data.available ? data.domain : "";
+      selectedCheckoutKey = selectedDomain ? crypto.randomUUID() : "";
       purchasePanel.hidden = !selectedDomain;
       if (selectedDomain) purchaseStatus.textContent = "";
       status.textContent = "Search completed.";
@@ -61,7 +63,7 @@
     try {
       const response = await fetch("/api/domains/purchase", {
         method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ domain: selectedDomain, years: Number(values.years), checkoutKey: crypto.randomUUID(),
+        body: JSON.stringify({ domain: selectedDomain, years: Number(values.years), checkoutKey: selectedCheckoutKey,
           contact: { firstName: values.firstName, lastName: values.lastName, address: values.address, city: values.city, state: values.state, postalCode: values.postalCode, country: values.country, email: values.email, phone: values.phone } })
       });
       const data = await response.json().catch(() => ({}));
