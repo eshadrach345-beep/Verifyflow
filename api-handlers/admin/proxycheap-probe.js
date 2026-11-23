@@ -26,11 +26,14 @@ module.exports = async function handler(req, res) {
     const user = await getSessionUser(req);
     if (!user) return sendJson(res, 401, { ok: false, error: "Please sign in." });
     if (!isAdmin(user)) return sendJson(res, 403, { ok: false, error: "Not authorized." });
-    const raw = await pc.getServices();
+    const [raw, account] = await Promise.all([pc.getServices(), pc.getBalance()]);
+    const balance = Number(account?.balance);
     return sendJson(res, 200, {
       ok: true, configured: true, serviceCount: serviceRows(raw).length,
-      balance: null, balanceAvailable: false,
-      note: "The documented Proxy-Cheap API catalogue does not expose an account-balance endpoint."
+      balance: Number.isFinite(balance) ? balance : null,
+      balanceAvailable: Number.isFinite(balance),
+      currency: null,
+      note: "Balance is returned in the supplier account's native unit; the API response does not identify a currency."
     });
   } catch (error) {
     console.error("[admin/proxycheap-probe]", error.code || "PROXYCHEAP_PROBE_FAILED");
