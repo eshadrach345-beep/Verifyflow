@@ -84,6 +84,11 @@ async function main() {
     assert.equal(otpQuote.supplierInput.countryCode, "US_1");
     assert.equal(otpQuote.supplierPriceCents, 47);
     assert.equal(otpQuote.supplierCurrency, "USD");
+    assert.equal(otpQuote.salePriceCents, 104, "OTP costs below $1 must receive 120% profit");
+    assert.equal(bitcall.otpRetailPriceCents(50), 110, "$0.50 cost should retail at $1.10");
+    assert.equal(bitcall.otpRetailPriceCents(10), 22, "$0.10 cost should retail at $0.22");
+    assert.equal(bitcall.otpRetailPriceCents(99), 218, "$0.99 cost should retail at $2.18");
+    assert.equal(bitcall.otpRetailPriceCents(100), bitcall.retailPriceCents(100), "$1.00 and above keep the normal markup");
 
     const plans = await bitcall.getEsimPlans();
     assert.equal(plans.items[0].planId, "pln_12345678901234567890");
