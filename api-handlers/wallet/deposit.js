@@ -17,7 +17,13 @@ module.exports = async function handler(req,res) {
     const walletAmountMinor=Number(body.amountUsdCents);
     if(!Number.isSafeInteger(walletAmountMinor)||walletAmountMinor<500||walletAmountMinor>100000)
       return sendJson(res,400,{ok:false,error:"Wallet funding must be between $5 and $1,000 per deposit."});
-    const checkout=paymentMethod==="squad" ? getCheckoutAmount(walletAmountMinor) : {currency:"USD",amountMinor:walletAmountMinor};
+    let checkout;
+    if(paymentMethod==="squad"){
+      const profile=await getPool().query("SELECT country_code FROM vf_customer_profiles WHERE user_id=$1 LIMIT 1",[user.id]);
+      const billingCountry=String(profile.rows[0]?.country_code||"").trim().toUpperCase();
+      if(!billingCountry) return sendJson(res,400,{ok:false,error:"Set your billing country in Account → Profile before funding your wallet."});
+      checkout=getCheckoutAmount(walletAmountMinor,billingCountry);
+    }else checkout={currency:"USD",amountMinor:walletAmountMinor};
     if(paymentMethod==="squad" && checkout.currency!=="NGN") return sendJson(res,503,{ok:false,error:"Squad wallet deposits currently require NGN checkout conversion."});
     const paymentReference="VFWALLET_"+randomBytes(12).toString("hex").toUpperCase();
     const base=(process.env.PUBLIC_APP_URL||"https://verifyflow.us.ci").replace(/\/+$/,"");
@@ -51,6 +57,7 @@ module.exports = async function handler(req,res) {
     console.error("[wallet/deposit]",error.code||error.message);
     const messages={
       CHECKOUT_EXCHANGE_RATE_MISSING:"Local NGN wallet funding is not configured yet. Please contact support.",
+      CHECKOUT_BILLING_COUNTRY_REQUIRED:"Set your billing country in Account → Profile before funding your wallet.",
       CHECKOUT_EXCHANGE_RATE_INVALID:"The local checkout exchange rate is invalid. Please contact support.",
       SQUAD_CONFIG_MISSING:"Squad sandbox credentials are not configured in Vercel yet."
     };
