@@ -307,12 +307,12 @@ assert.ok(panelShell.includes("Home") && panelShell.includes("eSIM") && panelShe
   "The mobile panel must provide the five reference navigation destinations");
 assert.ok(dashboard.includes('data-catalog-tab="proxies"') && dashboard.includes('const categoryKeys=["sms","esim","proxies"'),
   "Mobile proxy products must be reachable from the customer catalogue category");
-assert.ok(home.includes('/dashboard.html?category=proxies#catalogue'),
-  "Homepage services menu must link to the mobile proxy catalogue");
+assert.ok(panelShell.includes('/dashboard.html?category=proxies#catalogue'),
+  "Mobile More menu must link to the mobile proxy catalogue");
 assert.ok(proxyCatalog.includes('proxies: { ok: true, items: proxyItems'),
   "The customer catalogue API must expose the Proxy-Cheap mobile proxy section");
 
 assert.ok(panelTheme.includes("Bitcall mobile dashboard reference"), "Mobile dashboard must include the Bitcall reference layout");
 assert.ok(panelTheme.includes(".account-page{min-height:calc(100dvh - 74px)"), "Account and wallet screens must use the same mobile panel theme");
 assert.ok(panelShell.includes('href: "/dashboard.html"') && panelShell.includes('category === "esim"'), "Mobile bottom navigation must route to dashboard, eSIM and OTP sections");
-assert.ok(home.includes('location.replace("/dashboard.html"'), "The main domain must open the Bitcall-style dashboard home");
+assert.ok(home.includes('id="catalogue"') && home.includes('href="/panel-theme.css"'), "The main domain must render the Bitcall-style dashboard directly");
