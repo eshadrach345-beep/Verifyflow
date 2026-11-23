@@ -5,6 +5,7 @@ const { verifyAndApplySquadPayment }=require("../../lib/squad-payment-service");
 module.exports=async function handler(req,res){
  if(req.method!=="POST"){res.setHeader("Allow","POST");return sendJson(res,405,{ok:false,error:"Method not allowed."});}
  if(!sameOrigin(req)) return sendJson(res,403,{ok:false,error:"Request could not be verified."});
+ if(process.env.VERCEL_ENV==="preview") return sendJson(res,503,{ok:false,error:"Payment verification is available only on the live VerifyFlow website."});
  let body;try{body=await readJson(req);}catch{return sendJson(res,400,{ok:false,error:"Please submit a valid request."});}
  const ref=String(body.paymentReference||"").trim();
  if(!/^(?:VF_[A-F0-9]{24}|VFWALLET_[A-F0-9]{24})$/.test(ref))
