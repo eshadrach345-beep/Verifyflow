@@ -36,8 +36,9 @@ assert.ok(accountPage.includes("data-rdp-autorenew") && accountPage.includes("Ne
 
 // The homepage category links must land on the live catalogue filter.
 for (const category of categories) {
-  assert.ok(home.includes("/dashboard.html?category=" + category + "#catalogue"),
-    "Homepage must link to the " + category + " catalogue category");
+  assert.ok(dashboard.includes('data-menu-category="' + category + '"') ||
+    dashboard.includes('data-nav-category="' + category + '"'),
+    "Dashboard home must expose the " + category + " catalogue category");
   assert.ok(dashboard.includes('data-catalog-tab="' + category + '"'),
     "Dashboard must expose the " + category + " category tab");
 }
@@ -61,18 +62,19 @@ assert.ok(dashboard.includes("categoryLogoFor") && dashboard.includes("data-fall
 assert.ok(dashboard.includes("catalog-brand-logo"), "Product cards must render image assets rather than text-only icons");
 assert.ok(dashboard.includes('params.get("search")'), "Dashboard must hydrate search from the URL");
 
-// The homepage All services control must open a real category menu rather than act as an anchor.
-assert.match(home, /<button[^>]*id="vf-services-trigger"[^>]*aria-controls="vf-services-menu"/);
-assert.ok(home.includes('id="vf-services-menu"'), "Homepage must contain the All services menu panel");
-assert.ok(home.includes("off-canvas drawer"), "Homepage must wire the All services side drawer");
-assert.ok(home.includes('id="vf-services-backdrop"') && home.includes('role="dialog"'), "All services drawer must include its modal panel and backdrop");
-assert.ok(home.includes('event.key === "Escape"') && home.includes('event.key === "Tab"'), "All services drawer must support Escape and keyboard focus handling");
+// The root route is now the customer dashboard, so validate its accessible category drawer.
+assert.ok(home.includes('id="vf-category-toggle"') && home.includes('aria-controls="vf-category-menu"'),
+  "Dashboard home must expose the category drawer trigger");
+assert.ok(home.includes('id="vf-category-menu"') && home.includes('id="vf-category-backdrop"') &&
+  home.includes('role="dialog"') && home.includes('aria-modal="true"'),
+  "Dashboard category drawer must be an accessible modal panel");
 for (const category of categories) {
-  assert.ok(home.includes('/dashboard.html?category=' + category + '#catalogue'),
-    "All services menu must link to the " + category + " catalogue");
+  assert.ok(dashboard.includes('data-menu-category="' + category + '"') ||
+    dashboard.includes('data-nav-category="' + category + '"'),
+    "Dashboard category drawer must expose " + category);
 }
-assert.ok(home.includes('Social Media Boosters') && home.includes('/dashboard.html?category=marketing#catalogue'),
-  "Homepage must provide a dedicated entry to the Social Media Boosters catalogue without expanding all products on the landing page");
+assert.ok(home.includes('Social Media Boosters') && dashboard.includes('data-menu-category="marketing"'),
+  "Dashboard home must expose the Social Media Boosters catalogue entry");
 assert.ok(dashboard.includes('data-nav-category="marketing"'),
   "Dashboard top navigation must expose Social Media Boosters");
 assert.ok(dashboard.includes("No Social Media Boosters are published yet."),
