@@ -177,7 +177,7 @@ module.exports = async function proxyCheapWebhook(req, res) {
           }
         };
         await client.query(
-          "UPDATE vf_fulfilment_jobs SET supplier_response=$2::jsonb,supplier_status=$3,updated_at=NOW() WHERE id=$1",
+          "UPDATE vf_fulfilment_jobs SET supplier_response=$2::jsonb,supplier_status=COALESCE($3,supplier_status),updated_at=NOW() WHERE id=$1",
           [row.job_id, JSON.stringify(supplierResponse),
             eventName === "proxy.status.changed" ? String(payload.status) : null]
         );
