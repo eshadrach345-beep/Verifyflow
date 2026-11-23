@@ -104,7 +104,7 @@ function otpItems(catalog, country, countryName, providerCode) {
         name, countryCode: country.toUpperCase(), countryName,
         available: true, availableCount, orderingEnabled: bitcallReady(),
         supportsVerificationMethods: false,
-        priceCents: retailPriceCents(cost), currency: "USD"
+        priceCents: otpRetailPriceCents(cost), currency: "USD"
       });
     }
   }
