@@ -13,7 +13,8 @@ async function main() {
     BITCALL_KEY_ID: "bitcall-test-key", BITCALL_API_SECRET: "bitcall-test-secret",
     VERIFYFLOW_EUR_USD_RATE: "1.10", VERIFYFLOW_SMS_MARKUP_PERCENT: "50",
     VERIFYFLOW_SMS_MIN_MARKUP_CENTS: "5", VERIFYFLOW_CATALOG_TOKEN_SECRET: "test-only-catalog-token-secret-32",
-    VERIFYFLOW_LIVE_ORDERS_ENABLED: "true", BITCALL_FULFILMENT_ENABLED: "false", BITCALL_AUTOBUY_CONFIRMED: "false",\n    PROXYCHEAP_API_KEY: "proxycheap-test-key", PROXYCHEAP_API_SECRET: "proxycheap-test-secret"
+    VERIFYFLOW_LIVE_ORDERS_ENABLED: "true", BITCALL_FULFILMENT_ENABLED: "false", BITCALL_AUTOBUY_CONFIRMED: "false",
+    PROXYCHEAP_API_KEY: "proxycheap-test-key", PROXYCHEAP_API_SECRET: "proxycheap-test-secret"
   });
   global.fetch = async input => {
     const url = new URL(String(input));
@@ -47,7 +48,11 @@ async function main() {
     assert.equal(body.ok, true);
     assert.equal(body.sections.sms.items.length, 1);
     assert.equal(body.sections.esim.items.length, 1);
-    assert.equal(body.sections.hlr.items.length, 1);\n    assert.equal(body.sections.proxies.items.length, 1);\n    assert.equal(body.sections.proxies.items[0].available, false);\n    assert.equal(openCatalogProductToken(body.sections.proxies.items[0].id).provider, "proxycheap");\n    assert.equal(openCatalogProductToken(body.sections.proxies.items[0].id).planId, "basic");
+    assert.equal(body.sections.hlr.items.length, 1);
+    assert.equal(body.sections.proxies.items.length, 1);
+    assert.equal(body.sections.proxies.items[0].available, false);
+    assert.equal(openCatalogProductToken(body.sections.proxies.items[0].id).provider, "proxycheap");
+    assert.equal(openCatalogProductToken(body.sections.proxies.items[0].id).planId, "basic");
     assert.equal(openCatalogProductToken(body.sections.sms.items[0].id).provider, "bitcall");
     assert.equal(openCatalogProductToken(body.sections.sms.items[0].id).countryCode, "US_1");
     assert.equal(openCatalogProductToken(body.sections.sms.items[0].id).productType, "sms_otp");
