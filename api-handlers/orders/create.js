@@ -11,7 +11,7 @@ const { calculateVat } = require("../../lib/vat");
 const { ensureWalletAccount, postWalletTransaction } = require("../../lib/wallet");
 const { enqueuePaidOrder, processFulfilmentForOrder } = require("../../lib/fulfilment");
 const { openCatalogProductToken } = require("../../lib/catalog-token");
-const { getRdpCatalog, quotePlan: quoteCloudzyPlan } = require("../../lib/cloudzy");
+const { getRdpCatalog, quotePlan: quoteCloudzyPlan } = require("../../lib/cloudzy");\nconst proxycheap = require("../../lib/proxycheap");
 
 function validCheckoutKey(value) {
   return typeof value === "string" && /^[A-Za-z0-9_-]{20,80}$/.test(value);
@@ -226,6 +226,37 @@ module.exports = async function handler(req, res) {
           bandwidthTb: plan.bandwidthTb, cloudzyQuote
         }
       };
+    } else if (productType === "mobile_proxy") {
+      const selection = openCatalogProductToken(String(body.productId || ""));
+      if (selection.provider !== "proxycheap" || selection.productType !== "mobile_proxy") {
+        return sendJson(res, 400, { ok: false, error: "Choose a valid Proxy-Cheap mobile proxy plan." });
+      }
+      selectedProvider = "proxycheap";
+      const serviceId = proxycheap.safeId(selection.productId, "service ID");
+      const proxyConfig = proxycheap.buildMobileConfig(body.proxyConfig || {}, selection.planId);
+      await proxycheap.getSetup(serviceId, selection.planId);
+      const supplierQuote = await proxycheap.getPrice(serviceId, proxyConfig);
+      const priced = proxycheap.quotePrice(supplierQuote);
+      const expectedPriceCents = Number(body.expectedPriceCents);
+      if (!Number.isSafeInteger(expectedPriceCents) || expectedPriceCents !== priced.salePriceCents) {
+        return sendJson(res, 409, { ok: false, error: "The mobile proxy price has changed. Request a fresh quote before paying." });
+      }
+      quote = {
+        provider: "proxycheap",
+        productName: "Rotating Mobile Proxy · " + proxyConfig.traffic + " GB",
+        salePriceCents: priced.salePriceCents,
+        supplierPriceCents: priced.supplierPriceCents,
+        supplierCurrency: "USD",
+        supplierInput: { serviceId, config: proxyConfig },
+        productSnapshot: {
+          platform: "Mobile Proxy",
+          serviceId,
+          serviceName: selection.productName || "Rotating Mobile Proxy",
+          planId: selection.planId || null,
+          trafficGb: proxyConfig.traffic,
+          supplier: "proxycheap"
+        }
+      };
     } else if (productType === "smm_service") {
       const productId = String(body.productId || "");
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productId)) {
@@ -308,7 +339,7 @@ module.exports = async function handler(req, res) {
     const fulfilmentSwitches = {
       bitcall: Boolean(process.env.BITCALL_KEY_ID && process.env.BITCALL_API_SECRET) && process.env.BITCALL_FULFILMENT_ENABLED === "true" && process.env.BITCALL_AUTOBUY_CONFIRMED === "true",
       justanotherpanel: process.env.JUSTANOTHERPANEL_FULFILMENT_ENABLED === "true" && process.env.JUSTANOTHERPANEL_AUTOBUY_CONFIRMED === "true",
-      cloudzy: process.env.CLOUDZY_FULFILMENT_ENABLED === "true" && process.env.CLOUDZY_AUTOBUY_CONFIRMED === "true" && process.env.CLOUDZY_RENEWAL_MANAGEMENT_CONFIRMED === "true" && Boolean(process.env.CRON_SECRET)
+      cloudzy: process.env.CLOUDZY_FULFILMENT_ENABLED === "true" && process.env.CLOUDZY_AUTOBUY_CONFIRMED === "true" && process.env.CLOUDZY_RENEWAL_MANAGEMENT_CONFIRMED === "true" && Boolean(process.env.CRON_SECRET),\n      proxycheap: Boolean(process.env.PROXYCHEAP_API_KEY && process.env.PROXYCHEAP_API_SECRET) && process.env.PROXYCHEAP_FULFILMENT_ENABLED === "true" && process.env.PROXYCHEAP_AUTOBUY_CONFIRMED === "true"
     };
     if (!Object.hasOwn(fulfilmentSwitches, selectedProvider)) {
       return sendJson(res, 400, { ok: false, error: "Choose a supported supplier." });
