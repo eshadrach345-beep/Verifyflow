@@ -2,10 +2,10 @@
 (() => {
   if (document.getElementById("vf-panel-nav")) return;
   const links = [
-    { key: "home", label: "Home", icon: "⌂", href: "/dashboard.html" },
-    { key: "esim", label: "eSIM", icon: "▤", href: "/dashboard.html?category=esim#catalogue" },
-    { key: "otp", label: "OTP", icon: "▣", href: "/dashboard.html?category=sms#catalogue" },
-    { key: "topup", label: "Top up", icon: "▱", href: "/account.html#panel-wallet" }
+    { key: "home", label: "Home", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>', href: "/dashboard.html" },
+    { key: "esim", label: "eSIM", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M9 6h6M9 10h6M9 14h2m2 0h2M10 18h4"/></svg>', href: "/dashboard.html?category=esim#catalogue" },
+    { key: "otp", label: "OTP", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 12h.01M12 12h.01M17 12h.01"/></svg>', href: "/dashboard.html?category=sms#catalogue" },
+    { key: "topup", label: "Top up", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M7 15h4"/></svg>', href: "/account.html#panel-wallet" }
   ];
   const path = location.pathname;
   const category = new URLSearchParams(location.search).get("category") || "";
@@ -22,7 +22,7 @@
     item.icon + '</span><span>' + item.label + '</span></a>'
   ).join("") +
     '<button type="button" id="vf-panel-more-trigger" aria-expanded="false" aria-controls="vf-panel-more">' +
-    '<span class="vf-nav-icon" aria-hidden="true">☰</span><span>More</span></button>';
+    '<span class="vf-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></span><span>More</span></button>';
   const backdrop = document.createElement("div");
   backdrop.id = "vf-panel-more-backdrop";
   backdrop.className = "vf-panel-more-backdrop";
@@ -38,9 +38,11 @@
     '<a href="/dashboard.html?category=hlr#catalogue"><span>⌕</span>HLR lookup</a>' +
     '<a href="/dashboard.html?category=proxies#catalogue"><span>◎</span>Mobile proxies</a>' +
     '<a href="/dashboard.html?category=marketing#catalogue"><span>✦</span>Social Media</a>' +
-    '<a href="/dashboard.html?category=rdp#catalogue"><span>▣</span>RDP servers</a>' +
+    '<a href="/dashboard.html?category=rdp#catalogue"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 12h.01M12 12h.01M17 12h.01"/></svg></span>RDP servers</a>' +
+    '<a href="/domains.html"><span>⌘</span>Domain names</a>' +
+    '<a href="/namesilo-services.html"><span>▤</span>Hosting &amp; business tools</a>' +
     '<a href="/account.html"><span>◉</span>My account & orders</a>' +
-    '<a href="/account.html#panel-wallet"><span>▱</span>Wallet activity</a>' +
+    '<a href="/account.html#panel-wallet"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M7 15h4"/></svg></span>Wallet activity</a>' +
     '<a href="/faq.html"><span>?</span>Help & support</a>';
   document.body.append(backdrop, more, nav);
 

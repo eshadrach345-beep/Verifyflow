@@ -10,15 +10,18 @@ function json(res, status, body) {
 }
 function bucketDomains(value) {
   if (value == null) return [];
-  const rows = Array.isArray(value) ? value : [value];
-  return rows.flatMap(item => {
-    if (typeof item === "string") return [item.toLowerCase()];
-    if (item && typeof item === "object") {
-      const name = item.domain || item.name || item.value;
-      return name ? [String(name).toLowerCase()] : [];
-    }
-    return [];
-  });
+  if (Array.isArray(value)) return value.flatMap(bucketDomains);
+  if (typeof value === "string") {
+    const domain = value.trim().toLowerCase();
+    return /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain) ? [domain] : [];
+  }
+  if (typeof value !== "object") return [];
+  // NameSilo's JSON wrapper can return either arrays or singleton XML-style
+  // objects: {domain:"example.com"}, {domain:[...]}, or {$t:"example.com"}.
+  const text = value.$t || value["#text"] || value.name || value.value;
+  if (typeof text === "string") return bucketDomains(text);
+  if (value.domain !== undefined) return bucketDomains(value.domain);
+  return Object.values(value).flatMap(bucketDomains);
 }
 
 function validDomain(value) {
