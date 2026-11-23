@@ -162,7 +162,7 @@ module.exports = async function handler(req, res) {
             fiveG: plan.capabilities?.fiveG === true
           },
           countries: supportedCountries, networkType: String(plan.network || plan.connectivity || ""),
-          routingLocation: String(plan.region || ""), priceCents: Math.ceil(cost * 1.85 - 1e-9),
+          routingLocation: String(plan.region || ""), priceCents: Math.ceil(cost * 1.80 - 1e-9),
           currency: "USD", orderingEnabled: bitcallReady()
         };
       }).filter(Boolean);
@@ -184,7 +184,7 @@ module.exports = async function handler(req, res) {
             provider: "bitcall", productType: "hlr_lookup", productId: String(product.productCode),
             country: "us", productName: "HLR number lookup"
           }),
-          title: "HLR number lookup", priceCents: retailPriceCents(cost),
+          title: "HLR number lookup", priceCents: Math.ceil(cost * 1.80 - 1e-9),
           currency: "USD", orderingEnabled: bitcallReady()
         };
       }).filter(Boolean);
