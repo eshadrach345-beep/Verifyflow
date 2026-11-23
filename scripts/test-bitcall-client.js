@@ -100,7 +100,7 @@ async function main() {
     const products = await bitcall.getHlrProducts();
     assert.equal(products[0].productCode, "hlr:V11");
     const hlrQuote = await bitcall.quoteHlrProduct("hlr:V11", ["+447700900123"]);
-    assert.equal(hlrQuote.salePriceCents, 171);
+    assert.equal(hlrQuote.salePriceCents, 198); // EUR 1.00 × 1.10 USD rate × 1.80 = USD 1.98
     assert.equal(hlrQuote.supplierCurrency, "USD");
     const hlrJob = await bitcall.submitHlrLookup({ lookupType: "hlr-batch", productCode: "hlr:V11", numbers: ["+447700900123", "+2348012345678"] });
     assert.equal(hlrJob.status, "queued");
