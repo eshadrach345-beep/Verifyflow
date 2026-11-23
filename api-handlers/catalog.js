@@ -184,18 +184,22 @@ module.exports = async function handler(req, res) {
     try {
       const products = await getHlrProducts();
       hlrItems = products.filter(product =>
-        String(product?.category || "").toLowerCase() === "hlr" && String(product?.productCode || "").trim()
+        ["hlr", "mnp", "nt"].includes(String(product?.category || "").toLowerCase()) &&
+        String(product?.productCode || "").trim()
       ).map(product => {
+        const category = String(product.category || "hlr").toLowerCase();
         const amount = Number(product.price?.amount), currency = String(product.price?.currency || "").toUpperCase();
         if (!Number.isFinite(amount) || amount <= 0) return null;
         let cost;
         try { cost = supplierPriceUsdCents(amount, currency); } catch { return null; }
+        const title = category === "mnp" ? "MNP number portability" :
+          category === "nt" ? "Number type lookup" : "HLR number lookup";
         return {
           id: sealCatalogProductToken({
             provider: "bitcall", productType: "hlr_lookup", productId: String(product.productCode),
-            country: "us", productName: "HLR number lookup"
+            country: "us", productName: title
           }),
-          title: "HLR number lookup", priceCents: Math.ceil(cost * 1.80 - 1e-9),
+          title, lookupCategory: category, priceCents: Math.ceil(cost * 1.80 - 1e-9),
           currency: "USD", orderingEnabled: bitcallReady()
         };
       }).filter(Boolean);
