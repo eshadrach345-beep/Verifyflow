@@ -47,6 +47,11 @@ function moneyToMinor(value) {
   return Number.isSafeInteger(amount) && amount > 0 ? amount : null;
 }
 function productRow(row) {
+  const retailRateMinorPer1000 = calculateSmmRetailRateMinorPer1000({
+    supplierRate: row.supplier_rate,
+    supplierCurrency: row.supplier_currency,
+    usdNgnRate: process.env.VERIFYFLOW_USD_NGN_RATE || 1400
+  }) ?? Number(row.retail_rate_minor_per_1000);
   return {
     id: row.id, provider: row.provider, serviceId: row.supplier_service_id,
     platform: row.platform, category: row.platform, subcategory: row.subcategory || "Other",
@@ -54,12 +59,12 @@ function productRow(row) {
     supplierRate: row.supplier_rate == null ? null : String(row.supplier_rate),
     supplierCurrency: row.supplier_currency,
     min: Number(row.min_quantity), max: Number(row.max_quantity),
-    retailRateMinorPer1000: calculateSmmRetailRateMinorPer1000({ supplierRate: row.supplier_rate, supplierCurrency: row.supplier_currency, usdNgnRate: process.env.VERIFYFLOW_USD_NGN_RATE || 1400 }) ?? Number(row.retail_rate_minor_per_1000),
+    retailRateMinorPer1000,
     markupPercent: (() => {
       const rate = Number(row.supplier_rate), currency = String(row.supplier_currency || "").toUpperCase();
       const fx = Number(process.env.VERIFYFLOW_USD_NGN_RATE || 1400);
       const usdCost = currency === "USD" ? rate : currency === "NGN" && fx > 0 ? rate / fx : null;
-      return usdCost > 0 ? Math.max(0, Math.round((Number(row.retail_rate_minor_per_1000) / 100 / usdCost - 1) * 100)) : null;
+      return usdCost > 0 ? Math.max(0, Math.round((retailRateMinorPer1000 / 100 / usdCost - 1) * 100)) : null;
     })(),
     active: Boolean(row.is_active), createdAt: row.created_at, updatedAt: row.updated_at
   };
