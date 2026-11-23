@@ -172,7 +172,7 @@ document.body.insertAdjacentHTML("beforeend", `
                 '</option>';
             }).join("") +
             '</select><small data-proxy-price-summary></small></label>' +
-            '<label>Traffic allowance (GB)<input type="number" min="0.1" max="1000" step="0.1" value="1" data-proxy-traffic required></label>' +
+            '<label>Traffic allowance (GB)<input type="number" min="1" max="1000" step="1" value="1" data-proxy-traffic required></label>' +
             '<button class="vf-buy-button" type="button" data-vf-buy="true" data-product-type="mobile_proxy" data-product-id="' +
             esc(proxyOptions[0].id) + '" data-product-name="' + esc(item.name || "Mobile proxy") +
             '" data-product-price="' + esc(proxyOptions[0].priceCents) + '">Continue to checkout →</button>';
@@ -539,11 +539,11 @@ document.body.insertAdjacentHTML("beforeend", `
     }
     if (selected.productType === "mobile_proxy") {
       const traffic = Number(selected.proxyConfig?.traffic);
-      if (!Number.isFinite(traffic) || traffic <= 0 || traffic > 1000) {
-        message.textContent = "Choose a traffic allowance greater than 0 GB and no more than 1,000 GB.";
+      if (!Number.isSafeInteger(traffic) || traffic < 1 || traffic > 1000) {
+        message.textContent = "Choose a whole-number traffic allowance from 1 to 1,000 GB.";
         return;
       }
-      selected.proxyConfig.traffic = Math.round(traffic * 1000) / 1000;
+      selected.proxyConfig.traffic = traffic;
       submit.disabled = true;
       submit.textContent = "Checking live proxy price…";
       try {
