@@ -7,13 +7,13 @@ function response() {
 }
 async function main() {
   const oldFetch = global.fetch;
-  const names = ["BITCALL_KEY_ID", "BITCALL_API_SECRET", "VERIFYFLOW_EUR_USD_RATE", "VERIFYFLOW_SMS_MARKUP_PERCENT", "VERIFYFLOW_SMS_MIN_MARKUP_CENTS", "VERIFYFLOW_LIVE_ORDERS_ENABLED", "BITCALL_FULFILMENT_ENABLED", "BITCALL_AUTOBUY_CONFIRMED", "VERIFYFLOW_CATALOG_TOKEN_SECRET"];
+  const names = ["BITCALL_KEY_ID", "BITCALL_API_SECRET", "VERIFYFLOW_EUR_USD_RATE", "VERIFYFLOW_SMS_MARKUP_PERCENT", "VERIFYFLOW_SMS_MIN_MARKUP_CENTS", "VERIFYFLOW_LIVE_ORDERS_ENABLED", "BITCALL_FULFILMENT_ENABLED", "BITCALL_AUTOBUY_CONFIRMED", "PROXYCHEAP_API_KEY", "PROXYCHEAP_API_SECRET", "VERIFYFLOW_CATALOG_TOKEN_SECRET"];
   const saved = Object.fromEntries(names.map(name => [name, process.env[name]]));
   Object.assign(process.env, {
     BITCALL_KEY_ID: "bitcall-test-key", BITCALL_API_SECRET: "bitcall-test-secret",
     VERIFYFLOW_EUR_USD_RATE: "1.10", VERIFYFLOW_SMS_MARKUP_PERCENT: "50",
     VERIFYFLOW_SMS_MIN_MARKUP_CENTS: "5", VERIFYFLOW_CATALOG_TOKEN_SECRET: "test-only-catalog-token-secret-32",
-    VERIFYFLOW_LIVE_ORDERS_ENABLED: "true", BITCALL_FULFILMENT_ENABLED: "false", BITCALL_AUTOBUY_CONFIRMED: "false"
+    VERIFYFLOW_LIVE_ORDERS_ENABLED: "true", BITCALL_FULFILMENT_ENABLED: "false", BITCALL_AUTOBUY_CONFIRMED: "false",\n    PROXYCHEAP_API_KEY: "proxycheap-test-key", PROXYCHEAP_API_SECRET: "proxycheap-test-secret"
   });
   global.fetch = async input => {
     const url = new URL(String(input));
@@ -32,6 +32,11 @@ async function main() {
       data: [{ productCode: "hlr:V11", category: "hlr", price: { amount: 1, currency: "EUR" } }],
       meta: { hasNext: false }
     }), { status: 200 });
+    if (url.pathname === "/v2/order") return new Response(JSON.stringify({
+      items: [{ id: "rotating-mobile", name: "Rotating Mobile", plans: [{ id: "basic", name: "Basic" }] }]
+    }), { status: 200 });
+    if (url.pathname === "/v2/order/rotating-mobile") return new Response(JSON.stringify({ serviceId: "rotating-mobile" }), { status: 200 });
+    if (url.pathname === "/v2/order/rotating-mobile/price") return new Response(JSON.stringify({ finalPrice: 2, currency: "USD" }), { status: 200 });
     throw new Error("Unexpected Bitcall endpoint " + url.pathname);
   };
   try {
@@ -42,7 +47,7 @@ async function main() {
     assert.equal(body.ok, true);
     assert.equal(body.sections.sms.items.length, 1);
     assert.equal(body.sections.esim.items.length, 1);
-    assert.equal(body.sections.hlr.items.length, 1);
+    assert.equal(body.sections.hlr.items.length, 1);\n    assert.equal(body.sections.proxies.items.length, 1);\n    assert.equal(body.sections.proxies.items[0].available, false);\n    assert.equal(openCatalogProductToken(body.sections.proxies.items[0].id).provider, "proxycheap");\n    assert.equal(openCatalogProductToken(body.sections.proxies.items[0].id).planId, "basic");
     assert.equal(openCatalogProductToken(body.sections.sms.items[0].id).provider, "bitcall");
     assert.equal(openCatalogProductToken(body.sections.sms.items[0].id).countryCode, "US_1");
     assert.equal(openCatalogProductToken(body.sections.sms.items[0].id).productType, "sms_otp");
