@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const message = $("smm-product-message"), supplierSelect = $("smm-provider");
   const serviceSelect = $("smm-service-id"), productsBody = $("smm-products");
-  const saveButton = $("smm-save"), bulkButton = $("smm-bulk-publish");
+  const saveButton = $("smm-save"), bulkButton = $("smm-bulk-publish"), publishAllButton = $("smm-publish-all");
   const serviceList = $("smm-service-list"), searchInput = $("smm-service-search");
   const selectVisible = $("smm-select-visible"), selectAllButton = $("smm-select-all");
   const selectAllTop = $("smm-select-all-top");
@@ -264,6 +264,35 @@
     } catch (error) {
       message.textContent = error.message || "Bulk publishing failed.";
     } finally { updateSelectionSummary(); }
+  });
+
+  publishAllButton?.addEventListener("click", async () => {
+    const supplier = currentSupplier(), markup = markupPercent();
+    const total = supplier?.services?.length || 0;
+    if (!productsTableReady) { message.textContent = "Apply the required SMM database migration before publishing products."; return; }
+    if (!supplier?.connected || !total) { message.textContent = "The JAP supplier catalogue is not connected or contains no services."; return; }
+    if (!Number.isFinite(markup) || markup < 0 || markup > 1000) { message.textContent = "Enter a markup percentage between 0 and 1,000."; return; }
+    if (!window.confirm("Publish all " + total.toLocaleString() + " JAP services to the customer storefront using " + markup + "% markup? Services without supported USD/NGN rates will be skipped.")) return;
+    publishAllButton.disabled = true; publishAllButton.textContent = "Publishing full catalogue…";
+    try {
+      const response = await fetch("/api/admin/smm-products", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ action: "bulk-all", provider: supplierSelect.value, markupPercent: markup })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "The full supplier catalogue could not be published.");
+      await load();
+      message.textContent = "Full JAP catalogue sync complete: " + data.savedCount.toLocaleString() +
+        " services published or updated; " + data.skippedCount.toLocaleString() +
+        " skipped because their supplier rates or quantity limits were unsupported. Markup: " + markup + "%.";
+    } catch (error) {
+      message.textContent = error.message || "Full catalogue publishing failed.";
+    } finally {
+      publishAllButton.disabled = false;
+      publishAllButton.textContent = "Publish entire JAP catalogue";
+      updateSelectionSummary();
+    }
   });
 
   productsBody.addEventListener("click", async event => {
