@@ -2,10 +2,10 @@
 (() => {
   if (document.getElementById("vf-panel-nav")) return;
   const links = [
-    { key: "home", label: "Home", icon: "⌂", href: "/dashboard.html" },
-    { key: "esim", label: "eSIM", icon: "▤", href: "/dashboard.html?category=esim#catalogue" },
-    { key: "otp", label: "OTP", icon: "▣", href: "/dashboard.html?category=sms#catalogue" },
-    { key: "topup", label: "Top up", icon: "▱", href: "/account.html#panel-wallet" }
+    { key: "home", label: "Home", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>', href: "/dashboard.html" },
+    { key: "esim", label: "eSIM", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M9 6h6M9 10h6M9 14h2m2 0h2M10 18h4"/></svg>', href: "/dashboard.html?category=esim#catalogue" },
+    { key: "otp", label: "OTP", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 12h.01M12 12h.01M17 12h.01"/></svg>', href: "/dashboard.html?category=sms#catalogue" },
+    { key: "topup", label: "Top up", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M7 15h4"/></svg>', href: "/account.html#panel-wallet" }
   ];
   const path = location.pathname;
   const category = new URLSearchParams(location.search).get("category") || "";
