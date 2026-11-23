@@ -153,8 +153,8 @@ module.exports = async function proxyCheapWebhook(req, res) {
         "FROM vf_fulfilment_jobs j JOIN vf_orders o ON o.id=j.order_id " +
         "WHERE o.provider='proxycheap' AND o.product_type='mobile_proxy' " +
         "AND jsonb_typeof(j.supplier_response->'proxies')='array' " +
-        "AND EXISTS (SELECT 1 FROM jsonb_array_elements(j.supplier_response->'proxies') p " +
-        "WHERE COALESCE(p->>'id',p->>'proxyId')=$1) FOR UPDATE OF j,o",
+        "AND EXISTS (SELECT 1 FROM jsonb_array_elements(j.supplier_response->'proxies') AS proxy(value) " +
+        "WHERE COALESCE(proxy.value->>'id',proxy.value->>'proxyId')=$1) FOR UPDATE OF j,o",
         [proxyId]
       );
 
