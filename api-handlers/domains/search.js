@@ -24,20 +24,22 @@ module.exports = async function handler(req, res) {
   if (!namesilo.configured()) return json(res, 503, { ok: false, configured: false, error: "Domain search is temporarily unavailable." });
   try {
     const reply = await namesilo.checkAvailability(domain);
-    const availableGroup = reply?.available;
-    const unavailableGroup = reply?.unavailable;
-    const namesFrom = value => {
-      if (Array.isArray(value)) return value.map(item => String(item?.domain || item?.name || item || "").toLowerCase());
-      if (value && typeof value === "object") return Object.values(value).map(item => String(item?.domain || item?.name || item || "").toLowerCase());
-      if (typeof value === "string") return value.toLowerCase().split(/[\\s,]+/).filter(Boolean);
-      return [];
-    };
-    const isAvailable = namesFrom(availableGroup).includes(domain);
-    const isUnavailable = namesFrom(unavailableGroup).includes(domain);
+    const availableRows = Array.isArray(reply?.available) ? reply.available : [];
+    const unavailableRows = Array.isArray(reply?.unavailable) ? reply.unavailable : [];
+    const invalidRows = Array.isArray(reply?.invalid) ? reply.invalid : [];
+    const availableMatch = availableRows.find(item =>
+      String(typeof item === "string" ? item : item?.domain || "").toLowerCase() === domain);
+    const unavailableMatch = unavailableRows.some(item =>
+      String(typeof item === "string" ? item : item?.domain || "").toLowerCase() === domain);
+    const invalidMatch = invalidRows.some(item =>
+      String(typeof item === "string" ? item : item?.domain || "").toLowerCase() === domain);
     return json(res, 200, {
-      ok: true, domain,
-      available: isAvailable ? true : isUnavailable ? false : null,
-      result: reply
+      ok: true,
+      domain,
+      available: Boolean(availableMatch),
+      status: invalidMatch ? "invalid" : availableMatch ? "available" : unavailableMatch ? "unavailable" : "unknown",
+      supplierPriceUsd: availableMatch && typeof availableMatch === "object" && Number.isFinite(Number(availableMatch.price))
+        ? Number(availableMatch.price) : null
     });
   } catch (error) {
     console.error("[domains/search]", error.code || "NAMESILO_ERROR");
