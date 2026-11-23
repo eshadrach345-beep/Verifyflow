@@ -2,7 +2,7 @@
 
 const {
   getOtpCountries, getOtpServices, getEsimPlans, getHlrProducts,
-  supplierPriceUsdCents, retailPriceCents
+  supplierPriceUsdCents, retailPriceCents, otpRetailPriceCents
 } = require("../lib/bitcall");
 const { sealCatalogProductToken } = require("../lib/catalog-token");
 const proxycheap = require("../lib/proxycheap");
