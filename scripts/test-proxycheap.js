@@ -10,12 +10,11 @@ async function main() {
   global.fetch = async (url, options = {}) => {
     calls.push({ url: String(url), options });
     let payload = {};
-    if (String(url).includes("/v2/order?")) payload = { items: [{ id: "rotating-mobile", name: "Rotating Mobile", plans: [{ id: "basic", name: "Basic" }] }] };
+    if (String(url).endsWith("/v2/order")) payload = { items: [{ id: "rotating-mobile", name: "Rotating Mobile", plans: [{ id: "basic", name: "Basic" }] }] };
     else if (String(url).endsWith("/v2/order/rotating-mobile")) payload = { serviceId: "rotating-mobile", countries: ["US", "GB"] };
     else if (String(url).endsWith("/price")) payload = { finalPrice: 4.25, currency: "USD" };
     else if (String(url).endsWith("/execute")) payload = { id: "order-123", totalPrice: "4.25" };
     else if (String(url).endsWith("/orders/order-123/proxies")) payload = [{ id: 1, status: "ACTIVE" }];
-    else if (String(url).endsWith("/account/balance")) payload = { balance: 20, currency: "USD" };
     return new Response(JSON.stringify(payload), { status: 200, headers: { "Content-Type": "application/json" } });
   };
   try {
@@ -30,8 +29,8 @@ async function main() {
     const order = await pc.executeOrder("rotating-mobile", { planId: "basic", quantity: 1, country: "US", traffic: 1 });
     assert.equal(order.id, "order-123");
     assert.equal((await pc.getOrderProxies(order.id))[0].status, "ACTIVE");
-    assert.equal((await pc.getBalance()).balance, 20);
     assert.ok(calls.every(call => call.options.headers["X-Api-Key"] === "test-key" && call.options.headers["X-Api-Secret"] === "test-secret"));
+    assert.ok(calls.some(call => call.url === "https://api.proxy-cheap.com/v2/order"));
     await assert.rejects(() => pc.getSetup("../bad"), e => e.code === "PROXYCHEAP_INVALID_INPUT");
     await assert.rejects(() => pc.quotePrice({ finalPrice: -1, currency: "USD" }), e => e.code === "PROXYCHEAP_INVALID_PRICE");
     process.env.PROXYCHEAP_API_SECRET = "";
