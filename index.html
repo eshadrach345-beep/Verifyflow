@@ -1,12 +1,1573 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex">
-<meta http-equiv="refresh" content="0;url=/dashboard.html">
-<title>VerifyFlow</title>
-<script>location.replace("/dashboard.html"+location.search+location.hash);</script>
-</head>
-<body><p>Opening your VerifyFlow dashboard… <a href="/dashboard.html">Continue</a></p></body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111b2c"><meta name="description" content="Search the VerifyFlow catalogue for SMS verification, phone number rentals, dedicated numbers, eSIM plans and mobile connectivity plans."><link rel="canonical" href="https://verifyflow.us.ci/"><title>VerifyFlow — Your Connected Dashboard</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/styles.css"><style>.dash-shell{min-height:70vh;background:#f7f8fb;padding:55px max(8vw,24px) 80px}.dash-wrap{max-width:1080px;margin:auto}.dash-crumb{font-size:10px;color:#8a79ed;font-weight:700}.dash-heading{display:flex;justify-content:space-between;align-items:end;margin:28px 0}.dash-heading h1{font:700 38px Manrope;letter-spacing:-1.8px;margin:8px 0}.dash-heading p{font-size:12px;color:#8490a1}.preview-pill{font-size:9px;color:#856c2e;background:#fff4d9;padding:9px 12px;border-radius:20px;font-weight:700}.dash-notice{border:1px solid #e3defb;background:#f2efff;border-radius:10px;padding:17px 20px;color:#5e5299;font-size:11px;line-height:1.8;margin-bottom:25px}.dash-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:15px}.dash-card{background:#fff;border:1px solid #e8ebf1;border-radius:11px;padding:22px;display:flex;gap:16px;align-items:flex-start}.dash-icon{width:40px;height:40px;flex:0 0 40px;border-radius:11px;background:#f0edff;color:#806be7;display:grid;place-items:center;font-size:18px}.dash-icon.blue{background:#eaf4ff;color:#428bd3}.dash-icon.green{background:#eff7df;color:#6b922d}.dash-icon.orange{background:#fff2e8;color:#d98a4d}.dash-card h2{font:700 14px Manrope;margin:2px 0 7px}.dash-card p{font-size:10px;line-height:1.8;color:#8390a1;margin:0}.dash-card small{display:inline-block;margin-top:12px;font-size:8px;color:#8a79ed;font-weight:700;letter-spacing:.8px}.dash-bottom{margin-top:28px;padding:23px;background:#111c30;color:#fff;border-radius:11px;display:flex;justify-content:space-between;align-items:center}.dash-bottom h2{font:700 16px Manrope;margin:0 0 6px}.dash-bottom p{font-size:10px;color:#aab5c8;margin:0}.dash-bottom a{font-size:10px;color:#d7fa72;font-weight:700}@media(max-width:600px){.dash-shell{padding:38px 20px 55px}.dash-heading{display:block}.preview-pill{display:inline-block;margin-top:10px}.dash-grid{grid-template-columns:1fr}.dash-bottom{display:block}.dash-bottom a{display:inline-block;margin-top:15px}}</style><style>
+.catalog-toolbar{display:flex;align-items:end;justify-content:space-between;gap:15px;margin:26px 0 14px}
+.catalog-eyebrow{font-size:9px;font-weight:800;letter-spacing:1.4px;color:#8a79ed}
+.catalog-toolbar h2{font:800 22px Manrope;margin:7px 0 0;color:#172238;letter-spacing:-.7px}
+.catalog-refresh{border:1px solid #dce2ec;background:#fff;border-radius:9px;padding:10px 13px;color:#46536b;font:700 10px DM Sans;cursor:pointer}
+.catalog-refresh:disabled{opacity:.6;cursor:wait}
+.catalog-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.catalog-tab{border:1px solid #e2e6ef;background:#fff;color:#657187;border-radius:999px;padding:9px 14px;font:700 10px DM Sans;cursor:pointer}
+.catalog-tab.is-active{background:#17243b;border-color:#17243b;color:#dfff9c;box-shadow:0 5px 14px #17243b20}
+.catalog-status{font-size:10px;color:#77849a;margin:12px 0}
+.catalog-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.catalog-item{background:#fff;border:1px solid #e7ebf2;border-radius:13px;overflow:hidden;box-shadow:0 7px 22px rgba(25,40,67,.035);transition:transform .2s,box-shadow .2s}
+.catalog-item:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(25,40,67,.09)}
+.catalog-item-visual{height:105px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;background:radial-gradient(circle at 70% 20%,#9a8aff66,transparent 35%),linear-gradient(135deg,#171e40,#273b66 60%,#297f9b)}
+.catalog-item-visual:before,.catalog-item-visual:after{content:"";position:absolute;border:1px solid #ffffff24;border-radius:50%;width:120px;height:120px}
+.catalog-item-visual:after{width:180px;height:180px}
+.catalog-item-visual span{z-index:1;width:48px;height:48px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(145deg,#a9f278,#2ed6d0);color:#13223a;font:900 18px Outfit;box-shadow:0 10px 25px #0004}
+.catalog-item-visual i{position:absolute;right:18%;top:20%;font-style:normal;color:#e6ffb8;font-size:18px}
+.catalog-item-copy{padding:15px}
+.catalog-item-tag{font-size:8px;font-weight:800;letter-spacing:1px;color:#6d9c48}
+.catalog-item h3{font:800 13px Manrope;color:#1b2940;margin:8px 0 5px}
+.catalog-item p{font-size:10px;font-weight:700;color:#69788f;margin:0 0 6px}
+.catalog-item small{display:block;font-size:9px;line-height:1.6;color:#94a0b0}
+.catalog-empty{grid-column:1/-1;background:#fff;border:1px dashed #d8dfeb;border-radius:12px;padding:30px;text-align:center;color:#8390a1;font-size:11px}
+.catalog-footnote{font-size:9px;line-height:1.7;color:#98a2b1;margin-top:17px}
+@media(max-width:800px){.catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.catalog-grid{grid-template-columns:1fr}.catalog-toolbar{align-items:start;flex-direction:column}.catalog-toolbar h2{font-size:20px}}
+</style>
+<style>
+/* Dashboard readability pass */
+.dash-crumb{font-size:13px}
+.dash-heading h1{font-size:42px}
+.dash-heading p{font-size:15px;line-height:1.6}
+.preview-pill{font-size:12px}
+.dash-notice{font-size:14px;line-height:1.65;padding:18px 20px}
+.catalog-eyebrow{font-size:11px}
+.catalog-toolbar h2{font-size:26px}
+.catalog-refresh{font-size:13px;padding:11px 15px}
+.catalog-tab{font-size:13px;padding:10px 16px}
+.catalog-status{font-size:13px}
+.catalog-item-visual{height:130px}
+.catalog-item-copy{padding:17px}
+.catalog-item-tag{font-size:11px}
+.catalog-item h3{font-size:17px;line-height:1.35}
+.catalog-item p{font-size:14px;line-height:1.5}
+.catalog-item small{font-size:12px;line-height:1.6}
+.catalog-empty{font-size:14px}
+.catalog-footnote{font-size:12px;line-height:1.65}
+.dash-card h2{font-size:18px}
+.dash-card p{font-size:14px;line-height:1.65}
+.dash-card small{font-size:11px}
+.dash-bottom h2{font-size:20px}
+.dash-bottom p{font-size:13px;line-height:1.6}
+.dash-bottom a{font-size:13px}
+@media(max-width:600px){
+ .dash-heading h1{font-size:34px}
+ .dash-heading p{font-size:14px}
+ .dash-notice{font-size:13px}
+ .catalog-toolbar h2{font-size:23px}
+ .catalog-tab{font-size:12px}
+ .catalog-item h3{font-size:17px}
+ .catalog-item p{font-size:14px}
+ .catalog-item small{font-size:12px}
+}
+</style>
+
+<style>
+/* Final Amazon-inspired dashboard styling */
+.dash-shell{background:#eaeded;padding:30px max(4vw,18px) 55px}
+.dash-wrap{max-width:1280px}
+.dash-crumb{font-size:12px;color:#007185}
+.dash-heading h1{font:700 30px/1.2 Inter,Roboto,Arial,sans-serif;letter-spacing:-.35px;color:#0f1111}
+.dash-heading p{font:400 14px/1.5 Inter,Roboto,Arial,sans-serif;color:#565959}
+.preview-pill{font-size:12px}
+.dash-notice{font:400 14px/1.55 Inter,Roboto,Arial,sans-serif;color:#4b4637;border-radius:8px}
+.catalog-eyebrow{font-size:12px;color:#007185}
+.catalog-toolbar h2{font:700 25px/1.2 Inter,Roboto,Arial,sans-serif;color:#0f1111}
+.catalog-refresh{font:600 13px Inter,Roboto,Arial,sans-serif;border-radius:20px}
+.catalog-tabs{gap:9px}
+.catalog-tab{font:500 13px Inter,Roboto,Arial,sans-serif;padding:10px 15px;border-radius:20px}
+.catalog-tab.is-active{background:#232f3e;border-color:#232f3e;color:#fff}
+.catalog-status{font:400 13px Inter,Roboto,Arial,sans-serif;color:#565959}
+.catalog-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.catalog-item{border:1px solid #d5d9d9;border-radius:8px;background:#fff;box-shadow:0 2px 5px #0000000a}
+.catalog-item-visual{height:130px;background:#fff!important}
+.catalog-item-copy{padding:15px}
+.catalog-item-tag{font:600 12px Inter,Roboto,Arial,sans-serif;color:#007185}
+.catalog-item h3{font:700 16px/1.3 Inter,Roboto,Arial,sans-serif;color:#0f1111}
+.catalog-item p{font:400 14px/1.45 Inter,Roboto,Arial,sans-serif;color:#565959}
+.catalog-item small{font:400 12px/1.55 Inter,Roboto,Arial,sans-serif;color:#66727b}
+.catalog-empty{font:400 14px/1.5 Inter,Roboto,Arial,sans-serif}
+.catalog-footnote{font:400 12px/1.6 Inter,Roboto,Arial,sans-serif;color:#66727b}
+.dash-bottom{background:#232f3e;border-radius:8px}
+.dash-bottom h2{font:700 20px Inter,Roboto,Arial,sans-serif}
+.dash-bottom p{font:400 13px/1.5 Inter,Roboto,Arial,sans-serif}
+.dash-bottom a{font:700 13px Inter,Roboto,Arial,sans-serif;color:#ffd814}
+@media(max-width:950px){.catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){
+ .dash-shell{padding:28px 14px 45px}
+ .dash-heading h1{font-size:28px}
+ .dash-heading p,.dash-notice{font-size:14px}
+ .catalog-toolbar h2{font-size:22px}
+ .catalog-tabs{gap:7px}
+ .catalog-tab{font-size:12px;padding:9px 12px}
+ .catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .catalog-item-copy{padding:11px}
+ .catalog-item h3{font-size:14px}
+ .catalog-item p{font-size:13px}
+ .catalog-item small{font-size:12px}
+}
+@media(max-width:360px){.catalog-grid{grid-template-columns:1fr}}
+</style>
+<style>
+/* VerifyFlow customer dashboard polish */
+.dash-shell{min-height:70vh;background:#eaeded;padding:32px 18px 58px}
+.dash-wrap{width:min(1260px,100%);max-width:1260px;margin:0 auto}
+.dash-crumb{display:inline-block;font-size:13px;font-weight:700;color:#007185;margin-bottom:14px}
+.dash-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin:8px 0 23px}
+.dash-heading h1{font:800 clamp(30px,3.3vw,42px)/1.1 Inter,Arial,sans-serif;letter-spacing:-1.15px;color:#0f1111;margin:9px 0}
+.dash-heading p{font-size:16px;line-height:1.55;color:#565959;margin:0}
+.dash-heading .eyebrow{font-size:12px;font-weight:800;letter-spacing:1px}
+.dash-account-link{flex:0 0 auto;display:inline-flex;gap:18px;align-items:center;background:#ffd814;color:#111;padding:13px 18px;border-radius:24px;border:1px solid #e2ba00;font-size:14px;font-weight:800;white-space:nowrap}
+.dash-account-link:hover{background:#f7ca00;color:#111}
+.customer-strip{display:flex;align-items:center;gap:15px;background:linear-gradient(110deg,#131921,#263c54);color:#fff;border-radius:11px;padding:18px 22px;margin:0 0 25px;box-shadow:0 8px 24px rgba(15,17,17,.11)}
+.customer-strip-mark{width:42px;height:42px;flex:0 0 42px;border-radius:12px;display:grid;place-items:center;background:#ffd814;color:#111;font-size:20px;font-weight:900}
+.customer-strip-copy{min-width:0;display:grid;gap:4px}
+.customer-strip-copy strong{font-size:17px;font-weight:800;color:#fff}
+.customer-strip-copy span{font-size:14px;color:#d5dfe8}
+.customer-strip>a,.customer-signout{margin-left:auto;background:transparent;border:0;color:#ffd814;font:700 13px Inter,Arial;text-decoration:none;white-space:nowrap;cursor:pointer}
+.catalog-section{background:#fff;border:1px solid #d5d9d9;border-radius:11px;padding:23px 22px 25px;box-shadow:0 3px 12px rgba(15,17,17,.055)}
+.catalog-toolbar{align-items:flex-end;margin:0 0 19px}
+.catalog-eyebrow{font-size:12px;font-weight:800;letter-spacing:.7px;color:#007185}
+.catalog-toolbar h2{font:800 27px/1.2 Inter,Arial,sans-serif;color:#0f1111;margin:7px 0 5px;letter-spacing:-.5px}
+.catalog-toolbar p{font-size:14px;color:#565959;margin:0}
+.catalog-refresh{font:700 13px Inter,Arial;padding:11px 15px;border:1px solid #bfc8cc;border-radius:22px;background:#fff;color:#303a42}
+.catalog-refresh:hover{background:#f6f8f8}
+.catalog-tabs{gap:8px;margin:0 0 12px;overflow-x:auto;flex-wrap:nowrap;padding-bottom:5px}
+.catalog-tab{font:700 13px Inter,Arial;border:1px solid #c8d0d2;padding:10px 15px;border-radius:22px;color:#35434a;white-space:nowrap}
+.catalog-tab.is-active{background:#232f3e;border-color:#232f3e;color:#fff}
+.catalog-state-row{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:34px;margin:8px 0 9px}
+.catalog-status{font-size:13px;font-weight:600;color:#56616b;margin:0}
+.catalog-live-indicator{display:inline-flex;align-items:center;gap:7px;color:#66727b;font-size:11px;font-weight:700;white-space:nowrap}
+.catalog-live-indicator i{width:7px;height:7px;border-radius:50%;background:#269b64;box-shadow:0 0 0 3px #269b641a}
+.catalog-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.catalog-item{min-width:0;border:1px solid #d5d9d9;border-radius:10px;background:#fff;box-shadow:0 2px 6px rgba(15,17,17,.06);transition:transform .2s,box-shadow .2s}
+.catalog-item:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(15,17,17,.12)}
+.catalog-item-visual{height:125px;margin:0!important;border-radius:0!important;display:grid;place-items:center;position:relative;overflow:hidden;background:linear-gradient(130deg,#edf4f7,#dce7f1)!important}
+.catalog-item-visual:before,.catalog-item-visual:after{content:"";position:absolute;width:145px;height:145px;border:1px solid rgba(17,54,74,.12);border-radius:50%}
+.catalog-item-visual:after{width:205px;height:205px}
+.catalog-art-icon{z-index:1;width:61px;height:61px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.7);border-radius:18px;background:linear-gradient(145deg,#fff,#e8f0f3);box-shadow:0 15px 32px rgba(19,45,65,.16);font-size:29px;color:#007185}
+.catalog-art-orbit{position:absolute;width:260px;height:70px;border:1px dashed rgba(0,113,133,.35);border-radius:50%;transform:rotate(-25deg)}
+.catalog-item-visual>small{position:absolute;right:10px;top:10px;z-index:2;background:#fff;border:1px solid #d5d9d9;border-radius:20px;padding:5px 8px;color:#46616b;font-size:9px;font-weight:800;letter-spacing:.5px}
+.catalog-esim .catalog-item-visual{background:linear-gradient(135deg,#d7f4ef,#eaf8f5)!important}
+.catalog-esim .catalog-art-icon{color:#087b77}
+.catalog-proxies .catalog-item-visual{background:linear-gradient(135deg,#e2eafa,#f1f4ff)!important}
+.catalog-proxies .catalog-art-icon{color:#405d9a}
+.catalog-dedicated .catalog-item-visual{background:linear-gradient(135deg,#fff0d9,#fff8ec)!important}
+.catalog-dedicated .catalog-art-icon{color:#a56728}
+.catalog-sms .catalog-item-visual{background:linear-gradient(135deg,#e9e5ff,#f4f1ff)!important}
+.catalog-sms .catalog-art-icon{color:#6555bb}
+.catalog-item-copy{padding:16px!important}
+.catalog-item-copy h3{font:800 17px/1.3 Inter,Arial,sans-serif;color:#0f1111;margin:0 0 7px}
+.catalog-item-copy p{font:700 14px/1.45 Inter,Arial,sans-serif;color:#303a42;margin:0 0 7px}
+.catalog-item-detail{font-size:13px;line-height:1.5;color:#66727b}
+.catalog-empty{grid-column:1/-1;border:1px dashed #c5cdcf;border-radius:10px;background:#f8fafa;min-height:160px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:22px;color:#35434a}
+.catalog-empty>span{width:36px;height:36px;border-radius:11px;background:#eef3f3;color:#007185;display:grid;place-items:center;font-size:19px}
+.catalog-empty strong{font-size:16px;font-weight:800}
+.catalog-empty small{font-size:13px;color:#6b7579;text-align:center}
+.orders-panel{margin-top:24px;padding:22px;background:#fff;border:1px solid #d5d9d9;border-radius:11px;box-shadow:0 3px 12px rgba(15,17,17,.05)}
+.orders-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.orders-heading h2{font:800 23px Inter,Arial;color:#0f1111;margin:5px 0 0}
+.orders-count{font-size:12px;color:#66727b;font-weight:700}
+.order-row{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:14px 0;border-bottom:1px solid #edf0f0}
+.order-row:last-child{border:0}
+.order-row>div{display:grid;gap:4px}
+.order-row strong{font-size:14px;color:#111;font-weight:750}
+.order-row small{font-size:12px;color:#707b80}
+.order-status{font-size:11px;font-weight:800;text-transform:capitalize;color:#275a3e;background:#eaf5ee;border-radius:20px;padding:7px 10px}
+.orders-empty{font-size:14px;color:#606a70;margin:14px 0}
+.dash-bottom{margin-top:24px;padding:23px;background:#232f3e;border-radius:10px}
+.dash-bottom h2{font-size:19px;font-weight:800}
+.dash-bottom p{font-size:14px}
+.dash-bottom a{font-size:13px;font-weight:800;color:#ffd814}
+@media(max-width:800px){.catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.catalog-section{padding:18px 15px}.dash-heading{align-items:flex-start;flex-direction:column}.dash-heading h1{font-size:34px}.dash-account-link{padding:11px 15px}}
+@media(max-width:600px){.dash-shell{padding:22px 12px 38px}.dash-heading{margin-bottom:17px}.dash-heading h1{font-size:29px}.dash-heading p{font-size:14px}.customer-strip{padding:14px;gap:10px;align-items:flex-start}.customer-strip-mark{width:35px;height:35px;flex-basis:35px}.customer-strip-copy strong{font-size:14px}.customer-strip-copy span{font-size:12px}.customer-strip>a,.customer-signout{font-size:11px;white-space:normal;text-align:right}.catalog-toolbar{align-items:flex-start;flex-direction:column}.catalog-toolbar h2{font-size:23px}.catalog-toolbar p{font-size:13px}.catalog-refresh{align-self:flex-start}.catalog-tab{font-size:12px;padding:9px 12px}.catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.catalog-item-visual{height:105px}.catalog-art-icon{width:51px;height:51px;font-size:24px}.catalog-item-copy{padding:12px!important}.catalog-item-copy h3{font-size:14px}.catalog-item-copy p{font-size:12px}.catalog-item-detail{font-size:11px}.catalog-state-row{align-items:flex-start}.catalog-status{font-size:11px}.catalog-live-indicator{font-size:9px}.orders-panel{padding:15px}.order-row strong{font-size:12px}.order-row small{font-size:10px}.order-status{font-size:9px;padding:6px 8px}.dash-bottom{padding:17px}.dash-bottom h2{font-size:16px}.dash-bottom p{font-size:12px}.dash-bottom a{display:inline-block;margin-top:12px}}
+@media(max-width:365px){.catalog-grid{grid-template-columns:1fr}.catalog-item-visual{height:125px}}
+</style>
+<style>
+.catalog-controls{display:grid;grid-template-columns:minmax(175px,240px) minmax(220px,1fr);gap:13px;margin:0 0 18px}
+.catalog-control{display:grid;gap:7px;color:#303a42;font:700 12px Inter,Arial,sans-serif}
+.catalog-control input,.catalog-control select{width:100%;min-width:0;min-height:46px;border:1px solid #c8d0d2;border-radius:7px;background:#fff;color:#0f1111;padding:11px 12px;font:500 14px Inter,Arial,sans-serif;outline:none}
+.catalog-control input:focus,.catalog-control select:focus{border-color:#007185;box-shadow:0 0 0 3px rgba(0,113,133,.12)}
+.catalog-control small{font:400 11px/1.5 Inter,Arial,sans-serif;color:#66727b}
+.catalog-price-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px solid #edf0f0;margin-top:13px;padding-top:11px}
+.catalog-price-row strong{font:800 20px/1.2 Inter,Arial,sans-serif;color:#0f1111;letter-spacing:-.4px}
+.catalog-price-row small{font:600 10px/1.4 Inter,Arial,sans-serif;color:#78838a;text-align:right}
+.catalog-item-copy{display:flex;flex-direction:column;min-height:190px}
+.catalog-item-detail{flex:1}
+.catalog-footnote{margin:15px 2px 0;font:400 12px/1.65 Inter,Arial,sans-serif;color:#66727b}
+@media(max-width:600px){
+ .catalog-controls{grid-template-columns:1fr 1fr;gap:8px}
+ .catalog-control{font-size:11px}
+ .catalog-control input,.catalog-control select{padding:10px 9px;font-size:13px}
+ .catalog-control small{font-size:10px;grid-column:1/-1}
+ .catalog-price-row{align-items:flex-start;flex-direction:column;gap:3px}
+ .catalog-price-row strong{font-size:17px}
+ .catalog-price-row small{text-align:left}
+ .catalog-item-copy{min-height:190px}
+ .catalog-footnote{font-size:11px}
+}
+@media(max-width:365px){.catalog-controls{grid-template-columns:1fr}}
+</style><style>
+/* Brand and country identity on marketplace cards */
+.catalog-art-icon{position:relative}
+.catalog-brand-logo{position:absolute;inset:0;width:100%;height:100%;padding:13px;object-fit:contain;border-radius:17px;background:#fff;z-index:2}
+.catalog-country-flag{position:absolute;left:10px;top:10px;z-index:3;display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid #d5d9d9;border-radius:20px;background:#fff;color:#25313b;font:700 11px Inter,Arial,sans-serif;box-shadow:0 2px 5px #0000000d}
+.catalog-country-flag b{font-weight:700}
+.catalog-item-visual>small{z-index:3}
+@media(max-width:600px){.catalog-country-flag{font-size:10px;left:7px;top:7px;padding:4px 6px}.catalog-country-flag b{max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.catalog-brand-logo{padding:11px}}
+</style><style id="verifyflow-dashboard-polish">
+/* Final dashboard pass: readable catalogue, confident hierarchy and cleaner controls */
+.dash-shell{background:#f1f4f7;padding:42px 22px 72px}
+.dash-wrap{max-width:1320px}
+.dash-crumb{font-size:13px;letter-spacing:.15px;margin-bottom:16px}
+.dash-heading{margin:14px 0 25px;gap:24px}
+.dash-heading h1{font-size:clamp(36px,3.3vw,44px);line-height:1.12;letter-spacing:-.9px}
+.dash-heading p{font-size:16px;line-height:1.65;max-width:620px}
+.dash-account-link{min-height:48px;padding:13px 20px;font-size:14px;border-radius:28px;box-shadow:0 3px 9px rgba(15,17,17,.09)}
+.preview-pill{font-size:13px;padding:10px 14px}
+.customer-strip{padding:21px 24px;border-radius:14px;margin-bottom:25px;box-shadow:0 7px 20px rgba(15,17,17,.10)}
+.customer-strip-mark{width:48px;height:48px;flex-basis:48px;font-size:22px}
+.customer-strip-copy strong{font-size:18px}
+.customer-strip-copy span{font-size:15px;line-height:1.5}
+.customer-strip>a,.customer-signout{font-size:14px}
+.catalog-section{padding:28px 28px 30px;border-radius:14px;box-shadow:0 5px 18px rgba(15,17,17,.065)}
+.catalog-toolbar{gap:18px;margin-bottom:22px}
+.catalog-eyebrow{font-size:13px;letter-spacing:.75px}
+.catalog-toolbar h2{font-size:29px;line-height:1.2;letter-spacing:-.55px}
+.catalog-toolbar p{font-size:15px;line-height:1.6;margin-top:7px}
+.catalog-refresh{min-height:46px;font-size:14px;padding:12px 18px;border-radius:24px}
+.catalog-controls{gap:16px;margin-bottom:21px}
+.catalog-control{font-size:14px;gap:8px}
+.catalog-control input{min-height:49px;padding:12px 14px;font-size:16px;border-radius:9px}
+.catalog-control small{font-size:12px;line-height:1.55}
+.catalog-tabs{gap:9px;margin-bottom:14px;padding-bottom:7px}
+.catalog-tab{font-size:14px;padding:11px 17px}
+.catalog-state-row{min-height:39px;margin:10px 0 13px}
+.catalog-status{font-size:14px;line-height:1.5}
+.catalog-live-indicator{font-size:12px}
+.catalog-grid{gap:17px}
+.catalog-item{border-radius:12px;box-shadow:0 3px 10px rgba(15,17,17,.07)}
+.catalog-item:hover{transform:translateY(-4px);box-shadow:0 13px 26px rgba(15,17,17,.12)}
+.catalog-item-visual{height:148px}
+.catalog-art-icon{width:66px;height:66px;font-size:31px;border-radius:19px}
+.catalog-country-flag{font-size:12px;padding:6px 9px}
+.catalog-item-copy{padding:19px!important;min-height:205px}
+.catalog-item-copy h3{font-size:19px;line-height:1.32;margin-bottom:9px}
+.catalog-item-copy p{font-size:15px;line-height:1.55;margin-bottom:9px}
+.catalog-item-detail{font-size:14px;line-height:1.6}
+.catalog-price-row{margin-top:15px;padding-top:13px}
+.catalog-price-row strong{font-size:22px}
+.catalog-price-row small{font-size:12px;line-height:1.45}
+.catalog-empty{font-size:15px;line-height:1.6;padding:34px}
+.catalog-empty strong{font-size:18px}
+.catalog-empty small{font-size:14px}
+.catalog-footnote{font-size:13px;line-height:1.7}
+.orders-panel{margin-top:27px;padding:25px;border-radius:14px;box-shadow:0 5px 18px rgba(15,17,17,.06)}
+.orders-heading h2{font-size:25px}
+.orders-count{font-size:13px}
+.order-row{padding:17px 0}
+.order-row strong{font-size:15px}
+.order-row small{font-size:13px}
+.order-status{font-size:12px;padding:8px 11px}
+.dash-bottom{padding:25px;border-radius:12px}
+.dash-bottom h2{font-size:21px}
+.dash-bottom p{font-size:15px;line-height:1.65}
+.dash-bottom a{font-size:14px}
+.catalog-control input:focus-visible,.catalog-tab:focus-visible,.catalog-refresh:focus-visible,.dash-account-link:focus-visible{outline:3px solid rgba(0,113,133,.25);outline-offset:2px}
+@media(max-width:900px){
+ .dash-shell{padding:32px 16px 54px}
+ .catalog-section{padding:22px 18px}
+ .catalog-grid{gap:12px}
+ .catalog-item-copy{padding:15px!important}
+ .catalog-item-copy h3{font-size:17px}
+ .catalog-item-copy p{font-size:14px}
+ .catalog-item-detail{font-size:13px}
+}
+@media(max-width:600px){
+ .dash-shell{padding:25px 12px 42px}
+ .dash-heading{gap:13px;margin:8px 0 18px}
+ .dash-heading h1{font-size:31px;line-height:1.15}
+ .dash-heading p{font-size:15px;line-height:1.6}
+ .dash-account-link{font-size:13px;min-height:44px;padding:11px 15px}
+ .preview-pill{font-size:12px}
+ .customer-strip{padding:15px 14px;gap:10px;flex-wrap:wrap}
+ .customer-strip-mark{width:38px;height:38px;flex-basis:38px;font-size:18px}
+ .customer-strip-copy strong{font-size:15px}
+ .customer-strip-copy span{font-size:13px;line-height:1.5}
+ .customer-strip>a,.customer-signout{font-size:12px;margin-left:48px}
+ .catalog-section{padding:17px 13px 19px;border-radius:11px}
+ .catalog-toolbar{gap:13px;margin-bottom:17px}
+ .catalog-toolbar h2{font-size:24px}
+ .catalog-toolbar p{font-size:14px;line-height:1.55}
+ .catalog-refresh{font-size:13px;min-height:43px;padding:10px 15px}
+ .catalog-controls{grid-template-columns:1fr 1fr;gap:10px;margin-bottom:17px}
+ .catalog-control{font-size:12px;line-height:1.4}
+ .catalog-control input{font-size:16px;min-height:46px;padding:10px 9px}
+ .catalog-control small{font-size:11px;line-height:1.45}
+ .catalog-tabs{gap:7px;margin-bottom:10px}
+ .catalog-tab{font-size:13px;padding:10px 13px}
+ .catalog-state-row{align-items:flex-start;gap:8px;flex-direction:column;margin:7px 0 11px}
+ .catalog-status{font-size:13px}
+ .catalog-live-indicator{font-size:11px}
+ .catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .catalog-item{border-radius:10px}
+ .catalog-item-visual{height:112px}
+ .catalog-art-icon{width:53px;height:53px;font-size:25px;border-radius:15px}
+ .catalog-country-flag{font-size:10px;left:7px;top:7px;padding:4px 6px}
+ .catalog-item-copy{padding:12px!important;min-height:205px}
+ .catalog-item-copy h3{font-size:15px;line-height:1.3;margin-bottom:7px}
+ .catalog-item-copy p{font-size:13px;line-height:1.5}
+ .catalog-item-detail{font-size:12px;line-height:1.5}
+ .catalog-price-row{margin-top:12px;padding-top:10px;gap:4px}
+ .catalog-price-row strong{font-size:17px}
+ .catalog-price-row small{font-size:11px;line-height:1.4;text-align:left}
+ .catalog-empty{font-size:14px;min-height:130px;padding:20px 13px}
+ .catalog-empty strong{font-size:16px}
+ .catalog-empty small{font-size:13px}
+ .catalog-footnote{font-size:12px;line-height:1.6}
+ .orders-panel{padding:15px;margin-top:18px}
+ .orders-heading h2{font-size:20px}
+ .order-row{gap:9px;padding:13px 0}
+ .order-row strong{font-size:13px}
+ .order-row small{font-size:12px}
+ .order-status{font-size:10px;padding:6px 8px}
+ .dash-bottom{padding:18px}
+ .dash-bottom h2{font-size:18px}
+ .dash-bottom p{font-size:13px}
+ .dash-bottom a{font-size:13px}
+}
+@media(max-width:365px){
+ .catalog-grid{grid-template-columns:1fr}
+ .catalog-item-copy{min-height:0}
+ .catalog-item-visual{height:130px}
+ .catalog-controls{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){.catalog-item{transition:none}}
+</style>
+<style id="verifyflow-catalogue-grid-refinement">
+.catalog-section{background:linear-gradient(155deg,#fff 0%,#f8fafc 100%);border-color:#d9e2e9;box-shadow:0 12px 34px rgba(19,36,58,.075)}
+.catalog-toolbar h2{font-size:clamp(24px,2.8vw,31px)}
+.catalog-controls{grid-template-columns:minmax(160px,210px) minmax(260px,1fr);align-items:end}
+.catalog-control input{min-height:47px;border-radius:11px}
+.catalog-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding:3px 1px 9px}
+.catalog-tab{flex:0 0 auto;border-radius:11px;padding:10px 14px;background:#f4f7f9;border-color:#d9e1e8}
+.catalog-tab.is-active{background:#14253a;border-color:#14253a;color:#fff;box-shadow:0 6px 16px rgba(20,37,58,.18)}
+.catalog-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.catalog-item{border:1px solid #dce4eb;border-radius:14px;box-shadow:0 6px 18px rgba(19,36,58,.065);display:flex;flex-direction:column}
+.catalog-item:hover{transform:translateY(-3px);box-shadow:0 14px 28px rgba(19,36,58,.12)}
+.catalog-item-visual{height:112px;min-height:112px;background:linear-gradient(135deg,#e4e9ff,#eef7f7)!important}
+.catalog-art-icon{width:56px;height:56px;border-radius:16px}
+.catalog-item-copy{padding:14px!important;min-height:0;flex:1}
+.catalog-category-label{display:inline-flex;align-items:center;width:max-content;max-width:100%;margin:0 0 7px;padding:4px 8px;border-radius:6px;background:#edf5f5;color:#08767c;font:800 10px Inter,Arial,sans-serif;letter-spacing:.4px}
+.catalog-item-copy h3{font-size:16px;line-height:1.32;margin:0 0 6px;overflow-wrap:anywhere}
+.catalog-item-copy p{font-size:13px;line-height:1.45;margin:0 0 6px;overflow-wrap:anywhere}
+.catalog-item-detail{font-size:12px;line-height:1.45;color:#6b7888;overflow-wrap:anywhere}
+.catalog-price-row{margin-top:12px;padding-top:10px}
+.catalog-price-row strong{font-size:18px}
+.catalog-price-row small{font-size:10px}
+.catalog-empty{border:1px dashed #c8d4dd;background:#f5f8fa;border-radius:13px}
+.catalog-status{font-size:13px;font-weight:700;color:#35485d}
+.catalog-footnote{font-size:12px}
+@media(max-width:1050px){.catalog-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:800px){.catalog-section{padding:20px 16px}.catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.catalog-controls{grid-template-columns:minmax(135px,.75fr) minmax(0,1.25fr);gap:10px}}
+@media(max-width:600px){
+ .catalog-section{padding:16px 12px}
+ .catalog-toolbar{align-items:flex-start;flex-direction:column;gap:11px}
+ .catalog-toolbar h2{font-size:23px}
+ .catalog-toolbar p{font-size:13px}
+ .catalog-refresh{align-self:flex-start}
+ .catalog-controls{grid-template-columns:1fr;gap:10px}
+ .catalog-control{font-size:12px}
+ .catalog-control input{min-height:45px;font-size:16px}
+ .catalog-tabs{gap:6px}
+ .catalog-tab{font-size:12px;padding:9px 11px}
+ .catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .catalog-item-visual{height:94px;min-height:94px}
+ .catalog-art-icon{width:48px;height:48px;font-size:23px}
+ .catalog-item-copy{padding:11px!important}
+ .catalog-category-label{font-size:9px;padding:4px 6px}
+ .catalog-item-copy h3{font-size:14px;line-height:1.28}
+ .catalog-item-copy p{font-size:12px;line-height:1.42}
+ .catalog-item-detail{font-size:11px;line-height:1.4}
+ .catalog-price-row{margin-top:10px;padding-top:8px}
+ .catalog-price-row strong{font-size:16px}
+ .catalog-price-row small{font-size:9px}
+}
+@media(max-width:350px){.catalog-grid{grid-template-columns:1fr}}
+</style>
+<style id="verifyflow-moderate-catalogue">
+/* More compact, balanced OTP catalogue and dashboard spacing */
+.dash-shell{padding-top:26px;padding-bottom:46px}
+.dash-heading{margin-bottom:19px}
+.dash-heading h1{font-size:clamp(27px,3vw,36px);letter-spacing:-.7px}
+.dash-heading p{font-size:14px}
+.dash-account-link{padding:10px 15px;font-size:13px}
+.customer-strip{padding:14px 18px;margin-bottom:19px;border-radius:10px}
+.customer-strip-mark{width:40px;height:40px;flex-basis:40px;font-size:18px}
+.customer-strip-copy strong{font-size:15px}
+.customer-strip-copy span{font-size:13px}
+.catalog-section{padding:20px 20px 22px;border-radius:12px}
+.catalog-toolbar{margin-bottom:16px}
+.catalog-toolbar h2{font-size:24px}
+.catalog-toolbar p{font-size:13px}
+.catalog-refresh{min-height:40px;padding:9px 14px;font-size:12px}
+.catalog-controls{gap:12px;margin-bottom:15px}
+.catalog-control input{min-height:42px;padding:10px 12px;font-size:15px}
+.catalog-tabs{gap:7px;margin-bottom:10px}
+.catalog-tab{padding:8px 12px;font-size:12px}
+.catalog-state-row{min-height:32px;margin:8px 0 10px}
+.catalog-status{font-size:12px}
+.catalog-grid{gap:11px}
+.catalog-item{border-radius:10px}
+.catalog-item-visual{height:88px;min-height:88px}
+.catalog-art-icon{width:46px;height:46px;border-radius:13px;font-size:21px}
+.catalog-country-flag{font-size:10px;padding:4px 7px}
+.catalog-item-copy{padding:12px!important;min-height:0}
+.catalog-item-copy h3{font-size:15px;line-height:1.3;margin-bottom:5px}
+.catalog-item-copy p{font-size:12px;line-height:1.4;margin-bottom:5px}
+.catalog-item-detail{font-size:11px;line-height:1.4}
+.catalog-price-row{margin-top:9px;padding-top:8px}
+.catalog-price-row strong{font-size:17px}
+.catalog-price-row small{font-size:10px}
+.orders-panel{margin-top:20px;padding:19px;border-radius:11px}
+.orders-heading h2{font-size:22px}
+.order-row{padding:13px 0}
+.dash-bottom{padding:20px;border-radius:10px}
+.dash-bottom h2{font-size:19px}
+.dash-bottom p{font-size:13px}
+@media(max-width:600px){
+ .dash-shell{padding:21px 12px 38px}
+ .dash-heading h1{font-size:28px}
+ .dash-heading p{font-size:13px}
+ .customer-strip{padding:12px;gap:9px}
+ .customer-strip-mark{width:35px;height:35px;flex-basis:35px}
+ .customer-strip-copy strong{font-size:14px}
+ .customer-strip-copy span{font-size:12px}
+ .catalog-section{padding:14px 11px 16px}
+ .catalog-toolbar h2{font-size:21px}
+ .catalog-controls{gap:9px}
+ .catalog-control input{min-height:40px;font-size:14px}
+ .catalog-tab{font-size:11px;padding:8px 10px}
+ .catalog-grid{gap:8px}
+ .catalog-item-visual{height:78px;min-height:78px}
+ .catalog-art-icon{width:40px;height:40px;font-size:19px}
+ .catalog-item-copy{padding:10px!important}
+ .catalog-item-copy h3{font-size:13px;line-height:1.28}
+ .catalog-item-copy p{font-size:11px;line-height:1.35}
+ .catalog-item-detail{font-size:10px;line-height:1.35}
+ .catalog-price-row{margin-top:8px;padding-top:7px}
+ .catalog-price-row strong{font-size:15px}
+ .catalog-price-row small{font-size:9px}
+ .orders-panel{padding:13px;margin-top:15px}
+ .orders-heading h2{font-size:18px}
+ .dash-bottom{padding:15px}
+}
+</style>
+<style id="verifyflow-product-image-icons">
+/* Real service logos or category illustrations replace bare text glyphs. */
+.catalog-art-icon{border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;overflow:visible}
+.catalog-brand-logo{position:relative!important;inset:auto!important;display:block;width:54px;height:54px;padding:3px;object-fit:contain;border-radius:12px;background:transparent!important;z-index:2;filter:drop-shadow(0 3px 8px rgba(20,42,58,.12))}
+</style>
+<style id="verifyflow-mobile-catalogue-fix">
+.vf-location{display:grid;gap:3px;text-align:left;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;padding:8px 10px;border-radius:8px;min-width:112px}
+.vf-location strong span{margin-left:5px;font-size:15px}
+.vf-location[aria-expanded="true"]{background:#eef3f4}
+.vf-category-menu{position:absolute;z-index:30;top:calc(100% - 2px);left:max(3vw,12px);width:min(290px,calc(100vw - 24px));max-height:min(70vh,440px);overflow:auto;background:#fff;border:1px solid #d5d9d9;border-radius:12px;box-shadow:0 14px 38px rgba(15,23,42,.18);padding:7px}
+.vf-category-menu[hidden]{display:none}
+.vf-category-menu a{display:block;padding:13px 12px;border-radius:8px;color:#263746;font:600 14px/1.3 Inter,Arial,sans-serif}
+.vf-category-menu a:hover,.vf-category-menu a:focus{background:#f0f5f5;outline:none}
+.catalog-load-more{display:block;margin:20px auto 4px;min-height:46px;padding:0 24px;border:1px solid #bfc8cc;border-radius:24px;background:#fff;color:#172b38;font:700 14px Inter,Arial,sans-serif;cursor:pointer}
+.catalog-load-more[hidden]{display:none}
+@media(max-width:600px){
+ .vf-store-header{position:relative}
+ .vf-topbar{gap:6px}
+ .vf-location{min-width:84px;padding:7px 5px}
+ .vf-location small{font-size:10px}
+ .vf-location strong{font-size:12px}
+ .vf-search{min-width:0}
+ .vf-category-menu{position:absolute;left:8px;right:8px;width:auto}
+ .catalog-grid{content-visibility:auto;contain-intrinsic-size:1px 1200px}
+ .catalog-load-more{width:100%;margin-top:16px}
+}
+</style>
+  <link rel="stylesheet" href="/premium.css">
+<style>
+/* Compact, icon-first marketplace: short rows instead of oversized product tiles. */
+.catalog-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:start;gap:9px!important}
+.catalog-item.catalog-compact{display:grid!important;grid-template-columns:58px minmax(0,1fr)!important;align-items:center!important;gap:0!important;min-width:0;min-height:0!important;border:1px solid #e3e9f0!important;border-radius:11px!important;background:#fff!important;box-shadow:0 2px 8px rgba(18,36,58,.045)!important;overflow:hidden}
+.catalog-item.catalog-compact:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(18,36,58,.08)!important}
+.catalog-compact .catalog-item-visual{height:100%!important;min-height:76px!important;width:58px!important;margin:0!important;padding:8px!important;display:grid!important;place-items:center!important;background:#f3f6fa!important;border-radius:0!important}
+.catalog-compact .catalog-item-visual:before,.catalog-compact .catalog-item-visual:after,.catalog-compact .catalog-art-orbit,.catalog-compact .catalog-country-flag,.catalog-compact .catalog-item-visual>small{display:none!important}
+.catalog-compact .catalog-art-icon{width:40px!important;height:40px!important;border:0!important;border-radius:12px!important;background:#fff!important;box-shadow:0 2px 7px rgba(15,35,55,.10)!important;overflow:hidden}
+.catalog-compact .catalog-brand-logo{width:28px!important;height:28px!important;object-fit:contain!important}
+.catalog-compact .catalog-item-copy{display:flex!important;flex-direction:column!important;gap:4px!important;min-height:0!important;padding:10px 11px!important;min-width:0}
+.catalog-compact .catalog-item-copy h3{font:700 13px/1.3 Inter,Arial,sans-serif!important;color:#172235!important;margin:0!important;overflow-wrap:anywhere}
+.catalog-compact .catalog-item-copy p{font:500 11px/1.35 Inter,Arial,sans-serif!important;color:#627187!important;margin:0!important}
+.catalog-compact .catalog-item-detail{font:400 10px/1.45 Inter,Arial,sans-serif!important;color:#788597!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.catalog-compact .catalog-price-row{display:flex!important;align-items:baseline!important;justify-content:space-between!important;gap:5px!important;border:0!important;margin:3px 0 0!important;padding:0!important}
+.catalog-compact .catalog-price-row strong{font:800 15px/1.2 Inter,Arial,sans-serif!important;color:#15243a!important;white-space:nowrap}
+.catalog-compact .catalog-price-row small{font:600 9px/1.3 Inter,Arial,sans-serif!important;color:#8190a1!important;text-align:right!important}
+.catalog-compact .vf-card-open{display:none!important}
+.catalog-compact .vf-buy-area{margin-top:7px!important}
+.catalog-compact .vf-buy-button{min-height:34px!important;padding:8px 10px!important;font-size:11px!important;border-radius:7px!important}
+.catalog-platform-group{grid-column:1/-1!important;min-width:0;border:1px solid #dfe6ee;border-radius:12px;background:#fff;overflow:hidden;box-shadow:0 2px 8px rgba(18,36,58,.035)}
+.catalog-platform-group>summary{display:flex;align-items:center;gap:11px;min-height:62px;padding:10px 14px;list-style:none;cursor:pointer}
+.catalog-platform-group>summary::-webkit-details-marker,.catalog-service-group>summary::-webkit-details-marker{display:none}
+.catalog-platform-icon{width:39px;height:39px;flex:0 0 39px;display:grid;place-items:center;border-radius:11px;background:#f2f5f9}
+.catalog-platform-icon img{width:27px;height:27px;object-fit:contain}
+.catalog-platform-name{font:750 15px/1.25 Inter,Arial,sans-serif;color:#18263a}
+.catalog-platform-group>summary>small{margin-left:auto;font:600 11px Inter,Arial,sans-serif;color:#718096;white-space:nowrap}
+.catalog-chevron{font-size:20px;color:#6f8094;transition:transform .18s ease}
+.catalog-platform-group[open]>.catalog-platform-group>summary .catalog-chevron,.catalog-platform-group[open]>summary .catalog-chevron{transform:rotate(180deg)}
+.catalog-platform-content{padding:0 10px 10px;border-top:1px solid #edf1f5}
+.catalog-service-group{margin-top:9px;border:1px solid #e7ecf2;border-radius:9px;overflow:hidden}
+.catalog-service-group>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;padding:9px 11px;list-style:none;cursor:pointer;background:#f8fafc;font:700 12px Inter,Arial,sans-serif;color:#314158}
+.catalog-service-group>summary small{font:600 10px Inter,Arial,sans-serif;color:#8290a1}
+.catalog-service-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:8px}
+.catalog-marketing-more{grid-column:1/-1;justify-self:center;border:1px solid #c8d0d2;background:#fff;color:#263747;border-radius:22px;padding:10px 17px;font:700 12px Inter,Arial,sans-serif;cursor:pointer}
+.catalog-marketing-more:hover{background:#f3f6f7}
+.catalog-service-list .catalog-item{grid-column:auto!important}
+.catalog-service-list .catalog-compact{grid-template-columns:48px minmax(0,1fr)!important}
+.catalog-service-list .catalog-compact .catalog-item-visual{width:48px!important;min-height:72px!important}
+.catalog-service-list .catalog-compact .catalog-art-icon{width:34px!important;height:34px!important}
+.catalog-service-list .catalog-compact .catalog-brand-logo{width:24px!important;height:24px!important}
+.catalog-service-list .catalog-compact .catalog-item-copy{padding:8px!important}
+.catalog-service-list .catalog-compact .catalog-item-copy h3{font-size:12px!important}
+.catalog-service-list .catalog-compact .catalog-price-row strong{font-size:14px!important}
+.smm-filter-control{display:none!important}
+@media(max-width:760px){
+ .catalog-grid{grid-template-columns:1fr!important;gap:8px!important}
+ .catalog-item.catalog-compact{grid-template-columns:54px minmax(0,1fr)!important}
+ .catalog-compact .catalog-item-visual{width:54px!important;min-height:72px!important}
+ .catalog-compact .catalog-item-copy{padding:9px 10px!important}
+ .catalog-compact .catalog-item-copy h3{font-size:13px!important}
+ .catalog-compact .catalog-price-row strong{font-size:15px!important}
+ .catalog-service-list{grid-template-columns:1fr!important;padding:7px}
+ .catalog-service-list .catalog-compact{grid-template-columns:48px minmax(0,1fr)!important}
+ .catalog-platform-group>summary{min-height:58px;padding:9px 11px}
+}
+@media(min-width:761px) and (max-width:1050px){.catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(prefers-reduced-motion:reduce){.catalog-chevron{transition:none}}
+</style><style>
+/* Compact mobile-proxy identity: keep the provider/service mark subtle on every screen. */
+.catalog-compact.catalog-proxies .catalog-item-visual{width:48px!important;min-height:68px!important;padding:6px!important}
+.catalog-compact.catalog-proxies .catalog-art-icon{width:32px!important;height:32px!important;border-radius:9px!important}
+.catalog-compact.catalog-proxies .catalog-brand-logo{width:22px!important;height:22px!important;padding:1px!important;filter:none!important}
+.catalog-compact.catalog-proxies .catalog-item-copy{padding:8px 10px!important}
+@media(max-width:600px){.catalog-compact.catalog-proxies{grid-template-columns:48px minmax(0,1fr)!important}.catalog-compact.catalog-proxies .catalog-item-visual{width:48px!important;min-height:66px!important}.catalog-compact.catalog-proxies .catalog-art-icon{width:30px!important;height:30px!important}}
+</style>
+<style id="catalog-icon-no-tile">
+/* Service marks are shown alone: no white icon tile, frame, padding or shadow. */
+.catalog-compact .catalog-item-visual{background:transparent!important}
+.catalog-compact .catalog-art-icon{width:42px!important;height:42px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:0!important}
+.catalog-compact .catalog-brand-logo{inset:0!important;width:100%!important;height:100%!important;padding:0!important;object-fit:contain!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.catalog-compact.catalog-proxies .catalog-art-icon{width:32px!important;height:32px!important}
+.catalog-compact.catalog-proxies .catalog-brand-logo{width:100%!important;height:100%!important;padding:0!important}
+.brand-symbol{background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important}
+.vf-smm-live-total{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 11px;padding:10px 12px;border:1px solid #dce6e8;border-radius:9px;background:#f3f8f8;color:#34434a;font-size:12px;font-weight:700}
+.vf-smm-live-total strong{font-size:17px;font-weight:800;color:#087e78;font-variant-numeric:tabular-nums}
+</style>
+<style id="verifyflow-reference-dashboard">
+:root{--vfr-bg:#0a1422;--vfr-panel:#111f30;--vfr-panel2:#14263a;--vfr-border:rgba(167,190,207,.13);--vfr-text:#edf5f6;--vfr-muted:#9eafbf;--vfr-accent:#8de0cc}
+html,body{background:var(--vfr-bg)!important}
+.vf-store-header{position:sticky!important;top:0!important;z-index:50!important;background:rgba(8,18,30,.96)!important;border-bottom:1px solid var(--vfr-border)!important;backdrop-filter:blur(16px)}
+.vf-topbar{max-width:480px!important;min-height:66px!important;margin:auto!important;padding:9px 14px!important;gap:9px!important}
+.vf-store-brand{color:var(--vfr-text)!important;font-size:19px!important}
+.vf-store-brand .brand-light{color:var(--vfr-accent)!important}
+.vf-location{min-width:78px!important;border:1px solid var(--vfr-border)!important;border-radius:10px!important;background:#102033!important;color:var(--vfr-text)!important;padding:8px!important}
+.vf-location small,.vf-account small{color:var(--vfr-muted)!important}
+.vf-location strong,.vf-account strong{color:var(--vfr-text)!important;font-size:11px!important}
+.vf-search{min-height:39px!important;background:#102033!important;border:1px solid var(--vfr-border)!important;border-radius:10px!important}
+.vf-search input{color:var(--vfr-text)!important;font-size:12px!important}
+.vf-search button{color:var(--vfr-accent)!important}
+.vf-account{padding:6px 8px!important;border:1px solid var(--vfr-border)!important;border-radius:10px!important}
+.vf-subnav{display:none!important}
+.vf-category-menu{background:#101f30!important;border-color:var(--vfr-border)!important}
+.vf-category-menu a{color:var(--vfr-text)!important}
+.vf-category-menu a:hover{background:#193346!important}
+.dash-shell{min-height:100vh!important;padding:18px 12px 105px!important;background:radial-gradient(ellipse at 80% 0%,rgba(39,117,111,.16),transparent 36%),var(--vfr-bg)!important;color:var(--vfr-text)!important}
+.dash-wrap{width:min(100%,480px)!important;max-width:480px!important;margin:0 auto!important}
+.dash-crumb{font-size:11px!important;color:var(--vfr-muted)!important}
+.dash-heading{display:block!important;margin:10px 0 17px!important}
+.dash-heading h1{font:800 26px/1.16 Inter,Arial,sans-serif!important;letter-spacing:-.7px!important;color:var(--vfr-text)!important;margin:7px 0!important}
+.dash-heading p{font-size:12px!important;line-height:1.5!important;color:var(--vfr-muted)!important}
+.dash-heading .eyebrow{font-size:10px!important;color:var(--vfr-accent)!important}
+.dash-account-link{display:none!important}
+.customer-strip{margin:0 0 13px!important;padding:13px!important;border-radius:13px!important;background:linear-gradient(120deg,#122d3a,#14263a)!important;border:1px solid rgba(141,224,204,.16)!important;box-shadow:0 12px 30px rgba(0,0,0,.18)!important}
+.customer-strip-mark{width:37px!important;height:37px!important;flex-basis:37px!important;background:#193d3c!important;color:var(--vfr-accent)!important}
+.customer-strip-copy strong{font-size:13px!important;color:var(--vfr-text)!important}
+.customer-strip-copy span{font-size:11px!important;color:var(--vfr-muted)!important}
+.customer-strip>a,.customer-signout{font-size:10px!important;color:var(--vfr-accent)!important;margin-left:auto!important}
+.vf-reference-quick-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;margin:0 0 13px!important}
+.vf-reference-quick-card{display:grid!important;grid-template-columns:35px minmax(0,1fr) 12px!important;align-items:center!important;gap:9px!important;min-height:76px!important;padding:11px!important;border:1px solid var(--vfr-border)!important;border-radius:12px!important;background:linear-gradient(155deg,#14263a,#101d2c)!important;color:var(--vfr-text)!important;text-decoration:none!important;box-shadow:0 7px 20px rgba(0,0,0,.12)!important}
+.vf-reference-quick-card>span:nth-child(2){display:grid!important;gap:4px!important;min-width:0}
+.vf-reference-quick-card b{font-size:11px!important;line-height:1.3!important;color:var(--vfr-text)!important}
+.vf-reference-quick-card small{font-size:9px!important;line-height:1.35!important;color:var(--vfr-muted)!important}
+.vf-quick-icon{width:34px!important;height:34px!important;display:grid!important;place-items:center!important;border-radius:10px!important;background:rgba(141,224,204,.12)!important;color:var(--vfr-accent)!important;font-size:16px!important}
+.vf-quick-esim{background:rgba(87,170,193,.13)!important;color:#8bd6e7!important}
+.vf-quick-hlr{background:rgba(145,133,218,.14)!important;color:#b6a9ff!important}
+.vf-quick-social{background:rgba(215,181,128,.13)!important;color:#dfc08e!important}
+.vf-quick-arrow{font-size:13px!important;color:#7892a5!important}
+.vf-reference-account-row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;margin:0 0 14px!important}
+.vf-reference-panel{min-width:0!important;padding:13px!important;border:1px solid var(--vfr-border)!important;border-radius:12px!important;background:#101e2e!important}
+.vf-reference-panel-top{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:6px!important}
+.vf-reference-kicker{font-size:8px!important;font-weight:800!important;letter-spacing:.65px!important;color:var(--vfr-accent)!important}
+.vf-reference-panel-icon{width:24px!important;height:24px!important;display:grid!important;place-items:center!important;border-radius:8px!important;background:rgba(141,224,204,.1)!important;color:var(--vfr-accent)!important}
+.vf-reference-panel h2{margin:9px 0 5px!important;font-size:14px!important;color:var(--vfr-text)!important}
+.vf-reference-panel p{min-height:42px!important;margin:0!important;font-size:10px!important;line-height:1.5!important;color:var(--vfr-muted)!important}
+.vf-reference-action{display:flex!important;justify-content:space-between!important;align-items:center!important;margin-top:9px!important;padding-top:9px!important;border-top:1px solid var(--vfr-border)!important;color:var(--vfr-accent)!important;font-size:10px!important;font-weight:800!important;text-decoration:none!important}
+.catalog-section{padding:15px 12px 16px!important;border:1px solid var(--vfr-border)!important;border-radius:13px!important;background:#101e2e!important;box-shadow:0 10px 28px rgba(0,0,0,.16)!important}
+.catalog-toolbar{display:block!important;margin:0 0 13px!important}
+.catalog-eyebrow{font-size:9px!important;letter-spacing:.8px!important;color:var(--vfr-accent)!important}
+.catalog-toolbar h2{font-size:19px!important;letter-spacing:-.3px!important;color:var(--vfr-text)!important;margin:6px 0!important}
+.catalog-toolbar p{font-size:10px!important;line-height:1.45!important;color:var(--vfr-muted)!important}
+.catalog-refresh{min-height:34px!important;margin-top:10px!important;padding:7px 11px!important;border-radius:8px!important;background:#172b40!important;border:1px solid var(--vfr-border)!important;color:#dce8eb!important;font-size:10px!important}
+.catalog-controls{grid-template-columns:1fr!important;gap:8px!important;margin-bottom:12px!important}
+.catalog-control{font-size:10px!important;color:#d0dfe3!important;gap:5px!important}
+.catalog-control input,.catalog-control select{min-height:40px!important;border-radius:8px!important;background:#0b1725!important;border:1px solid var(--vfr-border)!important;color:var(--vfr-text)!important;font-size:13px!important}
+.catalog-control small{color:var(--vfr-muted)!important;font-size:9px!important}
+.catalog-tabs{gap:6px!important;margin:0 0 8px!important;padding:0 0 5px!important}
+.catalog-tab{padding:8px 10px!important;border-radius:8px!important;background:#15263a!important;border:1px solid var(--vfr-border)!important;color:#b7c7d2!important;font-size:10px!important}
+.catalog-tab.is-active{background:#19413f!important;border-color:rgba(141,224,204,.4)!important;color:#c5f5e8!important}
+.catalog-state-row{margin:6px 0 9px!important}
+.catalog-status{font-size:10px!important;color:#c0d0d8!important}
+.catalog-live-indicator{font-size:9px!important;color:var(--vfr-muted)!important}
+.catalog-grid{grid-template-columns:1fr!important;gap:7px!important}
+.catalog-platform-group{background:#122236!important;border-color:var(--vfr-border)!important;border-radius:10px!important}
+.catalog-platform-group>summary{min-height:50px!important;padding:8px 10px!important}
+.catalog-platform-name{font-size:12px!important;color:var(--vfr-text)!important}
+.catalog-platform-group>summary>small{font-size:9px!important;color:var(--vfr-muted)!important}
+.catalog-platform-content{border-top-color:var(--vfr-border)!important}
+.catalog-service-group{border-color:var(--vfr-border)!important}
+.catalog-service-group>summary{background:#172a3d!important;color:#dbe7e9!important}
+.catalog-service-list .catalog-compact,.catalog-item.catalog-compact{background:#14263a!important;border-color:var(--vfr-border)!important;border-radius:9px!important}
+.catalog-compact .catalog-item-copy h3{color:var(--vfr-text)!important}
+.catalog-compact .catalog-item-copy p,.catalog-compact .catalog-item-detail{color:var(--vfr-muted)!important}
+.catalog-compact .catalog-price-row strong{color:var(--vfr-accent)!important}
+.catalog-compact .catalog-price-row small{color:#8da2b1!important}
+.catalog-compact .vf-buy-button{background:linear-gradient(135deg,#087f70,#075e59)!important;border-color:rgba(141,224,204,.35)!important;color:#f3fffb!important}
+.catalog-empty{background:#14263a!important;border-color:var(--vfr-border)!important;color:var(--vfr-text)!important}
+.catalog-empty small,.catalog-footnote{color:var(--vfr-muted)!important}
+.orders-panel{margin-top:13px!important;padding:14px!important;background:#101e2e!important;border:1px solid var(--vfr-border)!important;border-radius:12px!important}
+.orders-heading h2{font-size:17px!important;color:var(--vfr-text)!important}
+.orders-count{color:var(--vfr-muted)!important}
+.order-row{border-bottom-color:var(--vfr-border)!important}
+.order-row strong{color:var(--vfr-text)!important}
+.order-row small{color:var(--vfr-muted)!important}
+.dash-bottom{margin-top:13px!important;padding:15px!important;background:#122638!important;border:1px solid var(--vfr-border)!important;border-radius:12px!important}
+.dash-bottom h2{font-size:15px!important;color:var(--vfr-text)!important}
+.dash-bottom p{font-size:11px!important;color:var(--vfr-muted)!important}
+.dash-bottom a{font-size:10px!important;color:var(--vfr-accent)!important}
+.vf-mobile-nav{position:fixed!important;z-index:80!important;left:50%!important;bottom:0!important;transform:translateX(-50%)!important;width:min(100%,480px)!important;min-height:62px!important;padding:7px 7px calc(7px + env(safe-area-inset-bottom))!important;background:rgba(9,20,33,.97)!important;border:1px solid var(--vfr-border)!important;border-bottom:0!important;box-shadow:0 -8px 28px rgba(0,0,0,.28)!important;backdrop-filter:blur(18px)!important}
+.vf-mobile-nav-item{color:#91a4b4!important}
+.vf-mobile-nav-item.is-active{color:var(--vfr-accent)!important}
+.vf-mobile-nav-item small{font-size:9px!important}
+.site-footer{display:none!important}
+@media(min-width:760px){.dash-shell{padding-top:28px!important}.dash-wrap{max-width:760px!important}.vf-topbar{max-width:760px!important}.vf-reference-quick-card{min-height:86px!important}.vf-reference-panel p{min-height:32px!important}}
+@media(max-width:360px){.vf-reference-quick-card{grid-template-columns:30px minmax(0,1fr) 10px!important;padding:9px!important}.vf-quick-icon{width:29px!important;height:29px!important}.vf-reference-panel{padding:10px!important}.vf-reference-panel p{font-size:9px!important}}
+</style>  <link rel="stylesheet" href="/panel-theme.css">
+</head><body><header class="vf-store-header"><div class="vf-topbar">
+<a class="brand vf-store-brand" href="/" aria-label="VerifyFlow home"><span class="brand-symbol">V</span><span>verify<span class="brand-light">flow</span></span></a>
+<button class="vf-location" id="vf-category-toggle" type="button" aria-expanded="false" aria-controls="vf-category-menu"><small>Explore</small><strong>All products <span aria-hidden="true">⌄</span></strong></button>
+<form class="vf-search" action="/dashboard.html#catalogue" method="get" role="search"><label class="sr-only" for="vf-dash-search">Search all products</label><input id="vf-dash-search" name="search" type="search" placeholder="Search every product, service or country..." autocomplete="off"><button type="submit" aria-label="Search all products">⌕</button></form>
+<a class="vf-account" href="/account.html"><small>Your space</small><strong>Sign in / Account</strong></a></div>
+<nav class="vf-subnav" aria-label="Product categories"><a href="#catalogue" data-nav-category="all">☰ <b>All products</b></a><a href="#catalogue" data-nav-category="esim">eSIM plans</a><a href="#catalogue" data-nav-category="sms">OTP verification</a><a href="/account.html#panel-wallet">Top up</a><a href="#catalogue" data-nav-category="marketing">Social Media Boosters</a></nav></header><div class="vf-category-backdrop" id="vf-category-backdrop" hidden></div><aside class="vf-category-menu" id="vf-category-menu" role="dialog" aria-modal="true" aria-label="All VerifyFlow services" hidden><div class="vf-category-menu-head"><div><span>VERIFYFLOW MARKETPLACE</span><strong>Explore every service</strong></div><button type="button" id="vf-category-close" aria-label="Close services menu">×</button></div><a href="#catalogue" data-menu-category="all">☰ All products</a><a href="#catalogue" data-menu-category="sms">✉ SMS verification</a><a href="#catalogue" data-menu-category="rentals">◉ Number rentals</a><a href="#catalogue" data-menu-category="dedicated">▣ Dedicated numbers</a><a href="#catalogue" data-menu-category="esim">⌁ eSIM plans</a><a href="#catalogue" data-menu-category="proxies">◎ Mobile proxies</a><a href="#catalogue" data-menu-category="marketing">✦ Social Media Boosters</a><a href="#catalogue" data-menu-category="rdp">▣ RDP Servers</a></aside><main class="dash-shell">
+<div class="dash-wrap">
+  <a class="dash-crumb" href="/">← BACK TO HOME</a>
+  <div class="dash-heading">
+    <div><div class="eyebrow eyebrow-dark">YOUR VERIFYFLOW SPACE</div><h1>Welcome to VerifyFlow!</h1><p>Your services, wallet and activity in one place.</p></div>
+    <a class="dash-account-link" href="/account.html">Sign in or create account <b>↗</b></a>
+  </div>
+
+  <section class="customer-strip" id="customer-strip">
+    <div class="customer-strip-mark">V</div>
+    <div class="customer-strip-copy"><strong>Finish setting up your account</strong><span>Add your name and country. It only takes a minute.</span></div>
+    <a href="/account.html?panel=profile#panel-profile">Finish setup <b>→</b></a>
+  </section>
+<section class="vf-reference-quick-grid" aria-label="Quick service overview">
+  <a class="vf-reference-quick-card" href="/dashboard.html?category=sms#catalogue"><span class="vf-quick-icon">✉</span><span><b>OTP Verification</b><small>Browse available numbers</small></span><span class="vf-quick-arrow">↗</span></a>
+  <a class="vf-reference-quick-card" href="/dashboard.html?category=esim#catalogue"><span class="vf-quick-icon vf-quick-esim">⌁</span><span><b>eSIM Plans</b><small>Explore data coverage</small></span><span class="vf-quick-arrow">↗</span></a>
+  <a class="vf-reference-quick-card" href="/dashboard.html?category=hlr#catalogue"><span class="vf-quick-icon vf-quick-hlr">⌕</span><span><b>HLR Lookup</b><small>Check number details</small></span><span class="vf-quick-arrow">↗</span></a>
+  <a class="vf-reference-quick-card" href="/dashboard.html?category=marketing#catalogue"><span class="vf-quick-icon vf-quick-social">✦</span><span><b>Social Boosters</b><small>Browse published services</small></span><span class="vf-quick-arrow">↗</span></a>
+</section>
+<section class="vf-reference-account-row" aria-label="Wallet and account activity">
+  <article class="vf-reference-panel vf-reference-wallet">
+    <div class="vf-reference-panel-top"><span class="vf-reference-kicker">YOUR VERIFYFLOW WALLET</span><span class="vf-reference-panel-icon">＋</span></div>
+    <h2>Add funds</h2><p>Top up your wallet securely and use your balance for available services.</p>
+    <a href="/account.html?panel=wallet#panel-wallet" class="vf-reference-action">Go to wallet <b>→</b></a>
+  </article>
+  <article class="vf-reference-panel vf-reference-history">
+    <div class="vf-reference-panel-top"><span class="vf-reference-kicker">ACCOUNT ACTIVITY</span><span class="vf-reference-panel-icon">↗</span></div>
+    <h2>Payment history</h2><p>Review deposits, purchases and wallet transactions in your account.</p>
+    <a href="/account.html?panel=wallet#panel-wallet" class="vf-reference-action">View transactions <b>→</b></a>
+  </article>
+</section>
+
+
+  <section class="catalog-section" id="catalogue">
+    <div class="catalog-toolbar">
+      <div><span class="catalog-eyebrow">THE VERIFYFLOW MARKETPLACE</span><h2>Explore available products</h2><p>Browse live listings, check coverage and compare retail prices.</p></div>
+      <button class="catalog-refresh" id="catalog-refresh" type="button">↻ Refresh catalogue</button>
+    </div>
+    <div class="catalog-controls">
+      <label class="catalog-control" id="catalog-sms-country-wrap" for="catalog-country">Select country
+        <select id="catalog-country" aria-describedby="catalog-country-help">
+          <option value="us">United States</option><option value="gb">United Kingdom</option>
+          <option value="ca">Canada</option><option value="au">Australia</option>
+          <option value="de">Germany</option><option value="fr">France</option>
+          <option value="in">India</option><option value="ng">Nigeria</option>
+          <option value="za">South Africa</option><option value="ke">Kenya</option>
+          <option value="br">Brazil</option><option value="jp">Japan</option>
+        </select>
+        <small id="catalog-country-help">Country availability varies by product. Browse supported services and current options.</small>
+      </label>
+      <label class="catalog-control" id="catalog-service-filter-wrap" for="catalog-service-filter" hidden>Choose service
+        <select id="catalog-service-filter"><option value="">All services</option></select>
+      </label>
+      <label class="catalog-control" id="catalog-country-filter-wrap" for="catalog-country-filter" hidden>Choose country / coverage
+        <select id="catalog-country-filter"><option value="">All countries</option></select>
+      </label>
+      <label class="catalog-control catalog-search-control" for="catalog-search">Search products
+        <input id="catalog-search" name="search" type="search" placeholder="Search every product, service or country..." autocomplete="off">
+      </label>
+      <label class="catalog-control smm-filter-control" id="smm-platform-filter-wrap" for="smm-platform-filter" hidden>Social platform
+        <select id="smm-platform-filter"><option value="">All platforms</option></select>
+      </label>
+      <label class="catalog-control smm-filter-control" id="smm-subcategory-filter-wrap" for="smm-subcategory-filter" hidden>Service type
+        <select id="smm-subcategory-filter"><option value="">All service types</option></select>
+      </label>
+    </div>
+    <div class="catalog-tabs" role="tablist" aria-label="Product categories">
+      <button class="catalog-tab is-active" data-catalog-tab="all" type="button" aria-selected="true">All products</button>
+      <button class="catalog-tab" data-catalog-tab="sms" type="button" aria-selected="false">SMS verification</button>
+      <button class="catalog-tab" data-catalog-tab="esim" type="button" aria-selected="false">eSIM plans</button>
+      <button class="catalog-tab" data-catalog-tab="proxies" type="button" aria-selected="false">Mobile proxies</button>
+      <button class="catalog-tab" data-catalog-tab="hlr" type="button" aria-selected="false">HLR lookup</button>
+      <button class="catalog-tab" data-catalog-tab="marketing" type="button" aria-selected="false">Social Media Boosters</button>
+      <button class="catalog-tab" data-catalog-tab="rdp" type="button" aria-selected="false">RDP Servers</button>
+    </div>
+    <div class="catalog-state-row"><div class="catalog-status" id="catalog-status" aria-live="polite">Loading all product categories…</div><span class="catalog-live-indicator"><i></i> Live listings</span></div>
+    <div class="catalog-grid" id="catalog-grid"></div>
+    <button class="catalog-load-more" id="catalog-load-more" type="button" hidden>Load more products</button>
+    <p class="catalog-footnote">Prices are shown in USD. Availability and prices can change before checkout. Applicable taxes are not calculated or collected by VerifyFlow at this stage. Coverage varies by product and country. USD prices are converted to the selected checkout currency at payment.</p>
+  </section>
+
+<section class="orders-panel" id="customer-orders" hidden>
+    <div class="orders-heading"><div><span class="catalog-eyebrow">YOUR ACTIVITY</span><h2>Recent orders</h2></div><span class="orders-count" id="orders-count">0 orders</span></div>
+    <div class="orders-list" id="orders-list"><p>Your recent orders will appear here.</p></div>
+  </section>
+
+  <div class="dash-bottom"><div><h2>Keep everything in one flow.</h2><p>Manage your profile, review your orders and follow your service activity.</p></div><a href="/account.html">MANAGE MY ACCOUNT ↗</a></div>
+</div>
+</main><nav class="vf-mobile-nav" aria-label="Main navigation">
+  <a href="/" class="vf-mobile-nav-item"><span aria-hidden="true">⌂</span><small>Home</small></a>
+  <a href="/dashboard.html?category=esim" class="vf-mobile-nav-item"><span aria-hidden="true">▣</span><small>eSIM</small></a>
+  <a href="/dashboard.html?category=sms" class="vf-mobile-nav-item is-active" aria-current="page"><span aria-hidden="true">✉</span><small>OTP</small></a>
+  <a href="/account.html?panel=wallet#panel-wallet" class="vf-mobile-nav-item"><span aria-hidden="true">＋</span><small>Top up</small></a>
+  <a href="/account.html" class="vf-mobile-nav-item"><span aria-hidden="true">⋯</span><small>More</small></a>
+</nav><footer class="site-footer"><div class="footer-main"><a class="brand brand-footer" href="/"><span class="brand-symbol">V</span><span>verify<span class="brand-light">flow</span></span></a><p>One flow. Every connection.</p><div class="footer-links"><a href="/faq.html">FAQ</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/acceptable-use.html">Acceptable use</a></div></div><div class="footer-bottom"><span>© 2026 VerifyFlow. All rights reserved.</span><span>Designed for a world that never stands still.</span></div></footer><script>
+(() => {
+ const grid=document.getElementById("catalog-grid");
+ const loadMore=document.getElementById("catalog-load-more");
+ const categoryToggle=document.getElementById("vf-category-toggle");
+ const categoryMenu=document.getElementById("vf-category-menu");
+ const status=document.getElementById("catalog-status");
+ const refresh=document.getElementById("catalog-refresh");
+ const countryInput=document.getElementById("catalog-country");
+ const serviceFilter=document.getElementById("catalog-service-filter");
+ const serviceFilterWrap=document.getElementById("catalog-service-filter-wrap");
+ const countryFilter=document.getElementById("catalog-country-filter");
+ const countryFilterWrap=document.getElementById("catalog-country-filter-wrap");
+ const smsCountryWrap=document.getElementById("catalog-sms-country-wrap");
+ const searchInput=document.getElementById("catalog-search");
+ const platformFilter=document.getElementById("smm-platform-filter");
+ const subcategoryFilter=document.getElementById("smm-subcategory-filter");
+ const platformFilterWrap=document.getElementById("smm-platform-filter-wrap");
+ const subcategoryFilterWrap=document.getElementById("smm-subcategory-filter-wrap");
+ const tabs=[...document.querySelectorAll("[data-catalog-tab]")];
+ const strip=document.getElementById("customer-strip");
+ const ordersPanel=document.getElementById("customer-orders");
+ const ordersList=document.getElementById("orders-list");
+ const ordersCount=document.getElementById("orders-count");
+ const categoryLabels={all:"All products",sms:"SMS verification",rentals:"Long-term numbers",esim:"eSIM plans",proxies:"Mobile proxies",dedicated:"Dedicated numbers",hlr:"HLR lookup",marketing:"Social Media Boosters",rdp:"RDP Servers"};
+ const categoryKeys=["sms","esim","proxies","hlr","marketing","rdp"];
+ const params=new URLSearchParams(window.location.search);
+ const requestedCategory=params.get("category");
+ const requestedSearch=params.get("search")||params.get("q")||"";
+ const requestedCountry=params.get("country")||"";
+ if(countryInput&&/^[a-z]{2}$/i.test(requestedCountry))countryInput.value=requestedCountry.toLowerCase();
+ let active=categoryKeys.includes(requestedCategory)?requestedCategory:"all", catalogue=null, loading=false, reloadRequested=false, renderedCount=24;
+ const PAGE_SIZE=24;
+ let marketingGroupSequence=0;
+ const topSearch=document.getElementById("vf-dash-search");
+ if(searchInput) searchInput.value=requestedSearch;
+ if(topSearch) topSearch.value=requestedSearch;
+ if(requestedSearch) active="all";
+ tabs.forEach(tab=>{const selected=tab.dataset.catalogTab===active;tab.classList.toggle("is-active",selected);tab.setAttribute("aria-selected",String(selected));});
+
+ const esc=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+ const icons={sms:"✉",rentals:"◉",esim:"⌁",proxies:"◎",dedicated:"▣",hlr:"⌕",marketing:"✦",rdp:"▣"};
+ const appBrands=[
+  ["whatsapp","whatsapp.com"],["telegram","telegram.org"],["google","google.com"],["gmail","gmail.com"],
+  ["instagram","instagram.com"],["facebook","facebook.com"],["tiktok","tiktok.com"],["discord","discord.com"],
+  ["microsoft","microsoft.com"],["outlook","outlook.live.com"],["amazon","amazon.com"],["apple","apple.com"],
+  ["snapchat","snapchat.com"],["uber","uber.com"],["binance","binance.com"],["paypal","paypal.com"],
+  ["steam","steampowered.com"],["x.com","x.com"],["twitter","x.com"],["yahoo","yahoo.com"],
+  ["twitch","twitch.tv"],["reddit","reddit.com"],["linkedin","linkedin.com"],["openai","openai.com"],
+  ["chatgpt","chatgpt.com"],["netflix","netflix.com"],["spotify","spotify.com"],["airbnb","airbnb.com"],
+  ["ebay","ebay.com"],["aliexpress","aliexpress.com"],["coinbase","coinbase.com"],["wise","wise.com"],
+  ["signal","signal.org"],["viber","viber.com"],["wechat","wechat.com"],["line","line.me"],
+  ["kakao","kakao.com"],["canva","canva.com"],["github","github.com"],["notion","notion.so"],
+  ["zoom","zoom.us"],["slack","slack.com"],["walmart","walmart.com"],["shein","shein.com"],
+  ["temu","temu.com"],["bolt","bolt.eu"],["grab","grab.com"],["doordash","doordash.com"],
+  ["deliveroo","deliveroo.com"],["nike","nike.com"],["adidas","adidas.com"],
+  ["airalo","airalo.com"],["holafly","holafly.com"],["nomad","getnomad.app"],["ubigi","ubigi.com"],
+  ["saily","saily.com"],["alosim","alosim.com"],["gigsky","gigsky.com"],["bnesim","bnesim.com"],
+  ["keepgo","keepgo.com"],["maya","maya.net"],["yesim","yesim.app"],["jetpac","jetpacglobal.com"],
+  ["flexiroam","flexiroam.com"],["mobimatter","mobimatter.com"],["firsty","firsty.app"],["redteago","redteago.com"]
+ ];
+ const categorySvg={
+  sms:'<rect x="4" y="7" width="16" height="12" rx="2"/><path d="m5 9 7 5 7-5"/>',
+  rentals:'<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M10 17h4"/>',
+  esim:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8v10H8zM10 10h4M10 13h4"/>',
+  proxies:'<circle cx="12" cy="12" r="3"/><circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="m10 10-4-4m8 4 4-4m-8 8-4 4m8-4 4 4"/>',
+  dedicated:'<path d="M7 3h10v18H7zM10 6h4M10 18h4"/>',
+  marketing:'<path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-7"/>',
+  rdp:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4m-5-12h10m-10 4h6"/>'
+ };
+ const categoryLogoFor=category=>{
+  const path=categorySvg[category]||categorySvg.sms;
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#08767c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg>';
+  return "data:image/svg+xml,"+encodeURIComponent(svg);
+ };
+ const countryNames={us:"United States",gb:"United Kingdom",uk:"United Kingdom",ca:"Canada",ng:"Nigeria",de:"Germany",fr:"France",in:"India",au:"Australia",br:"Brazil",mx:"Mexico",jp:"Japan",kr:"South Korea",sg:"Singapore",id:"Indonesia",tr:"Turkey",ru:"Russia",ua:"Ukraine",es:"Spain",it:"Italy",nl:"Netherlands",za:"South Africa",ph:"Philippines",pk:"Pakistan",bd:"Bangladesh",vn:"Vietnam",th:"Thailand",ar:"Argentina",cl:"Chile",co:"Colombia",pl:"Poland",se:"Sweden",ch:"Switzerland",ae:"United Arab Emirates"};
+ const flagFor=value=>{
+  const raw=String(value||"").trim();if(!raw)return "";
+  let code=raw.toLowerCase();
+  if(countryNames[code])return String.fromCodePoint(...[...code.toUpperCase()].map(c=>127397+c.charCodeAt(0)));
+  const found=Object.entries(countryNames).find(([,name])=>name.toLowerCase()===raw.toLowerCase());
+  if(found)code=found[0];
+  else if(raw.length===2&&/^[a-z]{2}$/i.test(raw))code=raw.toLowerCase();
+  else return "";
+  return String.fromCodePoint(...[...code.toUpperCase()].map(c=>127397+c.charCodeAt(0)));
+ };
+ const logoFor=(title,category)=>{
+  const name=String(title||"").toLowerCase();
+  const match=appBrands.find(([key])=>name.includes(key));
+  const fallback=categoryLogoFor(category);
+  return {
+   url:match?"https://www.google.com/s2/favicons?domain="+encodeURIComponent(match[1])+"&sz=128":fallback,
+   fallback
+  };
+ };
+ const money=(cents,currency="USD")=>{
+  const amount=Number(cents);
+  if(!Number.isSafeInteger(amount)||amount<=0)return "Price unavailable";
+  try{return new Intl.NumberFormat("en-US",{style:"currency",currency}).format(amount/100);}
+  catch{return "$"+(amount/100).toFixed(2);}
+ };
+ const productKey=(category,item)=>{
+  const base=item.id??item.productId??item.country??item.title??item.name??item.full_title??"";
+  return String(base);
+ };
+ // Collapse exact storefront duplicates without merging genuinely different
+ // package sizes, countries, terms or quantity limits. When two listings match,
+ // retain the cheapest available offer.
+ const dedupeProducts=(category,items)=>{
+  const groups=new Map();
+  const clean=value=>String(value??"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+  const priceOf=item=>Number(category==="marketing"?item.pricePer1000Minor:item.priceCents)||0;
+  for(const [index,item] of items.entries()){
+   let identity;
+   if(category==="sms") identity=[clean(item.name||item.title),clean(item.countryCode||item.country||catalogue?.country)];
+   else if(category==="rentals") identity=[clean(item.name||item.title),clean(item.countryCode||item.country||catalogue?.country)];
+   else if(category==="esim") identity=[clean(item.title||item.name),item.unlimited?"unlimited":Number(item.dataGb)||0,Number(item.validityDays)||0,Boolean(item.capabilities?.voice),Boolean(item.capabilities?.sms),(Array.isArray(item.countries)?item.countries:[]).map(clean).sort().join(",")];
+   else if(category==="proxies") identity=[clean(item.name),clean(item.type),Number(item.dataGb)||0,Number(item.durationDays)||0,clean(item.period),clean(item.country),clean(item.carrier),clean(item.region)];
+   else if(category==="dedicated") identity=[clean(item.countryCode||item.country||item.name),clean(item.billingPeriod||"monthly")];
+   else if(category==="marketing") identity=[clean(item.platform),clean(item.name||item.title),Number(item.min)||0,Number(item.max)||0];
+   else identity=[String(item.id??index)];
+   const key=identity.join("|");
+   if(identity.every(part=>!String(part))) continue;
+   const previous=groups.get(key);
+   if(!previous||priceOf(item)<previous.price) groups.set(key,{item,index,price:priceOf(item)});
+  }
+  return [...groups.values()].sort((a,b)=>a.index-b.index).map(entry=>entry.item);
+ };
+ const card=(category,title,meta,detail,priceCents,priceNote,tag="AVAILABLE",currency="USD",country="",key="",extraAttributes="")=>{
+  const brand=logoFor(title,category),flag=flagFor(country);
+  const logo='<img class="catalog-brand-logo" src="'+esc(brand.url)+'" data-fallback="'+esc(brand.fallback)+'" alt="'+esc(title)+' logo" loading="lazy" onerror="if(this.dataset.fallback&&this.src!==this.dataset.fallback){this.src=this.dataset.fallback}else{this.hidden=true}">';
+  const label=categoryLabels[category]||"Product";
+  const unavailable=/^(?:OUT OF STOCK|ORDERS PAUSED)$/i.test(String(tag));
+  const action=unavailable?' disabled aria-disabled="true" title="This service is not available for ordering right now"':"";
+  return '<article class="catalog-item catalog-'+category+'" role="group" tabindex="0" aria-label="Select '+esc(title)+'" data-product-category="'+esc(category)+'" data-product-key="'+esc(key)+'"'+extraAttributes+'><div class="catalog-item-visual"><span class="catalog-art-icon">'+logo+'</span><i class="catalog-art-orbit"></i>'+(flag?'<span class="catalog-country-flag" title="'+esc(countryNames[String(country).toLowerCase()]||country)+'">'+flag+' <b>'+esc(String(countryNames[String(country).toLowerCase()]||country))+'</b></span>':'')+'<small>'+esc(tag)+'</small></div><div class="catalog-item-copy"><span class="catalog-category-label">'+esc(label)+'</span><h3>'+esc(title)+'</h3><p>'+esc(meta)+'</p><div class="catalog-item-detail">'+esc(detail)+'</div><div class="catalog-price-row"><strong>'+esc(money(priceCents,currency))+'</strong><small>'+esc(priceNote)+'</small></div><button class="vf-card-open" type="button" data-vf-card-open'+action+'>Choose options <span aria-hidden="true">→</span></button></div></article>';
+ };
+ function empty(message,hint){
+  grid.innerHTML='<div class="catalog-empty"><span>✦</span><strong>'+esc(message)+'</strong><small>'+esc(hint||"Try another category, change the country code or refresh the catalogue.")+'</small></div>';
+ }
+ function populateCountryOptions(countries){
+  if(!countryInput||!Array.isArray(countries)||!countries.length)return;
+  const current=String(countryInput.value||catalogue?.country||"us").toLowerCase();
+  const rows=countries.filter(item=>item&&/^[a-z]{2}$/i.test(String(item.code||""))).map(item=>({
+   code:String(item.code).toLowerCase(),name:String(item.name||item.code)
+  }));
+  if(!rows.some(item=>item.code===current)){
+   const known=countryNames[current];
+   if(known)rows.push({code:current,name:known});
+  }
+  if(!rows.some(item=>item.code==="us"))rows.unshift({code:"us",name:"United States"});
+  rows.sort((a,b)=>a.code==="us"?-1:b.code==="us"?1:a.name.localeCompare(b.name));
+  countryInput.replaceChildren(...rows.map(item=>{const option=document.createElement("option");option.value=item.code;option.textContent=item.name;return option;}));
+  countryInput.value=rows.some(item=>item.code===current)?current:"us";
+ }
+ function renderProduct(category,x){
+  const key=productKey(category,x);
+  // Keep the exact public catalogue row used to render this card. Product tokens
+  // are sealed per response, so a second catalogue request may produce a
+  // different token and cannot safely be used to look the card up again.
+  const productDataAttribute=' data-product-json="'+esc(JSON.stringify(x))+'"';
+  if(category==="rdp"){
+   const specs=[x.cpuCores?x.cpuCores+" vCPU":null,x.memoryMb?Math.round(x.memoryMb/1024*10)/10+" GB RAM":null,x.diskGb?x.diskGb+" GB NVMe":null,x.bandwidthTb?x.bandwidthTb+" TB transfer":null].filter(Boolean).join(" · ");
+   return card("rdp",x.title||"Windows RDP Server",specs||"Windows Remote Desktop", "Provision a Windows virtual server with remote desktop access. Choose your region and Windows version before checkout.",x.priceCents,"starting monthly price · final configuration quote at checkout",x.orderingEnabled?"AVAILABLE":"ORDERS PAUSED",x.currency,"",key,productDataAttribute);
+  }
+  if(category==="sms"){
+   return card("sms",x.name||"SMS verification","One-time verification · "+String(catalogue.country||"us").toUpperCase(), "Receive an SMS code on a temporary number for this service.",x.priceCents,"per activation · before VAT/tax",x.orderingEnabled===false?"ORDERS PAUSED":x.available?"AVAILABLE":"OUT OF STOCK",x.currency,catalogue.country,key,productDataAttribute);
+  }
+  if(category==="esim"){
+   const data=x.unlimited?"Unlimited data":(x.dataGb==null?"Data plan":x.dataGb+" GB");
+   const countries=Array.isArray(x.countries)?x.countries:[];
+   const coverage=countries.slice(0,7).join(", ")+(countries.length>7?" +"+(countries.length-7)+" more":"");
+   const capabilities=x.capabilities||{};
+   const included=[capabilities.data?"Data":null,capabilities.voice?"Voice":null,capabilities.sms?"SMS":null].filter(Boolean);
+   const features=[included.join(" + "),x.validityDays?x.validityDays+" days":null,x.networkType||null,x.routingLocation?"Routes via "+x.routingLocation:null].filter(Boolean).join(" · ");
+   const detail=capabilities.voice||capabilities.sms
+     ?"Mobile connectivity with "+included.join(", ")+". Check the plan's listed allowances, coverage and validity before purchase."
+     :"Digital mobile data for an unlocked, eSIM-compatible device. Check coverage and validity before purchase.";
+   const dataOnlyBadge=x.orderingEnabled===false?"ORDERS PAUSED":"DATA PLAN";
+   const planType=capabilities.voice||capabilities.sms
+    ?(x.orderingEnabled===false?"ORDERS PAUSED":included.join(" + ").toUpperCase())
+    :dataOnlyBadge;
+   return card("esim",x.title||"eSIM plan",data+" · "+(x.validityDays||"Flexible")+" days"+(features?" · "+features:""),detail,x.priceCents,"per plan · before VAT/tax",planType,x.currency,countries[0]||"",key,productDataAttribute);
+  }
+  if(category==="hlr"){
+   return card("hlr",x.title||"HLR number lookup","Number intelligence","Check connectivity status, current network and number portability.",x.priceCents,"per number · before VAT/tax",x.orderingEnabled===false?"ORDERS PAUSED":"AVAILABLE",x.currency,"",key,productDataAttribute);
+  }
+  if(category==="proxies"){
+   const type=String(x.type||"shared").toLowerCase();
+   const shared=type==="shared";
+   const options=Array.isArray(x.durationOptions)&&x.durationOptions.length?x.durationOptions:[{
+    id:x.id,dataGb:Number(x.dataGb)||null,durationDays:Number(x.durationDays)||0,period:x.period||"",priceCents:x.priceCents,
+    pricePerGbCents:x.pricePerGbCents,pricePerDayCents:null,available:x.available!==false,discountPercent:0
+   }];
+   const selected=options[0];
+   const selectedVolume=shared?(selected.dataGb||x.dataGb):null;
+   const volume=shared?(selectedVolume?selectedVolume+" GB":"Data package"):"Unlimited traffic";
+   const duration=selected.durationDays?selected.durationDays+" days":(selected.period||x.period||"Monthly term");
+   const location=[x.country,x.carrier,x.region].filter(Boolean).join(" · ");
+   const detail=shared
+    ? "Pay per GB. Choose your data allowance and validity; longer terms may lower the rate."
+    : "Real 4G/5G mobile IP with unlimited traffic for the selected rental term.";
+   const rate=shared?Number(selected.pricePerGbCents||0):Number(selected.pricePerDayCents||0);
+   const discount=Number(selected.discountPercent||0);
+   const discountUnit=shared?"per GB":"per day";
+   const discountNote=discount>0?" · Save "+discount+"% "+discountUnit:"";
+   const priceNote=shared&&rate>0
+    ? "per GB · "+duration+" · total "+money(selected.priceCents,"USD")+discountNote
+    : shared?volume+" · "+duration
+    : "Unlimited traffic · "+duration+" · total "+money(selected.priceCents,"USD")+discountNote;
+   const proxyOptionsAttribute=' data-proxy-options="'+esc(JSON.stringify(options))+'"'+(shared?' data-proxy-metered="true"':"");
+   const productTitle=shared?"Shared Mobile Proxy":"Dedicated Mobile Proxy";
+   return card("proxies",productTitle,(shared?"Pay per GB · ":"Mobile IP · ")+volume+" · "+duration,
+    detail,shared&&rate>0?rate:selected.priceCents,priceNote,
+    x.available?"AVAILABLE":"CHECK AVAILABILITY",x.currency,x.country||"",key,proxyOptionsAttribute+productDataAttribute);
+  }
+  if(category==="dedicated"){
+   const detail="Private number for ongoing SMS and verification. Check that your intended service accepts dedicated numbers.";
+   return card("dedicated",x.name||x.country||"Dedicated number",(x.name||x.country||"Country option")+" · Monthly",detail,x.priceCents,"per month · before VAT/tax",x.inStock?"IN STOCK":"OUT OF STOCK",x.currency,x.country,key,productDataAttribute);
+  }
+  if(category==="rentals"){
+   const durations=Array.isArray(x.durations)?x.durations:[];
+   const detail=x.availableCount!=null?x.availableCount+" numbers available":"Choose your rental period at checkout";
+   const prices=durations.map(option=>Number(option.priceCents)).filter(value=>Number.isSafeInteger(value)&&value>0);
+   const from=prices.length?Math.min(...prices):null;
+   const description="Keep the same number for a selected period and receive follow-up SMS on supported services.";
+   return card("rentals",x.name||"Long-term number",String(catalogue.country||"us").toUpperCase()+" · Choose your rental period",description,from,"from · before VAT/tax",x.available&&durations.length?"AVAILABLE":"OUT OF STOCK","USD",catalogue.country,key,productDataAttribute);
+  }
+  if(category==="marketing"){
+   const serviceName=(x.platform||"Social media")+" "+(x.name||"service");
+   const detail=String(x.description||"").trim() || [x.platform || x.category || "Social Media", x.subcategory || "Other", "Order this service for a public profile or post. Quantity limits apply."].join(" · ");
+   return card("marketing",serviceName,"Quantity "+Number(x.min||0).toLocaleString()+"–"+Number(x.max||0).toLocaleString()+" · per 1,000",detail,x.pricePer1000Minor,"per 1,000 · USD · before applicable tax","AVAILABLE","USD","",key,productDataAttribute);
+  }
+  return "";
+ }
+
+ function proxyDurationOption(plan){
+  const price=Number(plan.priceCents||0),dataGb=Number(plan.dataGb||0),days=Number(plan.durationDays)||0;
+  const rate=Number(plan.pricePerGbCents)>0?Number(plan.pricePerGbCents):(dataGb>0&&price>0?Math.ceil(price/dataGb):null);
+  return {id:String(plan.id||""),dataGb:dataGb>0?dataGb:null,durationDays:days,period:String(plan.period||""),
+   priceCents:price,pricePerGbCents:rate,
+   pricePerDayCents:!dataGb&&days>0&&price>0?Math.ceil(price/days):null,
+   available:plan.available!==false,discountPercent:0};
+ }
+ function groupProxyPlanRows(sourceRows){
+  const groups=new Map(),separate=[];
+  for(const plan of sourceRows){
+   const type=String(plan.type||"shared").toLowerCase();
+   const shared=type==="shared";
+   const dedicated=["dedicated_standard","dedicated"].includes(type);
+   const dataGb=Number(plan.dataGb),days=Number(plan.durationDays);
+   if((!shared&&!dedicated)||plan.available===false||
+      (shared&&(!Number.isFinite(dataGb)||dataGb<=0||!Number.isSafeInteger(days)||days<1))||
+      (dedicated&&(!Number.isSafeInteger(days)||days<1))){
+    separate.push(plan);continue;
+   }
+   const name=String(plan.name||"mobile proxy").toLowerCase()
+    .replace(/\b\d+(?:\.\d+)?\s*(?:gb|gigabytes?)\b/g," ")
+    .replace(/\b\d+(?:\.\d+)?\s*(?:days?|d|weeks?|w|months?|mo)\b/g," ")
+    .replace(/\b(?:daily|weekly|monthly)\b/g," ").replace(/[()]/g," ").replace(/\s+/g," ").trim();
+   const family=[name,type==="shared"?"shared":"dedicated",String(plan.country||""),String(plan.carrier||""),String(plan.region||"")].join("|");
+   if(!groups.has(family))groups.set(family,[]);
+   groups.get(family).push(plan);
+  }
+  for(const variants of groups.values()){
+   const shared=String(variants[0].type||"shared").toLowerCase()==="shared";
+   // Shared plans can have the same data allowance at different validities.
+   // Keep each real (GB, duration) combination selectable instead of dropping
+   // the whole family when the same GB amount appears more than once.
+   const selector=shared
+    ?plan=>String(Number(plan.dataGb))+"|"+String(Number(plan.durationDays))
+    :plan=>String(Number(plan.durationDays));
+   const values=variants.map(selector);
+   if(new Set(values).size!==values.length){separate.push(...variants);continue;}
+   const sorted=[...variants].sort((a,b)=>shared
+    ?Number(a.dataGb)-Number(b.dataGb)||Number(a.durationDays)-Number(b.durationDays)
+    :Number(a.durationDays)-Number(b.durationDays));
+   const baseOption=proxyDurationOption(sorted[0]);
+   const baseRate=Number(shared?baseOption.pricePerGbCents:baseOption.pricePerDayCents)||0;
+   const volumeTerms=new Map();
+   if(shared) for(const plan of sorted){
+    const volume=Number(plan.dataGb);
+    if(!volumeTerms.has(volume))volumeTerms.set(volume,new Set());
+    volumeTerms.get(volume).add(Number(plan.durationDays));
+   }
+   const options=sorted.map(plan=>{
+    const option=proxyDurationOption(plan);
+    const rate=Number(shared?option.pricePerGbCents:option.pricePerDayCents)||0;
+    let comparisonRate=baseRate;
+    if(shared){
+     const terms=volumeTerms.get(Number(option.dataGb));
+     if(terms&&terms.size>1){
+      const sameVolume=sorted.filter(row=>Number(row.dataGb)===Number(option.dataGb))
+       .sort((a,b)=>Number(a.durationDays)-Number(b.durationDays));
+      comparisonRate=Number(proxyDurationOption(sameVolume[0]).pricePerGbCents)||baseRate;
+      option.discountBasis="shortest term for this data allowance";
+     }else{
+      const sameTerm=sorted.filter(row=>Number(row.durationDays)===Number(option.durationDays))
+       .sort((a,b)=>Number(a.dataGb)-Number(b.dataGb));
+      comparisonRate=Number(proxyDurationOption(sameTerm[0]).pricePerGbCents)||baseRate;
+      option.discountBasis=Number(sameTerm[0]?.dataGb||1)+" GB package";
+     }
+    }else{
+     option.discountBasis="daily term";
+    }
+    option.discountPercent=comparisonRate>0&&rate>0&&rate<comparisonRate
+      ?Math.round((1-rate/comparisonRate)*100):0;
+    return option;
+   });
+   separate.push({...sorted[0],durationOptions:options});
+  }
+  return separate;
+ }
+ function compactProductCard(category,item){
+  const html=renderProduct(category,item);
+  const template=document.createElement("template");
+  template.innerHTML=html.trim();
+  const card=template.content.firstElementChild;
+  if(!card)return "";
+  card.classList.add("catalog-compact");
+  const visual=card.querySelector(".catalog-item-visual");
+  if(visual){
+   visual.querySelector(".catalog-art-orbit")?.remove();
+   visual.querySelector(":scope > small:not(.catalog-country-flag)")?.remove();
+  }
+  card.querySelector(".catalog-category-label")?.remove();
+  return card.outerHTML;
+ }
+ const marketingGroupData=new Map();
+ const MARKETING_PAGE_SIZE=20;
+ function renderMarketingGroup(groupId){
+  const group=marketingGroupData.get(String(groupId));
+  const container=grid?.querySelector('[data-marketing-list="'+groupId+'"]');
+  if(!group||!container)return;
+  const visible=group.items.slice(0,group.visibleCount);
+  container.innerHTML=visible.map(item=>compactProductCard("marketing",item)).join("")+
+   (visible.length<group.items.length
+    ?'<button type="button" class="catalog-marketing-more" data-marketing-more="'+groupId+'">Load more services ('+Math.min(MARKETING_PAGE_SIZE,group.items.length-visible.length)+' more)</button>'
+    :'');
+ }
+ function renderMarketingHierarchy(rows){
+  marketingGroupData.clear();
+  const platforms=new Map();
+  rows.forEach(({item})=>{
+   const platform=String(item.platform||"Other").trim()||"Other";
+   const subcategory=String(item.subcategory||"Other").trim()||"Other";
+   if(!platforms.has(platform))platforms.set(platform,new Map());
+   const groups=platforms.get(platform);
+   if(!groups.has(subcategory))groups.set(subcategory,[]);
+   groups.get(subcategory).push(item);
+  });
+  return [...platforms.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([platform,groups])=>{
+   const brand=logoFor(platform,"marketing");
+   const count=[...groups.values()].reduce((sum,items)=>sum+items.length,0);
+   const subgroups=[...groups.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([subcategory,items])=>{
+    const groupId=String(++marketingGroupSequence);
+    marketingGroupData.set(groupId,{items,visibleCount:MARKETING_PAGE_SIZE});
+    return '<details class="catalog-service-group" data-marketing-group="'+groupId+'"><summary><span>'+esc(subcategory)+'</span><small>'+items.length+' '+(items.length===1?"service":"services")+'</small></summary><div class="catalog-service-list" data-marketing-list="'+groupId+'"></div></details>';
+   }).join("");
+   return '<details class="catalog-platform-group"><summary><span class="catalog-platform-icon"><img src="'+esc(brand.url)+'" data-fallback="'+esc(brand.fallback)+'" alt="" loading="lazy" onerror="if(this.dataset.fallback&&this.src!==this.dataset.fallback){this.src=this.dataset.fallback}else{this.hidden=true}"></span><span class="catalog-platform-name">'+esc(platform)+'</span><small>'+count+' '+(count===1?"service":"services")+'</small><span class="catalog-chevron" aria-hidden="true">⌄</span></summary><div class="catalog-platform-content">'+subgroups+'</div></details>';
+  }).join("");
+ }
+ function render(){ 
+  if(loadMore)loadMore.hidden=true;
+  if(!catalogue){empty("The catalogue is being refreshed.");return;}
+  const query=String(searchInput?.value||"").trim().toLowerCase();
+  const categories=active==="all"?categoryKeys:[active];
+  const results=[];
+  let availableSections=0;
+  const smsPopularity = item => {
+   const name=String(item?.name||item?.title||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+   const popular=["whatsapp","telegram","gmail","google","instagram","facebook","tiktok","discord","microsoft","outlook","amazon","apple","snapchat","uber","binance","paypal","steam","x com","twitter","yahoo","twitch","reddit","linkedin","openai"];
+   const index=popular.findIndex(app=>name===app||name.startsWith(app+" ")||name.includes(" "+app+" ")||name.endsWith(" "+app));
+   return index<0?popular.length:index;
+  };
+  const chosenService=active==="all"||active==="marketing"?"":String(serviceFilter?.value||"");
+  const chosenCountry=active==="all"||active==="marketing"||active==="rdp"?"":String(countryFilter?.value||"").toLowerCase();
+  for(const category of categories){
+   const section=catalogue.sections?.[category];
+   if(!section?.ok) continue;
+   availableSections++;
+   const sourceRows=Array.isArray(section.items)?section.items:[];
+   const uniqueRows=dedupeProducts(category,sourceRows);
+   const rows=category==="proxies"?groupProxyPlanRows(uniqueRows):uniqueRows;
+   // Published social booster services are always shown from the lowest retail
+   // price per 1,000 to the highest. This is recalculated on every catalogue load,
+   // so newly bulk-imported services automatically land in the right price order.
+   const orderedRows=["sms","rentals"].includes(category)
+    ? [...rows].sort((a,b)=>smsPopularity(a)-smsPopularity(b)||String(a.name||"").localeCompare(String(b.name||"")))
+    : category==="marketing"
+    ? [...rows].sort((a,b)=>{
+       const priceA=Number(a.pricePer1000Minor),priceB=Number(b.pricePer1000Minor);
+       const validA=Number.isSafeInteger(priceA)&&priceA>0,validB=Number.isSafeInteger(priceB)&&priceB>0;
+       if(validA!==validB)return validA?-1:1;
+       return validA?priceA-priceB:String(a.name||"").localeCompare(String(b.name||""));
+      })
+    : rows;
+   orderedRows.filter(item=>{
+      const serviceKey=productKey(category,item);
+      const itemCountries=category==="esim"?(Array.isArray(item.countries)?item.countries:[])
+       :category==="proxies"?[item.country,item.regionCountry].filter(Boolean)
+       :category==="dedicated"?[item.countryCode,item.country,item.name].filter(Boolean):[];
+      const countryMatches=category==="rdp"||!chosenCountry||itemCountries.some(value=>String(value).toLowerCase()===chosenCountry);
+      const serviceMatches=!chosenService||serviceKey===chosenService;
+      const marketingMatches=active!=="marketing"||category!=="marketing"||
+       (!platformFilter?.value||item.platform===platformFilter.value)&&
+       (!subcategoryFilter?.value||item.subcategory===subcategoryFilter.value);
+      return serviceMatches&&countryMatches&&marketingMatches&&
+       (!query||JSON.stringify(item).toLowerCase().includes(query)||(categoryLabels[category]||"").toLowerCase().includes(query));
+    }).forEach(item=>results.push({category,item}));
+  }
+  results.sort((a,b)=>a.category===b.category&&a.category==="sms"?smsPopularity(a.item)-smsPopularity(b.item):0);
+  if(!results.length){
+   const marketing=catalogue.sections?.marketing;
+   if(active==="marketing"&&marketing?.loading){
+    empty("Loading Social Media Boosters…","Checking the published storefront products now.");
+    status.textContent="Loading Social Media Boosters";
+    return;
+   }
+   if(active==="marketing"&&marketing?.ok){
+    empty("No Social Media Boosters are published yet.","Products published from the admin Product Manager will appear here automatically.");
+    status.textContent="No published social media products";
+    return;
+   }
+   if(active==="marketing"&&!marketing?.ok){
+    empty("Social Media Boosters are temporarily unavailable.","Refresh the catalogue. If this keeps happening, the SMM product database migration may need to be applied.");
+    status.textContent="Social media catalogue unavailable";
+    return;
+   }
+   const anyRows=categories.some(category=>Array.isArray(catalogue.sections?.[category]?.items)&&catalogue.sections[category].items.length);
+   empty(anyRows?"No products match that search.":"No products are currently listed in this category.");
+   status.textContent=anyRows?"No matching products":(availableSections?"Category updated":"Some categories are temporarily unavailable");
+   return;
+  }
+  status.textContent=query
+   ? results.length+" matching product"+(results.length===1?"":"s")+" across all categories"
+   : results.length+" product"+(results.length===1?"":"s")+" in "+(active==="all"?"all available categories":categoryLabels[active]);
+  const visible=active==="marketing"?results:results.slice(0,renderedCount);
+  if(active==="marketing"){
+   grid.innerHTML=renderMarketingHierarchy(visible);
+  }else{
+   grid.innerHTML=visible.map(({category,item})=>compactProductCard(category,item)).join("");
+  }
+  if(loadMore){loadMore.hidden=active==="marketing"||visible.length>=results.length;loadMore.textContent="Load more products ("+Math.min(PAGE_SIZE,results.length-visible.length)+" more)";}
+  if(active==="marketing"){
+   const platformCount=new Set(results.map(({item})=>String(item.platform||"Other").trim()||"Other")).size;
+   status.textContent=results.length+" social media services across "+platformCount+" platforms · all platforms shown";
+  }else{
+   status.textContent=query
+    ? results.length+" matching product"+(results.length===1?"":"s")+" · showing "+visible.length
+    : results.length+" product"+(results.length===1?"":"s")+" · showing "+visible.length+" in "+(active==="all"?"all available categories":categoryLabels[active]);
+  }
+ }
+ const CATALOG_CACHE_PREFIX="verifyflow.catalog.v2:";
+ const CATALOG_CACHE_TTL=12*60*60*1000;
+ function readCatalogueCache(country){
+  try{
+   const raw=localStorage.getItem(CATALOG_CACHE_PREFIX+country);
+   if(!raw)return null;
+   const cached=JSON.parse(raw);
+   if(!cached||!cached.data||!cached.savedAt||Date.now()-cached.savedAt>CATALOG_CACHE_TTL)return null;
+   if(cached.data.country!==country||!cached.data.sections)return null;
+   return cached.data;
+  }catch{return null;}
+ }
+ function writeCatalogueCache(country,data){
+  try{localStorage.setItem(CATALOG_CACHE_PREFIX+country,JSON.stringify({savedAt:Date.now(),data}));}catch{}
+ }
+ async function load(){
+  if(loading){reloadRequested=true;return;}
+  const country=String(countryInput?.value||"US").trim().toLowerCase();
+  if(!/^[a-z]{2}$/.test(country)){
+   catalogue=null;empty("Enter a valid two-letter country code, such as US or GB.");status.textContent="Country code required";return;
+  }
+  const cached=readCatalogueCache(country);
+  if(catalogue?.country!==country)catalogue=null;
+  if(!catalogue&&cached){
+   catalogue=cached;
+   populateCountryOptions(cached.countries);
+   updateCategoryFilters();
+   render();
+   status.textContent="Showing saved prices while we refresh live availability…";
+  }else if(!catalogue){
+   empty("Loading the latest catalogue…");
+  }
+  loading=true;refresh.disabled=true;refresh.textContent="↻ Refreshing…";
+  if(!cached)status.textContent="Updating live prices and availability…";
+  try{
+   const response=await fetch("/api/catalog?country="+encodeURIComponent(country),{headers:{Accept:"application/json"},cache:"default"});
+   const data=await response.json();
+   if(!response.ok||!data.sections)throw new Error("Please refresh again shortly.");
+   try {
+    const rdpResponse=await fetch("/api/cloudzy/catalog",{headers:{Accept:"application/json"},cache:"no-store"});
+    const rdpData=await rdpResponse.json();
+    data.sections.rdp={ok:Boolean(rdpResponse.ok&&rdpData.ok),items:Array.isArray(rdpData.items)?rdpData.items:[],message:rdpData.message||null};
+   } catch { data.sections.rdp={ok:false,items:[],message:"Cloudzy RDP catalogue is temporarily unavailable."}; }
+   catalogue=data;
+   writeCatalogueCache(country,data);
+   populateCountryOptions(data.countries);
+   updateCategoryFilters();
+   render();if(active==="marketing"||active==="all")loadMarketingCatalogue();
+  }catch(error){
+   if(catalogue?.country===country){
+    status.textContent="Showing saved catalogue. Live prices and availability could not be refreshed.";
+   }else{
+    catalogue=null;empty("We couldn't load the catalogue just now.");status.textContent="Please refresh to try again.";
+   }
+  }finally{
+   loading=false;refresh.disabled=false;refresh.textContent="↻ Refresh catalogue";
+   if(reloadRequested){reloadRequested=false;load();}
+  }
+ }
+ function updateCategoryFilters(){
+  const category=active;
+  const visible=Boolean(catalogue)&&category!=="all"&&category!=="marketing"&&category!=="rdp";
+  if(serviceFilterWrap)serviceFilterWrap.hidden=!visible;
+  if(countryFilterWrap)countryFilterWrap.hidden=!(visible&&["esim","proxies","dedicated"].includes(category));
+  if(smsCountryWrap)smsCountryWrap.hidden=!(category==="all"||category==="sms"||category==="rentals");
+  if(!visible){
+   if(serviceFilter)serviceFilter.value="";
+   if(countryFilter)countryFilter.value="";
+   return;
+  }
+  if(countryFilter&&!(["esim","proxies","dedicated"].includes(category)))countryFilter.value="";
+  const items=Array.isArray(catalogue?.sections?.[category]?.items)?catalogue.sections[category].items:[];
+  const currentService=serviceFilter?.value||"";
+  const serviceLabel=item=>{
+   if(category==="sms"||category==="rentals")return String(item.name||item.title||"Service");
+   if(category==="esim")return String(item.title||item.name||"eSIM plan");
+   if(category==="proxies")return String(item.name||((String(item.type||"shared").toLowerCase()==="shared")?"Shared mobile proxy":"Dedicated mobile proxy"));
+   return String(item.name||item.country||item.title||"Number");
+  };
+  const services=[...new Map(items.map(item=>[productKey(category,item),{key:productKey(category,item),label:serviceLabel(item)}])).values()]
+   .sort((a,b)=>a.label.localeCompare(b.label));
+  if(serviceFilter){
+   serviceFilter.innerHTML='<option value="">All services</option>'+services.map(item=>'<option value="'+esc(item.key)+'">'+esc(item.label)+'</option>').join("");
+   serviceFilter.value=services.some(item=>item.key===currentService)?currentService:"";
+  }
+  const countryValues=category==="esim"?items.flatMap(item=>Array.isArray(item.countries)?item.countries:[])
+   :category==="proxies"?items.map(item=>item.country||item.regionCountry).filter(Boolean)
+   :category==="dedicated"?items.map(item=>item.countryCode||item.country||item.name).filter(Boolean):[];
+  const countries=[...new Set(countryValues.map(value=>String(value).trim()).filter(Boolean))]
+   .sort((a,b)=>(countryNames[a.toLowerCase()]||a).localeCompare(countryNames[b.toLowerCase()]||b));
+  const currentCountry=countryFilter?.value||"";
+  if(countryFilter){
+   countryFilter.innerHTML='<option value="">All countries</option>'+countries.map(value=>{
+    const label=countryNames[value.toLowerCase()]||value;
+    return '<option value="'+esc(value)+'">'+esc(label)+'</option>';
+   }).join("");
+   countryFilter.value=countries.includes(currentCountry)?currentCountry:"";
+  }
+ }
+ function updateMarketingFilters(){
+  const items=Array.isArray(catalogue?.sections?.marketing?.items)?catalogue.sections.marketing.items:[];
+  const fill=(select,values,label)=>{
+   if(!select)return;
+   const current=select.value;
+   select.innerHTML='<option value="">'+label+'</option>'+values.map(value=>'<option value="'+esc(value)+'">'+esc(value)+'</option>').join("");
+   if(values.includes(current))select.value=current;
+  };
+  fill(platformFilter,[...new Set(items.map(item=>item.platform||"Other"))].sort((a,b)=>a.localeCompare(b)),"All platforms");
+  const platformItems=platformFilter?.value?items.filter(item=>(item.platform||"Other")===platformFilter.value):items;
+  fill(subcategoryFilter,[...new Set(platformItems.map(item=>item.subcategory||"Other"))].sort((a,b)=>a.localeCompare(b)),"All service types");
+  const visible=active==="marketing";
+  if(platformFilterWrap)platformFilterWrap.hidden=!visible;
+  if(subcategoryFilterWrap)subcategoryFilterWrap.hidden=!visible;
+ }
+ async function loadMarketingCatalogue(){
+  if(!catalogue||catalogue.sections?.marketing?.loading)return;
+  catalogue.sections.marketing={ok:false,items:[],loading:true,message:"Loading eligible services…"};
+  status.textContent="Checking eligible marketing services…";
+  try{
+   const response=await fetch("/api/marketing-catalog",{headers:{Accept:"application/json"},cache:"no-store"});
+   const data=await response.json();
+   if(!response.ok||!data.ok)throw new Error(data.message||"Marketing services are temporarily unavailable.");
+   catalogue.sections.marketing={ok:true,items:Array.isArray(data.items)?data.items:[],message:null};
+  }catch(error){catalogue.sections.marketing={ok:false,items:[],message:error.message||"Marketing services are temporarily unavailable."};}
+  updateMarketingFilters();
+  updateCategoryFilters();
+  if(active==="marketing"||active==="all")render();
+ }
+ tabs.forEach(tab=>tab.addEventListener("click",()=>{
+  active=tab.dataset.catalogTab;renderedCount=PAGE_SIZE;
+  updateMarketingFilters();
+  updateCategoryFilters();
+  tabs.forEach(item=>{const selected=item===tab;item.classList.toggle("is-active",selected);item.setAttribute("aria-selected",String(selected));});
+  if((active==="marketing"||active==="all")&&(!catalogue?.sections?.marketing||!catalogue.sections.marketing.ok))loadMarketingCatalogue();
+  render();
+ }));
+
+ serviceFilter?.addEventListener("change",()=>{renderedCount=PAGE_SIZE;render();});
+ countryFilter?.addEventListener("change",()=>{renderedCount=PAGE_SIZE;render();});
+ platformFilter?.addEventListener("change",()=>{updateMarketingFilters();renderedCount=PAGE_SIZE;render();});
+ subcategoryFilter?.addEventListener("change",()=>{renderedCount=PAGE_SIZE;render();});
+ if(loadMore)loadMore.addEventListener("click",()=>{renderedCount+=PAGE_SIZE;render();});
+ if(grid){
+  grid.addEventListener("toggle",event=>{
+   const group=event.target;
+   if(group instanceof HTMLDetailsElement&&group.open&&group.hasAttribute("data-marketing-group")){
+    renderMarketingGroup(group.getAttribute("data-marketing-group"));
+   }
+  },true);
+  grid.addEventListener("click",event=>{
+   const button=event.target.closest("[data-marketing-more]");
+   if(!button)return;
+   const groupId=button.getAttribute("data-marketing-more");
+   const group=marketingGroupData.get(groupId);
+   if(!group)return;
+   group.visibleCount=Math.min(group.items.length,group.visibleCount+MARKETING_PAGE_SIZE);
+   renderMarketingGroup(groupId);
+  });
+ }
+ if(categoryToggle&&categoryMenu){
+  const categoryBackdrop=document.getElementById("vf-category-backdrop");
+  const categoryClose=document.getElementById("vf-category-close");
+  const closeCategoryMenu=()=>{
+   categoryMenu.hidden=true;
+   if(categoryBackdrop)categoryBackdrop.hidden=true;
+   categoryToggle.setAttribute("aria-expanded","false");
+   document.body.classList.remove("vf-category-open");
+   categoryToggle.focus();
+  };
+  const openCategoryMenu=()=>{
+   categoryMenu.hidden=false;
+   if(categoryBackdrop)categoryBackdrop.hidden=false;
+   categoryToggle.setAttribute("aria-expanded","true");
+   document.body.classList.add("vf-category-open");
+   categoryClose?.focus();
+  };
+  categoryToggle.addEventListener("click",()=>categoryMenu.hidden?openCategoryMenu():closeCategoryMenu());
+  categoryClose?.addEventListener("click",closeCategoryMenu);
+  categoryBackdrop?.addEventListener("click",closeCategoryMenu);
+  categoryMenu.addEventListener("click",event=>{
+   const link=event.target.closest("[data-menu-category]");
+   if(!link)return;
+   event.preventDefault();
+   const selected=tabs.find(tab=>tab.dataset.catalogTab===link.dataset.menuCategory);
+   if(selected)selected.click();
+   closeCategoryMenu();
+   document.getElementById("catalogue")?.scrollIntoView({behavior:"smooth",block:"start"});
+  });
+  document.addEventListener("keydown",event=>{
+   if(categoryMenu.hidden)return;
+   if(event.key==="Escape"){event.preventDefault();closeCategoryMenu();return;}
+   if(event.key==="Tab"){
+    const focusable=[...categoryMenu.querySelectorAll('a[href],button:not([disabled])')];
+    const first=focusable[0],last=focusable[focusable.length-1];
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+   }
+  });
+ }
+ refresh.addEventListener("click",load);
+ countryInput?.addEventListener("change",load);
+ countryInput?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();load();}});
+ searchInput?.addEventListener("input",()=>{
+  renderedCount=PAGE_SIZE;
+  if(searchInput.value.trim()){
+   active="all";
+   updateCategoryFilters();
+   tabs.forEach(tab=>{const selected=tab.dataset.catalogTab==="all";tab.classList.toggle("is-active",selected);tab.setAttribute("aria-selected",String(selected));});
+   if(!catalogue?.sections?.marketing?.ok&&!catalogue?.sections?.marketing?.loading)loadMarketingCatalogue();
+  }
+  if(topSearch&&topSearch.value!==searchInput.value)topSearch.value=searchInput.value;
+  render();
+ });
+ topSearch?.addEventListener("input",()=>{
+  renderedCount=PAGE_SIZE;
+  if(searchInput&&searchInput.value!==topSearch.value)searchInput.value=topSearch.value;
+  if(topSearch.value.trim()){
+   active="all";
+   tabs.forEach(tab=>{const selected=tab.dataset.catalogTab==="all";tab.classList.toggle("is-active",selected);tab.setAttribute("aria-selected",String(selected));});
+   if(!catalogue?.sections?.marketing?.ok&&!catalogue?.sections?.marketing?.loading)loadMarketingCatalogue();
+  }
+  render();
+ });
+ document.querySelectorAll("[data-nav-category]").forEach(link=>link.addEventListener("click",()=>{
+  const tab=tabs.find(item=>item.dataset.catalogTab===link.dataset.navCategory);
+  tab?.click();
+ }));
+
+ async function loadAccount(){
+  try{
+   const response=await fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"});
+   const result=await response.json();
+   if(!result.ok||!result.user)return;
+   const user=result.user;
+   const fullName=String(user.fullName||user.full_name||"").trim();
+   const firstName=fullName.split(/\s+/)[0]||"there";
+   strip.innerHTML='<div class="customer-strip-mark">✓</div><div class="customer-strip-copy"><strong>Welcome back, '+esc(firstName)+'</strong><span>Your account is ready. Your recent activity is shown below.</span></div><button class="customer-signout" id="customer-signout" type="button">Sign out</button>';
+   const accountLink=document.querySelector(".dash-account-link");
+   if(accountLink){accountLink.textContent="My account";accountLink.href="/account.html";}
+   document.getElementById("customer-signout").addEventListener("click",async()=>{
+    const button=document.getElementById("customer-signout");button.disabled=true;
+    try{await fetch("/api/auth/logout",{method:"POST",credentials:"same-origin"});window.location.reload();}
+    catch{button.disabled=false;}
+   });
+   loadOrders();
+  }catch{}
+ }
+ let orderCache=[];
+ let orderRefreshInFlight=false;
+ async function loadOrders(){
+  try{
+   const response=await fetch("/api/orders",{credentials:"same-origin",cache:"no-store"});
+   const result=await response.json();
+   if(!response.ok||!result.ok)return;
+   ordersPanel.hidden=false;
+   const orders=result.orders||[];
+   orderCache=orders;
+   ordersCount.textContent=orders.length+" order"+(orders.length===1?"":"s");
+   if(!orders.length){ordersList.innerHTML='<p class="orders-empty">You have no orders yet. Your purchases will appear here.</p>';return;}
+   ordersList.innerHTML=orders.map(order=>{
+    const delivery=order.customer_delivery||null;
+    const service=order.customer_service||null;
+    const isOtp=order.product_type==="sms_otp";
+    const isRental=order.product_type==="long_term_number";
+    const isSmm=order.product_type==="smm_service";
+    const details=[];
+    if((isOtp||isRental)&&(delivery||service)){
+     const phone=delivery?.phoneNumber||service?.phone_number;
+     if(phone)details.push('<div class="order-delivery-line"><span>Assigned number</span><strong>'+esc(phone)+'</strong></div>');
+     if(delivery?.code||service?.code)details.push('<div class="order-otp-code"><span>Latest verification code</span><strong>'+esc(delivery?.code||service?.code)+'</strong></div>');
+     if(delivery?.message||service?.message)details.push('<div class="order-sms-message"><span>Latest SMS message</span><p>'+esc(delivery?.message||service?.message)+'</p></div>');
+     if(service?.expires_at)details.push('<div class="order-delivery-line"><span>Number expires</span><strong>'+esc(new Date(service.expires_at).toLocaleString())+'</strong></div>');
+     if(isOtp&&delivery&&!delivery.received&&delivery.status!=="expired")details.push('<p class="order-waiting">Waiting for the verification SMS. This order checks for new messages automatically.</p>');
+     if(isRental&&delivery&&!delivery.message)details.push('<p class="order-waiting">No new rental SMS is reported yet. Refresh the rental to check again.</p>');
+     if(delivery?.status==="expired")details.push('<p class="order-waiting">This activation or rental has expired or was cancelled. Contact support if you need an order review.</p>');
+    }
+    const state=String(order.fulfilment_status||order.status||"pending").replaceAll("_"," ");
+    const pollable=order.has_active_delivery===true&&["sms_otp","smm_service"].includes(order.product_type)&&!["completed","failed","unknown"].includes(String(order.fulfilment_status||"").toLowerCase());
+    const showRefresh=pollable||(isRental&&order.has_active_delivery===true);
+    const refreshButton=showRefresh?'<button type="button" class="order-refresh-button" data-refresh-order="'+esc(order.id)+'">'+(isOtp?"Check for SMS":isRental?"Refresh rental messages":"Refresh progress")+'</button>':"";
+    const sub=order.order_number+" · "+new Date(order.created_at).toLocaleDateString();
+    return '<article class="order-row"><div class="order-main"><div><strong>'+esc(order.product_name)+'</strong><small>'+esc(sub)+'</small></div><span class="order-status order-'+esc(order.status)+'">'+esc(state)+'</span></div>'+
+     (details.length?'<div class="order-delivery">'+details.join("")+'</div>':"")+
+     (isSmm?'<p class="order-waiting">Social service fulfilment: '+esc(state)+'. Progress is checked automatically while the order is active.</p>':"")+
+     refreshButton+'</article>';
+   }).join("");
+  }catch{}
+ }
+ async function refreshCustomerOrder(orderId){
+  const response=await fetch("/api/orders/refresh",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({orderId})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.ok)throw new Error(data.error||"Order status could not be refreshed.");
+  return data;
+ }
+ ordersList.addEventListener("click",async event=>{
+  const button=event.target.closest("[data-refresh-order]");
+  if(!button||button.disabled)return;
+  button.disabled=true;button.textContent="Checking…";
+  try{await refreshCustomerOrder(button.dataset.refreshOrder);await loadOrders();}
+  catch(error){button.textContent=error.message||"Try again";button.disabled=false;}
+ });
+ async function refreshPendingCustomerOrders(){
+  if(orderRefreshInFlight||document.visibilityState==="hidden")return;
+  const pending=orderCache.filter(order=>order.has_active_delivery===true&&
+   ["sms_otp","smm_service"].includes(order.product_type)&&
+   !["completed","failed","unknown"].includes(String(order.fulfilment_status||"").toLowerCase()));
+  if(!pending.length)return;
+  orderRefreshInFlight=true;
+  let changed=false;
+  try{
+   for(const order of pending.slice(0,5)){
+    try{await refreshCustomerOrder(order.id);changed=true;}catch{}
+   }
+   if(changed)await loadOrders();
+  }finally{orderRefreshInFlight=false;}
+ }
+ setInterval(refreshPendingCustomerOrders,12000);
+
+ load();loadAccount();
+})();
+</script>
+<script>
+/* Keep the storefront account link in sync with the signed-in customer session. */
+(async()=>{
+ const link=document.querySelector(".vf-account");
+ if(!link)return;
+ try{
+  const response=await fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});
+  const data=await response.json();
+  if(!response.ok||!data.ok||!data.user)return;
+  const user=data.user;
+  const firstName=String(user.fullName||user.full_name||"").trim().split(/\s+/)[0];
+  link.href="/account.html";
+  link.innerHTML="<small>"+(firstName?"Welcome, "+firstName:"Your account")+"</small><strong>My Account</strong>";
+  link.setAttribute("aria-label","Open your VerifyFlow account");
+ }catch(error){/* Keep the normal sign-in link if session status cannot be checked. */}
+})();
+</script>
+<script src="/dashboard-checkout.js" defer></script>
+<aside id="vf-support-widget" class="vf-support-widget" aria-label="VerifyFlow customer support">
+<button class="vf-support-toggle" type="button" aria-expanded="false" aria-controls="vf-support-panel"><span aria-hidden="true">✦</span> Help & support</button>
+<section class="vf-support-panel" id="vf-support-panel" hidden>
+<header><div><b>VerifyFlow support</b><small>Instant help · Human support available</small></div><span class="vf-support-online">● Online</span></header>
+<div class="vf-support-messages" aria-live="polite"><div class="vf-support-message assistant">Hi! I'm VerifyFlow's help assistant. Tell me what you're having trouble with.</div></div>
+<div class="vf-support-status">Instant help is available without signing in. Sign in to request a human reply.</div>
+<button class="vf-support-human" type="button">Talk to customer support</button>
+<form><textarea rows="2" maxlength="4000" placeholder="Describe the issue you're facing…" aria-label="Your support message" required></textarea><button type="submit">Send</button></form>
+<p class="vf-support-privacy">Never send passwords, one-time codes or full card details.</p>
+</section></aside>
+<script src="/support-widget.js" defer></script>
+  <script src="/panel-shell.js" defer></script>
+</body></html>
