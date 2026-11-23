@@ -71,7 +71,8 @@
       if (stripLink) { stripLink.href = "/account.html"; stripLink.innerHTML = "Sign in / Register <b>→</b>"; }
     }
   }).catch(() => {});
-\n  const topbar = document.querySelector(".vf-topbar");
+
+  const topbar = document.querySelector(".vf-topbar");
   const accountLink = topbar?.querySelector(".vf-account");
   if (topbar && accountLink) {
     const balanceLink = document.createElement("a");
