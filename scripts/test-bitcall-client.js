@@ -54,7 +54,11 @@ async function main() {
       return new Response(JSON.stringify({ data: { iccid: "89012345678901234567", activationCode: "LPA:1$SM-DP.EXAMPLE$MATCHING", appleInstallUrl: "https://example.test/install" } }), { status: 200 });
     }
     if (parsed.pathname === "/v1/hlr/products") {
-      return new Response(JSON.stringify({ data: [{ productCode: "hlr:V11", category: "hlr", price: { amount: 1, currency: "EUR" } }], meta: { hasNext: false } }), { status: 200 });
+      return new Response(JSON.stringify({ data: [
+        { productCode: "hlr:V11", category: "hlr", price: { amount: 1, currency: "EUR" } },
+        { productCode: "mnp:V11", category: "mnp", price: { amount: 0.5, currency: "EUR" } },
+        { productCode: "nt:V11", category: "nt", price: { amount: 0.25, currency: "EUR" } }
+      ], meta: { hasNext: false } }), { status: 200 });
     }
     if (parsed.pathname === "/v1/hlr/lookups" && options.method === "POST") {
       return new Response(JSON.stringify({ data: { jobId: "123e4567-e89b-12d3-a456-426614174000", status: "queued", price: { amount: 0.04, currency: "EUR" } } }), { status: 202 });
@@ -107,6 +111,13 @@ async function main() {
     const hlrQuote = await bitcall.quoteHlrProduct("hlr:V11", ["+447700900123"]);
     assert.equal(hlrQuote.salePriceCents, 198); // EUR 1.00 × 1.10 USD rate × 1.80 = USD 1.98
     assert.equal(hlrQuote.supplierCurrency, "USD");
+    assert.equal(hlrQuote.supplierInput.lookupType, "hlr-single");
+    const mnpQuote = await bitcall.quoteHlrProduct("mnp:V11", ["+447700900123"]);
+    assert.equal(mnpQuote.salePriceCents, 99);
+    assert.equal(mnpQuote.supplierInput.lookupType, "mnp-single");
+    const ntQuote = await bitcall.quoteHlrProduct("nt:V11", ["+447700900123", "+2348012345678"]);
+    assert.equal(ntQuote.salePriceCents, 102);
+    assert.equal(ntQuote.supplierInput.lookupType, "nt-batch");
     const hlrJob = await bitcall.submitHlrLookup({ lookupType: "hlr-batch", productCode: "hlr:V11", numbers: ["+447700900123", "+2348012345678"] });
     assert.equal(hlrJob.status, "queued");
     assert.deepEqual(JSON.parse(calls.at(-1).body).numbers, ["+447700900123", "+2348012345678"]);
