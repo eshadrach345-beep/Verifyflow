@@ -31,7 +31,7 @@ async function main() {
     assert.equal((await pc.getOrderProxies(order.id))[0].status, "ACTIVE");
     assert.ok(calls.every(call => call.options.headers["X-Api-Key"] === "test-key" && call.options.headers["X-Api-Secret"] === "test-secret"));
     assert.ok(calls.some(call => call.url === "https://api.proxy-cheap.com/v2/order"));
-    await assert.rejects(() => pc.getSetup("../bad"), e => e.code === "PROXYCHEAP_INVALID_INPUT");
+    assert.throws(() => pc.getSetup("../bad"), e => e.code === "PROXYCHEAP_INVALID_INPUT");
     await assert.rejects(() => pc.quotePrice({ finalPrice: -1, currency: "USD" }), e => e.code === "PROXYCHEAP_INVALID_PRICE");
     process.env.PROXYCHEAP_API_SECRET = "";
     await assert.rejects(() => pc.getServices(), e => e.code === "PROXYCHEAP_NOT_CONFIGURED");
