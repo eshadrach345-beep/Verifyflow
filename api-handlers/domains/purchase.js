@@ -6,6 +6,15 @@ const { ensureWalletAccount, postWalletTransaction } = require("../../lib/wallet
 const namesilo = require("../../lib/namesilo");
 const { calculateVat } = require("../../lib/vat");
 
+function bucketDomains(value) {
+  if (value == null) return [];
+  const rows = Array.isArray(value) ? value : [value];
+  return rows.flatMap(item => {
+    if (typeof item === "string") return [item.toLowerCase()];
+    if (item && typeof item === "object") { const name = item.domain || item.name || item.value; return name ? [String(name).toLowerCase()] : []; }
+    return [];
+  });
+}
 function clean(value, max) { return String(value || "").trim().replace(/\s+/g, " ").slice(0, max); }
 function validDomain(value) {
   const domain = clean(value, 253).toLowerCase();
@@ -56,8 +65,7 @@ module.exports = async function handler(req, res) {
     const salePriceCents = Math.ceil(supplierPriceCents * (1 + markup / 100));
     const tax = calculateVat(salePriceCents);
     const availability = await namesilo.checkAvailability(domain);
-    const available = Array.isArray(availability?.available) && availability.available.some(item =>
-      String(typeof item === "string" ? item : item?.domain || "").toLowerCase() === domain);
+    const available = bucketDomains(availability?.available).includes(domain);
     if (!available) return sendJson(res, 409, { ok: false, error: "This domain is no longer available. Search for another domain." });
 
     const pool = getPool();
@@ -88,7 +96,7 @@ module.exports = async function handler(req, res) {
       const metadata = {
         platform: "Domain Names",
         checkout: {
-          productSnapshot: { platform: "Domain Names", domain, years, tld },
+          productSnapshot: { platform: "Domain Names", domain, years, tld: price.tld },
           supplierInput: { domain, years, contact },
           supplierPriceCents, supplierCurrency: "USD",
           retailPriceCents: salePriceCents, retailTotalCents: tax.totalUsdMinor,

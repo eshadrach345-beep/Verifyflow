@@ -38,13 +38,13 @@
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || "Domain search failed.");
       const available = data.available;
-      const label = available === true ? "Available" : available === false ? "Already registered" : "Availability response received";
+      const label = data.status === "available" ? "Available" : data.status === "unavailable" ? "Already registered / unavailable" : data.status === "invalid" ? "Invalid domain name" : "Could not verify availability";
       result.innerHTML = '<div class="vf-domain-result"><strong>' + escapeHtml(data.domain) + '</strong><span class="vf-domain-status">' + label + '</span></div><p class="vf-domain-muted">Confirm the final price and availability at checkout before registering. Search results do not reserve a domain.</p>';
-      selectedDomain = data.available ? data.domain : "";
+      selectedDomain = data.status === "available" ? data.domain : "";
       selectedCheckoutKey = selectedDomain ? crypto.randomUUID() : "";
       purchasePanel.hidden = !selectedDomain;
       if (selectedDomain) purchaseStatus.textContent = "";
-      status.textContent = "Search completed.";
+      status.textContent = data.status === "unknown" ? "NameSilo returned no matching availability result. Please retry." : "Search completed.";
     } catch (error) {
       result.textContent = error.message || "NameSilo could not check this domain.";
       status.textContent = "Search could not be completed.";
