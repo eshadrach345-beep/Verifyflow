@@ -1,0 +1,124 @@
+"use strict";
+(() => {
+  if (document.getElementById("vf-panel-nav")) return;
+  const links = [
+    { key: "home", label: "Home", icon: "⌂", href: "/dashboard.html" },
+    { key: "esim", label: "eSIM", icon: "▤", href: "/dashboard.html?category=esim#catalogue" },
+    { key: "otp", label: "OTP", icon: "▣", href: "/dashboard.html?category=sms#catalogue" },
+    { key: "topup", label: "Top up", icon: "▱", href: "/account.html#panel-wallet" }
+  ];
+  const path = location.pathname;
+  const category = new URLSearchParams(location.search).get("category") || "";
+  const active = (path === "/" || (path.endsWith("dashboard.html") && !category)) ? "home" :
+    path.endsWith("account.html") && location.hash.includes("wallet") ? "topup" :
+    category === "esim" ? "esim" : category === "sms" ? "otp" : "";
+  const nav = document.createElement("nav");
+  nav.id = "vf-panel-nav";
+  nav.className = "vf-panel-nav";
+  nav.setAttribute("aria-label", "Main navigation");
+  nav.innerHTML = links.map(item =>
+    '<a href="' + item.href + '" class="' + (active === item.key ? "is-active" : "") + '"' +
+    (active === item.key ? ' aria-current="page"' : "") + '><span class="vf-nav-icon" aria-hidden="true">' +
+    item.icon + '</span><span>' + item.label + '</span></a>'
+  ).join("") +
+    '<button type="button" id="vf-panel-more-trigger" aria-expanded="false" aria-controls="vf-panel-more">' +
+    '<span class="vf-nav-icon" aria-hidden="true">☰</span><span>More</span></button>';
+  const backdrop = document.createElement("div");
+  backdrop.id = "vf-panel-more-backdrop";
+  backdrop.className = "vf-panel-more-backdrop";
+  backdrop.hidden = true;
+  const more = document.createElement("div");
+  more.id = "vf-panel-more";
+  more.className = "vf-panel-more";
+  more.hidden = true;
+  more.setAttribute("role", "dialog");
+  more.setAttribute("aria-label", "More VerifyFlow services");
+  more.innerHTML = '<strong>More services & account</strong>' +
+    '<a href="/dashboard.html#catalogue"><span>▦</span>All products</a>' +
+    '<a href="/dashboard.html?category=hlr#catalogue"><span>⌕</span>HLR lookup</a>' +
+    '<a href="/dashboard.html?category=proxies#catalogue"><span>◎</span>Mobile proxies</a>' +
+    '<a href="/dashboard.html?category=marketing#catalogue"><span>✦</span>Social Media</a>' +
+    '<a href="/dashboard.html?category=rdp#catalogue"><span>▣</span>RDP servers</a>' +
+    '<a href="/account.html"><span>◉</span>My account & orders</a>' +
+    '<a href="/account.html#panel-wallet"><span>▱</span>Wallet activity</a>' +
+    '<a href="/faq.html"><span>?</span>Help & support</a>';
+  document.body.append(backdrop, more, nav);
+
+  const profileRequest = fetch("/api/auth/me", {
+    credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" }
+  }).then(response => response.ok ? response.json() : null).then(data => {
+    const user = data?.user;
+    const heading = document.querySelector(".dash-heading h1");
+    const stripTitle = document.querySelector(".customer-strip-copy strong");
+    const stripText = document.querySelector(".customer-strip-copy span");
+    const stripLink = document.querySelector(".customer-strip > a");
+    const account = document.querySelector(".vf-account");
+    if (user) {
+      const firstName = String(user.fullName || user.email || "there").trim().split(/[\s@]+/)[0];
+      if (heading) heading.textContent = "Welcome, " + firstName + "!";
+      if (stripTitle) stripTitle.textContent = user.fullName ? "Your account is ready" : "Finish setting up your account";
+      if (stripText) stripText.textContent = user.fullName
+        ? "Your wallet, orders and services are ready in one place."
+        : "Add your name and country. It only takes a minute.";
+      if (stripLink) {
+        stripLink.href = user.fullName ? "/account.html" : "/account.html?panel=profile#panel-profile";
+        stripLink.innerHTML = (user.fullName ? "View profile" : "Finish setup") + " <b>→</b>";
+      }
+      if (account) account.setAttribute("aria-label", "Account for " + String(user.fullName || user.email));
+    } else {
+      if (stripTitle) stripTitle.textContent = "Create your VerifyFlow account";
+      if (stripText) stripText.textContent = "Sign in to manage your wallet, orders and service activity.";
+      if (stripLink) { stripLink.href = "/account.html"; stripLink.innerHTML = "Sign in / Register <b>→</b>"; }
+    }
+  }).catch(() => {});
+\n  const topbar = document.querySelector(".vf-topbar");
+  const accountLink = topbar?.querySelector(".vf-account");
+  if (topbar && accountLink) {
+    const balanceLink = document.createElement("a");
+    balanceLink.className = "vf-panel-balance";
+    balanceLink.href = "/account.html#panel-wallet";
+    balanceLink.innerHTML = '<small>Wallet balance</small><strong id="vf-panel-balance-value">Sign in</strong>';
+    const appsButton = document.createElement("button");
+    appsButton.type = "button";
+    appsButton.className = "vf-panel-header-action";
+    appsButton.setAttribute("aria-label", "Open services menu");
+    appsButton.innerHTML = "▦";
+    const alertsLink = document.createElement("a");
+    alertsLink.className = "vf-panel-header-action";
+    alertsLink.href = "/account.html#panel-orders";
+    alertsLink.setAttribute("aria-label", "View your orders");
+    alertsLink.innerHTML = "♧";
+    topbar.insertBefore(balanceLink, accountLink);
+    topbar.insertBefore(appsButton, accountLink);
+    topbar.insertBefore(alertsLink, accountLink);
+    fetch("/api/wallet", { credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" } })
+      .then(response => response.ok ? response.json() : null)
+      .then(data => {
+        const value = document.getElementById("vf-panel-balance-value");
+        if (value && data?.ok) value.textContent = new Intl.NumberFormat("en-US", {
+          style: "currency", currency: "USD"
+        }).format(Number(data.wallet?.balanceMinor || 0) / 100);
+      }).catch(() => {});
+  }
+  const trigger = document.getElementById("vf-panel-more-trigger");
+  const headerApps = document.querySelector(".vf-panel-header-action[aria-label='Open services menu']");
+  const close = () => {
+    more.hidden = true;
+    backdrop.hidden = true;
+    trigger.setAttribute("aria-expanded", "false");
+  };
+  headerApps?.addEventListener("click", () => trigger.click());
+  trigger.addEventListener("click", () => {
+    const opening = more.hidden;
+    more.hidden = !opening;
+    backdrop.hidden = !opening;
+    trigger.setAttribute("aria-expanded", String(opening));
+  });
+  backdrop.addEventListener("click", close);
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") close();
+  });
+  more.addEventListener("click", event => {
+    if (event.target.closest("a")) close();
+  });
+})();
