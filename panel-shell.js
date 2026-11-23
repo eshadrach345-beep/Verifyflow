@@ -22,7 +22,7 @@
     item.icon + '</span><span>' + item.label + '</span></a>'
   ).join("") +
     '<button type="button" id="vf-panel-more-trigger" aria-expanded="false" aria-controls="vf-panel-more">' +
-    '<span class="vf-nav-icon" aria-hidden="true">☰</span><span>More</span></button>';
+    '<span class="vf-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></span><span>More</span></button>';
   const backdrop = document.createElement("div");
   backdrop.id = "vf-panel-more-backdrop";
   backdrop.className = "vf-panel-more-backdrop";
@@ -38,9 +38,9 @@
     '<a href="/dashboard.html?category=hlr#catalogue"><span>⌕</span>HLR lookup</a>' +
     '<a href="/dashboard.html?category=proxies#catalogue"><span>◎</span>Mobile proxies</a>' +
     '<a href="/dashboard.html?category=marketing#catalogue"><span>✦</span>Social Media</a>' +
-    '<a href="/dashboard.html?category=rdp#catalogue"><span>▣</span>RDP servers</a>' +
+    '<a href="/dashboard.html?category=rdp#catalogue"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 12h.01M12 12h.01M17 12h.01"/></svg></span>RDP servers</a>' +
     '<a href="/account.html"><span>◉</span>My account & orders</a>' +
-    '<a href="/account.html#panel-wallet"><span>▱</span>Wallet activity</a>' +
+    '<a href="/account.html#panel-wallet"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M7 15h4"/></svg></span>Wallet activity</a>' +
     '<a href="/faq.html"><span>?</span>Help & support</a>';
   document.body.append(backdrop, more, nav);
 
