@@ -345,9 +345,10 @@
     </article>
     <article class="account-card">
      <h2>Fund your wallet</h2>
-     <p class="account-card-intro">Choose how much USD to add. Pay with Squad in NGN or use supported cryptocurrencies through the secure crypto invoice. Your wallet is credited only after payment verification.</p>
+     <p class="account-card-intro">Choose your amount and the country you are paying from. VerifyFlow will use the matching checkout currency where your payment provider supports it. Your wallet is credited after payment verification.</p>
      <form id="wallet-fund-form" class="profile-form wallet-fund-form">
       <div class="profile-field"><label for="wallet-fund-amount">Amount to add (USD)</label><input id="wallet-fund-amount" type="number" min="5" max="1000" step="1" value="10" required><small>Minimum $5 · Maximum $1,000 per deposit</small></div>
+      <div class="profile-field" id="wallet-fund-country-field"><label for="wallet-fund-country">Country you are paying from</label><select id="wallet-fund-country" required><option value="">Select your country</option><option value="NG">Nigeria (NGN)</option><option value="GH">Ghana</option><option value="KE">Kenya</option><option value="ZA">South Africa</option><option value="US">United States</option><option value="CA">Canada</option><option value="GB">United Kingdom</option><option value="IN">India</option><option value="AE">United Arab Emirates</option><option value="OTHER">Other country</option></select><small>Choose the country where you are making this payment, not your nationality.</small></div>
       <div class="profile-field"><label for="wallet-fund-method">Payment method</label><select id="wallet-fund-method"><option value="squad">Squad · Card, bank, USSD or transfer</option><option value="nowpayments">Crypto · BTC, USDT and supported coins</option></select></div>
       <div class="profile-actions"><button class="profile-save" id="wallet-fund-submit" type="submit">Fund wallet with Squad ↗</button></div>
      </form>
