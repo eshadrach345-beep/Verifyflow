@@ -1,0 +1,43 @@
+"use strict";
+const assert = require("node:assert/strict");
+
+async function main() {
+  process.env.PROXYCHEAP_API_KEY = "test-key";
+  process.env.PROXYCHEAP_API_SECRET = "test-secret";
+  process.env.PROXYCHEAP_MARGIN_PERCENT = "65";
+  const calls = [];
+  const originalFetch = global.fetch;
+  global.fetch = async (url, options = {}) => {
+    calls.push({ url: String(url), options });
+    let payload = {};
+    if (String(url).endsWith("/v2/order")) payload = { items: [{ id: "rotating-mobile", name: "Rotating Mobile", plans: [{ id: "basic", name: "Basic" }] }] };
+    else if (String(url).endsWith("/v2/order/rotating-mobile")) payload = { serviceId: "rotating-mobile", countries: ["US", "GB"] };
+    else if (String(url).endsWith("/price")) payload = { finalPrice: 4.25, currency: "USD" };
+    else if (String(url).endsWith("/execute")) payload = { id: "order-123", totalPrice: "4.25" };
+    else if (String(url).endsWith("/orders/order-123/proxies")) payload = [{ id: 1, status: "ACTIVE" }];
+    return new Response(JSON.stringify(payload), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  try {
+    delete require.cache[require.resolve("../lib/proxycheap")];
+    const pc = require("../lib/proxycheap");
+    const services = await pc.getServices();
+    assert.equal(services.items[0].id, "rotating-mobile");
+    const setup = await pc.getSetup("rotating-mobile", "basic");
+    assert.deepEqual(setup.countries, ["US", "GB"]);
+    const quote = await pc.getPrice("rotating-mobile", { planId: "basic", quantity: 1, country: "US", traffic: 1 });
+    assert.deepEqual(pc.quotePrice(quote), { supplierPriceCents: 425, salePriceCents: 702, supplierCurrency: "USD" });
+    const order = await pc.executeOrder("rotating-mobile", { planId: "basic", quantity: 1, country: "US", traffic: 1 });
+    assert.equal(order.id, "order-123");
+    assert.equal((await pc.getOrderProxies(order.id))[0].status, "ACTIVE");
+    assert.ok(calls.every(call => call.options.headers["X-Api-Key"] === "test-key" && call.options.headers["X-Api-Secret"] === "test-secret"));
+    assert.ok(calls.some(call => call.url === "https://api.proxy-cheap.com/v2/order"));
+    assert.throws(() => pc.getSetup("../bad"), e => e.code === "PROXYCHEAP_INVALID_INPUT");
+    assert.throws(() => pc.quotePrice({ finalPrice: -1, currency: "USD" }), e => e.code === "PROXYCHEAP_INVALID_PRICE");
+    process.env.PROXYCHEAP_API_SECRET = "";
+    await assert.rejects(() => pc.getServices(), e => e.code === "PROXYCHEAP_NOT_CONFIGURED");
+    console.log("Proxy-Cheap API tests passed.");
+  } finally {
+    global.fetch = originalFetch;
+  }
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });

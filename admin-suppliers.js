@@ -33,12 +33,12 @@
           (provider.reserved == null ? '' : '<small>Reserved funds: <b>' + esc(Number(provider.reserved).toLocaleString("en-US", { maximumFractionDigits: 6 })) + ' ' + esc(provider.currency || '') + '</b></small>') +
           '<small>' + esc(provider.catalogueLabel || "Catalogue entries") + ': <b>' + esc(provider.totalServices ?? services) + '</b></small>' +
           '<small>' + esc(provider.message || "") + '</small><small>Last checked: ' + esc(checked) + '</small>' +
-          minimumDepositControl(provider.provider, data.minimumDeposits?.[provider.provider]) +
+          (provider.supportsFundingSettings ? minimumDepositControl(provider.provider, data.minimumDeposits?.[provider.provider]) : "") +
           '</article>';
       }).join("");
       const cloudzy = data.cloudzy || {};
       host.insertAdjacentHTML("beforeend", '<article class="admin-card supplier-card"><div class="supplier-card-head"><strong>Cloudzy · Windows RDP</strong><span class="status ' + (cloudzy.configured ? 'completed' : 'failed') + '">' + (cloudzy.configured ? 'Token configured' : 'Not configured') + '</span></div><div class="supplier-balance-label">Supplier wallet balance</div><div class="big">Not verified</div><small>' + esc(cloudzy.message || "Balance endpoint not verified.") + '</small><small>RDP catalogue and provisioning checks are shown separately in Launch Readiness.</small></article>');
-      host.insertAdjacentHTML("beforeend", '<p class="admin-foot">Balances are fetched from the supplier APIs when this panel loads. A missing balance is never treated as zero. Minimum deposit values are owner-entered guidance only; saving them does not transfer money or place an order. Cloudzy is shown as configured only when its API token exists; this does not prove API connectivity.</p>');
+      host.insertAdjacentHTML("beforeend", '<p class="admin-foot">Balances are fetched from supplier APIs when this panel loads. A missing balance is never treated as zero. Minimum deposit guidance is available only for approved funding suppliers; saving it does not transfer money or place an order. Cloudzy is shown separately because its balance endpoint is not verified.</p>');
       if (!host.dataset.minimumDepositHandler) { host.dataset.minimumDepositHandler = "true"; host.addEventListener("click", async event => {
         const button = event.target.closest("[data-save-minimum]");
         if (!button) return;

@@ -3,6 +3,7 @@
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
 const { getBalance: getBitcallBalance, getOtpCountries, getOtpServices, getEsimPlans } = require("../../lib/bitcall");
 const { readProvider } = require("../../lib/smm-catalog");
+const proxycheap = require("../../lib/proxycheap");
 const SUPPLIERS = new Set(["bitcall", "justanotherpanel"]);
 
 function adminEmails() {
@@ -22,7 +23,7 @@ function providerCountryCode(row) {
 async function readBitcall() {
   if (!process.env.BITCALL_KEY_ID || !process.env.BITCALL_API_SECRET) {
     return {
-      provider: "bitcall", label: "Bitcall", connected: false,
+      provider: "bitcall", label: "Bitcall", connected: false, supportsFundingSettings: true,
       message: "Bitcall API credentials are not configured.", balance: null, currency: null,
       eligibleCount: 0, totalServices: null, catalogueLabel: "OTP and eSIM products"
     };
@@ -45,7 +46,7 @@ async function readBitcall() {
         : "Bitcall catalogue is connected, but the account balance could not be verified.";
     }
     return {
-      provider: "bitcall", label: "Bitcall", connected: true,
+      provider: "bitcall", label: "Bitcall", connected: true, supportsFundingSettings: true,
       message: "Bitcall API connected. OTP and eSIM catalogues checked. " + balanceMessage,
       balance: account?.balance ?? null, reserved: account?.reserved ?? null,
       currency: account?.currency || null, eligibleCount: count, totalServices: count,
@@ -53,11 +54,31 @@ async function readBitcall() {
     };
   } catch (error) {
     return {
-      provider: "bitcall", label: "Bitcall", connected: false,
+      provider: "bitcall", label: "Bitcall", connected: false, supportsFundingSettings: true,
       message: error.status === 401 ? "Bitcall rejected the API credentials." : "Bitcall API or catalogue could not be verified.",
       balance: null, currency: null, eligibleCount: 0, totalServices: null,
       catalogueLabel: "OTP and eSIM products"
     };
+  }
+}
+async function readProxyCheap() {
+  if (!process.env.PROXYCHEAP_API_KEY || !process.env.PROXYCHEAP_API_SECRET) {
+    return { provider: "proxycheap", label: "Proxy-Cheap", connected: false, supportsFundingSettings: false,
+      message: "Both Proxy-Cheap API credentials are required.", balance: null, currency: "USD",
+      eligibleCount: 0, totalServices: null, catalogueLabel: "Proxy services" };
+  }
+  try {
+    const catalogue = await proxycheap.getServices();
+    const rows = Array.isArray(catalogue) ? catalogue : Array.isArray(catalogue?.items) ? catalogue.items :
+      Array.isArray(catalogue?.services) ? catalogue.services : [];
+    return { provider: "proxycheap", label: "Proxy-Cheap", connected: true, supportsFundingSettings: false,
+      message: "Proxy-Cheap API connected. Service catalogue verified; the documented API does not expose account balance.",
+      balance: null, currency: "USD",
+      eligibleCount: rows.length, totalServices: rows.length, catalogueLabel: "Proxy services" };
+  } catch (error) {
+    return { provider: "proxycheap", label: "Proxy-Cheap", connected: false, supportsFundingSettings: false,
+      message: error.status === 401 ? "Proxy-Cheap rejected the API credentials." : "Proxy-Cheap API or catalogue could not be verified.",
+      balance: null, currency: "USD", eligibleCount: 0, totalServices: null, catalogueLabel: "Proxy services" };
   }
 }
 module.exports = async function handler(req, res) {
@@ -85,20 +106,21 @@ module.exports = async function handler(req, res) {
       );
       return sendJson(res, 200, { ok: true, provider, minimumDepositMinor: minor });
     }
-    const [bitcall, jap, settings] = await Promise.all([
+    const [bitcall, jap, proxycheapProvider, settings] = await Promise.all([
       readBitcall(),
       readProvider("justanotherpanel"),
+      readProxyCheap(),
       pool.query(
         "SELECT provider, minimum_deposit_minor FROM vf_supplier_funding_settings WHERE provider = ANY($1::text[])",
         [["bitcall", "justanotherpanel"]]
       )
     ]);
     const providers = [bitcall, {
-      provider: "justanotherpanel", label: "JustAnotherPanel", connected: jap.connected,
+      provider: "justanotherpanel", label: "JustAnotherPanel", connected: jap.connected, supportsFundingSettings: true,
       message: jap.message, balance: jap.balance, currency: jap.currency,
       eligibleCount: jap.eligibleCount, totalServices: jap.totalServices,
       catalogueLabel: "SMM services"
-    }];
+    }, proxycheapProvider];
     const minimumDeposits = Object.fromEntries(settings.rows.map(row => [
       row.provider, row.minimum_deposit_minor == null ? null : Number(row.minimum_deposit_minor)
     ]));

@@ -1,0 +1,42 @@
+"use strict";
+
+const { getSessionUser, sendJson } = require("../../lib/auth");
+const pc = require("../../lib/proxycheap");
+
+function isAdmin(user) {
+  const allowed = String(process.env.VERIFYFLOW_ADMIN_EMAILS || "")
+    .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
+  return Boolean(user?.email && allowed.includes(String(user.email).toLowerCase()));
+}
+
+function serviceRows(payload) {
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.items)) return payload.items;
+  if (Array.isArray(payload?.services)) return payload.services;
+  return [];
+}
+
+module.exports = async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store, private");
+  if (req.method !== "GET") {
+    res.setHeader("Allow", "GET");
+    return sendJson(res, 405, { ok: false, error: "Method not allowed." });
+  }
+  try {
+    const user = await getSessionUser(req);
+    if (!user) return sendJson(res, 401, { ok: false, error: "Please sign in." });
+    if (!isAdmin(user)) return sendJson(res, 403, { ok: false, error: "Not authorized." });
+    const raw = await pc.getServices();
+    return sendJson(res, 200, {
+      ok: true, configured: true, serviceCount: serviceRows(raw).length,
+      balance: null, balanceAvailable: false,
+      note: "The documented Proxy-Cheap API catalogue does not expose an account-balance endpoint."
+    });
+  } catch (error) {
+    console.error("[admin/proxycheap-probe]", error.code || "PROXYCHEAP_PROBE_FAILED");
+    return sendJson(res, 503, {
+      ok: false, configured: error.code !== "PROXYCHEAP_NOT_CONFIGURED",
+      error: error.code || "PROXYCHEAP_PROBE_FAILED"
+    });
+  }
+};
