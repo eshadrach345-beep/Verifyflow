@@ -152,9 +152,15 @@ module.exports = async function handler(req, res) {
             provider: "bitcall", productType: "esim", productId: planId,
             country: countryCode.toLowerCase(), productName: String(plan.name || "eSIM data plan")
           }),
-          title: String(plan.name || "eSIM data plan"),
+          title: String(plan.name || "eSIM plan"),
           dataGb: plan.unlimitedData ? null : Number.isFinite(Number(plan.dataMb)) ? Math.round(Number(plan.dataMb) / 1024 * 100) / 100 : null,
           unlimited: Boolean(plan.unlimitedData), validityDays: Number(plan.validityDays) || null,
+          capabilities: {
+            data: plan.capabilities?.data !== false,
+            voice: plan.capabilities?.voice === true,
+            sms: plan.capabilities?.sms === true,
+            fiveG: plan.capabilities?.fiveG === true
+          },
           countries: supportedCountries, networkType: String(plan.network || plan.connectivity || ""),
           routingLocation: String(plan.region || ""), priceCents: retailPriceCents(cost),
           currency: "USD", orderingEnabled: bitcallReady()
