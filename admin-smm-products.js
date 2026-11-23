@@ -17,7 +17,7 @@
   const dollars = minor => "$" + (Number(minor || 0) / 100).toFixed(2);
   const currentSupplier = () => providers.find(item => item.provider === supplierSelect.value);
   const currentService = () => currentSupplier()?.services?.find(item => item.id === serviceSelect.value);
-  const markupPercent = () => 85;
+  const markupPercent = () => 80;
 
   function visibleServices() {
     const services = currentSupplier()?.services || [];
@@ -164,7 +164,7 @@
     $("smm-platform").value = "";
     $("smm-subcategory").value = "";
     $("smm-product-name").value = "";
-    $("smm-markup-percent").value = "85";
+    $("smm-markup-percent").value = "80";
     $("smm-description").value = "";
     saveButton.textContent = productsTableReady ? "Save and publish product" : "Database setup required";
     saveButton.disabled = !productsTableReady;
@@ -222,7 +222,7 @@
           id: $("smm-product-id").value || null, provider: supplierSelect.value,
           serviceId: service.id, platform: $("smm-platform").value, subcategory: $("smm-subcategory").value,
           productName: $("smm-product-name").value, description: $("smm-description").value,
-          markupPercent: 85
+          markupPercent: 80
         })
       });
       const data = await response.json().catch(() => ({}));
@@ -307,7 +307,7 @@
       $("smm-platform").value = item.platform;
       $("smm-subcategory").value = item.subcategory || "Other";
       $("smm-product-name").value = item.productName;
-      $("smm-markup-percent").value = item.markupPercent ?? 85;
+      $("smm-markup-percent").value = item.markupPercent ?? 80;
       $("smm-description").value = item.description || "";
       saveButton.textContent = "Update and publish product";
       $("smm-product-form").scrollIntoView({ behavior: "smooth", block: "center" });
