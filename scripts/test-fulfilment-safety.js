@@ -11,7 +11,11 @@ for (const type of ["sms_otp", "esim", "hlr_lookup"]) assert.equal(fulfilmentEna
 assert.equal(fulfilmentEnabledForOrder("bitcall", {}, {...liveApproved, BITCALL_AUTOBUY_CONFIRMED:"false"}, "sms_otp"), false);
 assert.equal(fulfilmentEnabledForOrder("justanotherpanel", {}, liveApproved), true);
 assert.equal(fulfilmentEnabledForOrder("justanotherpanel", {}, {...liveApproved, JUSTANOTHERPANEL_FULFILMENT_ENABLED:"false"}), false);
-const proxycheapApproved = {...liveApproved, PROXYCHEAP_API_KEY:"proxy-key", PROXYCHEAP_API_SECRET:"proxy-secret", PROXYCHEAP_FULFILMENT_ENABLED:"true", PROXYCHEAP_AUTOBUY_CONFIRMED:"true"};\nassert.equal(fulfilmentEnabledForOrder("proxycheap", {}, proxycheapApproved, "mobile_proxy"), true);\nassert.equal(fulfilmentEnabledForOrder("proxycheap", {}, {...proxycheapApproved, PROXYCHEAP_AUTOBUY_CONFIRMED:"false"}, "mobile_proxy"), false);\nassert.equal(fulfilmentEnabledForOrder("proxycheap", {}, {...proxycheapApproved, PROXYCHEAP_API_SECRET:""}, "mobile_proxy"), false);\nconst cloudzyApproved = {...liveApproved, CLOUDZY_FULFILMENT_ENABLED:"true", CLOUDZY_AUTOBUY_CONFIRMED:"true", CLOUDZY_RENEWAL_MANAGEMENT_CONFIRMED:"true", CRON_SECRET:"cron-secret"};
+const proxycheapApproved = {...liveApproved, PROXYCHEAP_API_KEY:"proxy-key", PROXYCHEAP_API_SECRET:"proxy-secret", PROXYCHEAP_FULFILMENT_ENABLED:"true", PROXYCHEAP_AUTOBUY_CONFIRMED:"true"};
+assert.equal(fulfilmentEnabledForOrder("proxycheap", {}, proxycheapApproved, "mobile_proxy"), true);
+assert.equal(fulfilmentEnabledForOrder("proxycheap", {}, {...proxycheapApproved, PROXYCHEAP_AUTOBUY_CONFIRMED:"false"}, "mobile_proxy"), false);
+assert.equal(fulfilmentEnabledForOrder("proxycheap", {}, {...proxycheapApproved, PROXYCHEAP_API_SECRET:""}, "mobile_proxy"), false);
+const cloudzyApproved = {...liveApproved, CLOUDZY_FULFILMENT_ENABLED:"true", CLOUDZY_AUTOBUY_CONFIRMED:"true", CLOUDZY_RENEWAL_MANAGEMENT_CONFIRMED:"true", CRON_SECRET:"cron-secret"};
 assert.equal(fulfilmentEnabledForOrder("cloudzy", {}, cloudzyApproved, "rdp_server"), true);
 assert.equal(fulfilmentEnabledForOrder("cloudzy", {}, {...cloudzyApproved, CRON_SECRET:""}, "rdp_server"), false);
 assert.equal(fulfilmentEnabledForOrder("cloudzy", {}, cloudzyApproved, "sms_otp"), false);
