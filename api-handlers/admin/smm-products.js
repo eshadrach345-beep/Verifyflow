@@ -3,6 +3,7 @@
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
 const { readProvider } = require("../../lib/smm-catalog");
 const { classifySmmService } = require("../../lib/smm-categorizer");
+const { calculateSmmRetailRateMinorPer1000 } = require("../../lib/smm-pricing");
 
 const PROVIDERS = ["justanotherpanel"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -148,20 +149,17 @@ module.exports = async function handler(req, res) {
 
     const provider = String(body.provider || "").toLowerCase();
     if (!PROVIDERS.includes(provider)) return sendJson(res, 400, { ok: false, error: "Choose JustAnotherPanel." });
-    // VerifyFlow SMM retail pricing is fixed at an 80% profit-on-cost markup.
-    // Ignore client-supplied markup so individual and bulk publishing cannot drift.
-    const markupPercent = 80;
     const supplier = await readProvider(provider);
     if (!supplier.connected) return sendJson(res, 503, { ok: false, error: supplier.message || "Supplier catalogue is unavailable." });
     const fx = Number(process.env.VERIFYFLOW_USD_NGN_RATE || 1400);
     const toRetailMinor = service => {
       const rate = Number(service.supplierRateReported);
       if (!Number.isFinite(rate) || rate <= 0) return null;
-      const currency = String(service.supplierCurrency || "").toUpperCase();
-      const usdCost = currency === "USD" ? rate : currency === "NGN" && Number.isFinite(fx) && fx > 0 ? rate / fx : null;
-      if (usdCost === null) return null;
-      const retail = Math.ceil(usdCost * (1.80) * 100 - 1e-9);
-      return Number.isSafeInteger(retail) && retail > 0 ? retail : null;
+      return calculateSmmRetailRateMinorPer1000({
+        supplierRate: rate,
+        supplierCurrency: service.supplierCurrency,
+        usdNgnRate: fx
+      });
     };
     const serviceMeta = service => {
       const min = Number(service.min), max = Number(service.max);
