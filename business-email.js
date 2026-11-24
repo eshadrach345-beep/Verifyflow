@@ -38,7 +38,10 @@
     const unit = Number(overview?.pricePerMailboxMinor || 0);
     const configured = overview?.priceConfigured === true && overview?.checkoutConfigured === true &&
       Number.isSafeInteger(unit) && unit > 0;
-    priceKey = configured ? String(unit * count) : "";
+    const discountPercent = count >= 10 ? 15 : count >= 5 ? 10 : count >= 2 ? 5 : 0;
+    const discountedUnit = Math.round(unit * (100 - discountPercent) / 100);
+    const total = discountedUnit * count;
+    priceKey = configured ? String(total) : "";
     if (!configured) {
       priceEl.textContent = "Not yet available";
       priceNote.textContent = overview?.priceConfigured
@@ -47,8 +50,10 @@
       checkoutButton.disabled = true;
       return;
     }
-    priceEl.textContent = money(unit * count);
-    priceNote.textContent = money(unit) + " per mailbox · before applicable VAT";
+    priceEl.textContent = money(total);
+    priceNote.textContent = money(discountedUnit) + " per mailbox" +
+      (discountPercent ? " · " + discountPercent + "% quantity discount (saved " + money((unit - discountedUnit) * count) + ")" : "") +
+      " · before applicable VAT";
     checkoutButton.disabled = !domainSelect.value;
   }
 
