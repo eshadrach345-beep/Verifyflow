@@ -122,7 +122,8 @@ module.exports = async function handler(req, res) {
         products,
         productsTableReady,
         productsMessage: productsTableReady ? null : productsMessage,
-        catalogueLoaded: includeCatalogue,\n        updatedAt: new Date().toISOString()
+        catalogueLoaded: includeCatalogue,
+        updatedAt: new Date().toISOString()
       });
     }
 
