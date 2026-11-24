@@ -1331,8 +1331,8 @@ html,body{background:var(--vfr-bg)!important}
       const plans=Array.isArray(service.plans)&&service.plans.length?service.plans:[null];
       for(const plan of plans){
        const planId=plan?String(plan.id||""):"";
-       const rawName=String(service.name||serviceId).replace(/[-_]+/g," ").replace(/\\b\\w/g,c=>c.toUpperCase());
-       const planName=plan?String(plan.name||planId).replace(/[-_]+/g," ").replace(/\\b\\w/g,c=>c.toUpperCase()):"";
+       const rawName=String(service.name||serviceId).replace(/[-_]+/g," ").replace(/\b\w/g,c=>c.toUpperCase());
+       const planName=plan?String(plan.name||planId).replace(/[-_]+/g," ").replace(/\b\w/g,c=>c.toUpperCase()):"";
        imported.push({
         id:"proxycheap-catalog:"+serviceId+(planId?":"+planId:""),
         name:rawName+(planName?" · "+planName:""),
