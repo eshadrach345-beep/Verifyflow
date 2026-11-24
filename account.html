@@ -543,6 +543,27 @@
    add("Start count",data.startCount);
    add("Target URL",snapshot.targetUrl);
   }
+  if(order.product_type==="business_email"){
+   add("Email domain",data.domain);
+   add("Provisioning status",data.status||"pending");
+   if(data.dns_status==="propagating")add("DNS status","Connecting DNS — usually takes 5–15 minutes");
+   else if(data.dns_status==="active")add("DNS status","Active");
+   else if(data.dns_status==="manual_review")add("DNS status","Support review required");
+   const mailboxes=Array.isArray(data.mailboxes)?data.mailboxes:[];
+   mailboxes.forEach(mailbox=>{
+    const details=[mailbox.quotaMb?String(mailbox.quotaMb)+" MB":null,mailbox.status||null].filter(Boolean).join(" · ");
+    rows.push('<div class="service-detail"><span>Mailbox</span><strong>'+esc(mailbox.emailAddress||"")+(details?' <small>'+esc(details)+'</small>':'')+'</strong></div>');
+    if(mailbox.mailboxId){
+     rows.push('<div class="email-password-control"><button class="account-text-link" type="button" data-email-password="'+esc(mailbox.mailboxId)+'">Reveal initial password</button></div>');
+    }
+   });
+   if(data.webmail_url&&/^https:\/\//i.test(String(data.webmail_url))){
+    rows.push('<div class="service-detail"><span>Webmail</span><strong><a href="'+esc(data.webmail_url)+'" target="_blank" rel="noopener noreferrer">Open webmail ↗</a></strong></div>');
+   }
+   if(data.dns_status!=="active"){
+    rows.push('<div class="email-password-control"><button class="account-text-link" type="button" data-business-email-refresh>Refresh DNS status ↻</button></div>');
+   }
+  }
   if(order.product_type==="mobile_proxy"){
    if(data.gateway){
     const gateway=data.gateway;
@@ -594,6 +615,46 @@
   renderProfile(data.profile||fallbackUser||{});
  }
  document.getElementById("order-list").addEventListener("click",async event=>{
+  const passwordButton=event.target.closest("[data-email-password]");
+  if(passwordButton){
+   const group=passwordButton.parentElement;
+   if(passwordButton.dataset.revealed==="true"){
+    group.querySelector("[data-revealed-email-password]")?.remove();
+    passwordButton.dataset.revealed="false";
+    passwordButton.textContent="Reveal initial password";
+    return;
+   }
+   passwordButton.disabled=true;
+   passwordButton.textContent="Loading password…";
+   try{
+    const response=await fetch("/api/business-email/password",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({mailboxId:passwordButton.dataset.emailPassword})});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.ok)throw new Error(data.error||"Mailbox password could not be retrieved.");
+    const revealed=document.createElement("span");
+    revealed.setAttribute("data-revealed-email-password","");
+    revealed.className="profile-message";
+    revealed.textContent=data.emailAddress+": "+data.password;
+    group.appendChild(revealed);
+    passwordButton.dataset.revealed="true";
+    passwordButton.textContent="Hide initial password";
+   }catch(error){
+    passwordButton.textContent=error.message||"Password unavailable";
+   }finally{passwordButton.disabled=false;}
+   return;
+  }
+  const emailRefresh=event.target.closest("[data-business-email-refresh]");
+  if(emailRefresh){
+   emailRefresh.disabled=true;
+   emailRefresh.textContent="Checking DNS…";
+   try{
+    const response=await fetch("/api/business-email/overview",{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.ok)throw new Error(data.error||"DNS status could not be refreshed.");
+    await loadOrders();
+   }catch(error){emailRefresh.textContent=error.message||"DNS check failed";}
+   finally{emailRefresh.disabled=false;}
+   return;
+  }
   const renewalButton=event.target.closest("[data-rdp-autorenew]");
   if(renewalButton){
    renewalButton.disabled=true;
