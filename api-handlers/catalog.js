@@ -6,7 +6,6 @@ const {
 } = require("../lib/bitcall");
 const { sealCatalogProductToken } = require("../lib/catalog-token");
 const proxycheap = require("../lib/proxycheap");
-const voidmob = require("../lib/voidmob");
 
 function json(res, status, body, cacheControl = "private, no-store") {
   res.statusCode = status;
@@ -210,33 +209,8 @@ module.exports = async function handler(req, res) {
     }
   }
 
-  if (process.env.VOIDMOB_API_KEY) {
-    try {
-      // VoidMob currently supports long-term rentals in the US only. Do not pass
-      // the customer's OTP country here: doing so returns INVALID_CATALOG_SELECTION.
-      const services = await voidmob.getSmsServices("us");
-      rentalItems = voidmob.rentalRows(services, sealCatalogProductToken, "us");
-      if (!rentalItems.length) warnings.push("VoidMob returned no long-term rental offers for the US.");
-    } catch (error) {
-      console.error("[catalog/voidmob-rentals]", JSON.stringify({ code: error.code || "VOIDMOB_RENTAL_CATALOGUE_ERROR", status: error.status || null, message: error.providerMessage || null }));
-      warnings.push("Long-term number rental offers are temporarily unavailable.");
-    }
-    try {
-      const countriesAvailable = await voidmob.getDedicatedCountries();
-      dedicatedItems = voidmob.dedicatedRows(countriesAvailable, sealCatalogProductToken);
-      if (!dedicatedItems.length) warnings.push("VoidMob returned no in-stock dedicated number countries.");
-    } catch (error) {
-      console.error("[catalog/voidmob-dedicated]", JSON.stringify({ code: error.code || "VOIDMOB_DEDICATED_CATALOGUE_ERROR", status: error.status || null, message: error.providerMessage || null }));
-      warnings.push("Dedicated number offers are temporarily unavailable.");
-    }
-    try {
-      const plans = await voidmob.getProxyPlans();
-      proxyItems.push(...voidmob.proxyRows(plans, sealCatalogProductToken));
-    } catch (error) {
-      console.error("[catalog/voidmob-proxies]", JSON.stringify({ code: error.code || "VOIDMOB_PROXY_CATALOGUE_ERROR", status: error.status || null, message: error.providerMessage || null }));
-      warnings.push("VoidMob mobile proxy offers are temporarily unavailable.");
-    }
-  }
+  // Long-term rentals and dedicated numbers must be sourced from Bitcall.
+  // Keep them unavailable until the supported Bitcall API and fulfilment flow are verified.
 
   if (process.env.PROXYCHEAP_API_KEY && process.env.PROXYCHEAP_API_SECRET) {
     try {
@@ -255,11 +229,11 @@ module.exports = async function handler(req, res) {
     taxNote: "Displayed prices are before applicable VAT or local sales taxes. Applicable taxes are added separately at checkout based on the customer's billing location.",
     sections: {
       sms: { ok: true, items, message: items.length ? (items.some(item => item.orderingEnabled) ? null : lockedMessage) : warnings[0] || "No in-stock OTP offers were returned for this country." },
-      rentals: { ok: true, items: rentalItems, message: rentalItems.length ? "Long-term rental offers are listed. Checkout remains paused until VoidMob purchase and delivery handling is completed." : "Long-term number rental offers are not currently available." },
+      rentals: { ok: true, items: rentalItems, message: rentalItems.length ? "Long-term rental offers are listed. Checkout remains paused until the Bitcall purchase and delivery flow is verified." : "Bitcall long-term rental API integration is pending." },
       esim: { ok: true, items: esimItems, message: esimItems.length ? (esimItems.some(item => item.orderingEnabled) ? null : lockedMessage) : "No eSIM plans are currently available." },
       hlr: { ok: true, items: hlrItems, message: hlrItems.length ? (hlrItems.some(item => item.orderingEnabled) ? null : lockedMessage) : "No HLR products are currently available." },
       proxies: { ok: true, items: proxyItems, message: proxyItems.length ? (proxyItems.some(item => item.orderingEnabled) ? null : lockedMessage) : "Mobile proxy offers are not currently available." },
-      dedicated: { ok: true, items: dedicatedItems, message: dedicatedItems.length ? "Dedicated number offers are listed. Checkout remains paused until VoidMob purchase and delivery handling is completed." : "Dedicated number offers are not currently available." }
+      dedicated: { ok: true, items: dedicatedItems, message: dedicatedItems.length ? "Dedicated number offers are listed. Checkout remains paused until the Bitcall purchase and delivery flow is verified." : "No verified Bitcall dedicated-number catalogue is available yet." }
     },
     summary: { sms: items.length, rentals: rentalItems.length, esim: esimItems.length, proxies: proxyItems.length, dedicated: dedicatedItems.length, hlr: hlrItems.length },
     warnings
