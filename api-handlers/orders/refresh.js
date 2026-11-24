@@ -53,10 +53,15 @@ async function refreshNameSiloTransfer(orderId, userId) {
     }
     const finalOrderStatus = classification === "completed" ? "completed" :
       classification === "failed" ? "failed" : "processing";
+    const previousServiceData = order.metadata?.fulfilment?.serviceData &&
+      typeof order.metadata.fulfilment.serviceData === "object" ? order.metadata.fulfilment.serviceData : {};
+    const transferStatusChanged = String(previousServiceData.transferStatus || "") !== rawStatus ||
+      String(order.metadata?.fulfilment?.status || "") !== classification;
     const serviceData = {
+      ...previousServiceData,
       domain, status: classification, transferStatus: rawStatus,
       transferMessage: message, lastCheckedAt: checkedAt,
-      ...(classification === "completed" ? { transferredAt: checkedAt } : {})
+      ...(classification === "completed" ? { transferredAt: previousServiceData.transferredAt || checkedAt } : {})
     };
     await client.query(
       "UPDATE vf_orders SET status=$2,metadata=jsonb_set(COALESCE(metadata,'{}'::jsonb),'{fulfilment}',$3::jsonb,true),updated_at=NOW() WHERE id=$1",
@@ -71,7 +76,7 @@ async function refreshNameSiloTransfer(orderId, userId) {
           : "The domain transfer failed. Support must review the wallet refund.",
           JSON.stringify({domain,transferStatus:rawStatus,refunded:refund.applied,amountMinor:refund.amountMinor||null})]
       );
-    } else {
+    } else if (transferStatusChanged) {
       await client.query(
         "INSERT INTO vf_order_events (order_id,event_type,message,details) VALUES ($1,$2,$3,$4::jsonb)",
         [orderId,classification === "completed" ? "domain_transfer_completed" : "domain_transfer_status_updated",
