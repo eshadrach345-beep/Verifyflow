@@ -240,3 +240,51 @@ body{padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
 .admin-workspace-nav a{font-size:15px!important;line-height:1!important}
 .admin-quick-action-button{font:inherit!important;text-align:left!important;cursor:pointer!important}
 #admin-logout{background:#35354e!important}
+
+
+/* Final responsive correction: keep the admin workspace full-width and its
+   five-item navigation horizontal on phones; restore normal flow on desktop. */
+@media(max-width:760px){
+  html,body{width:100%!important;min-width:0!important;overflow-x:hidden!important}
+  body{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
+  .admin-shell{
+    display:block!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:100dvh!important;
+    box-sizing:border-box!important;
+    padding:16px 12px calc(104px + env(safe-area-inset-bottom))!important;
+    overflow:visible!important;
+  }
+  .admin-wrap{display:block!important;width:100%!important;max-width:none!important;min-width:0!important;margin:0 auto!important}
+  .admin-top,.admin-overview,.admin-quick-actions,.admin-section{width:100%!important;min-width:0!important;box-sizing:border-box!important}
+  .admin-workspace-nav{
+    position:fixed!important;top:auto!important;left:0!important;right:0!important;bottom:0!important;
+    transform:none!important;width:100%!important;max-width:none!important;min-width:0!important;
+    height:auto!important;min-height:68px!important;box-sizing:border-box!important;
+    display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+    align-items:stretch!important;gap:3px!important;margin:0!important;
+    padding:7px 7px calc(7px + env(safe-area-inset-bottom))!important;
+    border:0!important;border-top:1px solid var(--cp-border)!important;border-radius:0!important;
+    background:rgba(31,31,49,.98)!important;z-index:200!important;
+  }
+  .admin-workspace-nav a{
+    display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+    width:100%!important;min-width:0!important;min-height:48px!important;height:auto!important;
+    padding:6px 2px!important;white-space:normal!important;box-sizing:border-box!important;
+  }
+  .admin-workspace-nav a span{display:block!important;font-size:10px!important;line-height:1.15!important;text-align:center!important}
+  .admin-quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .admin-overview{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .admin-section{scroll-margin-top:16px!important}
+}
+@media(min-width:761px){
+  body{padding-bottom:0!important}
+  .admin-shell{width:100%!important;min-height:calc(100vh - 58px)!important;padding:28px 22px 56px!important;box-sizing:border-box!important}
+  .admin-wrap{width:100%!important;max-width:1460px!important;margin:0 auto!important}
+  .admin-workspace-nav{
+    position:sticky!important;top:8px!important;left:auto!important;right:auto!important;bottom:auto!important;
+    transform:none!important;width:auto!important;max-width:none!important;height:auto!important;
+    display:flex!important;grid-template-columns:none!important;
+  }
+}

@@ -84,7 +84,20 @@ module.exports = async function handler(req, res) {
       // Supplier catalogues and saved storefront products are independent.
       // If migration 006 has not been applied, still return the full supplier
       // service lists so the admin can inspect them and report the setup issue.
-      const providers = await Promise.all(PROVIDERS.map(readProvider));
+      const includeCatalogue = String(req.query?.catalogue || "") === "1";
+      // Keep the admin dashboard responsive: supplier APIs are only contacted
+      // when the Products section is opened, not during the initial dashboard load.
+      const providers = includeCatalogue
+        ? await Promise.all(PROVIDERS.map(readProvider))
+        : PROVIDERS.map(providerKey => {
+            const provider = require("../../lib/smm-catalog").PROVIDERS[providerKey];
+            const connected = Boolean(process.env[provider.keyEnv]);
+            return {
+              provider: providerKey, label: provider.label, connected,
+              message: connected ? "Catalogue has not been loaded yet." : "API key not configured.",
+              balance: null, currency: null, eligibleServices: []
+            };
+          });
       let products = [], productsTableReady = true;
       let productsMessage = null;
       try {
@@ -109,6 +122,7 @@ module.exports = async function handler(req, res) {
         products,
         productsTableReady,
         productsMessage: productsTableReady ? null : productsMessage,
+        catalogueLoaded: includeCatalogue,
         updatedAt: new Date().toISOString()
       });
     }

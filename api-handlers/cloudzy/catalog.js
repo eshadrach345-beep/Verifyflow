@@ -47,7 +47,7 @@ module.exports = async function handler(req, res) {
       orderingEnabled: orderingEnabled && plan.inStock,
       regions: catalog.regions,
       osTemplates: plan.osTemplates
-    }));
+    })).sort((a, b) => a.priceCents - b.priceCents || a.title.localeCompare(b.title));
     return json(res, 200, {
       ok: true, items, regions: catalog.regions, osTemplates: catalog.osTemplates,
       updatedAt: new Date().toISOString(),

@@ -1,7 +1,5 @@
 -- Repair wallet tables/indexes and SMM supplier ID type after older partial migrations.
 -- Safe to re-run. No payment is created or credited by this migration.
-BEGIN;
-
 -- Supplier IDs are provider-owned strings. Some early installs created the
 -- column as UUID, which makes numeric/string supplier IDs fail with 22P02.
 ALTER TABLE vf_smm_products
@@ -158,5 +156,3 @@ CREATE UNIQUE INDEX IF NOT EXISTS vf_wallet_topups_payment_reference_repair_uidx
   ON vf_wallet_topups(payment_reference);
 CREATE INDEX IF NOT EXISTS vf_wallet_topups_user_history_repair_idx
   ON vf_wallet_topups(user_id, created_at DESC);
-
-COMMIT;

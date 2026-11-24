@@ -129,7 +129,7 @@ module.exports = async function handler(req, res) {
   const country = validCountry(req.query?.country || "us");
   if (!country) return json(res, 400, { ok: false, error: "Enter a valid two-letter country code." });
 
-  let countries = [], items = [], esimItems = [], hlrItems = [], proxyItems = [];
+  let countries = [], items = [], esimItems = [], hlrItems = [], rentalItems = [], dedicatedItems = [], proxyItems = [];
   const warnings = [];
   const configured = Boolean(process.env.BITCALL_KEY_ID && process.env.BITCALL_API_SECRET);
   if (configured) {
@@ -144,7 +144,7 @@ module.exports = async function handler(req, res) {
       }
     } catch (error) {
       warnings.push("OTP offers are temporarily unavailable.");
-      console.error("[catalog/bitcall-otp]", JSON.stringify({ code: error.code || "BITCALL_OTP_CATALOGUE_ERROR", status: error.status || null }));
+      console.error("[catalog/bitcall-otp]", JSON.stringify({ code: error.code || "BITCALL_OTP_CATALOGUE_ERROR", status: error.status || null, message: error.providerMessage || null }));
     }
     try {
       const plans = await getEsimPlans();
@@ -178,7 +178,7 @@ module.exports = async function handler(req, res) {
         };
       }).filter(Boolean);
     } catch (error) {
-      console.error("[catalog/bitcall-esim]", JSON.stringify({ code: error.code || "BITCALL_ESIM_CATALOGUE_ERROR", status: error.status || null }));
+      console.error("[catalog/bitcall-esim]", JSON.stringify({ code: error.code || "BITCALL_ESIM_CATALOGUE_ERROR", status: error.status || null, message: error.providerMessage || null }));
       warnings.push("eSIM plans are temporarily unavailable.");
     }
     try {
@@ -204,17 +204,20 @@ module.exports = async function handler(req, res) {
         };
       }).filter(Boolean);
     } catch (error) {
-      console.error("[catalog/bitcall-hlr]", JSON.stringify({ code: error.code || "BITCALL_HLR_CATALOGUE_ERROR", status: error.status || null }));
+      console.error("[catalog/bitcall-hlr]", JSON.stringify({ code: error.code || "BITCALL_HLR_CATALOGUE_ERROR", status: error.status || null, message: error.providerMessage || null }));
       warnings.push("Number lookup products are temporarily unavailable.");
     }
   }
 
+  // Long-term rentals and dedicated numbers must be sourced from Bitcall.
+  // Keep them unavailable until the supported Bitcall API and fulfilment flow are verified.
+
   if (process.env.PROXYCHEAP_API_KEY && process.env.PROXYCHEAP_API_SECRET) {
     try {
-      proxyItems = await mobileProxyRows();
+      proxyItems.push(...await mobileProxyRows());
       if (!proxyItems.length) warnings.push("Proxy-Cheap has no supported rotating mobile proxy service available.");
     } catch (error) {
-      console.error("[catalog/proxycheap]", JSON.stringify({ code: error.code || "PROXYCHEAP_CATALOGUE_ERROR", status: error.status || null }));
+      console.error("[catalog/proxycheap]", JSON.stringify({ code: error.code || "PROXYCHEAP_CATALOGUE_ERROR", status: error.status || null, message: error.providerMessage || null }));
       warnings.push("Mobile proxy offers are temporarily unavailable.");
     }
   }
@@ -226,13 +229,13 @@ module.exports = async function handler(req, res) {
     taxNote: "Displayed prices are before applicable VAT or local sales taxes. Applicable taxes are added separately at checkout based on the customer's billing location.",
     sections: {
       sms: { ok: true, items, message: items.length ? (items.some(item => item.orderingEnabled) ? null : lockedMessage) : warnings[0] || "No in-stock OTP offers were returned for this country." },
-      rentals: unavailable("Long-term number rental offers are not currently available."),
+      rentals: { ok: true, items: rentalItems, message: rentalItems.length ? "Long-term rental offers are listed. Checkout remains paused until the Bitcall purchase and delivery flow is verified." : "Bitcall long-term rental API integration is pending." },
       esim: { ok: true, items: esimItems, message: esimItems.length ? (esimItems.some(item => item.orderingEnabled) ? null : lockedMessage) : "No eSIM plans are currently available." },
       hlr: { ok: true, items: hlrItems, message: hlrItems.length ? (hlrItems.some(item => item.orderingEnabled) ? null : lockedMessage) : "No HLR products are currently available." },
       proxies: { ok: true, items: proxyItems, message: proxyItems.length ? (proxyItems.some(item => item.orderingEnabled) ? null : lockedMessage) : "Mobile proxy offers are not currently available." },
-      dedicated: unavailable("Dedicated number offers are not currently available.")
+      dedicated: { ok: true, items: dedicatedItems, message: dedicatedItems.length ? "Dedicated number offers are listed. Checkout remains paused until the Bitcall purchase and delivery flow is verified." : "No verified Bitcall dedicated-number catalogue is available yet." }
     },
-    summary: { sms: items.length, rentals: 0, esim: esimItems.length, proxies: proxyItems.length, dedicated: 0, hlr: hlrItems.length },
+    summary: { sms: items.length, rentals: rentalItems.length, esim: esimItems.length, proxies: proxyItems.length, dedicated: dedicatedItems.length, hlr: hlrItems.length },
     warnings
   };
   return json(res, 200, body, "public, s-maxage=30, stale-while-revalidate=120");

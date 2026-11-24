@@ -5,11 +5,11 @@
   const $ = id => document.getElementById(id);
   const message = $("smm-product-message"), supplierSelect = $("smm-provider");
   const serviceSelect = $("smm-service-id"), productsBody = $("smm-products");
-  const saveButton = $("smm-save"), bulkButton = $("smm-bulk-publish"), publishAllButton = $("smm-publish-all");
+  const saveButton = $("smm-save"), bulkButton = $("smm-bulk-publish"), publishAllButton = $("smm-publish-all"), deduplicateButton = $("smm-deduplicate");
   const serviceList = $("smm-service-list"), searchInput = $("smm-service-search");
   const selectVisible = $("smm-select-visible"), selectAllButton = $("smm-select-all");
   const selectAllTop = $("smm-select-all-top");
-  let providers = [], products = [], productsTableReady = true, productsSetupMessage = "Apply database migration 010_smm_categories.sql before publishing categorized products.";
+  let providers = [], products = [], productsTableReady = true, catalogueLoaded = false, catalogueLoading = false, visibleLimit = 100, productsSetupMessage = "Apply database migration 010_smm_categories.sql before publishing categorized products.";
   const selectedServices = new Set();
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
@@ -52,19 +52,26 @@
   }
   function renderSelectionList() {
     const visible = visibleServices();
-    serviceList.innerHTML = visible.length ? visible.map(item =>
+    const page = visible.slice(0, visibleLimit);
+    serviceList.innerHTML = visible.length ? page.map(item =>
       '<label class="smm-service-option"><input type="checkbox" data-smm-service-check="' + esc(item.id) + '"' +
       (selectedServices.has(item.id) ? " checked" : "") + '><span><b>' + esc(item.name) + '</b><small>' +
       esc(item.platform || item.category || "Other") + ' → ' + esc(item.subcategory || "Other") + (item.confidence ? ' · ' + esc(item.confidence) : '') + ' · ID ' + esc(item.id) + ' · ' + esc(item.min) + '–' + esc(item.max) +
       ' · Supplier rate: ' + esc(item.supplierRateReported ?? "not provided") + ' ' + esc(item.supplierCurrency || "") + '/1K</small></span></label>'
-    ).join("") : '<div class="empty">No matching services in this supplier catalogue.</div>';
+    ).join("") + (visible.length > page.length ? '<button type="button" class="admin-btn" data-smm-show-more style="width:100%;margin-top:8px">Show next ' + Math.min(100, visible.length-page.length) + ' of ' + visible.length.toLocaleString() + ' matching services</button>' : '')
+      : '<div class="empty">' + (catalogueLoaded ? 'No matching services in this supplier catalogue.' : 'Open Products to load the supplier catalogue.') + '</div>';
     updateSelectionSummary();
   }
   function renderServices(selectedId) {
     const provider = currentSupplier();
     const services = provider?.services || [];
+    const options = services.slice(0, 100);
+    if (selectedId && !options.some(item => String(item.id) === String(selectedId))) {
+      const selected = services.find(item => String(item.id) === String(selectedId));
+      if (selected) options.push(selected);
+    }
     serviceSelect.innerHTML = '<option value="">Choose a service from ' + esc(provider?.label || "supplier") + '</option>' +
-      services.map(item => '<option value="' + esc(item.id) + '">' +
+      options.map(item => '<option value="' + esc(item.id) + '">' +
         esc(item.name) + ' · ID ' + esc(item.id) + ' · ' + esc(item.min) + '–' + esc(item.max) +
         (item.supplierRateReported ? ' · supplier rate ' + esc(item.supplierRateReported) + (provider.currency ? ' ' + esc(provider.currency) : '') + '/1K' : '') +
         '</option>').join("");
@@ -109,28 +116,14 @@
       '</div></td></tr>'
     ).join("");
   }
-  async function load() {
-    message.textContent = "Checking for duplicate listings and loading supplier services…";
-    let duplicateNote = "";
+  async function load(includeCatalogue = false) {
+    if (catalogueLoading) return;
+    catalogueLoading = Boolean(includeCatalogue);
+    message.textContent = includeCatalogue ? "Loading supplier catalogue in the background…" : "Loading saved SMM products…";
     try {
-      const cleanupResponse = await fetch("/api/admin/smm-products", {
-        method: "POST", credentials: "same-origin",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ action: "deduplicate" })
+      const response = await fetch("/api/admin/smm-products" + (includeCatalogue ? "?catalogue=1" : "?catalogue=0"), {
+        credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" }
       });
-      const cleanup = await cleanupResponse.json().catch(() => ({}));
-      if (cleanupResponse.ok && cleanup.ok && Number(cleanup.removedCount) > 0) {
-        duplicateNote = " Removed " + Number(cleanup.removedCount).toLocaleString() +
-          " duplicate listing(s); kept the highest-priced version in each group.";
-      } else if (!cleanupResponse.ok) {
-        duplicateNote = " Duplicate cleanup could not run: " + (cleanup.error || "Please refresh after signing in.");
-      }
-    } catch {
-      duplicateNote = " Duplicate cleanup could not be completed during this check.";
-    }
-    message.textContent = "Loading supplier services and saved products…";
-    try {
-      const response = await fetch("/api/admin/smm-products", { credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" } });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || "Social media product manager unavailable.");
       providers = data.providers || [];
@@ -145,17 +138,24 @@
       products = data.products || [];
       productsTableReady = data.productsTableReady !== false;
       productsSetupMessage = data.productsMessage || productsSetupMessage;
-      serviceSelect.disabled = false;
+      catalogueLoaded = Boolean(data.catalogueLoaded);
+      serviceSelect.disabled = !catalogueLoaded;
       renderServices(serviceSelect.value);
-      saveButton.disabled = !productsTableReady;
+      saveButton.disabled = !productsTableReady || !catalogueLoaded;
       renderProducts();
-      const summary = providers.map(p => p.label + ": " + (p.connected ? (p.services.length.toLocaleString() + " services loaded") : "not connected")).join(" · ");
-      message.textContent = "Supplier catalogues loaded · " + summary + " · " + products.length + " saved products.";
+      const summary = providers.map(p => p.label + ": " + (p.connected
+        ? (catalogueLoaded ? p.services.length.toLocaleString() + " services loaded" : "connected; catalogue loads when Products is opened")
+        : "not connected")).join(" · ");
+      message.textContent = (catalogueLoaded ? "Supplier catalogue loaded · " : "Admin products ready · ") + summary + " · " + products.length + " saved products.";
       if (data.productsTableReady === false) message.textContent += " · " + (data.productsMessage || "Apply the SMM product database migration before saving and publishing.");
-      message.textContent += duplicateNote;
     } catch (error) {
       message.textContent = error.message || "Unable to load SMM products.";
-      productsBody.innerHTML = '<tr><td colspan="7" class="empty">' + esc(message.textContent) + '</td></tr>';
+      if (includeCatalogue) {
+        catalogueLoaded = false;
+        serviceSelect.disabled = true;
+      }
+    } finally {
+      catalogueLoading = false;
     }
   }
   function clearForm() {
@@ -186,7 +186,7 @@
     $("smm-bulk-publisher")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   selectAllButton.addEventListener("click", selectAllServices);
-  selectAllTop?.addEventListener("click", selectAllServices);
+  selectAllTop?.addEventListener("click", async () => { if (!catalogueLoaded) await load(true); selectAllServices(); });
   selectVisible.addEventListener("change", () => {
     visibleServices().forEach(item => selectVisible.checked
       ? selectedServices.add(item.id) : selectedServices.delete(item.id));
@@ -196,7 +196,8 @@
     selectedServices.clear();
     renderSelectionList();
   });
-  searchInput.addEventListener("input", renderSelectionList);
+  searchInput.addEventListener("input", () => { visibleLimit = 100; renderSelectionList(); });
+  serviceList.addEventListener("click", event => { if (event.target.closest("[data-smm-show-more]")) { visibleLimit += 100; renderSelectionList(); } });
   serviceList.addEventListener("change", event => {
     const checkbox = event.target.closest("[data-smm-service-check]");
     if (!checkbox) return;
@@ -266,6 +267,30 @@
     } finally { updateSelectionSummary(); }
   });
 
+  deduplicateButton?.addEventListener("click", async () => {
+    if (!productsTableReady) { message.textContent = "Apply the SMM database migration before cleaning duplicate listings."; return; }
+    if (!window.confirm("Hide lower-priced duplicate SMM listings? The highest-priced version of each matching product and quantity range will remain published.")) return;
+    deduplicateButton.disabled = true;
+    deduplicateButton.textContent = "Cleaning duplicates…";
+    try {
+      const response = await fetch("/api/admin/smm-products", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ action: "deduplicate" })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Duplicate listings could not be cleaned.");
+      await load();
+      message.textContent = "Duplicate cleanup complete: " + Number(data.removedCount || 0).toLocaleString() +
+        " lower-priced duplicate listings hidden; the highest-priced version was retained.";
+    } catch (error) {
+      message.textContent = error.message || "Duplicate cleanup failed.";
+    } finally {
+      deduplicateButton.disabled = false;
+      deduplicateButton.textContent = "Clean duplicate listings";
+    }
+  });
+
   publishAllButton?.addEventListener("click", async () => {
     const supplier = currentSupplier(), markup = markupPercent();
     const total = supplier?.services?.length || 0;
@@ -331,6 +356,7 @@
       hide.disabled = false;
     }
   });
-  document.getElementById("refresh")?.addEventListener("click", load);
-  load();
+  document.querySelectorAll('.admin-workspace-nav a[href="#smm-products-manager"], .admin-quick-action[href="#smm-products-manager"]').forEach(link => link.addEventListener("click", () => { if (!catalogueLoaded) load(true); }));
+  document.getElementById("refresh")?.addEventListener("click", () => load(catalogueLoaded));
+  load(false);
 })();

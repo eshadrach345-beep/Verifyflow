@@ -1,13 +1,19 @@
 const { Client } = require("pg");
+const { secureDatabaseOptions } = require("../lib/auth");
 const fs = require("node:fs");
 const path = require("node:path");
 
 async function main() {
-  if (!process.env.DATABASE_URL) {
-    throw new Error("DATABASE_URL is required. Configure it in the server environment.");
+  // Schema changes must use Supabase's direct/non-pooling endpoint where available.
+  const databaseUrl = process.env.SUPABASE_DATABASE_URL ||
+    process.env.SUPABASE_POSTGRES_URL_NON_POOLING ||
+    process.env.DATABASE_URL ||
+    process.env.SUPABASE_POSTGRES_URL;
+  if (!databaseUrl) {
+    throw new Error("A Supabase direct PostgreSQL URL or DATABASE_URL is required.");
   }
   const client = new Client({
-    connectionString: process.env.DATABASE_URL,
+    ...secureDatabaseOptions(databaseUrl),
     connectionTimeoutMillis: 10000,
     application_name: "verifyflow-migrations"
   });

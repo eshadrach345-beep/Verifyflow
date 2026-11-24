@@ -4,6 +4,7 @@ const fs = require("node:fs");
 
 const migration = fs.readFileSync("db/migrations/009_wallet_smm_schema_repair.sql", "utf8");
 const currentSchema = fs.readFileSync("db/migrations/023_restore_current_rdp_wallet_schema.sql", "utf8");
+const refundReversal = fs.readFileSync("db/migrations/024_allow_wallet_refund_reversals.sql", "utf8");
 const readiness = fs.readFileSync("lib/launch-readiness.js", "utf8");
 const wallet = fs.readFileSync("lib/wallet.js", "utf8");
 const walletApi = fs.readFileSync("api-handlers/wallet/index.js", "utf8");
@@ -11,6 +12,12 @@ const depositApi = fs.readFileSync("api-handlers/wallet/deposit.js", "utf8");
 const smmApi = fs.readFileSync("api-handlers/admin/smm-products.js", "utf8");
 const checkout = fs.readFileSync("dashboard-checkout.js", "utf8");
 const account = fs.readFileSync("account.html", "utf8");
+
+const migrationFiles = fs.readdirSync("db/migrations").filter(name => /^\d+_[a-z0-9_]+\.sql$/i.test(name));
+for (const file of migrationFiles) {
+  const sql = fs.readFileSync("db/migrations/" + file, "utf8");
+  assert.doesNotMatch(sql, /^\s*(BEGIN|COMMIT)\s*;/im, file + " must use the migration runner transaction");
+}
 
 assert.match(migration, /ALTER COLUMN supplier_service_id TYPE TEXT/);
 assert.match(migration, /vf_smm_products_one_active_supplier_service_uidx/);
@@ -31,12 +38,14 @@ assert.ok(smmApi.includes("ON CONFLICT (provider, supplier_service_id) WHERE is_
 assert.ok(checkout.includes("selectProduct") && checkout.includes("tryOpenRequestedProduct"));
 assert.ok(account.includes("accountReturnTo") && account.includes("window.location.replace(accountReturnTo)"));
 
+assert.ok(refundReversal.includes("balance_minor >= 0"));
+assert.ok(refundReversal.includes("DROP CONSTRAINT"));
 assert.ok(currentSchema.includes("CREATE TABLE IF NOT EXISTS vf_cloudzy_servers"));
 assert.ok(currentSchema.includes("vf_cloudzy_servers_renewal_due_idx"));
 assert.ok(currentSchema.includes("SQLSTATE 42P01"));
 assert.ok(currentSchema.includes("'cloudzy','proxycheap'"));
 assert.ok(currentSchema.includes("CHECK (provider IN ('monnify','squad','nowpayments'))"));
 assert.ok(currentSchema.includes("'subscription_renewal'"));
-assert.ok(currentSchema.includes("BEGIN;") && currentSchema.includes("COMMIT;"));
+assert.ok(!currentSchema.includes("BEGIN;") && !currentSchema.includes("COMMIT;"));
 
 console.log("VerifyFlow wallet and SMM schema repair tests passed.");

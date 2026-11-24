@@ -1,6 +1,4 @@
 -- One-period-at-a-time Cloudzy renewal controls, backed by the VerifyFlow wallet ledger.
-BEGIN;
-
 ALTER TABLE vf_wallet_transactions DROP CONSTRAINT IF EXISTS vf_wallet_transactions_transaction_type_check;
 ALTER TABLE vf_wallet_transactions ADD CONSTRAINT vf_wallet_transactions_transaction_type_check
   CHECK (transaction_type IN ('deposit','purchase','refund','reversal','adjustment','subscription_renewal'));
@@ -21,5 +19,3 @@ ALTER TABLE vf_cloudzy_servers ADD CONSTRAINT vf_cloudzy_servers_renewal_state_c
 CREATE INDEX IF NOT EXISTS vf_cloudzy_servers_renewal_due_idx
   ON vf_cloudzy_servers(next_renewal_at)
   WHERE auto_renew_enabled = TRUE AND next_renewal_at IS NOT NULL;
-
-COMMIT;

@@ -18,12 +18,19 @@ module.exports = async function handler(req,res) {
   if(!sameOrigin(req)) return sendJson(res,403,{ok:false,error:"Request could not be verified."});
   // Preview deployments share production database credentials; never initiate real wallet payments there.
   if(process.env.VERCEL_ENV==="preview") return sendJson(res,503,{ok:false,error:"Wallet funding is available only on the live VerifyFlow website."});
+  if (process.env.VERCEL_ENV === "production" && process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED !== "true") {
+    return sendJson(res, 503, { ok: false, error: "Wallet funding is temporarily paused until VerifyFlow finishes live payment and supplier verification." });
+  }
   let body; try{body=await readJson(req);}catch{return sendJson(res,400,{ok:false,error:"Enter a valid wallet amount."});}
   try{
     const user=await getSessionUser(req);
     if(!user) return sendJson(res,401,{ok:false,error:"Please sign in to fund your wallet."});
     const paymentMethod=String(body.paymentMethod||"squad").toLowerCase();
     if(!["squad","nowpayments"].includes(paymentMethod)) return sendJson(res,400,{ok:false,error:"Choose Squad or Crypto as your payment method."});
+    if (process.env.VERCEL_ENV === "production" && paymentMethod === "squad" &&
+        String(process.env.SQUAD_ENVIRONMENT || "").trim().toLowerCase() !== "live") {
+      return sendJson(res, 503, { ok: false, error: "Wallet funding is temporarily unavailable while the production payment gateway is not in LIVE mode." });
+    }
     const walletAmountMinor=Number(body.amountUsdCents);
     if(!Number.isSafeInteger(walletAmountMinor)||walletAmountMinor<500||walletAmountMinor>100000)
       return sendJson(res,400,{ok:false,error:"Wallet funding must be between $5 and $1,000 per deposit."});
