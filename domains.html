@@ -58,6 +58,19 @@
 <label class="wide">Street address<input name="address" autocomplete="street-address" required maxlength="180"></label><label>City<input name="city" required maxlength="80"></label><label>State / region<input name="state" required maxlength="80"></label><label>Postal code<input name="postalCode" required maxlength="24"></label><label>Country<input name="country" required maxlength="64"></label><label>Email<input name="email" type="email" required maxlength="254"></label><label>Phone (include country code)<input name="phone" type="tel" required maxlength="32" placeholder="+234…"></label>
 <label>Registration term<select name="years"><option value="1">1 year</option><option value="2">2 years</option><option value="3">3 years</option><option value="5">5 years</option><option value="10">10 years</option></select></label></div>
 <p class="vf-domain-muted">Verify spelling and contact details before paying. Domain registrations are generally not reversible after successful registration.</p><button type="submit" id="vf-domain-buy-submit">Register with wallet</button><div id="vf-domain-purchase-status" role="status" aria-live="polite"></div></form></section>
+<section class="vf-domain-panel" id="vf-domain-transfer-panel">
+<h2>Transfer a domain to VerifyFlow</h2>
+<p class="vf-domain-muted">Move a domain from another registrar into your NameSilo-managed VerifyFlow account. Before starting, unlock the domain, confirm it is eligible for transfer, and obtain its current EPP / authorization code. The transfer may remain pending while the current registrar, registry and registrant email approval are processed.</p>
+<form id="vf-domain-transfer-form" class="vf-domain-contact">
+<div class="vf-domain-contact-grid">
+<label>Domain name<input name="domain" type="text" autocomplete="url" placeholder="yourdomain.com" required maxlength="253"></label>
+<label>Transfer authorization code (EPP)<input name="authCode" type="password" autocomplete="off" required maxlength="256"></label>
+</div>
+<p id="vf-domain-transfer-estimate" class="vf-domain-muted">Transfer price is based on the extension catalogue and is rechecked before checkout.</p>
+<p id="vf-domain-transfer-gate" class="vf-domain-alert">Domain transfers are temporarily paused while VerifyFlow completes live payment and registrar launch checks.</p>
+<button type="submit" id="vf-domain-transfer-submit" disabled>Transfer with VerifyFlow wallet</button>
+<div id="vf-domain-transfer-status" role="status" aria-live="polite"></div>
+</form></section>
 <section class="vf-domain-panel">
 <h2>Domain extension catalogue</h2><p class="vf-domain-muted">Live registration, renewal and transfer prices for supported domain extensions. Prices are shown in USD.</p>
 <div id="vf-domain-catalogue" class="vf-domain-muted">Loading current domain prices…</div>
