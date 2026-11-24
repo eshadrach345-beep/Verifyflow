@@ -131,9 +131,11 @@ module.exports = async function handler(req, res) {
       throw error;
     } finally { client.release(); }
 
+    let transferAccepted = false;
     try {
       // The EPP code is passed directly to NameSilo and is never persisted or logged.
       const response = await namesilo.transferDomain({domain,authCode});
+      transferAccepted = true;
       const transferMessage = String(response?.message || "NameSilo accepted the transfer request.");
       const transferAmount = Number(response?.order_amount);
       const amountMismatch = Number.isFinite(transferAmount) && transferAmount > 0 &&
@@ -159,7 +161,7 @@ module.exports = async function handler(req, res) {
           ? "NameSilo accepted the transfer. The supplier amount differs from the quote and is being reviewed; the transfer status will be updated in your orders."
           : "NameSilo accepted the transfer request. It is not complete yet; follow the transfer instructions and refresh the order status for updates."});
     } catch (error) {
-      if (uncertain(error)) {
+      if (transferAccepted || uncertain(error)) {
         await pool.query(
           "UPDATE vf_orders SET status='processing',metadata=jsonb_set(COALESCE(metadata,'{}'::jsonb),'{fulfilment}',$2::jsonb,true),updated_at=NOW() WHERE id=$1",
           [orderId,JSON.stringify({status:"unknown",supplierStatus:"outcome_unknown",serviceData:{domain,status:"unknown",transferStatus:"Awaiting NameSilo reconciliation"}})]
