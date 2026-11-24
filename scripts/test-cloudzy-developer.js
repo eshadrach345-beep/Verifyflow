@@ -29,6 +29,9 @@ async function main() {
   assert.ok(calls.every(call => call.options.headers["API-Token"] === env.CLOUDZY_DEVELOPER_API_TOKEN));
   assert.ok(calls.some(call => call.url === "https://api.cloudzy.com/developers/v1/applications"));
 
+  assert.equal(cloudzy.appInstallEnabled(env), false, "new Developer API catalogue must not use the old provisioning route without confirmation");
+  assert.equal(cloudzy.appInstallEnabled({}), true, "legacy OCA installs keep their existing route");
+  assert.equal(cloudzy.appInstallEnabled({ CLOUDZY_DEVELOPER_API_TOKEN: "x", CLOUDZY_DEVELOPER_APP_PROVISIONING_CONFIRMED: "true" }), true);
   await assert.rejects(
     () => cloudzy.list("applications", { env: {}, fetch }),
     error => error.code === "CLOUDZY_DEVELOPER_NOT_CONFIGURED"
