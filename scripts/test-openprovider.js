@@ -63,7 +63,7 @@ const client = require("../lib/openprovider");
   global.fetch = async () => new Response(JSON.stringify({ code: 401, desc: "Invalid credentials", data: {} }), {
     status: 401, headers: { "Content-Type": "application/json" }
   });
-  await assert.rejects(() => client.login(), error => error.code === "OPENPROVIDER_AUTH_FAILED");
+  await assert.rejects(() => client.request("GET", "mailcow/dkim"), error => error.code === "OPENPROVIDER_AUTH_FAILED");
   console.log("Openprovider API client tests passed.");
 })().catch(error => {
   console.error(error);
