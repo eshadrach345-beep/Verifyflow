@@ -4,6 +4,8 @@
 // to /api?path=... so nested endpoints do not depend on platform catch-all routing.
 const routes = {
   "account/profile": require("../api-handlers/account/profile"),
+  "business-email/overview": require("../api-handlers/business-email/overview"),
+  "business-email/password": require("../api-handlers/business-email/password"),
   "admin/access": require("../api-handlers/admin/access"),
   "proxies/catalog": require("../api-handlers/proxies/catalog"),
   "proxies/quote": require("../api-handlers/proxies/quote"),
