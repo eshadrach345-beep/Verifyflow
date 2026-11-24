@@ -103,8 +103,12 @@
     }
   }
 
-  quantitySelect.addEventListener("change", renderMailboxes);
-  domainSelect.addEventListener("change", updatePrice);
+  const rotateCheckoutKey = () => { activeCheckoutKey = crypto.randomUUID(); };
+  quantitySelect.addEventListener("change", () => { rotateCheckoutKey(); renderMailboxes(); });
+  domainSelect.addEventListener("change", () => { rotateCheckoutKey(); updatePrice(); });
+  mailboxesEl.addEventListener("input", rotateCheckoutKey);
+  document.getElementById("vf-mail-country").addEventListener("input", rotateCheckoutKey);
+  document.getElementById("vf-mail-payment").addEventListener("change", rotateCheckoutKey);
   renderMailboxes();
 
   checkoutButton.addEventListener("click", async () => {
