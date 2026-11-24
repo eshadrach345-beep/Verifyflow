@@ -41,6 +41,7 @@ module.exports = async function handler(req, res) {
   try { body = await readJson(req); } catch { return responseError(res,400,"Please submit valid domain renewal details."); }
 
   let orderId = null, orderNumber = null, paymentMinor = 0, domain = "", user = null;
+  let renewalAccepted = false, renewalCompleted = false, confirmedExpiry = null;
   try {
     user = await getSessionUser(req);
     if (!user) return responseError(res,401,"Please sign in before renewing a domain.");
@@ -143,12 +144,12 @@ module.exports = async function handler(req, res) {
       throw error;
     } finally { client.release(); }
 
-    let renewalAccepted = false;
     try {
       const renewal = await namesilo.renewDomain({domain,years});
       renewalAccepted = true;
       const after = await namesilo.getDomainInfo(domain);
       const newExpiry = expiryDate(after?.expires);
+      confirmedExpiry = newExpiry;
       const amount = Number(renewal?.order_amount);
       const amountMismatch = Number.isFinite(amount) && amount > 0 && Math.ceil(amount * 100) !== supplierPriceCents;
       if (!newExpiry || newExpiry.getTime() <= expiry.getTime()) {
@@ -167,6 +168,7 @@ module.exports = async function handler(req, res) {
         "UPDATE vf_orders SET status='completed',supplier_order_id=$2,metadata=jsonb_set(COALESCE(metadata,'{}'::jsonb),'{fulfilment}',$3::jsonb,true),updated_at=NOW() WHERE id=$1",
         [orderId,domain,JSON.stringify({status:"completed",supplierStatus:"renewed",serviceData:{domain,years,status:"completed",previousExpiry:expiry.toISOString(),expiresAt:newExpiry.toISOString(),renewedAt:new Date().toISOString(),supplierAmountMismatch:amountMismatch}})]
       );
+      renewalCompleted = true;
       await pool.query(
         "INSERT INTO vf_order_events (order_id,event_type,message,details) VALUES ($1,'domain_renewal_completed','NameSilo confirmed the domain expiration date was extended.',$2::jsonb)",
         [orderId,JSON.stringify({domain,previousExpiry:expiry.toISOString(),expiresAt:newExpiry.toISOString(),amountMismatch})]
@@ -174,6 +176,11 @@ module.exports = async function handler(req, res) {
       return sendJson(res,200,{ok:true,orderId,orderNumber,domain,status:"completed",expiresAt:newExpiry.toISOString(),
         message:amountMismatch?"The domain renewal is confirmed. NameSilo's supplier amount differed from the catalogue estimate and is flagged for support reconciliation.":"Your domain renewal is confirmed by NameSilo."});
     } catch(error) {
+      if (renewalCompleted) {
+        return sendJson(res,200,{ok:true,orderId,orderNumber,domain,status:"completed",
+          expiresAt:confirmedExpiry?.toISOString()||null,
+          message:"NameSilo confirmed the domain renewal. The account order is marked complete; the final event log update may need support review."});
+      }
       if (renewalAccepted || uncertain(error)) {
         await pool.query(
           "UPDATE vf_orders SET status='processing',metadata=jsonb_set(COALESCE(metadata,'{}'::jsonb),'{fulfilment}',$2::jsonb,true),updated_at=NOW() WHERE id=$1",
