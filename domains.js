@@ -11,6 +11,8 @@
   const purchaseButton = document.getElementById("vf-domain-buy-submit");
   let selectedDomain = "";
   let selectedCheckoutKey = "";
+  let domainOrderingEnabled = false;
+  let purchaseDisabledMessage = "Domain registration is temporarily paused while VerifyFlow completes live payment and registrar launch checks.";
   const money = value => "$" + Number(value).toFixed(2);
   const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
@@ -20,6 +22,12 @@
       const response = await fetch("/api/domains/catalog", { cache: "no-store", headers: { Accept: "application/json" } });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok || !Array.isArray(data.items)) throw new Error("Live domain prices are temporarily unavailable. Please try again later.");
+      domainOrderingEnabled = data.orderingEnabled === true;
+      purchaseDisabledMessage = String(data.purchaseMessage || purchaseDisabledMessage);
+      if (selectedDomain) {
+        purchasePanel.hidden = !domainOrderingEnabled;
+        purchaseStatus.textContent = domainOrderingEnabled ? "" : purchaseDisabledMessage;
+      }
       catalogue.innerHTML = '<div class="vf-domain-table-wrap"><table class="vf-domain-table"><thead><tr><th>Extension</th><th>Registration / year</th><th>Renewal / year</th><th>Transfer</th></tr></thead><tbody>' +
         data.items.map(item => '<tr><td>' + escapeHtml(item.tld) + '</td><td>' + money(item.retailRegistrationUsd) + '</td><td>' + (item.retailRenewalUsd == null ? "—" : money(item.retailRenewalUsd)) + '</td><td>' + (item.retailTransferUsd == null ? "—" : money(item.retailTransferUsd)) + '</td></tr>').join("") +
         '</tbody></table></div><p class="vf-domain-muted">Showing ' + data.count + ' extensions. Prices refreshed ' + new Date(data.updatedAt).toLocaleString() + '.</p>';
@@ -42,8 +50,8 @@
       result.innerHTML = '<div class="vf-domain-result"><strong>' + escapeHtml(data.domain) + '</strong><span class="vf-domain-status">' + label + '</span></div><p class="vf-domain-muted">Confirm the final price and availability at checkout before registering. Search results do not reserve a domain.</p>';
       selectedDomain = data.status === "available" ? data.domain : "";
       selectedCheckoutKey = selectedDomain ? crypto.randomUUID() : "";
-      purchasePanel.hidden = !selectedDomain;
-      if (selectedDomain) purchaseStatus.textContent = "";
+      purchasePanel.hidden = !selectedDomain || !domainOrderingEnabled;
+      if (selectedDomain) purchaseStatus.textContent = domainOrderingEnabled ? "" : purchaseDisabledMessage;
       status.textContent = data.status === "unknown" ? "We could not confirm availability. Please retry in a moment." : "Search completed.";
     } catch (error) {
       result.textContent = error.message || "Domain availability could not be checked right now. Please try again.";
@@ -54,7 +62,7 @@
   });
   purchaseForm.addEventListener("submit", async event => {
     event.preventDefault();
-    if (!selectedDomain) return;
+    if (!selectedDomain || !domainOrderingEnabled) return;
     purchaseButton.disabled = true;
     purchaseStatus.textContent = "Confirming price, availability and wallet payment…";
     const values = Object.fromEntries(new FormData(purchaseForm).entries());
