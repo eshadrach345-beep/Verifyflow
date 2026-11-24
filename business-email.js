@@ -112,7 +112,7 @@
   renderMailboxes();
 
   checkoutButton.addEventListener("click", async () => {
-    if (!overview?.priceConfigured || !domainSelect.value || checkoutButton.disabled) return;
+    if (!overview?.priceConfigured || !overview?.checkoutConfigured || !domainSelect.value || checkoutButton.disabled) return;
     const boxes = [...mailboxesEl.querySelectorAll(".vf-mail-mailbox")].map(row => ({
       prefix: row.querySelector("[data-prefix]").value.trim(),
       displayName: row.querySelector("[data-name]").value.trim(),
@@ -169,7 +169,7 @@
     } catch (error) {
       statusEl.textContent = error.message || "Secure checkout could not be prepared.";
     } finally {
-      checkoutButton.disabled = !overview?.priceConfigured || !domainSelect.value;
+      updatePrice();
       checkoutButton.textContent = "Continue to secure checkout";
     }
   });
