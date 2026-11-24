@@ -9,6 +9,13 @@
   const purchaseForm = document.getElementById("vf-domain-purchase-form");
   const purchaseStatus = document.getElementById("vf-domain-purchase-status");
   const purchaseButton = document.getElementById("vf-domain-buy-submit");
+  const transferForm = document.getElementById("vf-domain-transfer-form");
+  const transferButton = document.getElementById("vf-domain-transfer-submit");
+  const transferStatus = document.getElementById("vf-domain-transfer-status");
+  const transferEstimate = document.getElementById("vf-domain-transfer-estimate");
+  const transferGate = document.getElementById("vf-domain-transfer-gate");
+  const transferDomainInput = transferForm.querySelector('[name="domain"]');
+  let domainPrices = [];
   let selectedDomain = "";
   let selectedCheckoutKey = "";
   let domainOrderingEnabled = false;
@@ -39,6 +46,11 @@
       if (!response.ok || !data.ok || !Array.isArray(data.items)) throw new Error("Live domain prices are temporarily unavailable. Please try again later.");
       domainOrderingEnabled = data.orderingEnabled === true;
       purchaseDisabledMessage = String(data.purchaseMessage || purchaseDisabledMessage);
+      domainPrices = data.items;
+      transferButton.disabled = !domainOrderingEnabled;
+      transferGate.hidden = domainOrderingEnabled;
+      transferGate.textContent = domainOrderingEnabled ? "" : purchaseDisabledMessage;
+      transferButton.textContent = domainOrderingEnabled ? "Transfer with VerifyFlow wallet" : "Transfers temporarily paused";
       updatePurchaseState();
       catalogue.innerHTML = '<div class="vf-domain-table-wrap"><table class="vf-domain-table"><thead><tr><th>Extension</th><th>Registration / year</th><th>Renewal / year</th><th>Transfer</th></tr></thead><tbody>' +
         data.items.map(item => '<tr><td>' + escapeHtml(item.tld) + '</td><td>' + money(item.retailRegistrationUsd) + '</td><td>' + (item.retailRenewalUsd == null ? "—" : money(item.retailRenewalUsd)) + '</td><td>' + (item.retailTransferUsd == null ? "—" : money(item.retailTransferUsd)) + '</td></tr>').join("") +
@@ -47,6 +59,50 @@
       catalogue.textContent = error.message || "Live domain prices are temporarily unavailable. Please try again later.";
     }
   }
+  function updateTransferEstimate() {
+    const domain = String(transferDomainInput.value || "").trim().toLowerCase();
+    const item = domainPrices.filter(row => domain.endsWith(String(row.tld || "").toLowerCase()))
+      .sort((a,b) => String(b.tld).length - String(a.tld).length)[0];
+    const value = Number(item?.retailTransferUsd);
+    transferEstimate.textContent = Number.isFinite(value) && value > 0
+      ? "Estimated transfer price: " + money(value) + " USD before any applicable VAT. The server rechecks the final supplier price before charging."
+      : "No transfer price is available for this extension yet. The transfer cannot proceed until NameSilo returns a verified price.";
+  }
+  transferDomainInput.addEventListener("input", updateTransferEstimate);
+  transferForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!domainOrderingEnabled) return;
+    transferButton.disabled = true;
+    transferStatus.textContent = "Checking transfer eligibility and confirming wallet payment…";
+    const values = Object.fromEntries(new FormData(transferForm).entries());
+    let receivedResponse = false;
+    try {
+      const response = await fetch("/api/domains/transfer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          domain: values.domain,
+          authCode: values.authCode,
+          checkoutKey: crypto.randomUUID()
+        })
+      });
+      receivedResponse = true;
+      const data = await response.json().catch(() => ({}));
+      transferForm.elements.authCode.value = "";
+      if (!response.ok || !data.ok) {
+        transferStatus.textContent = data.error || "The transfer could not be started.";
+        if (response.status < 500) transferButton.disabled = false;
+        else transferStatus.textContent += " Check your account orders before attempting again.";
+        return;
+      }
+      transferStatus.textContent = (data.message || "Transfer request submitted.") + " Order " + data.orderNumber + ".";
+      transferButton.disabled = true;
+    } catch (error) {
+      transferForm.elements.authCode.value = "";
+      transferStatus.textContent = "We could not confirm the response. Check your VerifyFlow orders before retrying to avoid submitting a duplicate domain transfer.";
+      transferButton.disabled = true;
+    }
+  });
   form.addEventListener("submit", async event => {
     event.preventDefault();
     const domain = input.value.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/$/, "");
@@ -89,6 +145,7 @@
       purchaseButton.disabled = true;
     } catch (error) { purchaseStatus.textContent = error.message || "Domain registration could not be completed."; purchaseButton.disabled = false; }
   });
+  updateTransferEstimate();
   loadPrices();
 })();
 
