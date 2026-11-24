@@ -11,7 +11,7 @@ BEGIN
     FROM pg_constraint
     WHERE conrelid = 'public.vf_wallet_accounts'::regclass
       AND contype = 'c'
-      AND pg_get_constraintdef(oid) ~* 'balance_minor\\s*>=\\s*0'
+      AND replace(replace(pg_get_constraintdef(oid), '(', ''), ')', '') ILIKE '%balance_minor >= 0%'
   LOOP
     EXECUTE format(
       'ALTER TABLE public.vf_wallet_accounts DROP CONSTRAINT %I',
