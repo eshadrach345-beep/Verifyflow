@@ -40,6 +40,6 @@ assert.ok(currentSchema.includes("SQLSTATE 42P01"));
 assert.ok(currentSchema.includes("'cloudzy','proxycheap'"));
 assert.ok(currentSchema.includes("CHECK (provider IN ('monnify','squad','nowpayments'))"));
 assert.ok(currentSchema.includes("'subscription_renewal'"));
-assert.ok(currentSchema.includes("BEGIN;") && currentSchema.includes("COMMIT;"));
+assert.ok(!currentSchema.includes("BEGIN;") && !currentSchema.includes("COMMIT;"));
 
 console.log("VerifyFlow wallet and SMM schema repair tests passed.");
