@@ -777,6 +777,8 @@ html,body{background:var(--vfr-bg)!important}
     <div class="catalog-tabs" role="tablist" aria-label="Product categories">
       <button class="catalog-tab is-active" data-catalog-tab="all" type="button" aria-selected="true">All products</button>
       <button class="catalog-tab" data-catalog-tab="sms" type="button" aria-selected="false">SMS verification</button>
+      <button class="catalog-tab" data-catalog-tab="rentals" type="button" aria-selected="false">Number rentals</button>
+      <button class="catalog-tab" data-catalog-tab="dedicated" type="button" aria-selected="false">Dedicated numbers</button>
       <button class="catalog-tab" data-catalog-tab="esim" type="button" aria-selected="false">eSIM plans</button>
       <button class="catalog-tab" data-catalog-tab="proxies" type="button" aria-selected="false">Mobile proxies</button>
       <button class="catalog-tab" data-catalog-tab="hlr" type="button" aria-selected="false">HLR lookup</button>
@@ -827,7 +829,7 @@ html,body{background:var(--vfr-bg)!important}
  const ordersList=document.getElementById("orders-list");
  const ordersCount=document.getElementById("orders-count");
  const categoryLabels={all:"All products",sms:"SMS verification",rentals:"Long-term numbers",esim:"eSIM plans",proxies:"Mobile proxies",dedicated:"Dedicated numbers",hlr:"HLR lookup",marketing:"Social Media Boosters",rdp:"RDP Servers"};
- const categoryKeys=["sms","esim","proxies","hlr","marketing","rdp"];
+ const categoryKeys=["sms","rentals","dedicated","esim","proxies","hlr","marketing","rdp"];
  const params=new URLSearchParams(window.location.search);
  const requestedCategory=params.get("category");
  const requestedSearch=params.get("search")||params.get("q")||"";
@@ -1214,6 +1216,14 @@ html,body{background:var(--vfr-bg)!important}
   }
   results.sort((a,b)=>a.category===b.category&&a.category==="sms"?smsPopularity(a.item)-smsPopularity(b.item):0);
   if(!results.length){
+   if(active==="rentals"||active==="dedicated"){
+    const section=catalogue.sections?.[active];
+    const label=categoryLabels[active]||"This category";
+    const message=section?.message||label+" are not currently available.";
+    empty(message,"This service category is listed in VerifyFlow, but the supplier has not returned purchasable offers yet. We will show products here when the service is available.");
+    status.textContent=label+" currently unavailable";
+    return;
+   }
    const marketing=catalogue.sections?.marketing;
    if(active==="marketing"&&marketing?.loading){
     empty("Loading Social Media Boosters…","Checking the published storefront products now.");
