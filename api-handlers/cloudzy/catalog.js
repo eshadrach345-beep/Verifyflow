@@ -50,7 +50,8 @@ module.exports = async function handler(req, res) {
     })).sort((a, b) => a.priceCents - b.priceCents || a.title.localeCompare(b.title));
     return json(res, 200, {
       ok: true, items, regions: catalog.regions, osTemplates: catalog.osTemplates,
-      apps: catalog.apps, appCatalogAvailable: catalog.appCatalogAvailable,
+      apps: catalog.apps, appCount: catalog.apps.length,
+      appCatalogAvailable: catalog.appCatalogAvailable,
       appCatalogError: catalog.appCatalogError,
       updatedAt: new Date().toISOString(),
       message: items.length ? (orderingEnabled ? null : "Cloudzy VPS plans are listed. Purchases will be enabled after payment and Cloudzy fulfilment launch checks are confirmed.") : "No Cloudzy plans with a compatible operating system are currently available."
