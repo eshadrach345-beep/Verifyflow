@@ -17,11 +17,15 @@ async function main() {
   assert.equal(hashToken(token).length, 64);
   assert.equal(hashToken(token), hashToken(token));
 
-  const neonUrl = secureDatabaseConnectionString("postgresql://user:pass@ep-example.us-east-2.aws.neon.tech/app?sslmode=require&channel_binding=require");
-  assert.match(neonUrl, /sslmode=verify-full/);
-  assert.match(neonUrl, /channel_binding=require/);
-  assert.equal(secureDatabaseConnectionString("postgres://user:pass@localhost:5432/app?sslmode=disable"), "postgres://user:pass@localhost:5432/app?sslmode=disable");
-  assert.equal(secureDatabaseConnectionString("postgres://user:pass@127.0.0.1/app"), "postgres://user:pass@127.0.0.1/app");
+  const supabaseConfig = secureDatabaseOptions("postgresql://user:pass@db.example.supabase.co:5432/postgres?sslmode=require&channel_binding=require");
+  assert.equal(new URL(supabaseConfig.connectionString).searchParams.has("sslmode"), false);
+  assert.match(supabaseConfig.connectionString, /channel_binding=require/);
+  assert.match(supabaseConfig.ssl.ca, /BEGIN CERTIFICATE/);
+  assert.equal(supabaseConfig.ssl.rejectUnauthorized, true);
+  const localConfig = secureDatabaseOptions("postgres://user:pass@localhost:5432/app?sslmode=disable");
+  assert.equal(localConfig.connectionString, "postgres://user:pass@localhost:5432/app?sslmode=disable");
+  assert.equal(localConfig.ssl, undefined);
+  assert.equal(secureDatabaseOptions("postgres://user:pass@127.0.0.1/app").ssl, undefined);
 
   assert.equal(sameOrigin({
     headers: { origin: "https://verifyflow.us.ci", host: "verifyflow.us.ci" }
