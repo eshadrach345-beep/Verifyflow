@@ -37,6 +37,28 @@ const client = require("../lib/openprovider");
   assert.equal(calls.length, 3, "bearer token should be cached for subsequent requests");
   assert.match(calls[2].url, /^https:\/\/api\.openprovider\.eu\/v1\/mailcow\/dkim\?/);
 
+  await client.createMailboxSeats(3, "1");
+  assert.equal(calls[3].url, "https://api.openprovider.eu/v1/mailcow/orders");
+  assert.deepEqual(JSON.parse(calls[3].options.body), { quantity: "3", period: "1" });
+
+  await client.assignMailbox({
+    domain: { name: "example", extension: "com" },
+    mailbox: "sales",
+    name: "Sales Team",
+    password: "Strong!Mailbox2026",
+    resetPassword: false,
+    subscriptionPeriod: "1"
+  });
+  assert.equal(calls[4].url, "https://api.openprovider.eu/v1/mailcow/orders/assign");
+  assert.deepEqual(JSON.parse(calls[4].options.body), {
+    name: "Sales Team",
+    domain: { name: "example", extension: "com" },
+    mailbox: "sales",
+    password: "Strong!Mailbox2026",
+    reset_password: false,
+    subscription_period: "1"
+  });
+
   client.clearTokenCache();
   global.fetch = async () => new Response(JSON.stringify({ code: 401, desc: "Invalid credentials", data: {} }), {
     status: 401, headers: { "Content-Type": "application/json" }
