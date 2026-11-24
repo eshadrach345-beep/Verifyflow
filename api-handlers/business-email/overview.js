@@ -23,6 +23,12 @@ module.exports = async function handler(req, res) {
       orders,
       priceConfigured: Boolean(unitPrice),
       pricePerMailboxMinor: unitPrice,
+      pricingTiers: [
+        { minQuantity: 1, maxQuantity: 1, discountPercent: 0, unitPriceMinor: unitPrice },
+        { minQuantity: 2, maxQuantity: 4, discountPercent: 5, unitPriceMinor: unitPrice == null ? null : Math.round(unitPrice * 0.95) },
+        { minQuantity: 5, maxQuantity: 9, discountPercent: 10, unitPriceMinor: unitPrice == null ? null : Math.round(unitPrice * 0.90) },
+        { minQuantity: 10, maxQuantity: 10, discountPercent: 15, unitPriceMinor: unitPrice == null ? null : Math.round(unitPrice * 0.85) }
+      ],
       currency: "USD",
       webmailConfigured: Boolean(businessEmail.webmailUrl()),
       checkoutConfigured: businessEmail.fulfilmentConfigured(),
