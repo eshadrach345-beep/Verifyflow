@@ -755,7 +755,7 @@ html,body{background:var(--vfr-bg)!important}
       <button class="catalog-tab" data-catalog-tab="sms" type="button" aria-selected="false">SMS verification</button>
       <button class="catalog-tab" data-catalog-tab="rentals" type="button" aria-selected="false">Number rentals</button>
       <button class="catalog-tab" data-catalog-tab="dedicated" type="button" aria-selected="false">Dedicated numbers</button>
-      <button class="catalog-tab" data-catalog-tab="esim" type="button" aria-selected="false">eSIM plans</button>
+      <button class="catalog-tab" data-catalog-tab="esim" type="button" aria-selected="false">eSIM · Coming soon</button>
       <button class="catalog-tab" data-catalog-tab="proxies" type="button" aria-selected="false">Mobile proxies</button>
       <button class="catalog-tab" data-catalog-tab="hlr" type="button" aria-selected="false">HLR lookup</button>
       <button class="catalog-tab" data-catalog-tab="marketing" type="button" aria-selected="false">Social Media Boosters</button>
@@ -1190,6 +1190,11 @@ html,body{background:var(--vfr-bg)!important}
   }
   results.sort((a,b)=>a.category===b.category&&a.category==="sms"?smsPopularity(a.item)-smsPopularity(b.item):0);
   if(!results.length){
+   if(active==="esim"){
+    empty("eSIM Coming soon","We are preparing eSIM plans for VerifyFlow. eSIM listings and purchases will appear here when the service is ready.");
+    status.textContent="eSIM Coming soon";
+    return;
+   }
    if(active==="rentals"||active==="dedicated"){
     const section=catalogue.sections?.[active];
     const label=categoryLabels[active]||"This category";
