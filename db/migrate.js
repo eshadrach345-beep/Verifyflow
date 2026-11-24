@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 async function main() {
-  const databaseUrl = process.env.SUPABASE_DATABASE_URL || process.env.DATABASE_URL;
+  const databaseUrl = process.env.SUPABASE_DATABASE_URL || process.env.SUPABASE_POSTGRES_URL_NON_POOLING || process.env.SUPABASE_POSTGRES_URL || process.env.DATABASE_URL;
   if (!databaseUrl) {
     throw new Error("SUPABASE_DATABASE_URL or DATABASE_URL is required. Configure it in the server environment.");
   }
