@@ -918,7 +918,7 @@ html,body{background:var(--vfr-bg)!important}
   const priceOf=item=>Number(category==="marketing"?item.pricePer1000Minor:item.priceCents)||0;
   for(const [index,item] of items.entries()){
    let identity;
-   if(category==="sms") identity=[clean(item.name||item.title),clean(item.countryCode||item.country||catalogue?.country)];
+   if(category==="sms") identity=[clean(item.name||item.title),clean(item.countryCode||item.country||catalogue?.country),String(item.id??item.poolLabel??index)];
    else if(category==="rentals") identity=[clean(item.name||item.title),clean(item.countryCode||item.country||catalogue?.country)];
    else if(category==="esim") identity=[clean(item.title||item.name),item.unlimited?"unlimited":Number(item.dataGb)||0,Number(item.validityDays)||0,Boolean(item.capabilities?.voice),Boolean(item.capabilities?.sms),(Array.isArray(item.countries)?item.countries:[]).map(clean).sort().join(",")];
    else if(category==="proxies") identity=[clean(item.name),clean(item.type),Number(item.dataGb)||0,Number(item.durationDays)||0,clean(item.period),clean(item.country),clean(item.carrier),clean(item.region)];
@@ -969,7 +969,11 @@ html,body{background:var(--vfr-bg)!important}
    return card("rdp",x.title||"Windows RDP Server",specs||"Windows Remote Desktop", "Provision a Windows virtual server with remote desktop access. Choose your region and Windows version before checkout.",x.priceCents,"starting monthly price · final configuration quote at checkout",x.orderingEnabled?"AVAILABLE":"ORDERS PAUSED",x.currency,"",key,productDataAttribute);
   }
   if(category==="sms"){
-   return card("sms",x.name||"SMS verification","One-time verification · "+String(catalogue.country||"us").toUpperCase(), "Receive an SMS code on a temporary number for this service.",x.priceCents,"per activation · before VAT/tax",x.orderingEnabled===false?"ORDERS PAUSED":x.available?"AVAILABLE":"OUT OF STOCK",x.currency,catalogue.country,key,productDataAttribute);
+   const pool=String(x.poolLabel||"Supplier offer");
+   const title=(x.name||"SMS verification")+" · "+pool;
+   return card("sms",title,"One-time verification · "+String(catalogue.country||"us").toUpperCase()+" · "+pool,
+    "Receive an SMS code on a temporary number for this service. Availability is shown for this exact Bitcall pool.",
+    x.priceCents,"per activation · before VAT/tax",x.orderingEnabled===false?"ORDERS PAUSED":x.available?"AVAILABLE":"OUT OF STOCK",x.currency,catalogue.country,key,productDataAttribute);
   }
   if(category==="esim"){
    const data=x.unlimited?"Unlimited data":(x.dataGb==null?"Data plan":x.dataGb+" GB");
