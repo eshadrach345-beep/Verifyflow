@@ -28,7 +28,8 @@ module.exports = async function handler(req, res) {
       retailRenewalUsd: item.renewalUsd == null ? null : Math.ceil(item.renewalUsd * (1 + markup / 100) * 100) / 100,
       retailTransferUsd: item.transferUsd == null ? null : Math.ceil(item.transferUsd * (1 + markup / 100) * 100) / 100
     }));
-    return json(res, 200, { ok: true, supplier: "namesilo", currency: "USD", markupPercent: markup, updatedAt: new Date().toISOString(), count: items.length, items }, "public, s-maxage=300, stale-while-revalidate=600");
+    const orderingEnabled = process.env.VERCEL_ENV === "production" && process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED === "true";
+    return json(res, 200, { ok: true, supplier: "namesilo", currency: "USD", markupPercent: markup, updatedAt: new Date().toISOString(), count: items.length, items, orderingEnabled, purchaseMessage: orderingEnabled ? null : "Domain registration is temporarily paused while VerifyFlow completes live payment and registrar launch checks." }, "public, s-maxage=300, stale-while-revalidate=600");
   } catch (error) {
     console.error("[domains/catalog]", error.code || "NAMESILO_ERROR");
     return json(res, 502, { ok: false, error: "NameSilo domain prices could not be loaded." });
