@@ -12,7 +12,7 @@ module.exports = async function handler(req, res) {
     const result = await getPool().query(
       `SELECT o.id, o.order_number, o.product_type, o.product_name, o.status, o.currency,
               o.total_minor, o.created_at, o.updated_at,
-              EXISTS (SELECT 1 FROM vf_fulfilment_jobs delivery_job WHERE delivery_job.order_id = o.id AND delivery_job.status IN ('submitted','completed','unknown')) AS has_active_delivery,
+              (EXISTS (SELECT 1 FROM vf_fulfilment_jobs delivery_job WHERE delivery_job.order_id = o.id AND delivery_job.status IN ('submitted','completed','unknown')) OR (o.provider='namesilo' AND o.product_type='domain_transfer' AND o.status='processing')) AS has_active_delivery,
               o.metadata->'fulfilment'->'customerDelivery' AS customer_delivery,
               o.metadata->'walletRefund' AS wallet_refund,
               jsonb_strip_nulls(jsonb_build_object(
@@ -35,7 +35,10 @@ module.exports = async function handler(req, res) {
                 'hlr_number', o.metadata#>>'{fulfilment,serviceData,number}',
                 'domain', o.metadata#>>'{fulfilment,serviceData,domain}',
                 'years', o.metadata#>>'{fulfilment,serviceData,years}',
-                'registered', o.metadata#>>'{fulfilment,serviceData,registered}'
+                'registered', o.metadata#>>'{fulfilment,serviceData,registered}',
+                'transfer_status', o.metadata#>>'{fulfilment,serviceData,transferStatus}',
+                'transfer_message', o.metadata#>>'{fulfilment,serviceData,transferMessage}',
+                'last_checked_at', o.metadata#>>'{fulfilment,serviceData,lastCheckedAt}'
               )) AS customer_service,
               (SELECT j.status FROM vf_fulfilment_jobs j WHERE j.order_id = o.id LIMIT 1) AS fulfilment_status,
               COALESCE((
