@@ -296,8 +296,8 @@ assert.ok(orderCreate.includes("providerMessage") && orderCreate.includes("provi
 
 const panelTheme = fs.readFileSync("panel-theme.css", "utf8");
 const panelShell = fs.readFileSync("panel-shell.js", "utf8");
-assert.ok(proxyCatalog.includes("const cheapest = new Map()") && proxyCatalog.includes("item.priceCents < previous.priceCents"),
-  "Bitcall OTP catalogue must deduplicate pools server-side and keep the cheapest in-stock pool");
+assert.ok(proxyCatalog.includes("const byIso = new Map()") && proxyCatalog.includes("selected.providerCodes.map") && proxyCatalog.includes("result.push({") && dashboard.includes("poolLabel"),
+  "Bitcall OTP catalogue must preserve each in-stock pool and query every supplier country code for a country");
 for (const page of [home, dashboard, accountPage]) {
   assert.ok(page.includes('href="/panel-theme.css"'), "Customer pages must load the shared dark panel theme");
   assert.ok(page.includes('src="/panel-shell.js"'), "Customer pages must load the shared mobile panel navigation");
