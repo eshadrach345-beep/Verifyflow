@@ -14,7 +14,7 @@ const liveEnv = {
   OPENPROVIDER_USERNAME: "test-user",
   OPENPROVIDER_PASSWORD: "test-password",
   OPENPROVIDER_RESELLER_HANDLE: "TEST-HANDLE",
-  OPENPROVIDER_MAILBOX_RETAIL_PRICE_MINOR: "799",
+  OPENPROVIDER_MAILBOX_RETAIL_PRICE_MINOR: "700",
   NAMESILO_API_KEY: "test-namesilo-key",
   SUPABASE_JWT_SECRET: "test-supabase-jwt-secret-that-is-long-enough",
   NEXT_PUBLIC_WEBMAIL_URL: "https://mail.example.test"
