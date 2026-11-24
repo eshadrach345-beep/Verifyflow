@@ -226,6 +226,10 @@ module.exports = async function handler(req, res) {
       let application = null;
       let applicationParams = {};
       if (applicationName) {
+        const cloudzyDeveloper = require("../../lib/cloudzy-developer");
+        if (!cloudzyDeveloper.appInstallEnabled()) {
+          return sendJson(res, 503, { ok: false, error: "Cloudzy application installation is temporarily paused while the Developer API provisioning route is verified." });
+        }
         application = catalog.apps.find(item => item.name === applicationName);
         if (!application) return sendJson(res, 409, { ok: false, error: "That Cloudzy application is no longer listed. Refresh the application catalogue." });
         if (application.minRamMb > plan.memoryMb || application.minVcpu > plan.cpuCores ||
