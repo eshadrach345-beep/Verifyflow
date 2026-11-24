@@ -39,6 +39,9 @@ module.exports = async function handler(req, res) {
   if (!sameOrigin(req)) return sendJson(res, 403, { ok: false, error: "Request could not be verified." });
   // Preview deployments share production credentials/database. Never register a paid domain from Preview.
   if (process.env.VERCEL_ENV === "preview") return sendJson(res, 503, { ok: false, error: "Domain registration is available only on the live VerifyFlow website." });
+  if (process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED !== "true") {
+    return sendJson(res, 503, { ok: false, error: "Domain registration is temporarily paused while VerifyFlow completes live payment and registrar launch checks." });
+  }
   let body;
   try { body = await readJson(req); } catch { return sendJson(res, 400, { ok: false, error: "Please submit valid domain registration details." }); }
   try {
