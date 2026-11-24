@@ -100,9 +100,11 @@ module.exports = async function handler(req, res) {
 
     const fundingMap = new Map();
     for (const order of orders) {
-      if (!["bitcall", "justanotherpanel", "cloudzy"].includes(order.supplier) ||
+      if (!order.supplier ||
           !["paid", "processing", "completed"].includes(order.status) || order.paymentStatus !== "paid") continue;
-      const key = order.supplier + "::" + order.platform + "::" + order.paymentCurrency;
+      // Include every supplier in the owner report, not only the original OTP/SMM/RDP providers.
+      // Keep currencies separate so unlike supplier amounts are never added together.
+      const key = order.supplier + "::" + order.platform + "::" + order.supplierCurrency + "::" + order.paymentCurrency;
       const current = fundingMap.get(key) || {
         supplier: order.supplier,
         platform: order.platform,
