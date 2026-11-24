@@ -14,6 +14,7 @@ const { enqueuePaidOrder, processFulfilmentForOrder } = require("../../lib/fulfi
 const { openCatalogProductToken } = require("../../lib/catalog-token");
 const { getRdpCatalog, getCloudzyApp, validateCloudzyAppParameters, quotePlan: quoteCloudzyPlan } = require("../../lib/cloudzy");
 const proxycheap = require("../../lib/proxycheap");
+const businessEmail = require("../../lib/business-email");
 
 function validCheckoutKey(value) {
   return typeof value === "string" && /^[A-Za-z0-9_-]{20,80}$/.test(value);
@@ -184,7 +185,21 @@ module.exports = async function handler(req, res) {
     let selectedProvider = String(body.provider || "").toLowerCase();
     let quote;
 
-    if (productType === "rdp_server") {
+    if (productType === "business_email") {
+      if (paymentMethod === "wallet") {
+        return sendJson(res, 400, { ok: false, error: "Business Email must be paid through Squad or NOWPayments so mailbox provisioning starts only after gateway verification." });
+      }
+      quote = await businessEmail.quoteBusinessEmail({
+        userId: user.id,
+        domain: body.domain,
+        mailboxes: body.mailboxes
+      });
+      selectedProvider = "openprovider";
+      const expectedPriceCents = Number(body.expectedPriceCents);
+      if (!Number.isSafeInteger(expectedPriceCents) || expectedPriceCents !== quote.salePriceCents) {
+        return sendJson(res, 409, { ok: false, error: "The Business Email price has changed. Refresh the page and review the updated total." });
+      }
+    } else if (productType === "rdp_server") {
       const selection = openCatalogProductToken(String(body.productId || ""));
       if (selection.provider !== "cloudzy" || selection.productType !== "rdp_server") {
         return sendJson(res, 400, { ok: false, error: "Choose a valid Cloudzy VPS plan from the catalogue." });
@@ -393,7 +408,8 @@ module.exports = async function handler(req, res) {
       bitcall: Boolean(process.env.BITCALL_KEY_ID && process.env.BITCALL_API_SECRET) && process.env.BITCALL_FULFILMENT_ENABLED === "true" && process.env.BITCALL_AUTOBUY_CONFIRMED === "true",
       justanotherpanel: process.env.JUSTANOTHERPANEL_FULFILMENT_ENABLED === "true" && process.env.JUSTANOTHERPANEL_AUTOBUY_CONFIRMED === "true",
       cloudzy: process.env.CLOUDZY_FULFILMENT_ENABLED === "true" && process.env.CLOUDZY_AUTOBUY_CONFIRMED === "true" && process.env.CLOUDZY_RENEWAL_MANAGEMENT_CONFIRMED === "true" && Boolean(process.env.CRON_SECRET),
-      proxycheap: Boolean(process.env.PROXYCHEAP_API_KEY && process.env.PROXYCHEAP_API_SECRET) && process.env.PROXYCHEAP_FULFILMENT_ENABLED === "true" && process.env.PROXYCHEAP_AUTOBUY_CONFIRMED === "true"
+      proxycheap: Boolean(process.env.PROXYCHEAP_API_KEY && process.env.PROXYCHEAP_API_SECRET) && process.env.PROXYCHEAP_FULFILMENT_ENABLED === "true" && process.env.PROXYCHEAP_AUTOBUY_CONFIRMED === "true",
+      openprovider: productType === "business_email" && businessEmail.fulfilmentConfigured()
     };
     if (!Object.hasOwn(fulfilmentSwitches, selectedProvider)) {
       return sendJson(res, 400, { ok: false, error: "Choose a supported supplier." });
@@ -407,7 +423,7 @@ module.exports = async function handler(req, res) {
     }
 
     if (!Number.isSafeInteger(quote.salePriceCents) || quote.salePriceCents <= 0 ||
-        (productType !== "smm_service" && (!Number.isSafeInteger(quote.supplierPriceCents) || quote.supplierPriceCents <= 0))) {
+        (productType !== "smm_service" && productType !== "business_email" && (!Number.isSafeInteger(quote.supplierPriceCents) || quote.supplierPriceCents <= 0))) {
       return sendJson(res, 503, { ok: false, error: "A current price could not be confirmed for this product." });
     }
 
@@ -511,6 +527,9 @@ module.exports = async function handler(req, res) {
         "VALUES ($1, $2, $3, $4, 'initiated', $5)",
         [orderId, paymentReference, paymentCurrency, paymentAmountMinor, paymentMethod]
       );
+      if (productType === "business_email") {
+        await businessEmail.persistCheckoutSelection(client, { userId: user.id, orderId, quote });
+      }
       await client.query("COMMIT");
       traceCheckout("order_and_payment_rows_committed");
     } catch (error) {
@@ -593,7 +612,7 @@ module.exports = async function handler(req, res) {
     }
   } catch (error) {
     console.error("[orders/create]", error.code || error.message);
-    const status = error.status === 400 ? 400 : error.status === 404 ? 404 : error.status === 409 ? 409 :
+    const status = error.status === 400 ? 400 : error.status === 403 ? 403 : error.status === 404 ? 404 : error.status === 409 ? 409 :
       error.code === "SUPPLIER_NOT_CONFIGURED" ? 503 :
       error.code === "COUNTRY_UNAVAILABLE" || error.code === "INVALID_DURATION" ? 400 : 503;
     const messages = {
@@ -614,7 +633,14 @@ module.exports = async function handler(req, res) {
       BITCALL_EUR_USD_RATE_INVALID: "Product pricing is temporarily unavailable. Please contact support.",
       BITCALL_CURRENCY_UNSUPPORTED: "This product is temporarily unavailable. Please contact support.",
       BITCALL_HLR_NUMBERS_INVALID: "Enter valid international phone numbers, one per line.",
-      BITCALL_PRODUCT_UNAVAILABLE: "That product is no longer available. Refresh the catalogue and try again."
+      BITCALL_PRODUCT_UNAVAILABLE: "That product is no longer available. Refresh the catalogue and try again.",
+      OPENPROVIDER_PRICING_NOT_CONFIGURED: "Business Email pricing is being configured. Please try again later.",
+      BUSINESS_EMAIL_DOMAIN_NOT_OWNED: "Choose a domain that is registered in your VerifyFlow account.",
+      BUSINESS_EMAIL_MAILBOX_EXISTS: "One or more selected mailbox addresses already exist for this domain. Choose different prefixes.",
+      BUSINESS_EMAIL_WEAK_PASSWORD: "Each mailbox needs a strong password of at least 12 characters.",
+      BUSINESS_EMAIL_DUPLICATE_PREFIX: "Each mailbox must have a different address prefix.",
+      BUSINESS_EMAIL_INVALID_PREFIX: "One of the mailbox address prefixes is invalid.",
+      BUSINESS_EMAIL_ENCRYPTION_NOT_CONFIGURED: "Secure mailbox storage is not ready yet. Please try again later."
     };
     return sendJson(res, status, { ok: false, error: messages[error.code] || "We couldn't prepare this order. Please refresh the catalogue and try again." });
   }
