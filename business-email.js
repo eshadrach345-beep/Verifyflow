@@ -36,11 +36,14 @@
   function updatePrice() {
     const count = Number(quantitySelect.value) || 1;
     const unit = Number(overview?.pricePerMailboxMinor || 0);
-    const configured = overview?.priceConfigured === true && Number.isSafeInteger(unit) && unit > 0;
+    const configured = overview?.priceConfigured === true && overview?.checkoutConfigured === true &&
+      Number.isSafeInteger(unit) && unit > 0;
     priceKey = configured ? String(unit * count) : "";
     if (!configured) {
       priceEl.textContent = "Not yet available";
-      priceNote.textContent = "VerifyFlow is completing its Business Email price setup. No payment will be collected until a price is configured.";
+      priceNote.textContent = overview?.priceConfigured
+        ? "Mailbox pricing or the secure webmail/DNS configuration is not ready yet. No payment will be collected."
+        : "VerifyFlow is completing its Business Email price setup. No payment will be collected until a price is configured.";
       checkoutButton.disabled = true;
       return;
     }
