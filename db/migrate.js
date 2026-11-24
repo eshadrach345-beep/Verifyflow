@@ -1,5 +1,5 @@
 const { Client } = require("pg");
-const { secureDatabaseConnectionString } = require("../lib/auth");
+const { secureDatabaseOptions } = require("../lib/auth");
 const fs = require("node:fs");
 const path = require("node:path");
 
