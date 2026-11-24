@@ -83,8 +83,10 @@
       }
       if (!response.ok || !data.ok) throw new Error(data.error || "Business Email is temporarily unavailable.");
       overview = data;
+      const previouslySelected = domainSelect.value;
       domainSelect.innerHTML = '<option value="">Choose a registered domain</option>' +
         (data.domains || []).map(item => '<option value="' + esc(item.domain) + '">' + esc(item.domain) + '</option>').join("");
+      if ((data.domains || []).some(item => item.domain === previouslySelected)) domainSelect.value = previouslySelected;
       if (!data.domains?.length) {
         statusEl.textContent = "No eligible registered domains were found. Register a domain through VerifyFlow first, then return here.";
       } else {
