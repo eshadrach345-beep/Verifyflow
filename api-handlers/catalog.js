@@ -212,8 +212,10 @@ module.exports = async function handler(req, res) {
 
   if (process.env.VOIDMOB_API_KEY) {
     try {
-      const services = await voidmob.getSmsServices(country);
-      rentalItems = voidmob.rentalRows(services, sealCatalogProductToken, country);
+      // VoidMob currently supports long-term rentals in the US only. Do not pass
+      // the customer's OTP country here: doing so returns INVALID_CATALOG_SELECTION.
+      const services = await voidmob.getSmsServices("us");
+      rentalItems = voidmob.rentalRows(services, sealCatalogProductToken, "us");
       if (!rentalItems.length) warnings.push("VoidMob returned no long-term rental offers for the US.");
     } catch (error) {
       console.error("[catalog/voidmob-rentals]", JSON.stringify({ code: error.code || "VOIDMOB_RENTAL_CATALOGUE_ERROR", status: error.status || null, message: error.providerMessage || null }));
