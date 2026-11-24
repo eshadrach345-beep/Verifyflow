@@ -59,11 +59,12 @@ module.exports = async function handler(req, res) {
         const amountMatches = String(payload.price_currency || "").toLowerCase() === "usd" &&
           Math.round(Number(payload.price_amount) * 100) === Number(topup.payment_amount_minor) &&
           !payload.parent_payment_id;
-        const paid = status === "finished" && amountMatches;
-        const next = paid ? "paid" : status === "failed" || status === "expired" ? status : status === "refunded" ? "reversed" : "pending";
+        const refunded = status === "refunded";
+        const paid = status === "finished" && amountMatches && topup.status !== "reversed";
+        const next = refunded ? "reversed" : paid ? "paid" : status === "failed" || status === "expired" ? status : "pending";
         await client.query(
-          "UPDATE vf_wallet_topups SET status=CASE WHEN status='paid' THEN status ELSE $2 END, provider_status=$3, transaction_reference=$4, provider_response=$5::jsonb, verified_at=CASE WHEN $6 THEN NOW() ELSE verified_at END, updated_at=NOW() WHERE id=$1",
-          [topup.id, amountMatches ? next : "amount_mismatch", status, paymentId, JSON.stringify(safePayload), paid]
+          "UPDATE vf_wallet_topups SET status=CASE WHEN status='reversed' THEN 'reversed' WHEN $7 THEN 'reversed' WHEN status='paid' THEN 'paid' ELSE $2 END, provider_status=$3, transaction_reference=$4, provider_response=$5::jsonb, verified_at=CASE WHEN $6 THEN NOW() ELSE verified_at END, updated_at=NOW() WHERE id=$1",
+          [topup.id, amountMatches ? next : "amount_mismatch", status, paymentId, JSON.stringify(safePayload), paid, refunded]
         );
         const depositCredited = paid && topup.status !== "paid";
         if (depositCredited) {
@@ -72,6 +73,14 @@ module.exports = async function handler(req, res) {
             type: "deposit", referenceType: "wallet_topup", referenceId: topup.id,
             description: "NOWPayments crypto wallet deposit",
             metadata: { paymentReference: reference, providerPaymentId: paymentId, payCurrency: payload.pay_currency || null }
+          });
+        }
+        if (refunded && topup.status === "paid") {
+          await postWalletTransaction(client, {
+            userId: topup.user_id, amountMinor: -Number(topup.wallet_amount_minor),
+            type: "reversal", referenceType: "wallet_topup_reversal", referenceId: topup.id,
+            description: "Reversal of refunded NOWPayments wallet deposit",
+            metadata: { paymentReference: reference, providerPaymentId: paymentId, reason: "Provider reported a refund" }
           });
         }
         await client.query("COMMIT");
@@ -93,12 +102,23 @@ module.exports = async function handler(req, res) {
         String(p.currency).trim().toUpperCase() === "USD" &&
         Math.round(Number(payload.price_amount) * 100) === Number(p.amount_minor) &&
         !payload.parent_payment_id;
-      const paid = status === "finished" && amountMatches;
-      const next = paid ? "paid" : status === "failed" || status === "expired" ? status : status === "refunded" ? "reversed" : "pending";
+      const refunded = status === "refunded";
+      const paid = status === "finished" && amountMatches && p.payment_status !== "reversed";
+      const next = refunded ? "reversed" : paid ? "paid" : status === "failed" || status === "expired" ? status : "pending";
       await client.query(
-        "UPDATE vf_payments SET status=CASE WHEN status='paid' THEN status ELSE $2 END,provider_status=$3,transaction_reference=$4,provider_response=$5::jsonb,verified_at=CASE WHEN $6 THEN NOW() ELSE verified_at END,updated_at=NOW() WHERE id=$1",
-        [p.payment_id, amountMatches ? next : "amount_mismatch", status, paymentId, JSON.stringify(safePayload), paid]
+        "UPDATE vf_payments SET status=CASE WHEN status='reversed' THEN 'reversed' WHEN $7 THEN 'reversed' WHEN status='paid' THEN 'paid' ELSE $2 END,provider_status=$3,transaction_reference=$4,provider_response=$5::jsonb,verified_at=CASE WHEN $6 THEN NOW() ELSE verified_at END,updated_at=NOW() WHERE id=$1",
+        [p.payment_id, amountMatches ? next : "amount_mismatch", status, paymentId, JSON.stringify(safePayload), paid, refunded]
       );
+      if (refunded) {
+        await client.query(
+          "UPDATE vf_orders SET status='refunded',updated_at=NOW() WHERE id=$1 AND status IN ('awaiting_payment','paid','processing','completed')",
+          [p.order_id]
+        );
+        await client.query(
+          "INSERT INTO vf_order_events(order_id,event_type,message,details) VALUES($1,'payment_reversed','NOWPayments reported that this payment was refunded. Review supplier cost and fulfilment status.',$2::jsonb)",
+          [p.order_id, JSON.stringify({ paymentReference: reference, providerPaymentId: paymentId, providerStatus: status })]
+        );
+      }
       if (paid && p.payment_status !== "paid" && p.order_status === "awaiting_payment") {
         await client.query("UPDATE vf_orders SET status='paid',updated_at=NOW() WHERE id=$1 AND status='awaiting_payment'", [p.order_id]);
         await client.query(
