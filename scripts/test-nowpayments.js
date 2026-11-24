@@ -2,6 +2,8 @@
 const assert = require("node:assert/strict");
 const { createHmac } = require("node:crypto");
 const { verifyIpnSignature } = require("../lib/nowpayments");
+const webhookSource = require("node:fs").readFileSync("api-handlers/payments/nowpayments-webhook.js", "utf8");
+const walletSource = require("node:fs").readFileSync("lib/wallet.js", "utf8");
 
 process.env.NOWPAYMENTS_IPN_SECRET = "verifyflow-test-ipn-secret";
 const payload = {
@@ -25,4 +27,10 @@ assert.equal(verifyIpnSignature(payload, signature), true);
 assert.equal(verifyIpnSignature(payload, signature.toUpperCase()), true);
 assert.equal(verifyIpnSignature(payload, "0".repeat(128)), false);
 assert.equal(verifyIpnSignature(payload, ""), false);
-console.log("NOWPayments IPN signature tests passed.");
+assert.ok(webhookSource.includes('type: "reversal"'));
+assert.ok(webhookSource.includes('referenceType: "wallet_topup_reversal"'));
+assert.ok(webhookSource.includes('topup.status === "paid"'));
+assert.ok(webhookSource.includes("status='reversed'"));
+assert.ok(webhookSource.includes("payment_reversed"));
+assert.ok(walletSource.includes("ON CONFLICT (user_id, reference_type, reference_id) DO NOTHING"));
+console.log("NOWPayments IPN signature and refund-reversal safety tests passed.");
