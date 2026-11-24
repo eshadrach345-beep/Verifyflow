@@ -5,8 +5,6 @@ const { refreshOrderFromSupplier } = require("../../lib/fulfilment");
 const { refundFailedOrder } = require("../../lib/wallet");
 const namesilo = require("../../lib/namesilo");
 const { classifyTransferStatus } = require("../../lib/namesilo-commerce");
-const namesilo = require("../../lib/namesilo");
-
 function expiryDate(value) {
   const raw = String(value || "").trim();
   if (!raw) return null;
