@@ -780,7 +780,7 @@ html,body{background:var(--vfr-bg)!important}
       <button class="catalog-tab" data-catalog-tab="rentals" type="button" aria-selected="false">Number rentals</button>
       <button class="catalog-tab" data-catalog-tab="dedicated" type="button" aria-selected="false">Dedicated numbers</button>
       <button class="catalog-tab" data-catalog-tab="esim" type="button" aria-selected="false">eSIM plans</button>
-      <button class="catalog-tab" data-catalog-tab="proxies" type="button" aria-selected="false">Mobile proxies</button>
+      <button class="catalog-tab" data-catalog-tab="proxies" type="button" aria-selected="false">Proxy-Cheap proxies</button>
       <button class="catalog-tab" data-catalog-tab="hlr" type="button" aria-selected="false">HLR lookup</button>
       <button class="catalog-tab" data-catalog-tab="marketing" type="button" aria-selected="false">Social Media Boosters</button>
       <button class="catalog-tab" data-catalog-tab="rdp" type="button" aria-selected="false">RDP Servers</button>
@@ -828,7 +828,7 @@ html,body{background:var(--vfr-bg)!important}
  const ordersPanel=document.getElementById("customer-orders");
  const ordersList=document.getElementById("orders-list");
  const ordersCount=document.getElementById("orders-count");
- const categoryLabels={all:"All products",sms:"SMS verification",rentals:"Long-term numbers",esim:"eSIM plans",proxies:"Mobile proxies",dedicated:"Dedicated numbers",hlr:"HLR lookup",marketing:"Social Media Boosters",rdp:"RDP Servers"};
+ const categoryLabels={all:"All products",sms:"SMS verification",rentals:"Long-term numbers",esim:"eSIM plans",proxies:"Proxy-Cheap proxies",dedicated:"Dedicated numbers",hlr:"HLR lookup",marketing:"Social Media Boosters",rdp:"RDP Servers"};
  const categoryKeys=["sms","rentals","dedicated","esim","proxies","hlr","marketing","rdp"];
  const params=new URLSearchParams(window.location.search);
  const requestedCategory=params.get("category");
@@ -991,6 +991,12 @@ html,body{background:var(--vfr-bg)!important}
    return card("hlr",x.title||"HLR number lookup","Number intelligence","Check connectivity status, current network and number portability.",x.priceCents,"per number · before VAT/tax",x.orderingEnabled===false?"ORDERS PAUSED":"AVAILABLE",x.currency,"",key,productDataAttribute);
   }
   if(category==="proxies"){
+   if(x.catalogOnly===true){
+    const planLabel=x.planName?" · "+x.planName:"";
+    return card("proxies",x.name||"Proxy-Cheap service","Proxy-Cheap catalogue"+planLabel,
+     x.description||"Supplier catalogue entry. A live configuration quote is not yet verified.",
+     null,"Live price quote pending","ORDERS PAUSED","USD","",key,productDataAttribute);
+   }
    const type=String(x.type||"shared").toLowerCase();
    const shared=type==="shared";
    const options=Array.isArray(x.durationOptions)&&x.durationOptions.length?x.durationOptions:[{
@@ -1310,6 +1316,36 @@ html,body{background:var(--vfr-bg)!important}
     const rdpData=await rdpResponse.json();
     data.sections.rdp={ok:Boolean(rdpResponse.ok&&rdpData.ok),items:Array.isArray(rdpData.items)?rdpData.items:[],message:rdpData.message||null};
    } catch { data.sections.rdp={ok:false,items:[],message:"Cloudzy RDP catalogue is temporarily unavailable."}; }
+   // Import all Proxy-Cheap service families and plans. The rotating-mobile
+   // offer is already priced by /api/catalog; other families stay visible but
+   // cannot be purchased until their configuration and live price are verified.
+   try {
+    const proxyResponse=await fetch("/api/proxies/catalog",{headers:{Accept:"application/json"},cache:"no-store"});
+    const proxyData=await proxyResponse.json();
+    if(proxyResponse.ok&&proxyData.ok&&Array.isArray(proxyData.services)){
+     const existing=Array.isArray(data.sections.proxies?.items)?data.sections.proxies.items:[];
+     const imported=[];
+     for(const service of proxyData.services){
+      const serviceId=String(service.id||"");
+      if(!serviceId||serviceId==="rotating-mobile")continue;
+      const plans=Array.isArray(service.plans)&&service.plans.length?service.plans:[null];
+      for(const plan of plans){
+       const planId=plan?String(plan.id||""):"";
+       const rawName=String(service.name||serviceId).replace(/[-_]+/g," ").replace(/\\b\\w/g,c=>c.toUpperCase());
+       const planName=plan?String(plan.name||planId).replace(/[-_]+/g," ").replace(/\\b\\w/g,c=>c.toUpperCase()):"";
+       imported.push({
+        id:"proxycheap-catalog:"+serviceId+(planId?":"+planId:""),
+        name:rawName+(planName?" · "+planName:""),
+        description:String(service.description||"Proxy-Cheap catalogue listing. Live setup and price quote are not yet verified."),
+        type:"catalog_only",catalogOnly:true,serviceId,planId:planId||null,planName:planName||null,
+        priceCents:null,available:false,orderingEnabled:false
+       });
+      }
+     }
+     data.sections.proxies={...(data.sections.proxies||{}),ok:true,items:[...existing,...imported],
+      message:imported.length?"Proxy-Cheap service families are listed. Purchase is enabled only for offers with verified setup and live pricing.":data.sections.proxies?.message||null};
+    }
+   } catch { /* Preserve the verified mobile-proxy offers if this catalogue request fails. */ }
    catalogue=data;
    writeCatalogueCache(country,data);
    populateCountryOptions(data.countries);
