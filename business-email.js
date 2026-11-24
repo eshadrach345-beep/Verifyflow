@@ -14,7 +14,7 @@
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
   }[ch]));
   const money = minor => "$" + (Number(minor) / 100).toFixed(2);
-  const checkoutKey = () => crypto.randomUUID();
+  let activeCheckoutKey = crypto.randomUUID();
 
   function renderMailboxes() {
     const count = Math.max(1, Math.min(10, Number(quantitySelect.value) || 1));
@@ -149,7 +149,7 @@
           mailboxes: boxes,
           paymentMethod: document.getElementById("vf-mail-payment").value,
           billingCountry: country,
-          checkoutKey: checkoutKey(),
+          checkoutKey: activeCheckoutKey,
           expectedPriceCents: Number(priceKey)
         })
       });
