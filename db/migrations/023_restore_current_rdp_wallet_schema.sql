@@ -1,7 +1,5 @@
 -- Reconcile partially applied RDP and wallet migrations with the live application schema.
 -- Safe to run more than once. Does not create payments, credit wallets, or provision servers.
-BEGIN;
-
 -- The customer order-history endpoint always joins this table. Older databases
 -- that skipped migration 017 fail every GET /api/orders with SQLSTATE 42P01.
 CREATE TABLE IF NOT EXISTS vf_cloudzy_servers (
@@ -105,4 +103,3 @@ ALTER TABLE vf_wallet_transactions DROP CONSTRAINT IF EXISTS vf_wallet_transacti
 ALTER TABLE vf_wallet_transactions ADD CONSTRAINT vf_wallet_transactions_transaction_type_check
   CHECK (transaction_type IN ('deposit','purchase','refund','reversal','adjustment','subscription_renewal'));
 
-COMMIT;
