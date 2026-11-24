@@ -58,6 +58,7 @@ const routes = {
   "auth/verify-email": require("../api-handlers/auth/verify-email"),
   "catalog": require("../api-handlers/catalog"),
   "cloudzy/catalog": require("../api-handlers/cloudzy/catalog"),
+  "cloudzy/app": require("../api-handlers/cloudzy/app"),
   "cloudzy/quote": require("../api-handlers/cloudzy/quote"),
   "domains/catalog": require("../api-handlers/domains/catalog"),
   "domains/search": require("../api-handlers/domains/search"),
