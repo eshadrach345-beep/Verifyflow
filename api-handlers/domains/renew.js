@@ -143,8 +143,10 @@ module.exports = async function handler(req, res) {
       throw error;
     } finally { client.release(); }
 
+    let renewalAccepted = false;
     try {
       const renewal = await namesilo.renewDomain({domain,years});
+      renewalAccepted = true;
       const after = await namesilo.getDomainInfo(domain);
       const newExpiry = expiryDate(after?.expires);
       const amount = Number(renewal?.order_amount);
@@ -172,7 +174,7 @@ module.exports = async function handler(req, res) {
       return sendJson(res,200,{ok:true,orderId,orderNumber,domain,status:"completed",expiresAt:newExpiry.toISOString(),
         message:amountMismatch?"The domain renewal is confirmed. NameSilo's supplier amount differed from the catalogue estimate and is flagged for support reconciliation.":"Your domain renewal is confirmed by NameSilo."});
     } catch(error) {
-      if (uncertain(error)) {
+      if (renewalAccepted || uncertain(error)) {
         await pool.query(
           "UPDATE vf_orders SET status='processing',metadata=jsonb_set(COALESCE(metadata,'{}'::jsonb),'{fulfilment}',$2::jsonb,true),updated_at=NOW() WHERE id=$1",
           [orderId,JSON.stringify({status:"unknown",supplierStatus:"outcome_unknown",serviceData:{domain,status:"awaiting_confirmation",previousExpiry:expiry.toISOString()}})]
