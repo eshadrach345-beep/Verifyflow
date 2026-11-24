@@ -12,7 +12,7 @@ const { calculateVat } = require("../../lib/vat");
 const { ensureWalletAccount, postWalletTransaction } = require("../../lib/wallet");
 const { enqueuePaidOrder, processFulfilmentForOrder } = require("../../lib/fulfilment");
 const { openCatalogProductToken } = require("../../lib/catalog-token");
-const { getRdpCatalog, quotePlan: quoteCloudzyPlan } = require("../../lib/cloudzy");
+const { getRdpCatalog, getCloudzyApp, validateCloudzyAppParameters, quotePlan: quoteCloudzyPlan } = require("../../lib/cloudzy");
 const proxycheap = require("../../lib/proxycheap");
 
 function validCheckoutKey(value) {
@@ -187,11 +187,12 @@ module.exports = async function handler(req, res) {
     if (productType === "rdp_server") {
       const selection = openCatalogProductToken(String(body.productId || ""));
       if (selection.provider !== "cloudzy" || selection.productType !== "rdp_server") {
-        return sendJson(res, 400, { ok: false, error: "Choose a valid Cloudzy RDP plan from the catalogue." });
+        return sendJson(res, 400, { ok: false, error: "Choose a valid Cloudzy VPS plan from the catalogue." });
       }
       const region = String(body.region || "").trim();
       const osTemplateId = String(body.osTemplateId || "").trim();
       const billingCycle = String(body.billingCycle || "monthly").trim().toLowerCase();
+      const applicationName = String(body.applicationName || "").trim();
       const catalog = await getRdpCatalog();
       const plan = catalog.plans.find(item => item.id === selection.productId);
       const selectedRegion = catalog.regions.find(item => item.id === region);
@@ -201,37 +202,63 @@ module.exports = async function handler(req, res) {
         [["017_cloudzy_rdp", "018_cloudzy_renewal_lifecycle"]]
       );
       if (renewalMigrations.rowCount !== 2) {
-        return sendJson(res, 503, { ok: false, error: "RDP ordering is not ready yet. Please try again later." });
+        return sendJson(res, 503, { ok: false, error: "Cloudzy VPS ordering is not ready yet. Please try again later." });
       }
       if (!plan || !selectedRegion || !selectedOs || billingCycle !== "monthly") {
-        return sendJson(res, 400, { ok: false, error: "Cloudzy RDP is currently sold on a monthly term only. Refresh the catalogue and choose a monthly plan." });
+        return sendJson(res, 400, { ok: false, error: "Cloudzy VPS ordering currently supports monthly plans. Refresh the catalogue and choose a compatible operating system." });
       }
-      if (plan.inStock === false) return sendJson(res, 409, { ok: false, error: "This RDP plan is currently out of stock. Choose another plan." });
+      if (plan.inStock === false) return sendJson(res, 409, { ok: false, error: "This Cloudzy plan is currently out of stock. Choose another plan." });
+      let application = null;
+      let applicationParams = {};
+      if (applicationName) {
+        application = catalog.apps.find(item => item.name === applicationName);
+        if (!application) return sendJson(res, 409, { ok: false, error: "That Cloudzy application is no longer listed. Refresh the application catalogue." });
+        if (application.minRamMb > plan.memoryMb || application.minVcpu > plan.cpuCores ||
+            (application.supportedOsIds.length && !application.supportedOsIds.includes(osTemplateId))) {
+          return sendJson(res, 409, { ok: false, error: "This application is not compatible with the selected plan or operating system." });
+        }
+        const details = await getCloudzyApp(applicationName);
+        if (details.enabled === false) return sendJson(res, 409, { ok: false, error: "That Cloudzy application is currently disabled." });
+        try {
+          applicationParams = validateCloudzyAppParameters(details, body.applicationParams || {});
+        } catch (error) {
+          if (error.status === 400) return sendJson(res, 400, { ok: false, error: error.message });
+          throw error;
+        }
+      } else if (body.applicationParams && Object.keys(body.applicationParams).length) {
+        return sendJson(res, 400, { ok: false, error: "Choose a Cloudzy application before submitting its settings." });
+      }
       const cloudzyQuote = await quoteCloudzyPlan({ planId: plan.id, region, billingCycle });
       const supplierPriceCents = Number(cloudzyQuote.grandTotalCents);
       const supplierCurrency = String(cloudzyQuote.currency || "USD").toUpperCase();
       if (!Number.isSafeInteger(supplierPriceCents) || supplierPriceCents <= 0 || supplierCurrency !== "USD") {
-        return sendJson(res, 503, { ok: false, error: "Cloudzy could not confirm the final USD price for this RDP configuration." });
+        return sendJson(res, 503, { ok: false, error: "Cloudzy could not confirm the final USD price for this VPS configuration." });
       }
       // Keep the order-time quote identical to the public Cloudzy quote endpoint.
-      // VerifyFlow's agreed RDP margin is 80% on supplier cost.
+      // VerifyFlow's existing Cloudzy margin is 80% on supplier cost.
       const salePriceCents = Math.ceil(supplierPriceCents * 1.80 - 1e-9);
       const expectedPriceCents = Number(body.expectedPriceCents);
       if (!Number.isSafeInteger(expectedPriceCents) || expectedPriceCents !== salePriceCents) {
-        return sendJson(res, 409, { ok: false, error: "The RDP price has changed. Please refresh the quote before paying." });
+        return sendJson(res, 409, { ok: false, error: "The Cloudzy VPS price has changed. Please refresh the quote before paying." });
       }
       selectedProvider = "cloudzy";
       quote = {
         provider: "cloudzy",
-        productName: "Windows RDP · " + plan.name,
+        productName: "Cloudzy VPS · " + plan.name + (application ? " · " + application.displayName : ""),
         salePriceCents,
         supplierPriceCents,
         supplierCurrency,
-        supplierInput: { planId: plan.id, region, osTemplateId, billingCycle, retailPriceCents: salePriceCents },
+        supplierInput: {
+          planId: plan.id, region, osTemplateId, billingCycle,
+          applicationName, applicationParams, retailPriceCents: salePriceCents
+        },
         productSnapshot: {
-          platform: "Windows RDP",
+          platform: "Cloudzy VPS",
           planId: plan.id, planName: plan.name, region, regionName: selectedRegion.name,
           osTemplateId, osTemplateName: selectedOs.name, billingCycle,
+          applicationName: application?.name || null,
+          applicationDisplayName: application?.displayName || null,
+          applicationCategory: application?.category || null,
           cpuCores: plan.cpuCores, memoryMb: plan.memoryMb, diskGb: plan.diskGb,
           bandwidthTb: plan.bandwidthTb, cloudzyQuote
         }
