@@ -13,7 +13,7 @@ async function main() {
     throw new Error("A Supabase direct PostgreSQL URL or DATABASE_URL is required.");
   }
   const client = new Client({
-    connectionString: secureDatabaseConnectionString(databaseUrl),
+    ...secureDatabaseOptions(databaseUrl),
     connectionTimeoutMillis: 10000,
     application_name: "verifyflow-migrations"
   });
