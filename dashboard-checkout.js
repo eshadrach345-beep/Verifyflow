@@ -654,7 +654,10 @@ document.body.insertAdjacentHTML("beforeend", `
       ...(productType === "rdp_server" ? {
         region: String(card?.querySelector("[data-rdp-region]")?.value || ""),
         osTemplateId: String(card?.querySelector("[data-rdp-os]")?.value || ""),
-        billingCycle: "monthly"
+        billingCycle: "monthly",
+        applicationName: cloudzyAppSelection.applicationName,
+        applicationParams: cloudzyAppSelection.applicationParams,
+        applicationDisplayName: cloudzyAppSelection.applicationDisplayName
       } : {}),
       ...(productType === "mobile_proxy" ? {
         proxyConfig: { traffic: Number(card?.querySelector("[data-proxy-traffic]")?.value || 1) }
@@ -890,6 +893,8 @@ document.body.insertAdjacentHTML("beforeend", `
       payload.region = selected.region;
       payload.osTemplateId = selected.osTemplateId;
       payload.billingCycle = selected.billingCycle || "monthly";
+      payload.applicationName = selected.applicationName || "";
+      payload.applicationParams = selected.applicationParams || {};
       payload.expectedPriceCents = selected.expectedPriceCents;
     }
     if (selected.productType === "mobile_proxy") {
