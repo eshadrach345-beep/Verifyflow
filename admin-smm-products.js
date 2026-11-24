@@ -186,7 +186,7 @@
     $("smm-bulk-publisher")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   selectAllButton.addEventListener("click", selectAllServices);
-  selectAllTop?.addEventListener("click", selectAllServices);
+  selectAllTop?.addEventListener("click", async () => { if (!catalogueLoaded) await load(true); selectAllServices(); });
   selectVisible.addEventListener("change", () => {
     visibleServices().forEach(item => selectVisible.checked
       ? selectedServices.add(item.id) : selectedServices.delete(item.id));
