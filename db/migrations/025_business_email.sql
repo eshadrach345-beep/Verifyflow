@@ -74,3 +74,6 @@ CREATE INDEX IF NOT EXISTS vf_business_email_mailboxes_user_idx
   ON vf_business_email_mailboxes(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS vf_business_email_mailboxes_order_idx
   ON vf_business_email_mailboxes(order_id);
+-- A mailbox address can belong to only one subscription on the same domain.
+CREATE UNIQUE INDEX IF NOT EXISTS vf_business_email_domain_address_uq
+  ON vf_business_email_mailboxes(domain, email_address);
