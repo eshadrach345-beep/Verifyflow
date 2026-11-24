@@ -1,6 +1,6 @@
 "use strict";
 
-const { getRdpCatalog } = require("../../lib/cloudzy");
+const { getCloudzyCatalog } = require("../../lib/cloudzy");
 const { sealCatalogProductToken } = require("../../lib/catalog-token");
 
 function json(res, status, body) {
@@ -17,10 +17,10 @@ module.exports = async function handler(req, res) {
     return json(res, 405, { ok: false, items: [], message: "Method not allowed." });
   }
   if (!process.env.CLOUDZY_API_TOKEN) {
-    return json(res, 200, { ok: true, items: [], regions: [], osTemplates: [], message: "RDP catalogue is being configured." });
+    return json(res, 200, { ok: true, items: [], regions: [], osTemplates: [], apps: [], appCatalogAvailable: false, message: "Cloudzy catalogue is being configured." });
   }
   try {
-    const catalog = await getRdpCatalog();
+    const catalog = await getCloudzyCatalog();
     const orderingEnabled = String(process.env.SQUAD_ENVIRONMENT || "").toUpperCase() === "LIVE" &&
       process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED === "true" &&
       process.env.CLOUDZY_FULFILMENT_ENABLED === "true" &&
@@ -51,10 +51,10 @@ module.exports = async function handler(req, res) {
     return json(res, 200, {
       ok: true, items, regions: catalog.regions, osTemplates: catalog.osTemplates,
       updatedAt: new Date().toISOString(),
-      message: items.length ? (orderingEnabled ? null : "RDP plans are listed. Purchases will be enabled after payment and Cloudzy fulfilment launch checks are confirmed.") : "No Windows-compatible Cloudzy plans are currently available."
+      message: items.length ? (orderingEnabled ? null : "Cloudzy VPS plans are listed. Purchases will be enabled after payment and Cloudzy fulfilment launch checks are confirmed.") : "No Cloudzy plans with a compatible operating system are currently available."
     });
   } catch (error) {
     console.error("[cloudzy/catalog]", error.code || "CLOUDZY_CATALOG_ERROR");
-    return json(res, 503, { ok: false, items: [], regions: [], osTemplates: [], message: "Cloudzy RDP catalogue is temporarily unavailable." });
+    return json(res, 503, { ok: false, items: [], regions: [], osTemplates: [], message: "Cloudzy VPS catalogue is temporarily unavailable." });
   }
 };
