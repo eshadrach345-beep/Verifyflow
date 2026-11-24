@@ -1,7 +1,93 @@
 "use strict";
 
-const { getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
+const { getSessionUser, sendJson, readJson, sameOrigin, getPool } = require("../../lib/auth");
 const { refreshOrderFromSupplier } = require("../../lib/fulfilment");
+const { refundFailedOrder } = require("../../lib/wallet");
+const namesilo = require("../../lib/namesilo");
+const { classifyTransferStatus } = require("../../lib/namesilo-commerce");
+
+async function refreshNameSiloTransfer(orderId, userId) {
+  const pool = getPool();
+  const result = await pool.query(
+    "SELECT id,provider,product_type,status,metadata FROM vf_orders WHERE id=$1 AND user_id=$2 LIMIT 1",
+    [orderId,userId]
+  );
+  if (!result.rowCount) {
+    const error = new Error("Order not found.");
+    error.code = "ORDER_NOT_FOUND";
+    throw error;
+  }
+  const order = result.rows[0];
+  if (order.provider !== "namesilo" || order.product_type !== "domain_transfer") return null;
+  const domain = String(order.metadata?.checkout?.productSnapshot?.domain || "").toLowerCase();
+  if (!domain) {
+    const error = new Error("Transfer order is missing its domain reference.");
+    error.code = "NAMESILO_TRANSFER_DOMAIN_MISSING";
+    throw error;
+  }
+  if (["completed","failed"].includes(String(order.status).toLowerCase())) {
+    return { id: order.id, status: order.status, domain };
+  }
+
+  const supplier = await namesilo.checkTransferStatus(domain);
+  const rawStatus = String(supplier?.status || "");
+  const classification = classifyTransferStatus(rawStatus);
+  const message = String(supplier?.message || "NameSilo transfer status updated.");
+  const checkedAt = new Date().toISOString();
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const locked = await client.query(
+      "SELECT status FROM vf_orders WHERE id=$1 AND user_id=$2 FOR UPDATE",
+      [orderId,userId]
+    );
+    if (!locked.rowCount) throw Object.assign(new Error("Order not found."),{code:"ORDER_NOT_FOUND"});
+    const currentStatus = String(locked.rows[0].status || "").toLowerCase();
+    if (["completed","failed"].includes(currentStatus)) {
+      await client.query("COMMIT");
+      return { id: orderId, status: currentStatus, domain };
+    }
+    if (classification === "unknown") {
+      await client.query("COMMIT");
+      return { id: orderId, status: currentStatus || "processing", domain, transferStatus: rawStatus || "Unknown" };
+    }
+    const finalOrderStatus = classification === "completed" ? "completed" :
+      classification === "failed" ? "failed" : "processing";
+    const serviceData = {
+      domain, status: classification, transferStatus: rawStatus,
+      transferMessage: message, lastCheckedAt: checkedAt,
+      ...(classification === "completed" ? { transferredAt: checkedAt } : {})
+    };
+    await client.query(
+      "UPDATE vf_orders SET status=$2,metadata=jsonb_set(COALESCE(metadata,'{}'::jsonb),'{fulfilment}',$3::jsonb,true),updated_at=NOW() WHERE id=$1",
+      [orderId,finalOrderStatus,JSON.stringify({status:classification,supplierStatus:rawStatus,serviceData})]
+    );
+    if (classification === "failed") {
+      const refund = await refundFailedOrder(client,orderId,"NameSilo transfer reached a terminal failure status: "+rawStatus);
+      await client.query(
+        "INSERT INTO vf_order_events (order_id,event_type,message,details) VALUES ($1,'wallet_refund_credited',$2,$3::jsonb)",
+        [orderId,refund.applied
+          ? "The domain transfer failed. The payment has been returned to your VerifyFlow wallet."
+          : "The domain transfer failed. Support must review the wallet refund.",
+          JSON.stringify({domain,transferStatus:rawStatus,refunded:refund.applied,amountMinor:refund.amountMinor||null})]
+      );
+    } else {
+      await client.query(
+        "INSERT INTO vf_order_events (order_id,event_type,message,details) VALUES ($1,$2,$3,$4::jsonb)",
+        [orderId,classification === "completed" ? "domain_transfer_completed" : "domain_transfer_status_updated",
+          classification === "completed" ? "NameSilo confirmed that the domain transfer is complete." : "NameSilo transfer status: "+rawStatus,
+          JSON.stringify({domain,transferStatus:rawStatus,message})]
+      );
+    }
+    await client.query("COMMIT");
+    return { id:orderId,status:finalOrderStatus,domain,transferStatus:rawStatus,transferMessage:message };
+  } catch(error) {
+    await client.query("ROLLBACK").catch(()=>{});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
 
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
@@ -20,6 +106,8 @@ module.exports = async function handler(req, res) {
     if (!/^[0-9a-f-]{36}$/i.test(orderId)) {
       return sendJson(res, 400, { ok: false, error: "The order reference is invalid." });
     }
+    const transfer = await refreshNameSiloTransfer(orderId,user.id);
+    if (transfer) return sendJson(res, 200, { ok:true, order:transfer });
     const result = await refreshOrderFromSupplier(orderId, user.id);
     return sendJson(res, 200, { ok: true, order: result });
   } catch (error) {
