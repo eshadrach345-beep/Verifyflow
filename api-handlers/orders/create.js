@@ -585,7 +585,7 @@ module.exports = async function handler(req, res) {
     }
   } catch (error) {
     console.error("[orders/create]", error.code || error.message);
-    const status = error.status === 400 ? 400 : error.status === 404 ? 404 : error.status === 409 ? 409 :
+    const status = error.status === 400 ? 400 : error.status === 403 ? 403 : error.status === 404 ? 404 : error.status === 409 ? 409 :
       error.code === "SUPPLIER_NOT_CONFIGURED" ? 503 :
       error.code === "COUNTRY_UNAVAILABLE" || error.code === "INVALID_DURATION" ? 400 : 503;
     const messages = {
@@ -606,7 +606,13 @@ module.exports = async function handler(req, res) {
       BITCALL_EUR_USD_RATE_INVALID: "Product pricing is temporarily unavailable. Please contact support.",
       BITCALL_CURRENCY_UNSUPPORTED: "This product is temporarily unavailable. Please contact support.",
       BITCALL_HLR_NUMBERS_INVALID: "Enter valid international phone numbers, one per line.",
-      BITCALL_PRODUCT_UNAVAILABLE: "That product is no longer available. Refresh the catalogue and try again."
+      BITCALL_PRODUCT_UNAVAILABLE: "That product is no longer available. Refresh the catalogue and try again.",
+      OPENPROVIDER_PRICING_NOT_CONFIGURED: "Business Email pricing is being configured. Please try again later.",
+      BUSINESS_EMAIL_DOMAIN_NOT_OWNED: "Choose a domain that is registered in your VerifyFlow account.",
+      BUSINESS_EMAIL_WEAK_PASSWORD: "Each mailbox needs a strong password of at least 12 characters.",
+      BUSINESS_EMAIL_DUPLICATE_PREFIX: "Each mailbox must have a different address prefix.",
+      BUSINESS_EMAIL_INVALID_PREFIX: "One of the mailbox address prefixes is invalid.",
+      BUSINESS_EMAIL_ENCRYPTION_NOT_CONFIGURED: "Secure mailbox storage is not ready yet. Please try again later."
     };
     return sendJson(res, status, { ok: false, error: messages[error.code] || "We couldn't prepare this order. Please refresh the catalogue and try again." });
   }
