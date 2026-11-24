@@ -5,6 +5,66 @@ const { refreshOrderFromSupplier } = require("../../lib/fulfilment");
 const { refundFailedOrder } = require("../../lib/wallet");
 const namesilo = require("../../lib/namesilo");
 const { classifyTransferStatus } = require("../../lib/namesilo-commerce");
+const namesilo = require("../../lib/namesilo");
+
+function expiryDate(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return null;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(raw)
+    ? new Date(raw + "T23:59:59.000Z") : new Date(raw);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+async function refreshNameSiloRenewal(orderId,userId) {
+  const pool=getPool();
+  const result=await pool.query(
+    "SELECT id,provider,product_type,status,metadata FROM vf_orders WHERE id=$1 AND user_id=$2 LIMIT 1",
+    [orderId,userId]
+  );
+  if(!result.rowCount)throw Object.assign(new Error("Order not found."),{code:"ORDER_NOT_FOUND"});
+  const order=result.rows[0];
+  if(order.provider!=="namesilo"||order.product_type!=="domain_renewal")return null;
+  const snapshot=order.metadata?.checkout?.productSnapshot||{};
+  const domain=String(snapshot.domain||"").toLowerCase();
+  const previousExpiry=expiryDate(snapshot.previousExpiry);
+  if(!domain||!previousExpiry)throw Object.assign(new Error("Renewal order is missing its domain or previous expiry."),{code:"NAMESILO_RENEWAL_METADATA_MISSING"});
+  if(["completed","failed"].includes(String(order.status).toLowerCase()))return {id:order.id,status:order.status,domain};
+  const info=await namesilo.getDomainInfo(domain);
+  const currentExpiry=expiryDate(info?.expires);
+  const checkedAt=new Date().toISOString();
+  if(!currentExpiry)return {id:order.id,status:"processing",domain,expiresAt:null,message:"NameSilo has not returned a verifiable expiration date yet."};
+  const completed=currentExpiry.getTime()>previousExpiry.getTime();
+  const client=await pool.connect();
+  try{
+    await client.query("BEGIN");
+    const locked=await client.query("SELECT status,metadata FROM vf_orders WHERE id=$1 AND user_id=$2 FOR UPDATE",[orderId,userId]);
+    if(!locked.rowCount)throw Object.assign(new Error("Order not found."),{code:"ORDER_NOT_FOUND"});
+    const existingStatus=String(locked.rows[0].status||"").toLowerCase();
+    if(["completed","failed"].includes(existingStatus)){
+      await client.query("COMMIT");
+      return {id:orderId,status:existingStatus,domain};
+    }
+    const previousService=locked.rows[0].metadata?.fulfilment?.serviceData&&typeof locked.rows[0].metadata.fulfilment.serviceData==="object"
+      ?locked.rows[0].metadata.fulfilment.serviceData:{};
+    const serviceData={...previousService,domain,status:completed?"completed":"awaiting_confirmation",
+      previousExpiry:previousExpiry.toISOString(),expiresAt:currentExpiry.toISOString(),lastCheckedAt:checkedAt,
+      ...(completed?{renewedAt:previousService.renewedAt||checkedAt}:{})};
+    await client.query(
+      "UPDATE vf_orders SET status=$2,metadata=jsonb_set(COALESCE(metadata,'{}'::jsonb),'{fulfilment}',$3::jsonb,true),updated_at=NOW() WHERE id=$1",
+      [orderId,completed?"completed":"processing",JSON.stringify({status:completed?"completed":"unknown",supplierStatus:completed?"renewed":"awaiting_confirmation",serviceData})]
+    );
+    if(completed&&existingStatus!=="completed"){
+      await client.query(
+        "INSERT INTO vf_order_events (order_id,event_type,message,details) VALUES ($1,'domain_renewal_completed','NameSilo confirmed that the domain expiration date was extended.',$2::jsonb)",
+        [orderId,JSON.stringify({domain,previousExpiry:previousExpiry.toISOString(),expiresAt:currentExpiry.toISOString()})]
+      );
+    }
+    await client.query("COMMIT");
+    return {id:orderId,status:completed?"completed":"processing",domain,expiresAt:currentExpiry.toISOString()};
+  }catch(error){await client.query("ROLLBACK").catch(()=>{});throw error;}
+  finally{client.release();}
+}
+
 
 async function refreshNameSiloTransfer(orderId, userId) {
   const pool = getPool();
@@ -113,6 +173,8 @@ module.exports = async function handler(req, res) {
     }
     const transfer = await refreshNameSiloTransfer(orderId,user.id);
     if (transfer) return sendJson(res, 200, { ok:true, order:transfer });
+    const renewal = await refreshNameSiloRenewal(orderId,user.id);
+    if (renewal) return sendJson(res,200,{ok:true,order:renewal});
     const result = await refreshOrderFromSupplier(orderId, user.id);
     return sendJson(res, 200, { ok: true, order: result });
   } catch (error) {
