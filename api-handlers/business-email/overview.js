@@ -9,6 +9,7 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 405, { ok: false, error: "Method not allowed." });
   }
   try {
+    res.setHeader("Cache-Control", "no-store, private");
     const user = await getSessionUser(req);
     if (!user) return sendJson(res, 401, { ok: false, error: "Please sign in to manage Business Email." });
     const [domains, orders] = await Promise.all([
@@ -24,6 +25,7 @@ module.exports = async function handler(req, res) {
       pricePerMailboxMinor: unitPrice,
       currency: "USD",
       webmailConfigured: Boolean(businessEmail.webmailUrl()),
+      checkoutConfigured: businessEmail.fulfilmentConfigured(),
       webmailUrl: businessEmail.webmailUrl()
     });
   } catch (error) {
