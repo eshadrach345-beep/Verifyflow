@@ -1,6 +1,6 @@
 const { Client } = require("pg");
 const { timingSafeEqual } = require("node:crypto");
-const { secureDatabaseConnectionString } = require("../lib/auth");
+const { secureDatabaseOptions } = require("../lib/auth");
 
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
