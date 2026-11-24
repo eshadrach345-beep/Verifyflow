@@ -1,0 +1,22 @@
+"use strict";
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+
+const telegram = fs.readFileSync("lib/telegram.js", "utf8");
+const squad = fs.readFileSync("lib/squad-payment-service.js", "utf8");
+const crypto = fs.readFileSync("api-handlers/payments/nowpayments-webhook.js", "utf8");
+const fulfilment = fs.readFileSync("lib/fulfilment.js", "utf8");
+
+assert.match(telegram, /TELEGRAM_BOT_TOKEN/);
+assert.match(telegram, /TELEGRAM_ADMIN_CHAT_ID/);
+assert.match(telegram, /notifyWalletDeposit/);
+assert.match(telegram, /notifySupplierOrder/);
+assert.match(squad, /notifyWalletDeposit\(topup, "Squad"\)/);
+assert.match(crypto, /notifyWalletDeposit\(topup, "Crypto \(NOWPayments\)"\)/);
+assert.match(fulfilment, /notifySupplierOrder\(orderId, "funding_required"/);
+assert.match(fulfilment, /notifySupplierOrder\(orderId, state === "completed" \? "completed" : "processing"\)/);
+assert.match(fulfilment, /supplier_funding_required/);
+assert.match(fulfilment, /sms_otp/);
+assert.match(squad, /if\(fulfilOrderId\)/, "Squad-paid orders must enter the supplier fulfilment worker for all supported suppliers");
+
+console.log("VerifyFlow Telegram notification wiring tests passed.");
