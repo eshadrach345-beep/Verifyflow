@@ -145,7 +145,7 @@ module.exports = async function handler(req, res) {
       }
     } catch (error) {
       warnings.push("OTP offers are temporarily unavailable.");
-      console.error("[catalog/bitcall-otp]", JSON.stringify({ code: error.code || "BITCALL_OTP_CATALOGUE_ERROR", status: error.status || null }));
+      console.error("[catalog/bitcall-otp]", JSON.stringify({ code: error.code || "BITCALL_OTP_CATALOGUE_ERROR", status: error.status || null, message: error.providerMessage || null }));
     }
     try {
       const plans = await getEsimPlans();
@@ -179,7 +179,7 @@ module.exports = async function handler(req, res) {
         };
       }).filter(Boolean);
     } catch (error) {
-      console.error("[catalog/bitcall-esim]", JSON.stringify({ code: error.code || "BITCALL_ESIM_CATALOGUE_ERROR", status: error.status || null }));
+      console.error("[catalog/bitcall-esim]", JSON.stringify({ code: error.code || "BITCALL_ESIM_CATALOGUE_ERROR", status: error.status || null, message: error.providerMessage || null }));
       warnings.push("eSIM plans are temporarily unavailable.");
     }
     try {
@@ -205,7 +205,7 @@ module.exports = async function handler(req, res) {
         };
       }).filter(Boolean);
     } catch (error) {
-      console.error("[catalog/bitcall-hlr]", JSON.stringify({ code: error.code || "BITCALL_HLR_CATALOGUE_ERROR", status: error.status || null }));
+      console.error("[catalog/bitcall-hlr]", JSON.stringify({ code: error.code || "BITCALL_HLR_CATALOGUE_ERROR", status: error.status || null, message: error.providerMessage || null }));
       warnings.push("Number lookup products are temporarily unavailable.");
     }
   }
@@ -216,7 +216,7 @@ module.exports = async function handler(req, res) {
       rentalItems = voidmob.rentalRows(services, sealCatalogProductToken, country);
       if (!rentalItems.length) warnings.push("VoidMob returned no long-term rental offers for the US.");
     } catch (error) {
-      console.error("[catalog/voidmob-rentals]", JSON.stringify({ code: error.code || "VOIDMOB_RENTAL_CATALOGUE_ERROR", status: error.status || null }));
+      console.error("[catalog/voidmob-rentals]", JSON.stringify({ code: error.code || "VOIDMOB_RENTAL_CATALOGUE_ERROR", status: error.status || null, message: error.providerMessage || null }));
       warnings.push("Long-term number rental offers are temporarily unavailable.");
     }
     try {
@@ -224,14 +224,14 @@ module.exports = async function handler(req, res) {
       dedicatedItems = voidmob.dedicatedRows(countriesAvailable, sealCatalogProductToken);
       if (!dedicatedItems.length) warnings.push("VoidMob returned no in-stock dedicated number countries.");
     } catch (error) {
-      console.error("[catalog/voidmob-dedicated]", JSON.stringify({ code: error.code || "VOIDMOB_DEDICATED_CATALOGUE_ERROR", status: error.status || null }));
+      console.error("[catalog/voidmob-dedicated]", JSON.stringify({ code: error.code || "VOIDMOB_DEDICATED_CATALOGUE_ERROR", status: error.status || null, message: error.providerMessage || null }));
       warnings.push("Dedicated number offers are temporarily unavailable.");
     }
     try {
       const plans = await voidmob.getProxyPlans();
       proxyItems.push(...voidmob.proxyRows(plans, sealCatalogProductToken));
     } catch (error) {
-      console.error("[catalog/voidmob-proxies]", JSON.stringify({ code: error.code || "VOIDMOB_PROXY_CATALOGUE_ERROR", status: error.status || null }));
+      console.error("[catalog/voidmob-proxies]", JSON.stringify({ code: error.code || "VOIDMOB_PROXY_CATALOGUE_ERROR", status: error.status || null, message: error.providerMessage || null }));
       warnings.push("VoidMob mobile proxy offers are temporarily unavailable.");
     }
   }
@@ -241,7 +241,7 @@ module.exports = async function handler(req, res) {
       proxyItems.push(...await mobileProxyRows());
       if (!proxyItems.length) warnings.push("Proxy-Cheap has no supported rotating mobile proxy service available.");
     } catch (error) {
-      console.error("[catalog/proxycheap]", JSON.stringify({ code: error.code || "PROXYCHEAP_CATALOGUE_ERROR", status: error.status || null }));
+      console.error("[catalog/proxycheap]", JSON.stringify({ code: error.code || "PROXYCHEAP_CATALOGUE_ERROR", status: error.status || null, message: error.providerMessage || null }));
       warnings.push("Mobile proxy offers are temporarily unavailable.");
     }
   }
