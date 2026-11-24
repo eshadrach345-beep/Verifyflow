@@ -29,7 +29,7 @@ const fulfilment = fs.readFileSync("lib/fulfilment.js", "utf8");
 const proxyCatalog = fs.readFileSync("api-handlers/catalog.js", "utf8");
 const accountPage = fs.readFileSync("account.html", "utf8");
 
-const categories = ["sms", "esim", "hlr", "marketing"];
+const categories = ["sms", "rentals", "dedicated", "esim", "hlr", "marketing"];
 assert.ok(dashboard.includes('data-catalog-tab="rdp"'), "Dashboard must expose the Cloudzy RDP category");
 assert.ok(checkout.includes('category === "rdp"') && checkout.includes('data-rdp-region'), "RDP cards must offer Cloudzy region and Windows template selection");
 assert.ok(accountPage.includes("data-rdp-autorenew") && accountPage.includes("Next renewal"), "RDP orders must expose renewal date and auto-renew controls");
@@ -289,7 +289,7 @@ assert.ok(dashboard.includes('active==="marketing"?results:results.slice(0,rende
 assert.ok(dashboard.includes("all platforms shown") && dashboard.includes("renderMarketingHierarchy(visible)"), "All social platforms must be listed with expandable service groups.");
 assert.ok(checkout.includes('class="vf-smm-live-total"') && checkout.includes('Math.ceil(Number(product.price) * quantity / 1000)'), "SMM quantity changes must show the calculated total before checkout.");
 assert.ok(checkout.includes('if (category === "esim") return { type: "esim"') && checkout.includes('if (category === "dedicated") return { type: "dedicated_number"') && checkout.includes('window.location.assign(data.checkoutUrl)'), "eSIM and dedicated-number cards must use the shared secure checkout redirect.");
-assert.ok(dashboard.includes('const categoryKeys=["sms","esim","proxies","hlr","marketing","rdp"]') && dashboard.includes('x.orderingEnabled===false?"ORDERS PAUSED":"DATA PLAN"') && checkout.includes("available: item.orderingEnabled !== false"), "Bitcall eSIM plans must be listed but checkout stays disabled until activation credentials can be delivered securely.");
+assert.ok(dashboard.includes('const categoryKeys=["sms","rentals","dedicated","esim","proxies","hlr","marketing","rdp"]') && dashboard.includes('x.orderingEnabled===false?"ORDERS PAUSED":"DATA PLAN"') && checkout.includes("available: item.orderingEnabled !== false"), "Bitcall eSIM plans must be listed but checkout stays disabled until activation credentials can be delivered securely.");
 assert.ok(dashboard.includes('data-catalog-tab="hlr"') && checkout.includes('type: "hlr_lookup"') && checkout.includes("vf-hlr-numbers"), "HLR lookup cards must collect international phone numbers before checkout.");
 assert.ok(orderCreate.includes('checkoutUrl, paymentReference') && !orderCreate.includes('checkoutUrl: provider.checkoutUrl, paymentReference'), "The shared checkout response must use the initialized URL for Squad checkout.");
 assert.ok(orderCreate.includes("providerMessage") && orderCreate.includes("providerStatus"), "Payment failures must preserve safe provider diagnostics.");
@@ -307,7 +307,7 @@ assert.ok(panelTheme.includes("--panel-bg:#272941") && panelTheme.includes("--pa
 assert.ok(panelShell.includes("Home") && panelShell.includes("eSIM") && panelShell.includes("OTP") &&
   panelShell.includes("Top up") && panelShell.includes("More services & account"),
   "The mobile panel must provide the five reference navigation destinations");
-assert.ok(dashboard.includes('data-catalog-tab="proxies"') && dashboard.includes('const categoryKeys=["sms","esim","proxies"'),
+assert.ok(dashboard.includes('data-catalog-tab="proxies"') && dashboard.includes('const categoryKeys=["sms","rentals","dedicated","esim","proxies"'),
   "Mobile proxy products must be reachable from the customer catalogue category");
 assert.ok(panelShell.includes('/dashboard.html?category=proxies#catalogue'),
   "Mobile More menu must link to the mobile proxy catalogue");
