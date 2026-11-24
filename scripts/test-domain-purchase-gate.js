@@ -20,7 +20,25 @@ async function main() {
   const body = JSON.parse(res.body);
   assert.equal(body.ok, false);
   assert.match(body.error, /temporarily paused/i);
-  console.log("NameSilo domain purchase gate test passed.");
+
+  for (const [name, route] of [
+    ["transfer", "../api-handlers/domains/transfer"],
+    ["renew", "../api-handlers/domains/renew"]
+  ]) {
+    const handler = require(route);
+    const lockedResponse = {
+      statusCode: 200,
+      headers: {},
+      setHeader(key, value) { this.headers[key] = value; },
+      end(body) { this.body = String(body || ""); }
+    };
+    await handler({ method: "POST", headers: {} }, lockedResponse);
+    assert.equal(lockedResponse.statusCode, 503, name + " endpoint must respect the global live-orders lock");
+    const payload = JSON.parse(lockedResponse.body);
+    assert.equal(payload.ok, false);
+    assert.match(payload.error, /temporarily paused/i);
+  }
+  console.log("NameSilo registration, transfer and renewal purchase gate tests passed.");
 }
 
 main().catch(error => {
