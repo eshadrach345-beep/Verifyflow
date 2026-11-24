@@ -4,7 +4,9 @@ const { randomBytes, randomUUID } = require("node:crypto");
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
 const { getSquadConfig, initiateSquadPayment } = require("../../lib/squad");
 const { createInvoice } = require("../../lib/nowpayments");
-const { quoteOtpProduct: quoteBitcallOtpProduct, quoteEsimProduct: quoteBitcallEsimProduct, quoteHlrProduct: quoteBitcallHlrProduct } = require("../../lib/bitcall");
+const { quoteHlrProduct: quoteBitcallHlrProduct } = require("../../lib/bitcall");
+const fivesim = require("../../lib/fivesim");
+const voidmob = require("../../lib/voidmob");
 const { getCheckoutAmount } = require("../../lib/checkout-currency");
 const { calculateSmmOrderPrice } = require("../../lib/smm-pricing");
 const { applySquadMinimum } = require("../../lib/squad-minimum");
@@ -144,6 +146,10 @@ module.exports = async function handler(req, res) {
   let body;
   try { body = await readJson(req); }
   catch { return sendJson(res, 400, { ok: false, error: "Please submit a valid order." }); }
+
+  if (String(body.productType || "") === "esim") {
+    return sendJson(res, 410, { ok: false, error: "eSIM is coming soon. This product cannot be purchased yet." });
+  }
 
   const checkoutKey = String(body.checkoutKey || "");
   const billingCountry = normalizeBillingCountry(body.billingCountry);
@@ -384,32 +390,38 @@ module.exports = async function handler(req, res) {
         return sendJson(res, 400, { ok: false, error: "That product selection does not match the selected service. Refresh the catalogue." });
       }
       selectedProvider = selection.provider;
-      if (selection.provider === "bitcall" && !["sms_otp", "esim", "hlr_lookup"].includes(productType)) {
-        return sendJson(res, 503, { ok: false, error: "This service is not available for online purchase yet." });
+      if (selection.provider === "bitcall" && productType !== "hlr_lookup") {
+        return sendJson(res, 503, { ok: false, error: "Bitcall OTP and eSIM are no longer sold through the customer catalogue. Refresh the catalogue and choose the current product." });
       }
       const input = {
         productId: selection.productId,
         country: selection.country,
         countryId: selection.countryId,
         countryCode: selection.countryCode,
+        providerCountry: selection.providerCountry,
+        operator: selection.operator,
         productName: selection.productName,
         durationDays: Number(body.durationDays),
         provider: selection.provider,
         verificationType: String(body.verificationType || "sms").toLowerCase()
       };
-      quote = selection.provider === "bitcall" && productType === "sms_otp"
-        ? await quoteBitcallOtpProduct(selection.productId, selection.countryCode || String(selection.country || "us").toUpperCase())
-        : selection.provider === "bitcall" && productType === "esim"
-          ? await quoteBitcallEsimProduct(selection.productId)
-          : selection.provider === "bitcall" && productType === "hlr_lookup"
-            ? await quoteBitcallHlrProduct(selection.productId, body.phoneNumbers)
-            : null;
+      quote = selection.provider === "fivesim" && productType === "sms_otp"
+        ? await fivesim.quoteOtpProduct(selection.productId, selection.country, selection.providerCountry, selection.operator)
+        : selection.provider === "voidmob" && productType === "long_term_number"
+          ? await voidmob.quoteLongTermNumber(selection.productId, body.durationDays)
+          : selection.provider === "voidmob" && productType === "dedicated_number"
+            ? await voidmob.quoteDedicatedNumber(selection.country)
+            : selection.provider === "bitcall" && productType === "hlr_lookup"
+              ? await quoteBitcallHlrProduct(selection.productId, body.phoneNumbers)
+              : null;
       if (!quote) return sendJson(res, 400, { ok: false, error: "That supplier is no longer supported. Refresh the catalogue and choose an available product." });
     }
     traceCheckout("supplier_quote_ready");
 
     const fulfilmentSwitches = {
       bitcall: Boolean(process.env.BITCALL_KEY_ID && process.env.BITCALL_API_SECRET) && process.env.BITCALL_FULFILMENT_ENABLED === "true" && process.env.BITCALL_AUTOBUY_CONFIRMED === "true",
+      fivesim: Boolean(process.env.FIVESIM_API_KEY) && process.env.FIVESIM_FULFILMENT_ENABLED === "true" && process.env.FIVESIM_AUTOBUY_CONFIRMED === "true",
+      voidmob: Boolean(process.env.VOIDMOB_API_KEY) && process.env.VOIDMOB_FULFILMENT_ENABLED === "true" && process.env.VOIDMOB_AUTOBUY_CONFIRMED === "true",
       justanotherpanel: process.env.JUSTANOTHERPANEL_FULFILMENT_ENABLED === "true" && process.env.JUSTANOTHERPANEL_AUTOBUY_CONFIRMED === "true",
       cloudzy: process.env.CLOUDZY_FULFILMENT_ENABLED === "true" && process.env.CLOUDZY_AUTOBUY_CONFIRMED === "true" && process.env.CLOUDZY_RENEWAL_MANAGEMENT_CONFIRMED === "true" && Boolean(process.env.CRON_SECRET),
       proxycheap: Boolean(process.env.PROXYCHEAP_API_KEY && process.env.PROXYCHEAP_API_SECRET) && process.env.PROXYCHEAP_FULFILMENT_ENABLED === "true" && process.env.PROXYCHEAP_AUTOBUY_CONFIRMED === "true",
