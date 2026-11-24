@@ -52,6 +52,8 @@ assert.ok(checkout.includes('fetch("/api/orders/create"'));
 assert.ok(orderCreate.includes("paymentAmountMinor") && orderCreate.includes("paymentCurrency"));
 assert.ok(orderCreate.includes(': { environment: "LIVE" }'));
 assert.ok(orderCreate.includes('process.env.VERCEL_ENV === "production" && config.environment !== "LIVE"'));
+assert.ok(orderCreate.includes('process.env.VERCEL_ENV === "production" && process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED !== "true"'));
+assert.ok(walletDeposit.includes('process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED !== "true"'));
 assert.ok(squadPayments.includes("SQUAD_LIVE_MODE_REQUIRED"));
 assert.ok(walletDeposit.includes("Wallet funding is temporarily unavailable") && walletDeposit.includes('SQUAD_ENVIRONMENT || ""'));
 assert.ok(refresh.includes("refreshOrderFromSupplier"));
