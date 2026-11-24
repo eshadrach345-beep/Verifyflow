@@ -1192,6 +1192,8 @@ html,body{background:var(--vfr-bg)!important}
    // so newly bulk-imported services automatically land in the right price order.
    const orderedRows=["sms","rentals"].includes(category)
     ? [...rows].sort((a,b)=>smsPopularity(a)-smsPopularity(b)||String(a.name||"").localeCompare(String(b.name||"")))
+    : category==="rdp"
+    ? [...rows].sort((a,b)=>Number(a.priceCents||0)-Number(b.priceCents||0)||String(a.title||a.name||"").localeCompare(String(b.title||b.name||"")))
     : category==="marketing"
     ? [...rows].sort((a,b)=>{
        const priceA=Number(a.pricePer1000Minor),priceB=Number(b.pricePer1000Minor);
