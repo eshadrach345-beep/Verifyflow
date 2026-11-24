@@ -1,0 +1,168 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { fulfilmentEnabledForOrder, enqueuePaidOrder } = require("../lib/fulfilment");
+const businessEmail = require("../lib/business-email");
+const namesilo = require("../lib/namesilo");
+
+const liveEnv = {
+  SQUAD_ENVIRONMENT: "LIVE",
+  VERIFYFLOW_LIVE_ORDERS_ENABLED: "true",
+  OPENPROVIDER_API_URL: "https://api.openprovider.eu/v1",
+  OPENPROVIDER_USERNAME: "test-user",
+  OPENPROVIDER_PASSWORD: "test-password",
+  OPENPROVIDER_RESELLER_HANDLE: "TEST-HANDLE",
+  OPENPROVIDER_MAILBOX_RETAIL_PRICE_MINOR: "799",
+  NAMESILO_API_KEY: "test-namesilo-key",
+  SUPABASE_JWT_SECRET: "test-supabase-jwt-secret-that-is-long-enough",
+  NEXT_PUBLIC_WEBMAIL_URL: "https://mail.example.test"
+};
+
+async function testVerifiedPaymentGate() {
+  assert.equal(businessEmail.isBusinessEmailPaymentVerified({
+    payment_status: "paid", payment_provider: "squad", verified_at: new Date(), order_status: "paid"
+  }), true);
+  assert.equal(businessEmail.isBusinessEmailPaymentVerified({
+    payment_status: "paid", payment_provider: "nowpayments", verified_at: new Date(), order_status: "paid"
+  }), true);
+  for (const row of [
+    { payment_status: "paid", payment_provider: "wallet", verified_at: new Date(), order_status: "paid" },
+    { payment_status: "paid", payment_provider: "squad", verified_at: null, order_status: "paid" },
+    { payment_status: "pending", payment_provider: "squad", verified_at: new Date(), order_status: "awaiting_payment" },
+    { payment_status: "paid", payment_provider: "squad", verified_at: new Date(), order_status: "refunded" }
+  ]) assert.equal(businessEmail.isBusinessEmailPaymentVerified(row), false);
+}
+
+function testFulfilmentGate() {
+  assert.equal(fulfilmentEnabledForOrder("openprovider", {}, liveEnv, "business_email"), true);
+  assert.equal(fulfilmentEnabledForOrder("openprovider", {}, liveEnv, "rdp_server"), false);
+  assert.equal(fulfilmentEnabledForOrder("openprovider", { sandboxTest: true }, liveEnv, "business_email"), false);
+  assert.equal(fulfilmentEnabledForOrder("openprovider", { noFulfilment: true }, liveEnv, "business_email"), false);
+  assert.equal(fulfilmentEnabledForOrder("openprovider", {}, { ...liveEnv, OPENPROVIDER_MAILBOX_RETAIL_PRICE_MINOR: "" }, "business_email"), false);
+  assert.equal(fulfilmentEnabledForOrder("openprovider", {}, { ...liveEnv, SQUAD_ENVIRONMENT: "SANDBOX" }, "business_email"), false);
+}
+
+function testDkimNormalization() {
+  const records = businessEmail.normalizeDkim({
+    dkim_record: [
+      { name: "selector1._domainkey.example.com", record_type: "CNAME", value: "selector1.dkim.provider.test." },
+      { name: "selector2._domainkey.example.com", record_type: "CNAME", value: "selector2.dkim.provider.test." }
+    ],
+    txt_record: {
+      name: "dkim._domainkey.example.com",
+      record_type: "TXT",
+      value: "v=DKIM1; k=rsa; p=public-key-material"
+    },
+    private_key: "must-not-be-copied"
+  }, "example.com");
+  assert.equal(records.length, 3, "all DKIM CNAMEs and the separate DKIM TXT record must be retained");
+  assert.deepEqual(records.map(item => item.type).sort(), ["CNAME", "CNAME", "TXT"]);
+  assert.ok(records.some(item => item.host === "dkim._domainkey" && item.type === "TXT"));
+  assert.ok(!JSON.stringify(records).includes("must-not-be-copied"));
+  assert.equal(businessEmail.validDateOrNull("not-a-date"), null);
+  assert.ok(businessEmail.validDateOrNull("2027-01-01T00:00:00Z") instanceof Date);
+}
+
+async function testOpenproviderQueueIsIdempotent() {
+  const statements = [];
+  const client = {
+    async query(sql, values = []) {
+      statements.push({ sql: String(sql), values });
+      if (String(sql).includes("SELECT id, provider, status, metadata FROM vf_orders")) {
+        return {
+          rowCount: 1,
+          rows: [{
+            id: "order-business-email-test",
+            provider: "openprovider",
+            status: "paid",
+            metadata: {
+              checkout: {
+                supplierInput: { domain: "example.com", quantity: 2 },
+                supplierCurrency: "USD"
+              }
+            }
+          }]
+        };
+      }
+      if (String(sql).includes("INSERT INTO vf_fulfilment_jobs")) {
+        return { rowCount: 1, rows: [{ id: "job-business-email-test" }] };
+      }
+      return { rowCount: 1, rows: [] };
+    }
+  };
+  assert.equal(await enqueuePaidOrder(client, "order-business-email-test"), true);
+  const insert = statements.find(item => item.sql.includes("INSERT INTO vf_fulfilment_jobs"));
+  assert.ok(insert);
+  assert.equal(insert.values[1], "openprovider");
+  assert.ok(insert.sql.includes("ON CONFLICT (order_id) DO NOTHING"));
+}
+
+async function testNameSiloDnsHelpers() {
+  const previousFetch = global.fetch;
+  const previousKey = process.env.NAMESILO_API_KEY;
+  process.env.NAMESILO_API_KEY = "test-namesilo-key";
+  const calls = [];
+  global.fetch = async (url, options) => {
+    calls.push({ url: new URL(String(url)), options });
+    return new Response(JSON.stringify({
+      reply: { code: 300, detail: "success", resource_record: [] }
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  try {
+    await namesilo.listDnsRecords("example.com");
+    await namesilo.addDnsRecord({
+      domain: "example.com", type: "MX", host: "@",
+      value: "mail.op-email.eu", priority: 10, ttl: 3600
+    });
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].url.pathname, "/api/dnsListRecords");
+    assert.equal(calls[1].url.pathname, "/api/dnsAddRecord");
+    assert.equal(calls[1].url.searchParams.get("rrtype"), "MX");
+    assert.equal(calls[1].url.searchParams.get("rrhost"), "@");
+    assert.equal(calls[1].url.searchParams.get("rrvalue"), "mail.op-email.eu");
+    assert.equal(calls[1].url.searchParams.get("rrdistance"), "10");
+    assert.equal(calls[1].url.searchParams.get("rrttl"), "3600");
+    assert.ok(!calls[0].url.searchParams.get("key")?.includes("test-namesilo-key") === false);
+  } finally {
+    global.fetch = previousFetch;
+    if (previousKey === undefined) delete process.env.NAMESILO_API_KEY;
+    else process.env.NAMESILO_API_KEY = previousKey;
+  }
+}
+
+function testPersistedIntegrationGuards() {
+  const read = file => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
+  const fulfilment = read("lib/fulfilment.js");
+  const business = read("lib/business-email.js");
+  const checkout = read("api-handlers/orders/create.js");
+  const migration = read("db/migrations/025_business_email.sql");
+  const routes = read("api/index.js");
+
+  const handoff = fulfilment.indexOf('if (job.provider === "openprovider" && job.product_type === "business_email")');
+  const genericState = fulfilment.indexOf("let supplierData = result.supplierData;", handoff);
+  assert.ok(handoff >= 0 && genericState > handoff, "Business Email must bypass the generic supplier-state mapper after persisting its own DNS state");
+  assert.ok(fulfilment.includes('!row.verified_at || !["squad", "nowpayments"].includes(String(row.payment_provider || "").toLowerCase())'));
+  assert.ok(checkout.includes('if (paymentMethod === "wallet")') && checkout.includes("Business Email must be paid through Squad or NOWPayments"));
+  assert.ok(business.includes('["autodiscover", "autoconfig"]'));
+  assert.ok(business.includes("mail.op-email.eu"));
+  assert.ok(business.includes("OPENPROVIDER_SEAT_ORDER_RESPONSE_UNCLEAR"));
+  assert.ok(migration.includes("vf_business_email_domain_address_uq"));
+  assert.ok(routes.includes('"business-email/overview"') && routes.includes('"business-email/password"'));
+}
+
+async function main() {
+  await testVerifiedPaymentGate();
+  testFulfilmentGate();
+  testDkimNormalization();
+  await testOpenproviderQueueIsIdempotent();
+  await testNameSiloDnsHelpers();
+  testPersistedIntegrationGuards();
+  console.log("Business Email integration safety tests passed (external payment gate, provider routing, idempotent queue, DKIM, DNS, and duplicate mailbox protection).");
+}
+
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
