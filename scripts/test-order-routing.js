@@ -34,6 +34,7 @@ assert.ok(fulfilment.includes("placeSmmOrder"));
 assert.ok(fulfilment.includes("provisionCloudzyRdp"));
 assert.ok(fulfilment.includes("provisionProxyCheapMobile"));
 assert.ok(fulfilment.includes("proxycheap.getOrderProxies"));
+assert.ok(fulfilment.includes('row.provider === "justanotherpanel"') && fulfilment.includes("SMM_OUTCOME_UNKNOWN"));
 assert.ok(bitcall.includes('request("POST", "/v1/otp/activations"'));
 assert.ok(bitcall.includes('request("POST", "/v1/esim/orders"'));
 assert.ok(smm.includes('action: "add"') && smm.includes('action: "status"'));
