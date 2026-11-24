@@ -64,19 +64,29 @@ async function main() {
     assert.equal(catalog.plans[0].id, "plan-win");
     assert.equal(catalog.plans[0].priceCents, 1200);
     assert.equal(catalog.regions[0].id, "us-east-1");
-    assert.equal(catalog.plans.find(plan => plan.id === "plan-win").osTemplates[0].id, "win-2022");\n    assert.equal(catalog.plans.find(plan => plan.id === "plan-small").osTemplates[0].id, "ubuntu");\n    assert.equal(catalog.apps.length, 1);\n    assert.equal(catalog.apps[0].name, "wordpress");\n    const app = await cloudzy.getCloudzyApp("wordpress");\n    assert.equal(app.manifest.params[0].name, "adminPassword");\n    assert.deepEqual(cloudzy.validateCloudzyAppParameters(app, { adminPassword: "safe-test-value" }), { adminPassword: "safe-test-value" });\n    assert.throws(() => cloudzy.validateCloudzyAppParameters(app, {}), error => error.code === "CLOUDZY_APP_PARAMETER_REQUIRED");\n    assert.throws(() => cloudzy.validateCloudzyAppParameters(app, { unknown: "x" }), error => error.code === "CLOUDZY_INVALID_APP_PARAMETER");
+    assert.equal(catalog.plans.find(plan => plan.id === "plan-win").osTemplates[0].id, "win-2022");
+    assert.equal(catalog.plans.find(plan => plan.id === "plan-small").osTemplates[0].id, "ubuntu");
+    assert.equal(catalog.apps.length, 1);
+    assert.equal(catalog.apps[0].name, "wordpress");
+    const app = await cloudzy.getCloudzyApp("wordpress");
+    assert.equal(app.manifest.params[0].name, "adminPassword");
+    assert.deepEqual(cloudzy.validateCloudzyAppParameters(app, { adminPassword: "safe-test-value" }), { adminPassword: "safe-test-value" });
+    assert.throws(() => cloudzy.validateCloudzyAppParameters(app, {}), error => error.code === "CLOUDZY_APP_PARAMETER_REQUIRED");
+    assert.throws(() => cloudzy.validateCloudzyAppParameters(app, { unknown: "x" }), error => error.code === "CLOUDZY_INVALID_APP_PARAMETER");
 
     const quote = await cloudzy.quotePlan({ planId: "plan-win", region: "us-east-1", billingCycle: "monthly" });
     assert.equal(quote.grandTotalCents, 1500);
     const created = await cloudzy.createServer({
       planId: "plan-win", region: "us-east-1", hostname: "vf-test",
-      osTemplateId: "win-2022", billingCycle: "monthly",\n      applicationName: "wordpress", applicationParams: { adminPassword: "safe-test-value" }
+      osTemplateId: "win-2022", billingCycle: "monthly",
+      applicationName: "wordpress", applicationParams: { adminPassword: "safe-test-value" }
     }, "vf-idempotency-test");
     assert.equal(cloudzy.extractServerId(created), "server-123");
     const createCall = calls.find(call => call.url.endsWith("/services"));
     assert.equal(createCall.options.headers.Authorization, "Bearer hpt_test_token");
     assert.equal(createCall.options.headers["Idempotency-Key"], "vf-idempotency-test");
-    assert.equal(JSON.parse(createCall.options.body).osTemplateId, "win-2022");\n    assert.deepEqual(JSON.parse(createCall.options.body).config, { ocaName: "wordpress", ocaParams: { adminPassword: "safe-test-value" } });
+    assert.equal(JSON.parse(createCall.options.body).osTemplateId, "win-2022");
+    assert.deepEqual(JSON.parse(createCall.options.body).config, { ocaName: "wordpress", ocaParams: { adminPassword: "safe-test-value" } });
     assert.equal(cloudzy.extractIpAddress({ ipAddress: "192.0.2.10" }), "192.0.2.10");
     assert.equal(cloudzy.extractPassword({ password: "sample" }), "sample");
     const server = await cloudzy.getServer("server-123");
