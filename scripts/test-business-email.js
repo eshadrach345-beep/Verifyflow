@@ -14,6 +14,17 @@ assert.equal(businessEmail.decryptPassword({
 
 process.env.OPENPROVIDER_MAILBOX_RETAIL_PRICE_MINOR = "799";
 assert.equal(businessEmail.pricePerMailboxMinor(), 799);
+assert.deepEqual(businessEmail.mailboxPriceQuote(1, 700), {
+  quantity: 1, baseUnitPriceMinor: 700, unitPriceMinor: 700, discountPercent: 0,
+  subtotalMinor: 700, discountMinor: 0, totalMinor: 700
+});
+for (const [quantity, unit, discount] of [[2,665,5],[4,665,5],[5,630,10],[9,630,10],[10,595,15]]) {
+  const quote = businessEmail.mailboxPriceQuote(quantity, 700);
+  assert.equal(quote.unitPriceMinor, unit, "quantity " + quantity + " unit price");
+  assert.equal(quote.discountPercent, discount, "quantity " + quantity + " discount");
+  assert.equal(quote.totalMinor, quantity * unit, "quantity " + quantity + " total");
+}
+assert.equal(businessEmail.mailboxPriceQuote(11, 700), null);
 process.env.OPENPROVIDER_MAILBOX_RETAIL_PRICE_MINOR = "0";
 assert.equal(businessEmail.pricePerMailboxMinor(), null);
 delete process.env.OPENPROVIDER_MAILBOX_RETAIL_PRICE_MINOR;
