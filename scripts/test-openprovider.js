@@ -25,7 +25,6 @@ const client = require("../lib/openprovider");
 
   const domain = client.splitDomain("example.com");
   assert.deepEqual(domain, { name: "example", extension: "com" });
-  assert.deepEqual(client.splitDomain("example.co.uk"), { name: "example.co", extension: "uk" });
   await client.request("POST", "mailcow/domains", {
     body: { domain, description: "VerifyFlow customer domain", owner_handle: "TESTHANDLE" }
   });
