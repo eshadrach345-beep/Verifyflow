@@ -53,6 +53,10 @@ module.exports = async function handler(req, res) {
       apps: catalog.apps, appCount: catalog.apps.length,
       appCatalogAvailable: catalog.appCatalogAvailable,
       appCatalogError: catalog.appCatalogError,
+      appCatalogComplete: catalog.appCatalogComplete === true,
+      appCatalogSource: catalog.appCatalogSource || "legacy_ocas",
+      appCatalogTotal: catalog.appCatalogTotal,
+      developerCatalogue: catalog.developerCatalogue || null,
       updatedAt: new Date().toISOString(),
       message: items.length ? (orderingEnabled ? null : "Cloudzy VPS plans are listed. Purchases will be enabled after payment and Cloudzy fulfilment launch checks are confirmed.") : "No Cloudzy plans with a compatible operating system are currently available."
     });
