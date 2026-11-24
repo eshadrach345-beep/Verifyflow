@@ -63,6 +63,7 @@ const routes = {
   "domains/catalog": require("../api-handlers/domains/catalog"),
   "domains/search": require("../api-handlers/domains/search"),
   "domains/purchase": require("../api-handlers/domains/purchase"),
+  "domains/transfer": require("../api-handlers/domains/transfer"),
   "marketing-catalog": require("../api-handlers/marketing-catalog"),
   "db-status": require("../api-handlers/db-status"),
   "health": require("../api-handlers/health"),
