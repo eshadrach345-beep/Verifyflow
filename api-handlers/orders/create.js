@@ -177,6 +177,9 @@ module.exports = async function handler(req, res) {
     if (process.env.VERCEL_ENV === "production" && config.environment !== "LIVE") {
       return sendJson(res, 503, { ok: false, error: "Live payments are not available until the production payment gateway is approved and configured." });
     }
+    if (process.env.VERCEL_ENV === "production" && process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED !== "true") {
+      return sendJson(res, 503, { ok: false, error: "Customer orders are temporarily locked while VerifyFlow completes its live payment and supplier verification." });
+    }
     const productType = String(body.productType || "");
     let selectedProvider = String(body.provider || "").toLowerCase();
     let quote;
