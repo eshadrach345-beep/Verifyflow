@@ -152,7 +152,7 @@ assert.ok(dashboard.includes('plan=>String(Number(plan.dataGb))+"|"+String(Numbe
 assert.ok(accountPage.includes('welcomeToastTimer=window.setTimeout') &&
   accountPage.includes('},5000);') && accountPage.includes('toast.hidden=true;'),
   "Account welcome notification must be a temporary five-second popup, not a persistent page banner");
-assert.ok(admin.includes('id="smm-select-all-top"') && adminSmm.includes('selectAllTop?.addEventListener("click", selectAllServices)'),
+assert.ok(admin.includes('id="smm-select-all-top"') && adminSmm.includes('selectAllTop?.addEventListener("click", async () => { if (!catalogueLoaded) await load(true); selectAllServices(); })'),
   "Admin top-level Select All must select all services from the currently active supplier");
 assert.ok(checkout.includes("activateServiceCard"), "Full service-card clicks must open the configured product options");
 assert.ok(checkout.includes("selectProduct") && checkout.includes("returnUrl.searchParams.set(\"selectProduct\""), "Signed-out product selection must be preserved through login");
