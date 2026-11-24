@@ -35,7 +35,10 @@ module.exports = async function handler(req, res) {
                 'hlr_number', o.metadata#>>'{fulfilment,serviceData,number}',
                 'domain', o.metadata#>>'{fulfilment,serviceData,domain}',
                 'years', o.metadata#>>'{fulfilment,serviceData,years}',
-                'registered', o.metadata#>>'{fulfilment,serviceData,registered}'
+                'registered', o.metadata#>>'{fulfilment,serviceData,registered}',
+                'dns_status', o.metadata#>>'{fulfilment,serviceData,dnsStatus}',
+                'webmail_url', o.metadata#>>'{fulfilment,serviceData,webmailUrl}',
+                'mailboxes', o.metadata#>'{fulfilment,serviceData,mailboxes}'
               )) AS customer_service,
               (SELECT j.status FROM vf_fulfilment_jobs j WHERE j.order_id = o.id LIMIT 1) AS fulfilment_status,
               COALESCE((
