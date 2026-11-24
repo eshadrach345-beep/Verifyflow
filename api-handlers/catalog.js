@@ -212,8 +212,8 @@ module.exports = async function handler(req, res) {
 
   if (process.env.VOIDMOB_API_KEY) {
     try {
-      const services = await voidmob.getSmsServices("us");
-      rentalItems = voidmob.rentalRows(services, sealCatalogProductToken);
+      const services = await voidmob.getSmsServices(country);
+      rentalItems = voidmob.rentalRows(services, sealCatalogProductToken, country);
       if (!rentalItems.length) warnings.push("VoidMob returned no long-term rental offers for the US.");
     } catch (error) {
       console.error("[catalog/voidmob-rentals]", JSON.stringify({ code: error.code || "VOIDMOB_RENTAL_CATALOGUE_ERROR", status: error.status || null }));
@@ -238,7 +238,7 @@ module.exports = async function handler(req, res) {
 
   if (process.env.PROXYCHEAP_API_KEY && process.env.PROXYCHEAP_API_SECRET) {
     try {
-      proxyItems = await mobileProxyRows();
+      proxyItems.push(...await mobileProxyRows());
       if (!proxyItems.length) warnings.push("Proxy-Cheap has no supported rotating mobile proxy service available.");
     } catch (error) {
       console.error("[catalog/proxycheap]", JSON.stringify({ code: error.code || "PROXYCHEAP_CATALOGUE_ERROR", status: error.status || null }));
