@@ -590,7 +590,7 @@
   }else{
    list.innerHTML=currentOrders.map(order=>{
     const status=String(order.status||"pending").toLowerCase().replace(/[^a-z_]/g,"");
-    const refreshButton=order.has_active_delivery&&["processing","completed"].includes(status)?'<button class="account-text-link" type="button" data-order-refresh="'+esc(order.id)+'">Refresh service status ↻</button>':"";
+    const refreshButton=order.has_active_delivery&&order.product_type!=="business_email"&&["processing","completed"].includes(status)?'<button class="account-text-link" type="button" data-order-refresh="'+esc(order.id)+'">Refresh service status ↻</button>':"";
     const fundingEvent=(Array.isArray(order.events)?order.events:[]).find(event=>event.eventType==="supplier_funding_required");
     const processingNote=fundingEvent
      ?'<p class="profile-message">'+esc(fundingEvent.message||"Your payment is confirmed. Your order is awaiting processing.")+'</p>'
