@@ -1,3 +1,16 @@
+-- Extend the existing supplier/product constraints without changing other providers.
+ALTER TABLE vf_orders DROP CONSTRAINT IF EXISTS vf_orders_provider_check;
+ALTER TABLE vf_orders ADD CONSTRAINT vf_orders_provider_check
+  CHECK (provider IN ('herosms','voidmob','manual','peakerr','justanotherpanel','bitcall','grizzlysms','fivesim','cloudzy','proxycheap','openprovider'));
+
+ALTER TABLE vf_orders DROP CONSTRAINT IF EXISTS vf_orders_product_type_check;
+ALTER TABLE vf_orders ADD CONSTRAINT vf_orders_product_type_check
+  CHECK (product_type IN ('sms_otp','long_term_number','dedicated_number','esim','mobile_proxy','smm_service','hlr_lookup','rdp_server','business_email'));
+
+ALTER TABLE vf_fulfilment_jobs DROP CONSTRAINT IF EXISTS vf_fulfilment_jobs_provider_check;
+ALTER TABLE vf_fulfilment_jobs ADD CONSTRAINT vf_fulfilment_jobs_provider_check
+  CHECK (provider IN ('voidmob','herosms','peakerr','justanotherpanel','bitcall','grizzlysms','fivesim','cloudzy','proxycheap','openprovider'));
+
 -- Business Email subscriptions and per-mailbox credentials.
 CREATE TABLE IF NOT EXISTS vf_business_email_subscriptions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
