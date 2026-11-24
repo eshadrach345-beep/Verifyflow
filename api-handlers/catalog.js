@@ -71,25 +71,27 @@ function validCountry(value) {
   return /^[a-z]{2}$/.test(code) ? code : "";
 }
 function countryRows(rows) {
-  const result = [];
-  const seen = new Set();
+  const byIso = new Map();
   for (const row of Array.isArray(rows) ? rows : []) {
     const providerCode = String(row?.countryCode || row?.country_code || row?.code || row?.id || "").trim();
     const iso = String(row?.iso2 || row?.isoCode || row?.countryIso || row?.alpha2 ||
       (providerCode.match(/^([a-z]{2})(?:[_-]|$)/i) || [])[1] || "").trim().toLowerCase();
     const name = String(row?.name || row?.countryName || row?.country_name || row?.label || "").trim();
-    if (!/^[a-z]{2}$/.test(iso) || !providerCode || !name || seen.has(iso)) continue;
-    seen.add(iso);
-    result.push({ code: iso, name, providerCode });
+    if (!/^[a-z]{2}$/.test(iso) || !providerCode || !name) continue;
+    if (!byIso.has(iso)) byIso.set(iso, { code: iso, name, providerCodes: [] });
+    const entry = byIso.get(iso);
+    if (!entry.providerCodes.includes(providerCode)) entry.providerCodes.push(providerCode);
   }
-  return result.sort((a, b) => a.code === "us" ? -1 : b.code === "us" ? 1 : a.name.localeCompare(b.name));
+  return [...byIso.values()].map(row => ({
+    ...row,
+    providerCode: row.providerCodes[0]
+  })).sort((a, b) => a.code === "us" ? -1 : b.code === "us" ? 1 : a.name.localeCompare(b.name));
 }
 function otpItems(catalog, country, countryName, providerCode) {
-  const cheapest = new Map();
-  const normalize = value => String(value || "").normalize("NFKD")
-    .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const result = [];
   for (const service of Array.isArray(catalog?.items) ? catalog.items : []) {
-    for (const pool of Array.isArray(service?.pools) ? service.pools : []) {
+    const pools = Array.isArray(service?.pools) ? service.pools : [];
+    for (const [poolIndex, pool] of pools.entries()) {
       const serviceId = String(pool?.serviceId || pool?.id || "").trim();
       const amount = Number(pool?.price?.amount);
       const currency = String(pool?.price?.currency || "").toUpperCase();
@@ -98,28 +100,22 @@ function otpItems(catalog, country, countryName, providerCode) {
       let cost;
       try { cost = supplierPriceUsdCents(amount, currency); } catch { continue; }
       const name = String(service.name || service.slug || serviceId);
-      const item = {
+      const poolLabel = String(pool?.poolName || pool?.name || pool?.label ||
+        pool?.pool || pool?.code || ("Offer " + (poolIndex + 1))).slice(0, 80);
+      result.push({
         id: sealCatalogProductToken({
           provider: "bitcall", productType: "sms_otp", productId: serviceId,
           country, countryCode: providerCode, productName: name
         }),
-        name, countryCode: country.toUpperCase(), countryName,
+        name, poolLabel, poolIndex: poolIndex + 1,
+        countryCode: country.toUpperCase(), countryName,
         available: true, availableCount, orderingEnabled: bitcallReady(),
         supportsVerificationMethods: false,
         priceCents: otpRetailPriceCents(cost), currency: "USD"
-      };
-      // Bitcall can return several supplier pools for the same app and country.
-      // Publish only the cheapest in-stock pool and keep its exact service ID
-      // so the checkout quote refers to the same pool as the displayed price.
-      const key = normalize(name) + "|" + country.toLowerCase();
-      const previous = cheapest.get(key);
-      if (!previous || item.priceCents < previous.priceCents ||
-          (item.priceCents === previous.priceCents && item.availableCount > previous.availableCount)) {
-        cheapest.set(key, item);
-      }
+      });
     }
   }
-  return [...cheapest.values()];
+  return result;
 }
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") {
@@ -137,8 +133,14 @@ module.exports = async function handler(req, res) {
       countries = countryRows(await getOtpCountries());
       const selected = countries.find(row => row.code === country);
       if (selected) {
-        const services = await getOtpServices(selected.providerCode);
-        items = otpItems(services, country, selected.name, selected.providerCode);
+        // Some countries are published by Bitcall under more than one supplier
+        // country code. Query every code and keep each exact pool offer.
+        const catalogues = await Promise.all(selected.providerCodes.map(async code => ({
+          code, catalogue: await getOtpServices(code)
+        })));
+        items = catalogues.flatMap(({ code, catalogue }) =>
+          otpItems(catalogue, country, selected.name, code)
+        );
       } else {
         warnings.push("OTP offers are not currently available for this country.");
       }
@@ -229,11 +231,11 @@ module.exports = async function handler(req, res) {
     taxNote: "Displayed prices are before applicable VAT or local sales taxes. Applicable taxes are added separately at checkout based on the customer's billing location.",
     sections: {
       sms: { ok: true, items, message: items.length ? (items.some(item => item.orderingEnabled) ? null : lockedMessage) : warnings[0] || "No in-stock OTP offers were returned for this country." },
-      rentals: { ok: true, items: rentalItems, message: rentalItems.length ? "Long-term rental offers are listed. Checkout remains paused until the Bitcall purchase and delivery flow is verified." : "Bitcall long-term rental API integration is pending." },
+      rentals: { ok: true, items: rentalItems, message: rentalItems.length ? "Long-term rental offers are listed. Checkout remains paused until the Bitcall purchase and delivery flow is verified." : "Bitcall lists long-term numbers in its customer panel, but VerifyFlow does not yet have a verified public catalogue and purchase API for this product. No prices or inventory are fabricated." },
       esim: { ok: true, items: esimItems, message: esimItems.length ? (esimItems.some(item => item.orderingEnabled) ? null : lockedMessage) : "No eSIM plans are currently available." },
       hlr: { ok: true, items: hlrItems, message: hlrItems.length ? (hlrItems.some(item => item.orderingEnabled) ? null : lockedMessage) : "No HLR products are currently available." },
       proxies: { ok: true, items: proxyItems, message: proxyItems.length ? (proxyItems.some(item => item.orderingEnabled) ? null : lockedMessage) : "Mobile proxy offers are not currently available." },
-      dedicated: { ok: true, items: dedicatedItems, message: dedicatedItems.length ? "Dedicated number offers are listed. Checkout remains paused until the Bitcall purchase and delivery flow is verified." : "No verified Bitcall dedicated-number catalogue is available yet." }
+      dedicated: { ok: true, items: dedicatedItems, message: dedicatedItems.length ? "Dedicated number offers are listed. Checkout remains paused until the Bitcall purchase and delivery flow is verified." : "No verified Bitcall dedicated-number catalogue and purchase API is available to VerifyFlow yet." }
     },
     summary: { sms: items.length, rentals: rentalItems.length, esim: esimItems.length, proxies: proxyItems.length, dedicated: dedicatedItems.length, hlr: hlrItems.length },
     warnings
