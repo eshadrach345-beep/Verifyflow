@@ -1,7 +1,5 @@
 -- Retire Peakerr's published catalogue and supplier funding settings.
 -- Keep historical order/job provider values for audit history; application code no longer routes them.
-BEGIN;
-
 ALTER TABLE vf_orders DROP CONSTRAINT IF EXISTS vf_orders_provider_check;
 ALTER TABLE vf_orders ADD CONSTRAINT vf_orders_provider_check
   CHECK (provider IN ('herosms', 'voidmob', 'manual', 'peakerr', 'justanotherpanel', 'bitcall', 'grizzlysms', 'fivesim'));
@@ -23,5 +21,3 @@ WHERE provider IN ('voidmob', 'herosms', 'peakerr', 'grizzlysms', 'fivesim');
 ALTER TABLE vf_supplier_funding_settings DROP CONSTRAINT IF EXISTS vf_supplier_funding_settings_provider_check;
 ALTER TABLE vf_supplier_funding_settings ADD CONSTRAINT vf_supplier_funding_settings_provider_check
   CHECK (provider = 'justanotherpanel');
-
-COMMIT;
