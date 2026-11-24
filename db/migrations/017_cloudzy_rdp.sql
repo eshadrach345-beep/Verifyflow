@@ -1,6 +1,4 @@
 -- Cloudzy Windows RDP provisioning and encrypted customer credentials.
-BEGIN;
-
 ALTER TABLE vf_orders DROP CONSTRAINT IF EXISTS vf_orders_provider_check;
 ALTER TABLE vf_orders ADD CONSTRAINT vf_orders_provider_check
   CHECK (provider IN ('herosms', 'voidmob', 'manual', 'peakerr', 'justanotherpanel', 'bitcall', 'grizzlysms', 'fivesim', 'cloudzy'));
@@ -32,5 +30,3 @@ CREATE TABLE IF NOT EXISTS vf_cloudzy_servers (
 );
 CREATE INDEX IF NOT EXISTS vf_cloudzy_servers_state_idx
   ON vf_cloudzy_servers(server_state, updated_at DESC);
-
-COMMIT;
