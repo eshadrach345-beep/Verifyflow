@@ -169,9 +169,14 @@ module.exports = async function handler(req, res) {
     if (!["wallet", "squad", "nowpayments"].includes(paymentMethod)) {
       return sendJson(res, 400, { ok: false, error: "Choose Wallet, Squad or Crypto as your payment method." });
     }
+    // NOWPayments and wallet balances are real-money paths, not Squad sandbox
+    // paths. Treat them as LIVE so the global order gate always applies.
     const config = paymentMethod === "squad"
       ? (() => { const c = getSquadConfig(); return { environment: c.environment.toUpperCase() }; })()
-      : { environment: String(process.env.SQUAD_ENVIRONMENT || "SANDBOX").toUpperCase() };
+      : { environment: "LIVE" };
+    if (process.env.VERCEL_ENV === "production" && config.environment !== "LIVE") {
+      return sendJson(res, 503, { ok: false, error: "Live payments are not available until the production payment gateway is approved and configured." });
+    }
     const productType = String(body.productType || "");
     let selectedProvider = String(body.provider || "").toLowerCase();
     let quote;
