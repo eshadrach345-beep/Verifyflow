@@ -124,7 +124,7 @@ async function testNameSiloDnsHelpers() {
     assert.equal(calls[1].url.searchParams.get("rrvalue"), "mail.op-email.eu");
     assert.equal(calls[1].url.searchParams.get("rrdistance"), "10");
     assert.equal(calls[1].url.searchParams.get("rrttl"), "3600");
-    assert.ok(!calls[0].url.searchParams.get("key")?.includes("test-namesilo-key") === false);
+    assert.equal(calls[0].url.searchParams.get("key"), "test-namesilo-key");
   } finally {
     global.fetch = previousFetch;
     if (previousKey === undefined) delete process.env.NAMESILO_API_KEY;
