@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const message = $("smm-product-message"), supplierSelect = $("smm-provider");
   const serviceSelect = $("smm-service-id"), productsBody = $("smm-products");
-  const saveButton = $("smm-save"), bulkButton = $("smm-bulk-publish"), publishAllButton = $("smm-publish-all");
+  const saveButton = $("smm-save"), bulkButton = $("smm-bulk-publish"), publishAllButton = $("smm-publish-all"), deduplicateButton = $("smm-deduplicate");
   const serviceList = $("smm-service-list"), searchInput = $("smm-service-search");
   const selectVisible = $("smm-select-visible"), selectAllButton = $("smm-select-all");
   const selectAllTop = $("smm-select-all-top");
@@ -265,6 +265,30 @@
     } catch (error) {
       message.textContent = error.message || "Bulk publishing failed.";
     } finally { updateSelectionSummary(); }
+  });
+
+  deduplicateButton?.addEventListener("click", async () => {
+    if (!productsTableReady) { message.textContent = "Apply the SMM database migration before cleaning duplicate listings."; return; }
+    if (!window.confirm("Hide lower-priced duplicate SMM listings? The highest-priced version of each matching product and quantity range will remain published.")) return;
+    deduplicateButton.disabled = true;
+    deduplicateButton.textContent = "Cleaning duplicates…";
+    try {
+      const response = await fetch("/api/admin/smm-products", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ action: "deduplicate" })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || "Duplicate listings could not be cleaned.");
+      await load();
+      message.textContent = "Duplicate cleanup complete: " + Number(data.removedCount || 0).toLocaleString() +
+        " lower-priced duplicate listings hidden; the highest-priced version was retained.";
+    } catch (error) {
+      message.textContent = error.message || "Duplicate cleanup failed.";
+    } finally {
+      deduplicateButton.disabled = false;
+      deduplicateButton.textContent = "Clean duplicate listings";
+    }
   });
 
   publishAllButton?.addEventListener("click", async () => {
