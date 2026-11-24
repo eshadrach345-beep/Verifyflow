@@ -19,7 +19,10 @@ async function main() {
   global.fetch = async input => {
     const url = new URL(String(input));
     if (url.pathname === "/v1/otp/countries") return new Response(JSON.stringify({
-      data: [\n        { countryCode: "US_1", iso2: "US", name: "United States" },\n        { countryCode: "US_2", iso2: "US", name: "United States" }\n      ]
+      data: [
+        { countryCode: "US_1", iso2: "US", name: "United States" },
+        { countryCode: "US_2", iso2: "US", name: "United States" }
+      ]
     }), { status: 200 });
     if (url.pathname === "/v1/otp/services") {
       const countryCode = url.searchParams.get("country_code");
@@ -68,7 +71,9 @@ async function main() {
     assert.equal(openCatalogProductToken(body.sections.proxies.items[0].id).provider, "proxycheap");
     assert.equal(openCatalogProductToken(body.sections.proxies.items[0].id).planId, "basic");
     assert.equal(openCatalogProductToken(body.sections.sms.items[0].id).provider, "bitcall");
-    assert.equal(new Set(body.sections.sms.items.map(item => openCatalogProductToken(item.id).productId)).size, 3, "each pool must retain its unique supplier service ID");\n    assert.deepEqual(body.sections.sms.items.map(item => item.poolLabel), ["Pool A", "Pool B", "Offer 1"]);\n    assert.deepEqual(new Set(body.sections.sms.items.map(item => openCatalogProductToken(item.id).countryCode)), new Set(["US_1", "US_2"]));
+    assert.equal(new Set(body.sections.sms.items.map(item => openCatalogProductToken(item.id).productId)).size, 3, "each pool must retain its unique supplier service ID");
+    assert.deepEqual(body.sections.sms.items.map(item => item.poolLabel), ["Pool A", "Pool B", "Offer 1"]);
+    assert.deepEqual(new Set(body.sections.sms.items.map(item => openCatalogProductToken(item.id).countryCode)), new Set(["US_1", "US_2"]));
     assert.equal(openCatalogProductToken(body.sections.sms.items[0].id).productType, "sms_otp");
     assert.equal(openCatalogProductToken(body.sections.esim.items[0].id).productType, "esim");
     assert.equal(body.sections.sms.items[0].orderingEnabled, false);
