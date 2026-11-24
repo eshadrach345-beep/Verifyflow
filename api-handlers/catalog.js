@@ -133,8 +133,14 @@ module.exports = async function handler(req, res) {
       countries = countryRows(await getOtpCountries());
       const selected = countries.find(row => row.code === country);
       if (selected) {
-        const services = await getOtpServices(selected.providerCode);
-        items = otpItems(services, country, selected.name, selected.providerCode);
+        // Some countries are published by Bitcall under more than one supplier
+        // country code. Query every code and keep each exact pool offer.
+        const catalogues = await Promise.all(selected.providerCodes.map(async code => ({
+          code, catalogue: await getOtpServices(code)
+        })));
+        items = catalogues.flatMap(({ code, catalogue }) =>
+          otpItems(catalogue, country, selected.name, code)
+        );
       } else {
         warnings.push("OTP offers are not currently available for this country.");
       }
@@ -225,11 +231,11 @@ module.exports = async function handler(req, res) {
     taxNote: "Displayed prices are before applicable VAT or local sales taxes. Applicable taxes are added separately at checkout based on the customer's billing location.",
     sections: {
       sms: { ok: true, items, message: items.length ? (items.some(item => item.orderingEnabled) ? null : lockedMessage) : warnings[0] || "No in-stock OTP offers were returned for this country." },
-      rentals: { ok: true, items: rentalItems, message: rentalItems.length ? "Long-term rental offers are listed. Checkout remains paused until the Bitcall purchase and delivery flow is verified." : "Bitcall long-term rental API integration is pending." },
+      rentals: { ok: true, items: rentalItems, message: rentalItems.length ? "Long-term rental offers are listed. Checkout remains paused until the Bitcall purchase and delivery flow is verified." : "Bitcall lists long-term numbers in its customer panel, but VerifyFlow does not yet have a verified public catalogue and purchase API for this product. No prices or inventory are fabricated." },
       esim: { ok: true, items: esimItems, message: esimItems.length ? (esimItems.some(item => item.orderingEnabled) ? null : lockedMessage) : "No eSIM plans are currently available." },
       hlr: { ok: true, items: hlrItems, message: hlrItems.length ? (hlrItems.some(item => item.orderingEnabled) ? null : lockedMessage) : "No HLR products are currently available." },
       proxies: { ok: true, items: proxyItems, message: proxyItems.length ? (proxyItems.some(item => item.orderingEnabled) ? null : lockedMessage) : "Mobile proxy offers are not currently available." },
-      dedicated: { ok: true, items: dedicatedItems, message: dedicatedItems.length ? "Dedicated number offers are listed. Checkout remains paused until the Bitcall purchase and delivery flow is verified." : "No verified Bitcall dedicated-number catalogue is available yet." }
+      dedicated: { ok: true, items: dedicatedItems, message: dedicatedItems.length ? "Dedicated number offers are listed. Checkout remains paused until the Bitcall purchase and delivery flow is verified." : "No verified Bitcall dedicated-number catalogue and purchase API is available to VerifyFlow yet." }
     },
     summary: { sms: items.length, rentals: rentalItems.length, esim: esimItems.length, proxies: proxyItems.length, dedicated: dedicatedItems.length, hlr: hlrItems.length },
     warnings
