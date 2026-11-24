@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 
 const migration = fs.readFileSync("db/migrations/009_wallet_smm_schema_repair.sql", "utf8");
+const currentSchema = fs.readFileSync("db/migrations/023_restore_current_rdp_wallet_schema.sql", "utf8");
 const readiness = fs.readFileSync("lib/launch-readiness.js", "utf8");
 const wallet = fs.readFileSync("lib/wallet.js", "utf8");
 const walletApi = fs.readFileSync("api-handlers/wallet/index.js", "utf8");
@@ -29,5 +30,13 @@ assert.ok(smmApi.includes("service_id TEXT"));
 assert.ok(smmApi.includes("ON CONFLICT (provider, supplier_service_id) WHERE is_active = TRUE"));
 assert.ok(checkout.includes("selectProduct") && checkout.includes("tryOpenRequestedProduct"));
 assert.ok(account.includes("accountReturnTo") && account.includes("window.location.replace(accountReturnTo)"));
+
+assert.ok(currentSchema.includes("CREATE TABLE IF NOT EXISTS vf_cloudzy_servers"));
+assert.ok(currentSchema.includes("vf_cloudzy_servers_renewal_due_idx"));
+assert.ok(currentSchema.includes("SQLSTATE 42P01"));
+assert.ok(currentSchema.includes("'cloudzy','proxycheap'"));
+assert.ok(currentSchema.includes("CHECK (provider IN ('monnify','squad','nowpayments'))"));
+assert.ok(currentSchema.includes("'subscription_renewal'"));
+assert.ok(currentSchema.includes("BEGIN;") && currentSchema.includes("COMMIT;"));
 
 console.log("VerifyFlow wallet and SMM schema repair tests passed.");

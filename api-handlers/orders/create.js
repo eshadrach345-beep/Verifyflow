@@ -6,6 +6,7 @@ const { getSquadConfig, initiateSquadPayment } = require("../../lib/squad");
 const { createInvoice } = require("../../lib/nowpayments");
 const { quoteOtpProduct: quoteBitcallOtpProduct, quoteEsimProduct: quoteBitcallEsimProduct, quoteHlrProduct: quoteBitcallHlrProduct } = require("../../lib/bitcall");
 const { getCheckoutAmount } = require("../../lib/checkout-currency");
+const { calculateSmmOrderPrice } = require("../../lib/smm-pricing");
 const { applySquadMinimum } = require("../../lib/squad-minimum");
 const { calculateVat } = require("../../lib/vat");
 const { ensureWalletAccount, postWalletTransaction } = require("../../lib/wallet");
@@ -136,6 +137,8 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 405, { ok: false, error: "Method not allowed." });
   }
   if (!sameOrigin(req)) return sendJson(res, 403, { ok: false, error: "Request could not be verified." });
+  // Preview deployments share production database credentials. Block every checkout there.
+  if (process.env.VERCEL_ENV === "preview") return sendJson(res, 503, { ok: false, error: "Product checkout is available only on the live VerifyFlow website." });
 
   let body;
   try { body = await readJson(req); }
@@ -202,11 +205,9 @@ module.exports = async function handler(req, res) {
       if (!Number.isSafeInteger(supplierPriceCents) || supplierPriceCents <= 0 || supplierCurrency !== "USD") {
         return sendJson(res, 503, { ok: false, error: "Cloudzy could not confirm the final USD price for this RDP configuration." });
       }
-      const markup = Number(process.env.CLOUDZY_RETAIL_MARKUP_PERCENT || 20);
-      if (!Number.isFinite(markup) || markup < 0 || markup > 200) {
-        return sendJson(res, 503, { ok: false, error: "RDP pricing is temporarily unavailable. Please contact support." });
-      }
-      const salePriceCents = Math.ceil(supplierPriceCents * (1 + markup / 100));
+      // Keep the order-time quote identical to the public Cloudzy quote endpoint.
+      // VerifyFlow's agreed RDP margin is 80% on supplier cost.
+      const salePriceCents = Math.ceil(supplierPriceCents * 1.80 - 1e-9);
       const expectedPriceCents = Number(body.expectedPriceCents);
       if (!Number.isSafeInteger(expectedPriceCents) || expectedPriceCents !== salePriceCents) {
         return sendJson(res, 409, { ok: false, error: "The RDP price has changed. Please refresh the quote before paying." });
@@ -289,18 +290,25 @@ module.exports = async function handler(req, res) {
       } catch {
         return sendJson(res, 400, { ok: false, error: "Enter a valid public profile or content URL." });
       }
-      const salePriceCents = Math.ceil(Number(product.retail_rate_minor_per_1000) * quantity / 1000);
       const supplierRate = product.supplier_rate == null ? null : Number(product.supplier_rate);
-      const supplierPriceCents = String(product.supplier_currency || "").trim().toUpperCase() === "USD" &&
-        Number.isFinite(supplierRate) && supplierRate > 0
-        ? Math.ceil(supplierRate * quantity / 1000 * 100)
-        : null;
+      const smmPrice = calculateSmmOrderPrice({
+        supplierRate,
+        supplierCurrency: product.supplier_currency,
+        quantity,
+        usdNgnRate: process.env.VERIFYFLOW_USD_NGN_RATE || 1400
+      });
+      if (!smmPrice) {
+        return sendJson(res, 503, { ok: false, error: "The supplier price for this service could not be verified. Please contact support." });
+      }
+      const salePriceCents = smmPrice.salePriceCents;
+      const supplierPriceCents = smmPrice.supplierPriceCents;
       const productName = String(product.platform) + " " + String(product.product_name);
       quote = {
         provider: selectedProvider, productName, salePriceCents, supplierPriceCents,
-        supplierCurrency: product.supplier_currency || null,
+        supplierCurrency: "USD",
         supplierInput: {
           serviceId: String(product.supplier_service_id),
+          supplierRateCurrency: String(product.supplier_currency || "").toUpperCase(),
           link: target.toString(),
           quantity
         },
@@ -308,7 +316,9 @@ module.exports = async function handler(req, res) {
           productId: String(product.id), platform: String(product.platform),
           productName: String(product.product_name), supplierServiceId: String(product.supplier_service_id),
           supplier: selectedProvider, quantity, targetUrl: target.toString(),
-          retailRateMinorPer1000: Number(product.retail_rate_minor_per_1000),
+          supplierRate: supplierRate,
+          supplierRateCurrency: String(product.supplier_currency || "").toUpperCase(),
+          retailRateMinorPer1000: smmPrice.retailRateMinorPer1000,
           minQuantity: Number(product.min_quantity), maxQuantity: Number(product.max_quantity)
         }
       };

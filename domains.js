@@ -19,12 +19,12 @@
     try {
       const response = await fetch("/api/domains/catalog", { cache: "no-store", headers: { Accept: "application/json" } });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.ok || !Array.isArray(data.items)) throw new Error(data.error || "Catalogue unavailable");
+      if (!response.ok || !data.ok || !Array.isArray(data.items)) throw new Error("Live domain prices are temporarily unavailable. Please try again later.");
       catalogue.innerHTML = '<div class="vf-domain-table-wrap"><table class="vf-domain-table"><thead><tr><th>Extension</th><th>Registration / year</th><th>Renewal / year</th><th>Transfer</th></tr></thead><tbody>' +
         data.items.map(item => '<tr><td>' + escapeHtml(item.tld) + '</td><td>' + money(item.retailRegistrationUsd) + '</td><td>' + (item.retailRenewalUsd == null ? "—" : money(item.retailRenewalUsd)) + '</td><td>' + (item.retailTransferUsd == null ? "—" : money(item.retailTransferUsd)) + '</td></tr>').join("") +
         '</tbody></table></div><p class="vf-domain-muted">Showing ' + data.count + ' extensions. Prices refreshed ' + new Date(data.updatedAt).toLocaleString() + '.</p>';
     } catch (error) {
-      catalogue.textContent = error.message || "NameSilo's price catalogue is not available yet. Configure NAMESILO_API_KEY in Vercel.";
+      catalogue.textContent = error.message || "Live domain prices are temporarily unavailable. Please try again later.";
     }
   }
   form.addEventListener("submit", async event => {
@@ -32,11 +32,11 @@
     const domain = input.value.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/$/, "");
     submit.disabled = true;
     status.textContent = "Checking live availability…";
-    result.textContent = "Contacting NameSilo…";
+    result.textContent = "Checking live availability…";
     try {
       const response = await fetch("/api/domains/search?domain=" + encodeURIComponent(domain), { cache: "no-store", headers: { Accept: "application/json" } });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.ok) throw new Error(data.error || "Domain search failed.");
+      if (!response.ok || !data.ok) throw new Error("Domain availability is temporarily unavailable. Please try again shortly.");
       const available = data.available;
       const label = data.status === "available" ? "Available" : data.status === "unavailable" ? "Already registered / unavailable" : data.status === "invalid" ? "Invalid domain name" : "Could not verify availability";
       result.innerHTML = '<div class="vf-domain-result"><strong>' + escapeHtml(data.domain) + '</strong><span class="vf-domain-status">' + label + '</span></div><p class="vf-domain-muted">Confirm the final price and availability at checkout before registering. Search results do not reserve a domain.</p>';
@@ -44,10 +44,10 @@
       selectedCheckoutKey = selectedDomain ? crypto.randomUUID() : "";
       purchasePanel.hidden = !selectedDomain;
       if (selectedDomain) purchaseStatus.textContent = "";
-      status.textContent = data.status === "unknown" ? "NameSilo returned no matching availability result. Please retry." : "Search completed.";
+      status.textContent = data.status === "unknown" ? "We could not confirm availability. Please retry in a moment." : "Search completed.";
     } catch (error) {
-      result.textContent = error.message || "NameSilo could not check this domain.";
-      status.textContent = "Search could not be completed.";
+      result.textContent = error.message || "Domain availability could not be checked right now. Please try again.";
+      status.textContent = "Domain search is temporarily unavailable. Please try again shortly.";
     } finally {
       submit.disabled = false;
     }
@@ -66,7 +66,7 @@
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || "Domain registration failed.");
-      purchaseStatus.textContent = data.status === "completed" ? "Domain registered successfully. Order " + data.orderNumber + "." : "Payment received. NameSilo confirmation is pending. Order " + data.orderNumber + ". Do not submit again.";
+      purchaseStatus.textContent = data.status === "completed" ? "Domain registered successfully. Order " + data.orderNumber + "." : "Payment received. Registrar confirmation is pending. Order " + data.orderNumber + ". Do not submit again.";
       purchaseButton.disabled = true;
     } catch (error) { purchaseStatus.textContent = error.message || "Domain registration could not be completed."; purchaseButton.disabled = false; }
   });

@@ -4,6 +4,7 @@ const { getPool, sendJson } = require("../../lib/auth");
 const { verifyIpnSignature } = require("../../lib/nowpayments");
 const { postWalletTransaction } = require("../../lib/wallet");
 const { enqueuePaidOrder, processFulfilmentForOrder } = require("../../lib/fulfilment");
+const { notifyWalletDeposit } = require("../../lib/telegram");
 
 async function readRawBody(req) {
   const chunks = []; let size = 0;
@@ -18,6 +19,7 @@ async function readRawBody(req) {
 
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") { res.setHeader("Allow", "POST"); return sendJson(res, 405, { ok: false, error: "Method not allowed." }); }
+  if (process.env.VERCEL_ENV === "preview") return sendJson(res, 503, { ok: false, error: "Payment webhooks are accepted only by the live VerifyFlow deployment." });
   try {
     const raw = await readRawBody(req);
     let payload;
@@ -50,7 +52,7 @@ module.exports = async function handler(req, res) {
     try {
       await client.query("BEGIN");
       const topupResult = await client.query(
-        "SELECT * FROM vf_wallet_topups WHERE payment_reference=$1 AND provider='nowpayments' FOR UPDATE", [reference]
+        "SELECT t.*,u.email,u.full_name FROM vf_wallet_topups t JOIN vf_users u ON u.id=t.user_id WHERE t.payment_reference=$1 AND t.provider='nowpayments' FOR UPDATE OF t", [reference]
       );
       if (topupResult.rowCount) {
         const topup = topupResult.rows[0];
@@ -63,7 +65,8 @@ module.exports = async function handler(req, res) {
           "UPDATE vf_wallet_topups SET status=CASE WHEN status='paid' THEN status ELSE $2 END, provider_status=$3, transaction_reference=$4, provider_response=$5::jsonb, verified_at=CASE WHEN $6 THEN NOW() ELSE verified_at END, updated_at=NOW() WHERE id=$1",
           [topup.id, amountMatches ? next : "amount_mismatch", status, paymentId, JSON.stringify(safePayload), paid]
         );
-        if (paid && topup.status !== "paid") {
+        const depositCredited = paid && topup.status !== "paid";
+        if (depositCredited) {
           await postWalletTransaction(client, {
             userId: topup.user_id, amountMinor: Number(topup.wallet_amount_minor),
             type: "deposit", referenceType: "wallet_topup", referenceId: topup.id,
@@ -72,6 +75,7 @@ module.exports = async function handler(req, res) {
           });
         }
         await client.query("COMMIT");
+        if (depositCredited) await notifyWalletDeposit(topup, "Crypto (NOWPayments)");
         return sendJson(res, 200, { ok: true, processed: paid, status: next });
       }
 
