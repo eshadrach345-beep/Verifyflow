@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const {
-  hashPassword, verifyPassword, readCookie, hashToken, sameOrigin, secureDatabaseConnectionString
+  hashPassword, verifyPassword, readCookie, hashToken, sameOrigin, secureDatabaseOptions
 } = require("../lib/auth");
 
 async function main() {
