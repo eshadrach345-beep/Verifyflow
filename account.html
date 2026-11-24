@@ -494,6 +494,15 @@
   const rows=[];
   const add=(label,value)=>{if(value!==undefined&&value!==null&&String(value)!=="")rows.push('<div class="service-detail"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>');};
   add("Service status",data.status||data.supplier_status);
+  if(order.product_type==="domain_registration"||order.product_type==="domain_transfer"||order.product_type==="domain_renewal"){
+   add("Domain",data.domain);
+   if(order.product_type==="domain_registration") add("Registered",data.registered===true?"Yes":"Pending");
+   if(order.product_type==="domain_transfer"){
+    add("Transfer status",data.transfer_status||data.status);
+    add("Registrar update",data.transfer_message);
+    add("Last checked",data.last_checked_at?dateLabel(data.last_checked_at):null);
+   }
+  }
   if(order.product_type==="sms_otp"||order.product_type==="long_term_number"||order.product_type==="dedicated_number"){
    add("Phone number",data.phone_number);
    if(data.code)add("Latest code",data.code);
