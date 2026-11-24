@@ -50,11 +50,13 @@ module.exports = async function handler(req, res) {
     })).sort((a, b) => a.priceCents - b.priceCents || a.title.localeCompare(b.title));
     return json(res, 200, {
       ok: true, items, regions: catalog.regions, osTemplates: catalog.osTemplates,
+      apps: catalog.apps, appCatalogAvailable: catalog.appCatalogAvailable,
+      appCatalogError: catalog.appCatalogError,
       updatedAt: new Date().toISOString(),
       message: items.length ? (orderingEnabled ? null : "Cloudzy VPS plans are listed. Purchases will be enabled after payment and Cloudzy fulfilment launch checks are confirmed.") : "No Cloudzy plans with a compatible operating system are currently available."
     });
   } catch (error) {
     console.error("[cloudzy/catalog]", error.code || "CLOUDZY_CATALOG_ERROR");
-    return json(res, 503, { ok: false, items: [], regions: [], osTemplates: [], message: "Cloudzy VPS catalogue is temporarily unavailable." });
+    return json(res, 503, { ok: false, items: [], regions: [], osTemplates: [], apps: [], appCatalogAvailable: false, message: "Cloudzy VPS catalogue is temporarily unavailable." });
   }
 };
