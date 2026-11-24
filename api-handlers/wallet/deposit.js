@@ -24,6 +24,10 @@ module.exports = async function handler(req,res) {
     if(!user) return sendJson(res,401,{ok:false,error:"Please sign in to fund your wallet."});
     const paymentMethod=String(body.paymentMethod||"squad").toLowerCase();
     if(!["squad","nowpayments"].includes(paymentMethod)) return sendJson(res,400,{ok:false,error:"Choose Squad or Crypto as your payment method."});
+    if (process.env.VERCEL_ENV === "production" && paymentMethod === "squad" &&
+        String(process.env.SQUAD_ENVIRONMENT || "").trim().toLowerCase() !== "live") {
+      return sendJson(res, 503, { ok: false, error: "Wallet funding is temporarily unavailable while the production payment gateway is not in LIVE mode." });
+    }
     const walletAmountMinor=Number(body.amountUsdCents);
     if(!Number.isSafeInteger(walletAmountMinor)||walletAmountMinor<500||walletAmountMinor>100000)
       return sendJson(res,400,{ok:false,error:"Wallet funding must be between $5 and $1,000 per deposit."});
