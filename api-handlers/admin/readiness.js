@@ -29,7 +29,7 @@ module.exports = async function handler(req, res) {
     }
 
     const database = { connected: false, tables: [], migrations: [] };
-    if (process.env.DATABASE_URL) {
+    if (process.env.SUPABASE_DATABASE_URL || process.env.SUPABASE_POSTGRES_URL || process.env.DATABASE_URL) {
       let client;
       try {
         client = await getPool().connect();
