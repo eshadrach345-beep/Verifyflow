@@ -1,50 +1,117 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090909">
-<meta name="description" content="Explore hosting, business email and website security services from VerifyFlow.">
+<meta name="description" content="Browse VerifyFlow domain, web hosting, business email and SSL services. Orders and support stay on VerifyFlow.">
 <title>Hosting &amp; Business Tools — VerifyFlow</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css">
-<link rel="stylesheet" href="/empla-storefront.css?v=4">
+<link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/empla-storefront.css?v=4">
 <style>
-.vf-hosting-page{min-height:80vh;background:#f4f5f5;padding:38px 18px 120px;color:#111}
-.vf-hosting-wrap{width:min(1180px,100%);margin:auto}
-.vf-hosting-hero{background:linear-gradient(120deg,#090909,#202820);color:#fff;padding:38px;border-radius:16px;border-bottom:5px solid #c8f000}
+.vf-hosting-page{min-height:80vh;background:#f4f5f5;padding:30px 14px 110px;color:#111;font-family:Inter,Arial,sans-serif}
+.vf-hosting-wrap{width:min(1120px,100%);margin:auto}
+.vf-hosting-hero{background:linear-gradient(120deg,#090f19,#203b38);color:#fff;padding:30px;border-radius:16px;border-bottom:4px solid #c8f000}
 .vf-hosting-hero small{color:#c8f000;font-weight:800;letter-spacing:1.4px}
-.vf-hosting-hero h1{font-size:clamp(30px,5vw,48px);margin:12px 0}
-.vf-hosting-hero p{max-width:720px;color:#d3d7d3;line-height:1.7}
-.vf-hosting-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:22px}
-.vf-hosting-card{background:#fff;border:1px solid #e1e5e5;border-radius:14px;padding:24px;display:flex;flex-direction:column;min-height:190px}
+.vf-hosting-hero h1{font-size:clamp(28px,5vw,42px);margin:10px 0}
+.vf-hosting-hero p{max-width:720px;color:#d3d7d3;line-height:1.7;font-size:14px}
+.vf-hosting-links{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.vf-hosting-links a,.vf-request-btn{display:inline-flex;justify-content:center;align-items:center;padding:12px 17px;border-radius:9px;background:#c8f000;color:#172000;font-weight:800;font-size:13px;text-decoration:none;border:0;cursor:pointer}
+.vf-hosting-links a.secondary{background:#fff;color:#172238}
+.vf-hosting-section{margin-top:26px}
+.vf-hosting-section h2{font-size:22px;margin:0 0 7px}
+.vf-hosting-section>p{font-size:13px;line-height:1.6;color:#66706b;margin:0 0 15px}
+.vf-hosting-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.vf-hosting-card{background:#fff;border:1px solid #e1e5e5;border-radius:13px;padding:19px;display:flex;flex-direction:column;min-width:0}
 .vf-hosting-card .tag{font-size:10px;font-weight:800;letter-spacing:1px;color:#647b00}
-.vf-hosting-card h2{margin:10px 0;font-size:23px}
-.vf-hosting-card p{color:#626a62;font-size:14px;line-height:1.7;flex:1}
-.vf-hosting-soon{display:inline-flex;align-self:flex-start;background:#eff4df;color:#354500;border:1px solid #dce8b8;padding:11px 15px;border-radius:8px;font-size:12px;font-weight:800}
-.vf-hosting-note{margin-top:20px;padding:17px;background:#fff;border:1px solid #e1e5e5;border-radius:12px;color:#626a62;font-size:13px;line-height:1.7}
-@media(max-width:650px){.vf-hosting-page{padding:20px 12px 120px}.vf-hosting-hero{padding:25px 20px}.vf-hosting-grid{grid-template-columns:1fr}.vf-hosting-card{min-height:170px}}
+.vf-hosting-card h3{margin:9px 0 5px;font-size:19px}
+.vf-hosting-price{font-size:25px;font-weight:800;margin:8px 0 2px;color:#142c2c}
+.vf-hosting-price small{font-size:11px;font-weight:600;color:#78827d}
+.vf-hosting-card p{color:#626a62;font-size:13px;line-height:1.6;flex:1}
+.vf-hosting-card ul{padding-left:18px;color:#59645f;font-size:12px;line-height:1.8}
+.vf-hosting-card button{margin-top:12px}
+.vf-hosting-foot{font-size:11px;color:#748079;line-height:1.6;margin-top:10px}
+.vf-hosting-request{margin-top:26px;padding:22px;background:#fff;border:1px solid #dce3df;border-radius:13px}
+.vf-hosting-request h2{margin:0 0 7px;font-size:21px}
+.vf-hosting-request p{font-size:13px;color:#66706b;line-height:1.6}
+.vf-hosting-request label{display:block;font-size:12px;font-weight:700;margin:12px 0 6px}
+.vf-hosting-request select,.vf-hosting-request input,.vf-hosting-request textarea{box-sizing:border-box;width:100%;border:1px solid #d5ddd8;border-radius:8px;padding:12px;font:14px Inter,Arial,sans-serif;background:#fff}
+.vf-hosting-request textarea{min-height:90px;resize:vertical}
+#vf-hosting-request-status{font-size:12px;margin-top:10px;line-height:1.5}
+@media(max-width:760px){.vf-hosting-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.vf-hosting-hero{padding:23px 19px}.vf-hosting-grid{grid-template-columns:1fr}.vf-hosting-card{padding:17px}}
 </style>
 </head>
 <body>
-<main class="vf-hosting-page">
-<div class="vf-hosting-wrap">
+<main class="vf-hosting-page"><div class="vf-hosting-wrap">
 <section class="vf-hosting-hero">
-<small>VERIFYFLOW SERVICES</small>
+<small>VERIFYFLOW · NAMESILO CATALOGUE</small>
 <h1>Hosting &amp; Business Tools</h1>
-<p>Everything you need to establish and grow your online presence. Explore website hosting, professional email and website security — all presented under the VerifyFlow brand.</p>
+<p>Browse NameSilo-powered domains, web hosting, business email and SSL services here on VerifyFlow. Your enquiry and support stay on VerifyFlow; customers are not sent away to a NameSilo checkout page.</p>
+<div class="vf-hosting-links"><a href="/domains.html">Browse live domain prices &amp; register</a><a class="secondary" href="#vf-hosting-request">Request a hosting or business service</a></div>
 </section>
-<section class="vf-hosting-grid">
-<article class="vf-hosting-card"><span class="tag">WEB HOSTING</span><h2>Web Hosting</h2><p>Reliable hosting options for business websites, WordPress sites and growing projects.</p><span class="vf-hosting-soon">Direct checkout coming soon</span></article>
-<article class="vf-hosting-card"><span class="tag">WEBSITE BUILDER</span><h2>Website Builder</h2><p>Tools to help you create and publish a professional website without a complicated setup.</p><span class="vf-hosting-soon">Direct checkout coming soon</span></article>
-<article class="vf-hosting-card"><span class="tag">BUSINESS EMAIL</span><h2>Professional Email</h2><p>Custom-domain email options for teams that want a professional business identity.</p><span class="vf-hosting-soon">Direct checkout coming soon</span></article>
-<article class="vf-hosting-card"><span class="tag">WEBSITE SECURITY</span><h2>SSL Certificates</h2><p>Website security certificates to help protect visitor connections and customer trust.</p><span class="vf-hosting-soon">Direct checkout coming soon</span></article>
-</section>
-<div class="vf-hosting-note">These services are being prepared for direct ordering through VerifyFlow. They are not yet available for checkout, so this page will not send you to another company's website or take payment for an unavailable service.</div>
+<section class="vf-hosting-section">
+<h2>Web hosting plans</h2><p>Published NameSilo monthly prices with a 20% VerifyFlow retail margin. Hosting includes cPanel, WordPress installation, website builder and email.</p>
+<div class="vf-hosting-grid">
+<article class="vf-hosting-card"><span class="tag">1 WEBSITE</span><h3>Starter</h3><div class="vf-hosting-price">$8.39 <small>/ month</small></div><p>For a first website, blog or small business presence.</p><ul><li>20 GB storage</li><li>1 website</li><li>100 GB bandwidth</li><li>2 CPU cores</li><li>cPanel and WordPress</li><li>Website builder and email</li></ul><button class="vf-request-btn" type="button" data-vf-service="NameSilo Starter web hosting">Request on VerifyFlow</button></article>
+<article class="vf-hosting-card"><span class="tag">3 WEBSITES</span><h3>Premium</h3><div class="vf-hosting-price">$10.79 <small>/ month</small></div><p>For freelancers and small businesses managing multiple websites.</p><ul><li>20 GB storage</li><li>3 websites</li><li>300 GB bandwidth</li><li>4 CPU cores</li><li>cPanel and WordPress</li><li>Website builder and email</li></ul><button class="vf-request-btn" type="button" data-vf-service="NameSilo Premium web hosting">Request on VerifyFlow</button></article>
+<article class="vf-hosting-card"><span class="tag">10 WEBSITES</span><h3>Turbo</h3><div class="vf-hosting-price">$15.59 <small>/ month</small></div><p>For busier websites and growing online businesses.</p><ul><li>60 GB storage</li><li>10 websites</li><li>1,000 GB bandwidth</li><li>6 CPU cores</li><li>cPanel and WordPress</li><li>Website builder, email and free SSL</li></ul><button class="vf-request-btn" type="button" data-vf-service="NameSilo Turbo web hosting">Request on VerifyFlow</button></article>
 </div>
-</main>
+</section>
+<section class="vf-hosting-section">
+<h2>SSL certificates</h2><p>Published NameSilo annual prices with a 20% VerifyFlow retail margin.</p>
+<div class="vf-hosting-grid">
+<article class="vf-hosting-card"><span class="tag">DOMAIN VALIDATED</span><h3>Positive SSL</h3><div class="vf-hosting-price">$11.51 <small>/ year</small></div><p>Entry-level certificate for securing a single website.</p><ul><li>Domain validation</li><li>24/7 certificate issuance</li><li>Free site seal</li></ul><button class="vf-request-btn" type="button" data-vf-service="NameSilo Positive SSL certificate">Request on VerifyFlow</button></article>
+<article class="vf-hosting-card"><span class="tag">ENHANCED FEATURES</span><h3>Essential SSL</h3><div class="vf-hosting-price">$18.00 <small>/ year</small></div><p>Additional coverage and scanning features for business websites.</p><ul><li>Domain validation</li><li>Unlimited server license</li><li>PCI and daily website scanning</li><li>Free site seal</li></ul><button class="vf-request-btn" type="button" data-vf-service="NameSilo Essential SSL certificate">Request on VerifyFlow</button></article>
+<article class="vf-hosting-card"><span class="tag">ORGANIZATION VALIDATED</span><h3>Extended Validation SSL</h3><div class="vf-hosting-price">$119.99 <small>/ year</small></div><p>For organisations requiring extended identity checks.</p><ul><li>Domain and organisation details</li><li>Dynamic site seal</li><li>Extended validation</li><li>Issuance may take up to 10 days</li></ul><button class="vf-request-btn" type="button" data-vf-service="NameSilo Extended Validation SSL certificate">Request on VerifyFlow</button></article>
+</div>
+</section>
+<section class="vf-hosting-section">
+<h2>Business email &amp; website tools</h2><p>NameSilo lists Titan Business Email and Google Workspace email, alongside website-builder tools included with its hosting plans. Email prices depend on provider and mailbox plan; VerifyFlow will confirm the selected plan before payment.</p>
+<div class="vf-hosting-grid">
+<article class="vf-hosting-card"><span class="tag">BUSINESS EMAIL</span><h3>Titan Business Email</h3><p>Custom-domain business email with mailbox storage, security and collaboration features. Choose the mailbox plan and quantity in your request.</p><button class="vf-request-btn" type="button" data-vf-service="NameSilo Titan Business Email">Request on VerifyFlow</button></article>
+<article class="vf-hosting-card"><span class="tag">BUSINESS EMAIL</span><h3>Google Workspace</h3><p>Business Gmail and Google's productivity and collaboration tools using your own domain.</p><button class="vf-request-btn" type="button" data-vf-service="NameSilo Google Workspace email">Request on VerifyFlow</button></article>
+<article class="vf-hosting-card"><span class="tag">WEBSITE BUILDER</span><h3>Website Builder</h3><p>Website creation tools included with NameSilo shared hosting plans. Select Starter, Premium or Turbo above.</p><button class="vf-request-btn" type="button" data-vf-service="NameSilo website builder with hosting">Request on VerifyFlow</button></article>
+</div>
+</section>
+<section class="vf-hosting-request" id="vf-hosting-request">
+<h2>Request your service through VerifyFlow</h2>
+<p>Choose a service and send a request to VerifyFlow support. We will confirm the current supplier price, configuration and fulfilment route before collecting payment. No NameSilo checkout redirect is used.</p>
+<form id="vf-hosting-request-form">
+<label for="vf-hosting-service">Service</label><select id="vf-hosting-service" required><option value="">Choose a service</option><option>NameSilo Starter web hosting</option><option>NameSilo Premium web hosting</option><option>NameSilo Turbo web hosting</option><option>NameSilo Positive SSL certificate</option><option>NameSilo Essential SSL certificate</option><option>NameSilo Extended Validation SSL certificate</option><option>NameSilo Titan Business Email</option><option>NameSilo Google Workspace email</option><option>NameSilo website builder with hosting</option></select>
+<label for="vf-hosting-details">Domain name, mailbox quantity or setup details</label><textarea id="vf-hosting-details" maxlength="2000" placeholder="Tell us which domain this is for and any configuration details."></textarea>
+<button class="vf-request-btn" type="submit" id="vf-hosting-send">Send request to VerifyFlow</button><div id="vf-hosting-request-status" role="status" aria-live="polite"></div>
+</form>
+</section>
+<p class="vf-hosting-foot">Supplier list prices and plan specifications were checked against NameSilo's published catalogue. Prices shown above include a 20% VerifyFlow margin and are estimates; the final supplier quote and fulfilment eligibility are confirmed before payment. Domain registration and wallet checkout are available separately through the VerifyFlow domain marketplace.</p>
+</div></main>
+<script>
+(() => {
+ const select=document.getElementById("vf-hosting-service");
+ const details=document.getElementById("vf-hosting-details");
+ const status=document.getElementById("vf-hosting-request-status");
+ const form=document.getElementById("vf-hosting-request-form");
+ const button=document.getElementById("vf-hosting-send");
+ document.querySelectorAll("[data-vf-service]").forEach(el=>el.addEventListener("click",()=>{
+  select.value=el.getAttribute("data-vf-service");
+  document.getElementById("vf-hosting-request").scrollIntoView({behavior:"smooth",block:"start"});
+ }));
+ form.addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!select.value)return;
+  button.disabled=true;button.textContent="Sending request…";status.textContent="";
+  const message="NameSilo service request: "+select.value+(details.value.trim()?"\nDetails: "+details.value.trim():"");
+  try{
+   const response=await fetch("/api/support/chat",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({message,handoff:true})});
+   const data=await response.json().catch(()=>({}));
+   if(response.status===401&&data.signInUrl){window.location.assign(data.signInUrl);return;}
+   if(!response.ok||!data.ok)throw new Error(data.error||"Your request could not be sent.");
+   status.textContent="Your request has been sent to VerifyFlow support. Follow the conversation in your account.";
+   form.reset();
+  }catch(error){status.textContent=error.message||"Your request could not be sent. Please try again.";}
+  finally{button.disabled=false;button.textContent="Send request to VerifyFlow";}
+ });
+})();
+</script>
 <script src="/panel-shell.js" defer></script>
-</body>
-</html>
+</body></html>
