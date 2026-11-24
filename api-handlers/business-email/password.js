@@ -4,6 +4,7 @@ const { getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/au
 const businessEmail = require("../../lib/business-email");
 
 module.exports = async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store, private");
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return sendJson(res, 405, { ok: false, error: "Method not allowed." });
