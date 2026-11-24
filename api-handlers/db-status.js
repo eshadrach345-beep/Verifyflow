@@ -27,7 +27,7 @@ module.exports = async function handler(req, res) {
   }
 
   const client = new Client({
-    connectionString: secureDatabaseConnectionString(databaseUrl),
+    ...secureDatabaseOptions(databaseUrl),
     connectionTimeoutMillis: 5000,
     query_timeout: 5000,
     application_name: "verifyflow-admin-health-check"
