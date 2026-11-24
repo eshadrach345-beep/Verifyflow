@@ -621,6 +621,21 @@ document.body.insertAdjacentHTML("beforeend", `
         return;
       }
     }
+    let cloudzyAppSelection = { applicationName: "", applicationParams: {}, applicationDisplayName: "" };
+    if (productType === "rdp_server") {
+      try {
+        const appSelection = await readCloudzyAppSelection(card);
+        if (!appSelection) {
+          delete button.dataset.vfOpening;
+          return;
+        }
+        cloudzyAppSelection = appSelection;
+      } catch (error) {
+        message.textContent = error.message || "Cloudzy application settings could not be verified.";
+        delete button.dataset.vfOpening;
+        return;
+      }
+    }
     selected = {
       productType,
       productId: button.dataset.productId,
@@ -709,13 +724,13 @@ document.body.insertAdjacentHTML("beforeend", `
         const quoteResponse = await fetch("/api/cloudzy/quote", {
           method: "POST", credentials: "same-origin", cache: "no-store",
           headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({ productId: selected.productId, region: selected.region, osTemplateId: selected.osTemplateId, billingCycle: selected.billingCycle })
+          body: JSON.stringify({ productId: selected.productId, region: selected.region, osTemplateId: selected.osTemplateId, billingCycle: selected.billingCycle, applicationName: selected.applicationName, applicationParams: selected.applicationParams })
         });
         const quote = await quoteResponse.json().catch(() => ({}));
         if (!quoteResponse.ok || !quote.ok || !Number.isSafeInteger(Number(quote.priceCents))) throw new Error(quote.error || "The RDP configuration could not be priced. Refresh and try again.");
         selected.estimate = Number(quote.priceCents);
         selected.expectedPriceCents = Number(quote.priceCents);
-        selected.productName += " · " + quote.regionName + " · " + quote.osTemplateName + " · Monthly";
+        selected.productName += " · " + quote.regionName + " · " + quote.osTemplateName + (quote.applicationDisplayName ? " · " + quote.applicationDisplayName : "") + " · Monthly";
         document.getElementById("vf-checkout-product").textContent = selected.productName;
         renderEstimate(selected.estimate);
       } catch (error) {
