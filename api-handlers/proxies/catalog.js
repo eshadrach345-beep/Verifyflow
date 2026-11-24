@@ -29,7 +29,7 @@ module.exports = async function handler(req, res) {
     res.setHeader("Cache-Control", "private, no-store");
     return sendJson(res, 200, { ok: true, currency: "USD", services });
   } catch (error) {
-    console.error("[proxies/catalog]", error.code || "PROXYCHEAP_CATALOGUE_FAILED");
+    console.error("[proxies/catalog]", JSON.stringify({ code: error.code || "PROXYCHEAP_CATALOGUE_FAILED", status: error.status || null, providerCode: error.providerCode || null }));
     return sendJson(res, 503, {
       ok: false,
       error: error.code === "PROXYCHEAP_NOT_CONFIGURED"
