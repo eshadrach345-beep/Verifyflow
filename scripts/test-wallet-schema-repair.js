@@ -13,6 +13,12 @@ const smmApi = fs.readFileSync("api-handlers/admin/smm-products.js", "utf8");
 const checkout = fs.readFileSync("dashboard-checkout.js", "utf8");
 const account = fs.readFileSync("account.html", "utf8");
 
+const migrationFiles = fs.readdirSync("db/migrations").filter(name => /^\\d+_[a-z0-9_]+\\.sql$/i.test(name));
+for (const file of migrationFiles) {
+  const sql = fs.readFileSync("db/migrations/" + file, "utf8");
+  assert.doesNotMatch(sql, /^\\s*(BEGIN|COMMIT)\\s*;/im, file + " must use the migration runner transaction");
+}
+
 assert.match(migration, /ALTER COLUMN supplier_service_id TYPE TEXT/);
 assert.match(migration, /vf_smm_products_one_active_supplier_service_uidx/);
 assert.match(migration, /ORDER BY retail_rate_minor_per_1000 DESC/);
