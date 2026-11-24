@@ -609,6 +609,7 @@ module.exports = async function handler(req, res) {
       BITCALL_PRODUCT_UNAVAILABLE: "That product is no longer available. Refresh the catalogue and try again.",
       OPENPROVIDER_PRICING_NOT_CONFIGURED: "Business Email pricing is being configured. Please try again later.",
       BUSINESS_EMAIL_DOMAIN_NOT_OWNED: "Choose a domain that is registered in your VerifyFlow account.",
+      BUSINESS_EMAIL_MAILBOX_EXISTS: "One or more selected mailbox addresses already exist for this domain. Choose different prefixes.",
       BUSINESS_EMAIL_WEAK_PASSWORD: "Each mailbox needs a strong password of at least 12 characters.",
       BUSINESS_EMAIL_DUPLICATE_PREFIX: "Each mailbox must have a different address prefix.",
       BUSINESS_EMAIL_INVALID_PREFIX: "One of the mailbox address prefixes is invalid.",
