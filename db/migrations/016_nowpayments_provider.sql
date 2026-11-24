@@ -1,5 +1,4 @@
 -- Enable NOWPayments for wallet deposits and product checkout payments.
-BEGIN;
 ALTER TABLE vf_wallet_topups DROP CONSTRAINT IF EXISTS vf_wallet_topups_provider_check;
 ALTER TABLE vf_wallet_topups ADD CONSTRAINT vf_wallet_topups_provider_check CHECK (provider IN ('monnify','squad','nowpayments'));
 ALTER TABLE vf_payments DROP CONSTRAINT IF EXISTS vf_payments_provider_check;
@@ -8,4 +7,3 @@ ALTER TABLE vf_payment_webhook_events DROP CONSTRAINT IF EXISTS vf_payment_webho
 ALTER TABLE vf_payment_webhook_events ADD CONSTRAINT vf_payment_webhook_events_provider_check CHECK (provider IN ('monnify','squad','nowpayments'));
 CREATE INDEX IF NOT EXISTS vf_wallet_topups_provider_status_idx ON vf_wallet_topups(provider,status,created_at DESC);
 CREATE INDEX IF NOT EXISTS vf_payments_provider_status_idx ON vf_payments(provider,status,created_at DESC);
-COMMIT;
