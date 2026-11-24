@@ -3,11 +3,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 async function main() {
-  if (!process.env.DATABASE_URL) {
-    throw new Error("DATABASE_URL is required. Configure it in the server environment.");
+  const databaseUrl = process.env.SUPABASE_DATABASE_URL || process.env.DATABASE_URL;
+  if (!databaseUrl) {
+    throw new Error("SUPABASE_DATABASE_URL or DATABASE_URL is required. Configure it in the server environment.");
   }
   const client = new Client({
-    connectionString: process.env.DATABASE_URL,
+    connectionString: databaseUrl,
     connectionTimeoutMillis: 10000,
     application_name: "verifyflow-migrations"
   });
