@@ -71,25 +71,27 @@ function validCountry(value) {
   return /^[a-z]{2}$/.test(code) ? code : "";
 }
 function countryRows(rows) {
-  const result = [];
-  const seen = new Set();
+  const byIso = new Map();
   for (const row of Array.isArray(rows) ? rows : []) {
     const providerCode = String(row?.countryCode || row?.country_code || row?.code || row?.id || "").trim();
     const iso = String(row?.iso2 || row?.isoCode || row?.countryIso || row?.alpha2 ||
       (providerCode.match(/^([a-z]{2})(?:[_-]|$)/i) || [])[1] || "").trim().toLowerCase();
     const name = String(row?.name || row?.countryName || row?.country_name || row?.label || "").trim();
-    if (!/^[a-z]{2}$/.test(iso) || !providerCode || !name || seen.has(iso)) continue;
-    seen.add(iso);
-    result.push({ code: iso, name, providerCode });
+    if (!/^[a-z]{2}$/.test(iso) || !providerCode || !name) continue;
+    if (!byIso.has(iso)) byIso.set(iso, { code: iso, name, providerCodes: [] });
+    const entry = byIso.get(iso);
+    if (!entry.providerCodes.includes(providerCode)) entry.providerCodes.push(providerCode);
   }
-  return result.sort((a, b) => a.code === "us" ? -1 : b.code === "us" ? 1 : a.name.localeCompare(b.name));
+  return [...byIso.values()].map(row => ({
+    ...row,
+    providerCode: row.providerCodes[0]
+  })).sort((a, b) => a.code === "us" ? -1 : b.code === "us" ? 1 : a.name.localeCompare(b.name));
 }
 function otpItems(catalog, country, countryName, providerCode) {
-  const cheapest = new Map();
-  const normalize = value => String(value || "").normalize("NFKD")
-    .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const result = [];
   for (const service of Array.isArray(catalog?.items) ? catalog.items : []) {
-    for (const pool of Array.isArray(service?.pools) ? service.pools : []) {
+    const pools = Array.isArray(service?.pools) ? service.pools : [];
+    for (const [poolIndex, pool] of pools.entries()) {
       const serviceId = String(pool?.serviceId || pool?.id || "").trim();
       const amount = Number(pool?.price?.amount);
       const currency = String(pool?.price?.currency || "").toUpperCase();
@@ -98,28 +100,22 @@ function otpItems(catalog, country, countryName, providerCode) {
       let cost;
       try { cost = supplierPriceUsdCents(amount, currency); } catch { continue; }
       const name = String(service.name || service.slug || serviceId);
-      const item = {
+      const poolLabel = String(pool?.poolName || pool?.name || pool?.label ||
+        pool?.pool || pool?.code || ("Offer " + (poolIndex + 1))).slice(0, 80);
+      result.push({
         id: sealCatalogProductToken({
           provider: "bitcall", productType: "sms_otp", productId: serviceId,
           country, countryCode: providerCode, productName: name
         }),
-        name, countryCode: country.toUpperCase(), countryName,
+        name, poolLabel, poolIndex: poolIndex + 1,
+        countryCode: country.toUpperCase(), countryName,
         available: true, availableCount, orderingEnabled: bitcallReady(),
         supportsVerificationMethods: false,
         priceCents: otpRetailPriceCents(cost), currency: "USD"
-      };
-      // Bitcall can return several supplier pools for the same app and country.
-      // Publish only the cheapest in-stock pool and keep its exact service ID
-      // so the checkout quote refers to the same pool as the displayed price.
-      const key = normalize(name) + "|" + country.toLowerCase();
-      const previous = cheapest.get(key);
-      if (!previous || item.priceCents < previous.priceCents ||
-          (item.priceCents === previous.priceCents && item.availableCount > previous.availableCount)) {
-        cheapest.set(key, item);
-      }
+      });
     }
   }
-  return [...cheapest.values()];
+  return result;
 }
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") {
