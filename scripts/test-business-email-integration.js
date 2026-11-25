@@ -27,8 +27,10 @@ async function testVerifiedPaymentGate() {
   assert.equal(businessEmail.isBusinessEmailPaymentVerified({
     payment_status: "paid", payment_provider: "nowpayments", verified_at: new Date(), order_status: "paid"
   }), true);
+  assert.equal(businessEmail.isBusinessEmailPaymentVerified({
+    payment_status: "paid", payment_provider: "wallet", verified_at: new Date(), order_status: "paid"
+  }), true);
   for (const row of [
-    { payment_status: "paid", payment_provider: "wallet", verified_at: new Date(), order_status: "paid" },
     { payment_status: "paid", payment_provider: "squad", verified_at: null, order_status: "paid" },
     { payment_status: "pending", payment_provider: "squad", verified_at: new Date(), order_status: "awaiting_payment" },
     { payment_status: "paid", payment_provider: "squad", verified_at: new Date(), order_status: "refunded" }
@@ -143,8 +145,10 @@ function testPersistedIntegrationGuards() {
   const handoff = fulfilment.indexOf('if (job.provider === "openprovider" && job.product_type === "business_email")');
   const genericState = fulfilment.indexOf("let supplierData = result.supplierData;", handoff);
   assert.ok(handoff >= 0 && genericState > handoff, "Business Email must bypass the generic supplier-state mapper after persisting its own DNS state");
-  assert.ok(fulfilment.includes('!row.verified_at || !["squad", "nowpayments"].includes(String(row.payment_provider || "").toLowerCase())'));
-  assert.ok(checkout.includes('if (paymentMethod === "wallet")') && checkout.includes("Business Email must be paid through Squad or NOWPayments"));
+  assert.ok(fulfilment.includes('!row.verified_at || !["squad", "nowpayments", "wallet"].includes(String(row.payment_provider || "").toLowerCase())'));
+  assert.ok(checkout.includes('if (productType === "business_email")') &&
+    checkout.includes('persistCheckoutSelection(client, { userId: user.id, orderId, quote })') &&
+    checkout.includes("'paid', 'wallet', NOW()"));
   assert.ok(business.includes('["autodiscover", "autoconfig"]'));
   assert.ok(business.includes("mail.op-email.eu"));
   assert.ok(business.includes("OPENPROVIDER_SEAT_ORDER_RESPONSE_UNCLEAR"));
