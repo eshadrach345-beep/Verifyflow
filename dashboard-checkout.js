@@ -26,6 +26,47 @@
     ).join("");
   }
 
+  let cloudzyAppListSequence = 0;
+
+  function renderCloudzyAppChoices(card, open = true) {
+    const list = card?.querySelector("[data-cloudzy-app-list]");
+    const input = card?.querySelector("[data-cloudzy-app]");
+    if (!list || !input) return;
+    const apps = Array.isArray(cloudzyCatalogue?.apps) ? cloudzyCatalogue.apps : [];
+    const query = String(input.value || "").trim().toLowerCase();
+    const matches = apps.filter(app => {
+      const haystack = [app.displayName, app.name, app.category, app.description]
+        .map(value => String(value || "").toLowerCase()).join(" ");
+      return !query || haystack.includes(query);
+    });
+    if (!open) {
+      list.hidden = true;
+      input.setAttribute("aria-expanded", "false");
+      return;
+    }
+    if (!matches.length) {
+      list.innerHTML = '<div class="vf-cloudzy-app-empty">No matching applications. Try another search.</div>';
+      list.hidden = false;
+      input.setAttribute("aria-expanded", "true");
+      return;
+    }
+    const groups = new Map();
+    for (const app of matches) {
+      const category = String(app.category || "Other").trim() || "Other";
+      if (!groups.has(category)) groups.set(category, []);
+      groups.get(category).push(app);
+    }
+    list.innerHTML = [...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([category, rows]) => {
+      const choices = rows.sort((a, b) => String(a.displayName || a.name).localeCompare(String(b.displayName || b.name)))
+        .map(app => '<button type="button" role="option" aria-selected="false" class="vf-cloudzy-app-option" data-cloudzy-app-choice="' + esc(app.name) + '">' +
+          '<strong>' + esc(app.displayName || app.name) + '</strong>' +
+          '<small>' + esc(app.description || app.name) + '</small></button>').join("");
+      return '<section class="vf-cloudzy-app-group"><h4>' + esc(category) + ' <small>' + rows.length + '</small></h4>' + choices + '</section>';
+    }).join("");
+    list.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+  }
+
   async function loadCloudzyCatalogue() {
     try {
       const response = await fetch("/api/cloudzy/catalog", { credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" } });
@@ -337,13 +378,39 @@ document.body.insertAdjacentHTML("beforeend", `
           osTemplates.map((os,index) => '<option value="' + esc(os.id) + '"' + (index===0?" selected":"") + '>' + esc(os.name) + '</option>').join("") +
           '</select></label>' +
           '<label>Billing cycle<select data-rdp-cycle>' + cycleOptions + '</select></label>' +
-          '<label>One-Click App (optional)<input type="search" list="vf-cloudzy-app-options" data-cloudzy-app autocomplete="off" placeholder="Search ' + esc(apps.length.toLocaleString()) + ' apps…"></label>' +
-          '<small data-cloudzy-app-status>' + (apps.length ? 'Search Cloudzy apps. App installation uses the same server creation workflow.' : 'The Cloudzy application catalogue is currently unavailable.') + '</small>' +
+          '<label class="vf-cloudzy-app-label">One-Click App (optional)<input type="search" data-cloudzy-app autocomplete="off" placeholder="Search ' + esc(apps.length.toLocaleString()) + ' apps…" aria-autocomplete="list" aria-expanded="false"></label>' +
+          '<div class="vf-cloudzy-app-list" data-cloudzy-app-list role="listbox" hidden></div>' +
+          '<small data-cloudzy-app-status>' + (apps.length ? apps.length.toLocaleString() + ' applications available across all categories. Search or browse the list; installation uses the same Cloudzy server workflow.' : 'The Cloudzy application catalogue is currently unavailable.') + '</small>' +
           '<div data-cloudzy-app-params><small>Leave blank to deploy the selected operating system only.</small></div>' +
           '<button class="vf-buy-button" type="button" data-vf-buy="true" data-product-type="rdp_server" data-product-id="' + esc(product.id) + '" data-product-name="' + esc(item.title || "Cloudzy Cloud Server") + '" data-product-price="' + esc(product.price) + '"' + (product.available ? "" : " disabled") + '>Continue to checkout →</button>';
         card.querySelector(".catalog-item-copy")?.appendChild(area);
         const appInput = area.querySelector("[data-cloudzy-app]");
-        appInput?.addEventListener("change", () => { refreshCloudzyAppCard(card); });
+        const appList = area.querySelector("[data-cloudzy-app-list]");
+        if (appInput && appList) {
+          appList.addEventListener("click", async event => {
+            const choice = event.target.closest("[data-cloudzy-app-choice]");
+            if (!choice) return;
+            appInput.value = choice.dataset.cloudzyAppChoice || "";
+            renderCloudzyAppChoices(card, false);
+            await refreshCloudzyAppCard(card);
+          });
+          appInput.addEventListener("focus", () => renderCloudzyAppChoices(card, true));
+          appInput.addEventListener("input", () => renderCloudzyAppChoices(card, true));
+          appInput.addEventListener("keydown", event => {
+            if (event.key === "Escape") {
+              renderCloudzyAppChoices(card, false);
+              return;
+            }
+            if (event.key === "Enter" && !appList.hidden) {
+              const first = appList.querySelector("[data-cloudzy-app-choice]");
+              if (first) {
+                event.preventDefault();
+                first.click();
+              }
+            }
+          });
+          appInput.addEventListener("blur", () => window.setTimeout(() => renderCloudzyAppChoices(card, false), 160));
+        }
         area.querySelector("[data-rdp-os]")?.addEventListener("change", () => {
           if (appInput?.value) refreshCloudzyAppCard(card);
         });
