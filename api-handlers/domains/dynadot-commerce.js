@@ -6,7 +6,7 @@ const { ensureWalletAccount, postWalletTransaction } = require("../../lib/wallet
 const { calculateVat } = require("../../lib/vat");
 const dynadot = require("../../lib/dynadot");
 const { normalizeTld } = require("./catalog");
-const { validateRegistrationContact } = require("../../lib/namesilo-commerce");
+const { validateRegistrationContact } = require("../../lib/domain-contact");
 const { replayDynadotEvents } = require("../../lib/dynadot-webhooks");
 
 const DOMAIN_RE = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
