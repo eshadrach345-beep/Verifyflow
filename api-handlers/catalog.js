@@ -1,6 +1,7 @@
 "use strict";
 
-const { getHlrProducts, supplierPriceUsdCents, retailPriceCents, otpRetailPriceCents } = require("../lib/bitcall");
+const { retailPriceCents } = require("../lib/retail-pricing");
+const { otpRetailPriceCents } = require("../lib/otp-pricing");
 const { sealCatalogProductToken } = require("../lib/catalog-token");
 const fivesim = require("../lib/fivesim");
 const voidmob = require("../lib/voidmob");
@@ -13,12 +14,6 @@ function json(res, status, body, cacheControl = "private, no-store") {
   res.setHeader("Cache-Control", cacheControl);
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.end(JSON.stringify(body));
-}
-function bitcallReady() {
-  return Boolean(process.env.BITCALL_KEY_ID && process.env.BITCALL_API_SECRET) &&
-    process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED === "true" &&
-    process.env.BITCALL_FULFILMENT_ENABLED === "true" &&
-    process.env.BITCALL_AUTOBUY_CONFIRMED === "true";
 }
 function fivesimReady() {
   return Boolean(process.env.FIVESIM_API_KEY) &&
