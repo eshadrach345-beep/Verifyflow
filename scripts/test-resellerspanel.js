@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const api = require("../lib/resellerspanel");
 
 async function main() {
-  assert.deepEqual(api.phpUnserialize('a:2:{s:2:"ok";b:1;s:5:"plans";a:2:{i:0;s:3:"one";i:1;s:3:"two";}}'), {
+  assert.deepEqual({ ...api.phpUnserialize('a:2:{s:2:"ok";b:1;s:5:"plans";a:2:{i:0;s:3:"one";i:1;s:3:"two";}}') }, {
     ok: true, plans: ["one", "two"]
   });
   assert.equal(api.phpUnserialize('i:42;'), 42);
