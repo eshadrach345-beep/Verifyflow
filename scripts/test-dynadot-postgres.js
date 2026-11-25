@@ -15,6 +15,7 @@ async function main() {
     // GitHub Actions. Never point this variable at Supabase or production.
     await client.query("DROP TABLE IF EXISTS public.vf_dynadot_webhook_events CASCADE");
     await client.query("DROP TABLE IF EXISTS public.vf_orders CASCADE");
+    await client.query("DROP TABLE IF EXISTS public.vf_payments CASCADE");
     await client.query(`
       CREATE TABLE public.vf_orders (
         id BIGSERIAL PRIMARY KEY,
@@ -28,11 +29,13 @@ async function main() {
         )
       )
     `);
+    await client.query("CREATE TABLE public.vf_payments (id BIGSERIAL PRIMARY KEY, provider TEXT NOT NULL CONSTRAINT vf_payments_provider_check CHECK (provider IN ('monnify','squad','nowpayments')))");
     const directory = path.join(__dirname, "..", "db", "migrations");
     for (const name of [
       "027_dynadot_webhook_events.sql",
       "028_dynadot_order_reconciliation.sql",
-      "029_dynadot_domain_product_types.sql"
+      "029_dynadot_domain_product_types.sql",
+      "030_allow_wallet_payment_provider.sql"
     ]) {
       const sql = fs.readFileSync(path.join(directory, name), "utf8");
       await client.query("BEGIN");
@@ -63,6 +66,10 @@ async function main() {
       "WHERE conrelid='public.vf_orders'::regclass AND conname='vf_orders_product_type_check'"
     );
     assert.match(invalidType.rows[0].definition, /domain_registration/);
+
+    await client.query("INSERT INTO public.vf_payments (provider) VALUES ('wallet'), ('squad')");
+    const paymentProviders = await client.query("SELECT provider FROM public.vf_payments ORDER BY id");
+    assert.equal(paymentProviders.rowCount, 2, "wallet and existing gateway payment providers must remain valid");
 
     const rls = await client.query(
       "SELECT relrowsecurity FROM pg_class WHERE oid='public.vf_dynadot_webhook_events'::regclass"
