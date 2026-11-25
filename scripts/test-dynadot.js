@@ -61,6 +61,12 @@ async function main() {
     assert.equal(calls[3].url.pathname, "/restful/v2/domains/example.com/transfer_in");
     await dynadot.renewDomain("example.com", { duration: 1, year: 2027 });
     assert.equal(calls[4].url.pathname, "/restful/v2/domains/example.com/renew");
+    await dynadot.getOrder("123456");
+    assert.equal(calls[5].url.pathname, "/restful/v2/orders/123456");
+    await dynadot.getTransferStatus("example.com", "transfer_in");
+    assert.equal(calls[6].url.pathname, "/restful/v2/domains/example.com/transfer_status");
+    assert.equal(calls[6].url.searchParams.get("transfer_type"), "transfer_in");
+    assert.throws(() => dynadot.getOrder("../bad"), error => error.code === "DYNADOT_INVALID_ORDER_ID");
     assert.throws(() => dynadot.searchDomain("not a domain"), error => error.code === "DYNADOT_INVALID_DOMAIN");
     console.log("Dynadot API client tests passed (HMAC signatures, auth, search, TLD prices, register, transfer and renewal request construction).");
   } finally {
