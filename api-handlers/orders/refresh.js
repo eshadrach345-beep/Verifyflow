@@ -10,6 +10,22 @@ function statusText(value) {
   return String(value || "").trim().toLowerCase();
 }
 
+function domainExpiryFromReply(reply, expectedDomain) {
+  const data = reply?.data || {};
+  const returnedName = String(data.domain_name ?? data.domainName ?? data.name ?? expectedDomain).toLowerCase();
+  if (returnedName !== String(expectedDomain).toLowerCase() || statusText(data.status ?? data.domain_status) !== "active") return null;
+  const raw = data.expiration_date ?? data.expirationDate ?? data.expires_at ?? data.expiresAt;
+  if (raw === null || raw === undefined || raw === "") return null;
+  let date;
+  if (typeof raw === "number" || /^\\d{10,13}$/.test(String(raw))) {
+    const numeric = Number(raw);
+    date = new Date(numeric > 100000000000 ? numeric : numeric * 1000);
+  } else {
+    date = new Date(String(raw));
+  }
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 async function refreshDynadotOrder(order, pool) {
   if (["completed", "failed", "refunded", "cancelled"].includes(statusText(order.status))) {
     return { id: order.id, status: order.status, domain: order.product_name };
@@ -70,14 +86,35 @@ async function refreshDynadotOrder(order, pool) {
     [order.id, order.user_id]
   );
   const current = refreshed.rows[0] || {};
+  let expiresAt = null;
+  if (current.status === "completed" && order.product_type === "domain_renewal") {
+    const previousExpiry = new Date(order.metadata?.checkout?.productSnapshot?.previousExpiry || "");
+    if (!Number.isNaN(previousExpiry.getTime())) {
+      try {
+        const domainReply = await dynadot.getDomain(order.product_name);
+        const currentExpiry = domainExpiryFromReply(domainReply, order.product_name);
+        if (currentExpiry && currentExpiry.getTime() > previousExpiry.getTime()) {
+          expiresAt = currentExpiry.toISOString();
+          await pool.query(
+            "UPDATE vf_orders SET metadata=jsonb_set(COALESCE(metadata,'{}'::jsonb),'{fulfilment,serviceData,expiresAt}',to_jsonb($2::text),true),updated_at=NOW() WHERE id=$1 AND user_id=$3",
+            [order.id, expiresAt, order.user_id]
+          );
+        }
+      } catch (error) {
+        // The order completion remains authoritative; expiration detail can be refreshed later.
+        console.error("[orders/refresh/dynadot-expiry]", error.code || "DYNADOT_DOMAIN_STATUS_UNAVAILABLE");
+      }
+    }
+  }
   return {
     id: order.id,
     status: current.status || order.status || "processing",
     domain: order.product_name,
     supplierStatus,
+    ...(expiresAt ? { expiresAt } : {}),
     reconciliation: outcome.reason || outcome.outcome || null,
     message: current.status === "completed"
-      ? "Dynadot confirmed this domain order."
+      ? expiresAt ? "Dynadot confirmed this domain renewal and the new expiration date." : "Dynadot confirmed this domain order."
       : current.status === "failed"
         ? "Dynadot reported that this domain order failed. Check your wallet refund in the order details."
         : "Dynadot has not yet provided a matching final item status. Your order remains under reconciliation."
