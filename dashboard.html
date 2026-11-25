@@ -1382,36 +1382,6 @@ html,body{background:var(--vfr-bg)!important}
    const data=await response.json();
    if(!response.ok||!data.sections)throw new Error("Please refresh again shortly.");
    data.sections.rdp={ok:true,items:[],message:"RDP and VPS orders are arranged manually. Request a quote from VerifyFlow support."};
-   // Import all Proxy-Cheap service families and plans. The rotating-mobile
-   // offer is already priced by /api/catalog; other families stay visible but
-   // cannot be purchased until their configuration and live price are verified.
-   try {
-    const proxyResponse=await fetch("/api/proxies/catalog",{headers:{Accept:"application/json"},cache:"no-store"});
-    const proxyData=await proxyResponse.json();
-    if(proxyResponse.ok&&proxyData.ok&&Array.isArray(proxyData.services)){
-     const existing=Array.isArray(data.sections.proxies?.items)?data.sections.proxies.items:[];
-     const imported=[];
-     for(const service of proxyData.services){
-      const serviceId=String(service.id||"");
-      if(!serviceId||serviceId==="rotating-mobile")continue;
-      const plans=Array.isArray(service.plans)&&service.plans.length?service.plans:[null];
-      for(const plan of plans){
-       const planId=plan?String(plan.id||""):"";
-       const rawName=String(service.name||serviceId).replace(/[-_]+/g," ").replace(/\b\w/g,c=>c.toUpperCase());
-       const planName=plan?String(plan.name||planId).replace(/[-_]+/g," ").replace(/\b\w/g,c=>c.toUpperCase()):"";
-       imported.push({
-        id:"proxycheap-catalog:"+serviceId+(planId?":"+planId:""),
-        name:rawName+(planName?" · "+planName:""),
-        description:String(service.description||"Mobile proxy catalogue listing. Live setup and price quote are not yet verified."),
-        type:"catalog_only",catalogOnly:true,serviceId,planId:planId||null,planName:planName||null,
-        priceCents:null,available:false,orderingEnabled:false
-       });
-      }
-     }
-     data.sections.proxies={...(data.sections.proxies||{}),ok:true,items:[...existing,...imported],
-      message:imported.length?"Mobile proxy service families are listed. Purchase is enabled only for offers with verified setup and live pricing.":data.sections.proxies?.message||null};
-    }
-   } catch { /* Preserve the verified mobile-proxy offers if this catalogue request fails. */ }
    catalogue=data;
    writeCatalogueCache(country,data);
    populateCountryOptions(data.countries);
