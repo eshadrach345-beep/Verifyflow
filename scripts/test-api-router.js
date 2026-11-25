@@ -60,6 +60,9 @@ async function main() {
   assert.equal(adminPayments.status, 401);
   assert.equal(adminPayments.body.ok, false);
 
+  const dynadotWebhook = await request("webhooks/dynadot");
+  assert.equal(dynadotWebhook.status, 405, "Dynadot webhook route is registered and accepts POST only");
+
   const squadWebhook = await request("payments/squad-webhook");
   assert.equal(squadWebhook.status, 405);
   const removedMonnifyWebhook = await request("payments/webhook");
