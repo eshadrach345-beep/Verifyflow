@@ -125,40 +125,8 @@ module.exports = async function handler(req, res) {
     console.error("[catalog/fivesim-otp]", JSON.stringify({ code: error.code || "FIVESIM_CATALOGUE_ERROR", status: error.status || null }));
   }
 
-  // Bitcall remains in place for HLR, MNP and number-type lookup only.
-  if (process.env.BITCALL_KEY_ID && process.env.BITCALL_API_SECRET) {
-    try {
-      const products = await getHlrProducts();
-      hlrItems = products.filter(product =>
-        ["hlr", "mnp", "nt"].includes(String(product?.category || "").toLowerCase()) &&
-        String(product?.productCode || "").trim()
-      ).map(product => {
-        const category = String(product.category || "hlr").toLowerCase();
-        const amount = Number(product.price?.amount);
-        const currency = String(product.price?.currency || "").toUpperCase();
-        if (!Number.isFinite(amount) || amount <= 0) return null;
-        let cost;
-        try { cost = supplierPriceUsdCents(amount, currency); } catch { return null; }
-        const title = category === "mnp" ? "MNP number portability" :
-          category === "nt" ? "Number type lookup" : "HLR number lookup";
-        return {
-          id: sealCatalogProductToken({
-            provider: "bitcall", productType: "hlr_lookup",
-            productId: String(product.productCode), country: "us", productName: title
-          }),
-          title, lookupCategory: category,
-          priceCents: Math.ceil(cost * 1.80 - 1e-9),
-          currency: "USD", orderingEnabled: bitcallReady()
-        };
-      }).filter(Boolean);
-    } catch (error) {
-      console.error("[catalog/bitcall-hlr]", JSON.stringify({
-        code: error.code || "BITCALL_HLR_CATALOGUE_ERROR",
-        status: error.status || null, message: error.providerMessage || null
-      }));
-      warnings.push("Number lookup products are temporarily unavailable.");
-    }
-  }
+  // HLR/MNP/number-type products are deferred; no HLR purchase tokens are generated.
+  hlrItems = [];
 
   // VoidMob supplies US long-term SMS rentals and monthly dedicated SMS numbers.
   if (process.env.VOIDMOB_API_KEY) {
@@ -243,11 +211,12 @@ module.exports = async function handler(req, res) {
       sms: { ok: true, items, message: items.length ? (items.some(item => item.orderingEnabled) ? null : lockedMessage) : warnings.find(w => /FiveSIM/.test(w)) || "No in-stock FiveSIM OTP offers were returned for this country." },
       rentals: { ok: true, items: rentalItems, message: rentalItems.length ? "VoidMob long-term SMS number rentals are listed for the United States. Choose a 3, 7, 14 or 30 day term." : country === "us" ? "VoidMob long-term SMS rentals are currently unavailable." : "VoidMob long-term SMS rentals are currently available for the United States only." },
       esim: { ok: true, items: esimItems, message: "Coming soon. We are preparing eSIM plans for VerifyFlow." },
-      hlr: { ok: true, items: hlrItems, message: hlrItems.length ? (hlrItems.some(item => item.orderingEnabled) ? null : lockedMessage) : "No HLR products are currently available." },
+      hlr: { ok: true, items: [], message: "Coming soon. HLR, MNP and number-type lookup are being prepared for VerifyFlow." },
+      webphone: { ok: true, items: [], message: "Coming soon. The VerifyFlow WebPhone is being prepared." },
       proxies: { ok: true, items: proxyItems, message: proxyItems.length ? (proxyItems.some(item => item.orderingEnabled) ? null : lockedMessage) : "Mobile proxy offers are not currently available." },
       dedicated: { ok: true, items: dedicatedItems, message: dedicatedItems.length ? "VoidMob monthly dedicated SMS number offers are listed." : "VoidMob has no dedicated SMS numbers listed at this time." }
     },
-    summary: { sms: items.length, rentals: rentalItems.length, esim: 0, proxies: proxyItems.length, dedicated: dedicatedItems.length, hlr: hlrItems.length },
+    summary: { sms: items.length, rentals: rentalItems.length, esim: 0, proxies: proxyItems.length, dedicated: dedicatedItems.length, hlr: 0, webphone: 0 },
     warnings
   };
   return json(res, 200, body, "public, s-maxage=30, stale-while-revalidate=120");
