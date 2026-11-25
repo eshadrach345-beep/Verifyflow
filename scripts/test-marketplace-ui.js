@@ -115,8 +115,12 @@ assert.ok(dashboard.includes('id="catalog-country-filter"') && dashboard.include
 assert.ok(dashboard.includes('catalog-icon-no-tile') && dashboard.includes("background:transparent!important") &&
   dashboard.includes(".catalog-compact .catalog-art-icon"),
   "Service logos must render without a white tile, frame, padding or shadow");
-assert.ok(dashboard.includes('"whatsapp","telegram","gmail"') && dashboard.includes('["sms","rentals"].includes(category)'),
-  "Long-term rentals and SMS products must sort with popular services first");
+assert.ok(dashboard.includes('"whatsapp","telegram","gmail"') &&
+  dashboard.includes('const orderedRows=category==="sms"') &&
+  dashboard.includes('Number(a.priceCents||0)-Number(b.priceCents||0)||smsPopularity(a)-smsPopularity(b)') &&
+  dashboard.includes(': category==="rentals"') &&
+  dashboard.includes('[...rows].sort((a,b)=>smsPopularity(a)-smsPopularity(b)'),
+  "OTP must sort by lowest price first with popularity as a tie-breaker; rentals retain popularity ordering");
 assert.ok(checkout.includes("data-rental-selected-price") && dashboard.includes("Choose your rental period"), "Rental product cards must explain period selection");
 assert.ok(checkout.includes("data-rental-selected-price") && checkout.includes("updateRentalPrice"),
   "Rental card price must update immediately when its period is changed");
