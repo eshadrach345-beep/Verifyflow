@@ -16,6 +16,22 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: verifyflow
+          POSTGRES_PASSWORD: verifyflow-test-only
+          POSTGRES_DB: verifyflow_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U verifyflow -d verifyflow_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DYNADOT_TEST_DATABASE_URL: postgres://verifyflow:verifyflow-test-only@localhost:5432/verifyflow_test
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
