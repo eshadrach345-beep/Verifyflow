@@ -6,7 +6,6 @@ const htmlFiles = [
   "dashboard.html",
   "admin.html",
   "account.html",
-  "payment-test.html",
   "payment-return.html"
 ];
 let checked = 0;
