@@ -44,7 +44,10 @@ async function main() {
     });
     await assert.rejects(api.call("products", "get_plans"), error => error.code === "RESELLERSPANEL_API_12");
 
-    global.fetch = async () => ({ ok: true, status: 200, text: async () => 'a:1:{s:5:"ready";b:1;}' });
+    global.fetch = async (url, options) => {
+      captured = { url, options, body: String(options.body) };
+      return { ok: true, status: 200, text: async () => 'a:1:{s:5:"ready";b:1;}' };
+    };
     await api.call("order", "create", { payment_method: "Wallet" }, { testMode: true });
     assert.match(String(captured.body), /TEST_MODE=1/);
   } finally {
