@@ -1408,14 +1408,14 @@ html,body{background:var(--vfr-bg)!important}
        imported.push({
         id:"proxycheap-catalog:"+serviceId+(planId?":"+planId:""),
         name:rawName+(planName?" · "+planName:""),
-        description:String(service.description||"Proxy-Cheap catalogue listing. Live setup and price quote are not yet verified."),
+        description:String(service.description||"Mobile proxy catalogue listing. Live setup and price quote are not yet verified."),
         type:"catalog_only",catalogOnly:true,serviceId,planId:planId||null,planName:planName||null,
         priceCents:null,available:false,orderingEnabled:false
        });
       }
      }
      data.sections.proxies={...(data.sections.proxies||{}),ok:true,items:[...existing,...imported],
-      message:imported.length?"Proxy-Cheap service families are listed. Purchase is enabled only for offers with verified setup and live pricing.":data.sections.proxies?.message||null};
+      message:imported.length?"Mobile proxy service families are listed. Purchase is enabled only for offers with verified setup and live pricing.":data.sections.proxies?.message||null};
     }
    } catch { /* Preserve the verified mobile-proxy offers if this catalogue request fails. */ }
    catalogue=data;
