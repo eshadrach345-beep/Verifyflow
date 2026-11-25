@@ -518,9 +518,10 @@
    add("Server name",data.hostname);
    add("Region",data.region);
    add("Server IP",data.ip_address);
-   add("RDP port",data.rdp_port||3389);
-   add("Windows username",data.username||"Administrator");
-   add("Windows password",data.password);
+   add("Connection type",data.connection_type||"RDP");
+   add("Connection port",data.rdp_port||3389);
+   add("Login username",data.username||(data.connection_type==="SSH"?"root":"Administrator"));
+   add("Login password",data.password);
    add("Next renewal",data.next_renewal_at?dateLabel(data.next_renewal_at):"Checking Cloudzy billing date");
    add("Monthly renewal price",data.monthly_price_cents?currencyLabel(data.monthly_price_cents,"USD"):null);
    add("Auto-renew",typeof data.auto_renew_enabled==="boolean"?(data.auto_renew_enabled?"On":"Off"):"Unavailable");
