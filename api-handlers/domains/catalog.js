@@ -1,47 +1,41 @@
 "use strict";
-const namesilo = require("../../lib/namesilo");
-
-function json(res, status, body, cache = "private, no-store") {
-  res.statusCode = status;
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.setHeader("Cache-Control", cache);
-  res.setHeader("X-Content-Type-Options", "nosniff");
-  res.end(JSON.stringify(body));
+const dynadot = require("../../lib/dynadot");
+function json(res,status,body,cache="private, no-store"){res.statusCode=status;res.setHeader("Content-Type","application/json; charset=utf-8");res.setHeader("Cache-Control",cache);res.setHeader("X-Content-Type-Options","nosniff");res.end(JSON.stringify(body));}
+function firstPrice(value){
+ const item=Array.isArray(value)?value[0]:value;if(item==null)return null;
+ if(typeof item==="number"||typeof item==="string"){const n=Number(String(item).replace(/[^0-9.]/g,""));return Number.isFinite(n)&&n>0?n:null;}
+ if(typeof item==="object")for(const key of ["price","amount","value","registration_price","renewal_price"]){if(item[key]!=null){const n=Number(String(item[key]).replace(/[^0-9.]/g,""));if(Number.isFinite(n)&&n>0)return n;}}
+ return null;
 }
-
-module.exports = async function handler(req, res) {
-  if (req.method !== "GET") {
-    res.setHeader("Allow", "GET");
-    return json(res, 405, { ok: false, error: "Method not allowed." });
-  }
-  if (!namesilo.configured()) return json(res, 503, { ok: false, configured: false, error: "Domain search is temporarily unavailable." });
-  try {
-    const prices = await namesilo.getPrices();
-    if (!prices.length) return json(res, 502, { ok: false, error: "NameSilo returned an empty domain price catalogue." });
-    const markup = Number(process.env.NAMESILO_RETAIL_MARKUP_PERCENT || 20);
-    if (!Number.isFinite(markup) || markup < 0 || markup > 200) {
-      return json(res, 503, { ok: false, error: "Domain pricing is temporarily unavailable." });
-    }
-    const items = prices.map(item => {
-      const extension = String(item.tld || "").toLowerCase().replace(".", "");
-      const extensionEligible = !["us", "ca", "eu"].includes(extension);
-      const registrationSupported = extensionEligible && Number(item.registrationUsd) > 0;
-      const transferSupported = extensionEligible && Number(item.transferUsd) > 0;
-      return {
-      ...item,
-      registrationSupported,
-      registrationSupportLabel: registrationSupported ? "Supported" : "Not yet supported",
-      transferSupported,
-      transferSupportLabel: transferSupported ? "Supported" : "Not yet supported",
-      retailRegistrationUsd: Math.ceil(item.registrationUsd * (1 + markup / 100) * 100) / 100,
-      retailRenewalUsd: item.renewalUsd == null ? null : Math.ceil(item.renewalUsd * (1 + markup / 100) * 100) / 100,
-      retailTransferUsd: item.transferUsd == null ? null : Math.ceil(item.transferUsd * (1 + markup / 100) * 100) / 100
-      };
-    });
-    const orderingEnabled = process.env.VERCEL_ENV === "production" && process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED === "true";
-    return json(res, 200, { ok: true, supplier: "namesilo", currency: "USD", markupPercent: markup, updatedAt: new Date().toISOString(), count: items.length, items, orderingEnabled, purchaseMessage: orderingEnabled ? null : "Domain registration is temporarily paused while VerifyFlow completes live payment and registrar launch checks." }, "public, s-maxage=300, stale-while-revalidate=600");
-  } catch (error) {
-    console.error("[domains/catalog]", error.code || "NAMESILO_ERROR");
-    return json(res, 502, { ok: false, error: "NameSilo domain prices could not be loaded." });
-  }
+function normalizeTld(item){
+ const tld=String(item?.tld||"").trim().toLowerCase().replace(/^\./,"");
+ if(!/^[a-z0-9-]{2,63}$/.test(tld))return null;
+ const registrationUsd=firstPrice(item.all_years_register_price??item.registration_price);
+ const renewalUsd=firstPrice(item.all_years_renew_price??item.renewal_price);
+ const transferUsd=firstPrice(item.transfer_price);
+ if(!registrationUsd)return null;
+ return {tld:"."+tld,registrationUsd,renewalUsd,transferUsd,currency:String(item.currency||"USD").toUpperCase(),priceUnit:String(item.price_unit||"year")};
+}
+module.exports=async function handler(req,res){
+ if(req.method!=="GET"){res.setHeader("Allow","GET");return json(res,405,{ok:false,error:"Method not allowed."});}
+ if(!dynadot.configured())return json(res,503,{ok:false,configured:false,error:"Domain search is temporarily unavailable."});
+ try{
+  const first=await dynadot.getTldPrices({currency:"usd",page:0,pageSize:100});
+  const data=first?.data||{};
+  const rows=Array.isArray(data.tld_price_list)?data.tld_price_list:[];
+  const items=rows.map(normalizeTld).filter(Boolean);
+  if(!items.length)return json(res,502,{ok:false,error:"Dynadot returned no usable domain prices."});
+  const markup=Number(process.env.DYNADOT_RETAIL_MARKUP_PERCENT||process.env.NAMESILO_RETAIL_MARKUP_PERCENT||20);
+  if(!Number.isFinite(markup)||markup<0||markup>200)return json(res,503,{ok:false,error:"Domain pricing is temporarily unavailable."});
+  const priced=items.map(item=>{
+   const extension=item.tld.slice(1),eligible=!["us","ca","eu"].includes(extension);
+   return {...item,registrationSupported:eligible,registrationSupportLabel:eligible?"Supported":"Not yet supported",
+    transferSupported:eligible&&Number(item.transferUsd)>0,transferSupportLabel:eligible&&Number(item.transferUsd)>0?"Supported":"Not yet supported",
+    retailRegistrationUsd:Math.ceil(item.registrationUsd*(1+markup/100)*100)/100,
+    retailRenewalUsd:item.renewalUsd==null?null:Math.ceil(item.renewalUsd*(1+markup/100)*100)/100,
+    retailTransferUsd:item.transferUsd==null?null:Math.ceil(item.transferUsd*(1+markup/100)*100)/100};
+  });
+  return json(res,200,{ok:true,supplier:"dynadot",currency:"USD",markupPercent:markup,updatedAt:new Date().toISOString(),count:priced.length,items:priced,
+   orderingEnabled:false,purchaseMessage:"Domain checkout is being connected to Dynadot. Registration will be enabled after sandbox and wallet-order reconciliation tests pass."},"public, s-maxage=300, stale-while-revalidate=600");
+ }catch(error){console.error("[domains/catalog]",error.code||"DYNADOT_ERROR");return json(res,502,{ok:false,error:"Dynadot domain prices could not be loaded."});}
 };
