@@ -23,7 +23,7 @@ module.exports = async function handler(req, res) {
       return json(res, 503, { ok: false, error: "Domain pricing is temporarily unavailable." });
     }
     const items = prices.map(item => {
-      const extension = String(item.tld || "").toLowerCase().replace(/^\\./, "");
+      const extension = String(item.tld || "").toLowerCase().replace(".", "");
       const registrationSupported = !["us", "ca", "eu"].includes(extension) && Number(item.registrationUsd) > 0;
       return {
       ...item,
