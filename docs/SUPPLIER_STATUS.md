@@ -20,7 +20,7 @@ Last updated: 2026-11-25
 
 | Supplier | Status | Required handling |
 |---|---|---|
-| Bitcall | **Cancelled by owner on 2026-11-25** | Do not use as an OTP, eSIM or HLR supplier. Its active adapter, admin supplier connection, launch checks, and checkout path are being removed. Historical Bitcall order records may remain for audit and manual reconciliation only. Never call Bitcall, auto-retry, or auto-refund them solely because the supplier was cancelled. |
+| Bitcall | **Cancelled by owner on 2026-11-25** | Removed from new checkout, customer catalogue, admin supplier controls, launch-readiness requirements, and automatic fulfilment. Historical Bitcall order records remain audit-only and require manual reconciliation; never call the supplier, auto-retry, or auto-refund solely because it was cancelled. Legacy Vercel `BITCALL_*` variables are still present and require credential cleanup; do not use them. |
 
 ## Other historical integrations and catalogue changes
 
