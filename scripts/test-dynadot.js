@@ -1,0 +1,43 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const { createHmac } = require("node:crypto");
+
+async function main() {
+  process.env.DYNADOT_API_KEY = "test-api-key";
+  process.env.DYNADOT_API_SECRET = "test-api-secret";
+  process.env.DYNADOT_API_BASE_URL = "https://api.dynadot.test";
+  const originalFetch = global.fetch;
+  const calls = [];
+  global.fetch = async (url, options = {}) => {
+    calls.push({ url: new URL(String(url)), options });
+    return new Response(JSON.stringify({ code: 200, message: "success", data: { available: true } }), {
+      status: 200, headers: { "Content-Type": "application/json" }
+    });
+  };
+  try {
+    const dynadot = require("../lib/dynadot");
+    assert.equal(dynadot.configured(), true);
+    await dynadot.searchDomain("example.com", { showPrice: true, currency: "usd" });
+    const call = calls[0];
+    assert.equal(call.url.pathname, "/restful/v2/domains/example.com/search");
+    assert.equal(call.url.searchParams.get("show_price"), "true");
+    assert.equal(call.options.headers.Authorization, "Bearer test-api-key");
+    const expected = createHmac("sha256", "test-api-secret")
+      .update(["test-api-key", call.url.pathname + call.url.search, call.options.headers["X-Request-ID"], ""].join("\n"))
+      .digest("base64");
+    assert.equal(call.options.headers["X-Signature"], expected);
+    await dynadot.registerDomain("example.com", { domain: { duration: 1 } });
+    assert.equal(calls[1].url.pathname, "/restful/v2/domains/example.com/register");
+    assert.equal(calls[1].options.method, "POST");
+    await dynadot.transferDomain("example.com", { domain: { auth_code: "sample" } });
+    assert.equal(calls[2].url.pathname, "/restful/v2/domains/example.com/transfer_in");
+    await dynadot.renewDomain("example.com", { duration: 1, year: 2027 });
+    assert.equal(calls[3].url.pathname, "/restful/v2/domains/example.com/renew");
+    await assert.rejects(() => dynadot.searchDomain("not a domain"), error => error.code === "DYNADOT_INVALID_DOMAIN");
+    console.log("Dynadot API client tests passed (HMAC signature, auth, search, register, transfer and renewal request construction).");
+  } finally {
+    global.fetch = originalFetch;
+  }
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });
