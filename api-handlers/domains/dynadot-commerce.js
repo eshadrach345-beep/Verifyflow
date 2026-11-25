@@ -93,8 +93,8 @@ function domainInfo(reply, domain) {
 }
 function isDefiniteRejection(error) {
   return error?.definite === true ||
-    (Number(error?.status) >= 400 && Number(error?.status) < 500) ||
-    (Number(error?.providerCode) >= 400 && Number(error?.providerCode) < 500);
+    [400, 401, 402, 403, 404, 422, 429].includes(Number(error?.status)) ||
+    [400, 401, 402, 403, 404, 422, 429].includes(Number(error?.providerCode));
 }
 async function getTldPrice(domain) {
   const extension = domain.split(".").slice(1).join(".");
