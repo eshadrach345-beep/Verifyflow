@@ -294,14 +294,14 @@ async function main() {
       return { status: res.statusCode, body: JSON.parse(res.body || "{}") };
     }
     const pendingTransfer = await refreshOrder(transferOrder.rows[0].id);
-    assert.equal(pendingTransfer.status, 200);
+    assert.equal(pendingTransfer.status, 200, JSON.stringify(pendingTransfer.body));
     assert.equal(pendingTransfer.body.order.status, "processing");
     supplierOrders["700002"] = {
       order_id: "700002", status: "Completed",
       order_item_list: [{ type: "Domain Transfer", name: "transfer.example.co.uk", status: "Transferred" }]
     };
     const completedTransfer = await refreshOrder(transferOrder.rows[0].id);
-    assert.equal(completedTransfer.status, 200);
+    assert.equal(completedTransfer.status, 200, JSON.stringify(completedTransfer.body));
     assert.equal(completedTransfer.body.order.status, "completed");
     const transferAfterRefresh = await pool.query(
       "SELECT status FROM vf_orders WHERE id=$1", [transferOrder.rows[0].id]
