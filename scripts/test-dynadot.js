@@ -6,7 +6,8 @@ const { createHmac } = require("node:crypto");
 async function main() {
   process.env.DYNADOT_API_KEY = "test-api-key";
   process.env.DYNADOT_API_SECRET = "test-api-secret";
-  process.env.DYNADOT_API_BASE_URL = "https://api.dynadot.test";
+  process.env.DYNADOT_API_BASE_URL = "https://api.dynadot.com";
+  process.env.DYNADOT_MODE = "production";
   const originalFetch = global.fetch;
   const calls = [];
   global.fetch = async (url, options = {}) => {
@@ -68,6 +69,13 @@ async function main() {
     assert.equal(calls[6].url.searchParams.get("transfer_type"), "transfer_in");
     assert.throws(() => dynadot.getOrder("../bad"), error => error.code === "DYNADOT_INVALID_ORDER_ID");
     assert.throws(() => dynadot.searchDomain("not a domain"), error => error.code === "DYNADOT_INVALID_DOMAIN");
+    process.env.DYNADOT_MODE = "sandbox";
+    process.env.DYNADOT_SANDBOX_API_KEY = "sandbox-api-key";
+    process.env.DYNADOT_SANDBOX_API_SECRET = "sandbox-api-secret";
+    await dynadot.searchDomain("sandbox.example.com");
+    assert.equal(calls[7].url.origin, "https://api-sandbox.dynadot.com");
+    assert.equal(calls[7].options.headers.Authorization, "Bearer sandbox-api-key");
+    process.env.DYNADOT_MODE = "production";
     console.log("Dynadot API client tests passed (HMAC signatures, auth, search, TLD prices, register, transfer and renewal request construction).");
   } finally {
     global.fetch = originalFetch;
