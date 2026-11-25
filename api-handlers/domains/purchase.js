@@ -22,17 +22,7 @@ function validDomain(value) {
   return /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain) ? domain : "";
 }
 function validContact(body) {
-  const contact = {
-    firstName: clean(body.firstName, 64), lastName: clean(body.lastName, 64),
-    address: clean(body.address, 180), city: clean(body.city, 80),
-    state: clean(body.state, 80), postalCode: clean(body.postalCode, 24),
-    country: clean(body.country, 64), email: clean(body.email, 254).toLowerCase(),
-    phone: clean(body.phone, 32)
-  };
-  if (Object.values(contact).some(value => !value) ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email) ||
-      !/^\+?[0-9 ()-]{7,32}$/.test(contact.phone)) return null;
-  return contact;
+  return validateRegistrationContact(body);
 }
 
 module.exports = async function handler(req, res) {
