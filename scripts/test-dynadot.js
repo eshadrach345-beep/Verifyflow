@@ -17,6 +17,13 @@ async function main() {
   };
   try {
     const dynadot = require("../lib/dynadot");
+    const webhook = require("../api-handlers/webhooks/dynadot");
+    const raw = Buffer.from(JSON.stringify({ event: "domain_registration", event_id: 123, timestamp: 1700000000000, data: { domain: "example.com" } }));
+    const hookKey = "test-hook-key", hookSecret = "test-hook-secret", hookPath = "/api/webhooks/dynadot", hookRequestId = "request-123";
+    const hookMessage = [hookKey, hookPath, hookRequestId, raw.toString("utf8")].join("\\n");
+    const hookSignature = createHmac("sha256", hookSecret).update(hookMessage).digest("base64");
+    assert.equal(webhook.verifySignature({ key: hookKey, secret: hookSecret, pathAndQuery: hookPath, requestId: hookRequestId, rawBody: raw, signature: hookSignature }), true);
+    assert.equal(webhook.verifySignature({ key: hookKey, secret: hookSecret, pathAndQuery: hookPath, requestId: hookRequestId, rawBody: raw, signature: "invalid" }), false);
     assert.equal(dynadot.configured(), true);
     await dynadot.searchDomain("example.com", { showPrice: true, currency: "usd" });
     const call = calls[0];
