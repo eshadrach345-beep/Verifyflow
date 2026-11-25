@@ -17,7 +17,7 @@ function domainExpiryFromReply(reply, expectedDomain) {
   const raw = data.expiration_date ?? data.expirationDate ?? data.expires_at ?? data.expiresAt;
   if (raw === null || raw === undefined || raw === "") return null;
   let date;
-  if (typeof raw === "number" || /^\\d{10,13}$/.test(String(raw))) {
+  if (typeof raw === "number" || /^\d{10,13}$/.test(String(raw))) {
     const numeric = Number(raw);
     date = new Date(numeric > 100000000000 ? numeric : numeric * 1000);
   } else {
@@ -34,7 +34,7 @@ async function refreshDynadotOrder(order, pool) {
     return { id: order.id, status: order.status, domain: order.product_name };
   }
   const supplierOrderId = String(order.supplier_order_id || "").trim();
-  if (!/^\\d{1,30}$/.test(supplierOrderId)) {
+  if (!/^\d{1,30}$/.test(supplierOrderId)) {
     return {
       id: order.id,
       status: order.status || "processing",
