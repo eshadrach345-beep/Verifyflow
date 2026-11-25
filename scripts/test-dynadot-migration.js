@@ -19,3 +19,14 @@ assert.match(sql, /DROP CONSTRAINT IF EXISTS vf_orders_product_type_check/i);
 assert.match(sql, /ADD CONSTRAINT vf_orders_product_type_check/i);
 assert.match(sql, /ALTER TABLE public\.vf_dynadot_webhook_events ENABLE ROW LEVEL SECURITY/i);
 console.log("Dynadot database migration checks passed.");
+
+const securitySql = fs.readFileSync(path.join(__dirname, "..", "db", "migrations", "030_restrict_public_role_privileges.sql"), "utf8");
+for (const statement of [
+  /REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM anon, authenticated/i,
+  /REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated/i,
+  /REVOKE ALL PRIVILEGES ON ALL FUNCTIONS IN SCHEMA public FROM anon, authenticated/i,
+  /REVOKE CREATE ON SCHEMA public FROM anon, authenticated/i,
+  /ALTER DEFAULT PRIVILEGES FOR ROLE postgres/i,
+  /ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin/i
+]) assert.match(securitySql, statement, "security migration must revoke direct and future public-role grants");
+console.log("Database public-role privilege checks passed.");
