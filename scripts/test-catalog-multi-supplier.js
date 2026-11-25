@@ -80,15 +80,17 @@ async function main(){
     const body=JSON.parse(res.body);
     assert.equal(res.statusCode,200);
     assert.equal(body.ok,true);
-    assert.equal(body.sections.sms.items.length,3,"all in-stock FiveSIM product/operator offers must be listed");
-    assert.equal(body.sections.sms.items[0].poolLabel,"virtual2","lowest supplier price should sort first");
+    assert.equal(body.sections.sms.items.length,2,"equivalent FiveSIM operator pools should collapse into one row per service");
     assert.equal(body.sections.sms.items.every(item=>item.orderingEnabled===false),true,"FiveSIM fulfilment must remain disabled until explicitly approved");
+    assert.equal(body.sections.sms.items.every(item=>!Object.prototype.hasOwnProperty.call(item,"poolLabel")&&!/virtual[0-9]/i.test(item.name)),true,
+      "Supplier pool labels must not be exposed in the customer catalogue");
     const otp=openCatalogProductToken(body.sections.sms.items[0].id);
     assert.equal(otp.provider,"fivesim");
     assert.equal(otp.productType,"sms_otp");
     assert.equal(otp.productId,"whatsapp");
     assert.equal(otp.providerCountry,"usa");
-    assert.equal(otp.operator,"virtual2");
+    assert.equal(otp.operator,"virtual2","the cheapest in-stock WhatsApp pool should be retained inside the signed server token");
+    assert.equal(body.sections.sms.items[0].priceCents,92,"the cheapest WhatsApp pool should be priced using the ₦1,000 minimum-profit rule");
     assert.equal(body.sections.esim.items.length,0);
     assert.match(body.sections.esim.message,/coming soon/i);
     assert.equal(body.sections.hlr.items.length,0,"HLR/MNP/NT must remain deferred from checkout");
@@ -115,7 +117,7 @@ async function main(){
     assert.equal(body.summary.esim,0);
     assert.equal(JSON.stringify(body).includes("fivesim-test-key"),false);
     assert.equal(JSON.stringify(body).includes("voidmob-test-key"),false);
-    console.log("VerifyFlow multi-supplier catalogue tests passed (FiveSIM OTP, VoidMob rentals/dedicated numbers, eSIM Coming soon, Bitcall HLR and Proxy-Cheap retained).");
+    console.log("VerifyFlow multi-supplier catalogue tests passed (deduplicated FiveSIM OTP, VoidMob rentals/dedicated numbers, eSIM Coming soon, Bitcall HLR and mobile proxies).");
   }finally{
     global.fetch=oldFetch;
     for(const name of names){if(saved[name]===undefined)delete process.env[name];else process.env[name]=saved[name];}
