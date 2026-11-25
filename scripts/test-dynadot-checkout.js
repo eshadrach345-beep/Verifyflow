@@ -302,7 +302,7 @@ async function main() {
     };
     const completedTransfer = await refreshOrder(transferOrder.rows[0].id);
     assert.equal(completedTransfer.status, 200, JSON.stringify(completedTransfer.body));
-    assert.equal(completedTransfer.body.order.status, "completed");
+    assert.equal(completedTransfer.body.order.status, "completed", JSON.stringify(completedTransfer.body));
     const transferAfterRefresh = await pool.query(
       "SELECT status FROM vf_orders WHERE id=$1", [transferOrder.rows[0].id]
     );
