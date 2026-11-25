@@ -12,7 +12,8 @@ module.exports=async function handler(req,res){
   const returnedName=String(data.domain_name||data.domainName||domain).toLowerCase();
   const unsupportedSuffixes=[".us",".ca",".eu"];
   const extensionSupported=!unsupportedSuffixes.some(suffix=>domain.endsWith(suffix));
-  const status = !extensionSupported ? "not_supported" : data.available ? "available" : "unavailable";
+  const unsupportedStatus = { status: "not_supported" };
+  const status = !extensionSupported ? unsupportedStatus.status : data.available ? "available" : "unavailable";
   if(returnedName!==domain||typeof data.available!=="boolean")return json(res,502,{ok:false,error:"Dynadot returned an incomplete availability result."});
   const priceList=Array.isArray(data.price_list)?data.price_list:Array.isArray(data.priceList)?data.priceList:[],price=priceList[0]||null,supplierPriceUsd=money(price?.registration_price??price?.registrationPrice);
   const markup=Number(process.env.DYNADOT_RETAIL_MARKUP_PERCENT||process.env.NAMESILO_RETAIL_MARKUP_PERCENT||20);
