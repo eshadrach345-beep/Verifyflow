@@ -118,18 +118,23 @@ async function main() {
         price_list: [{ registration_price: "10.00" }]
       }
     });
-    dynadot.getTldPrices = async options => ({
-      code: 200,
-      data: {
-        tld_price_list: [{
-          tld: options.tlds,
-          currency: "USD",
-          all_years_register_price: ["10.00", "18.00", "25.00", "32.00", "45.00", "54.00", "63.00", "72.00", "81.00", "90.00"],
-          all_years_renew_price: ["12.00"],
-          transfer_price: "10.00"
-        }]
-      }
-    });
+    dynadot.getTldPrices = async options => {
+      const requested = Array.isArray(options.tlds) ? options.tlds : String(options.tlds || "").split(",");
+      const tld = requested.includes("co.uk") ? "co.uk" :
+        requested.find(value => ["com", "net", "org"].includes(value)) || requested[0];
+      return {
+        code: 200,
+        data: {
+          tld_price_list: [{
+            tld,
+            currency: "USD",
+            all_years_register_price: ["10.00", "18.00", "25.00", "32.00", "45.00", "54.00", "63.00", "72.00", "81.00", "90.00"],
+            all_years_renew_price: ["12.00"],
+            transfer_price: "10.00"
+          }]
+        }
+      };
+    };
     dynadot.getDomain = async domain => ({
       code: 200,
       data: { domain_name: domain, expiration_date: 1893456000000, status: "active" }
@@ -254,7 +259,7 @@ async function main() {
     );
 
     const transfer = await submit(commerce.transfer, {
-      domain: "transfer.example.net",
+      domain: "transfer.example.co.uk",
       authCode: "EPP-TEST-123",
       checkoutKey: "checkout_transfer_order_0001"
     });
@@ -262,7 +267,7 @@ async function main() {
     assert.equal(transfer.body.status, "processing");
     assert.equal(transferCalls, 1);
     const transferOrder = await pool.query(
-      "SELECT provider,product_type,supplier_order_id,metadata FROM vf_orders WHERE product_name='transfer.example.net'"
+      "SELECT provider,product_type,supplier_order_id,metadata FROM vf_orders WHERE product_name='transfer.example.co.uk'"
     );
     assert.equal(transferOrder.rows[0].provider, "dynadot");
     assert.equal(transferOrder.rows[0].product_type, "domain_transfer");
