@@ -31,8 +31,9 @@ assert.ok(orderCreate.includes('productType === "mobile_proxy"') && orderCreate.
   orderCreate.includes("proxycheap.quotePrice"), "Mobile proxies must use a server-side ProxyCheap retail quote");
 assert.ok(orderCreate.includes('productType === "smm_service"') && orderCreate.includes("provider = 'justanotherpanel'") &&
   orderCreate.includes("calculateSmmOrderPrice"), "Social/marketing checkout must use published JAP products and server pricing");
-assert.ok(orderCreate.includes("RDP and VPS services are handled manually") && !orderCreate.includes("cloudzy") &&
-  !orderCreate.includes("rdp_server"), "RDP/VPS must be manual-only, with no automated Cloudzy checkout");
+assert.ok(orderCreate.includes("RDP and VPS services are handled manually") &&
+  orderCreate.includes('productType === "rdp_server"') && !orderCreate.includes("cloudzy"),
+  "RDP/VPS orders must be rejected for manual support, with no automated Cloudzy checkout");
 assert.ok(/four approved supplier integrations/i.test(orderCreate),
   "Products unsupported by the four suppliers must fail closed before payment");
 assert.doesNotMatch(orderCreate, /cloudzy|bitcall|fivesim|voidmob|namesilo|resellerspanel/i,
