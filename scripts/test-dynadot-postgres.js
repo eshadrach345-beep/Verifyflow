@@ -17,25 +17,48 @@ async function main() {
     }
     // This test runs only against the disposable PostgreSQL service created by
     // GitHub Actions. Never point this variable at Supabase or production.
+    await client.query("CREATE EXTENSION IF NOT EXISTS pgcrypto");
+    await client.query("DROP TABLE IF EXISTS public.vf_business_email_mailboxes CASCADE");
+    await client.query("DROP TABLE IF EXISTS public.vf_business_email_subscriptions CASCADE");
     await client.query("DROP TABLE IF EXISTS public.vf_dynadot_webhook_events CASCADE");
+    await client.query("DROP TABLE IF EXISTS public.vf_fulfilment_jobs CASCADE");
     await client.query("DROP TABLE IF EXISTS public.vf_orders CASCADE");
     await client.query("DROP TABLE IF EXISTS public.vf_payments CASCADE");
+    await client.query("DROP TABLE IF EXISTS public.vf_users CASCADE");
+    await client.query("DROP SEQUENCE IF EXISTS public.vf_orders_id_seq CASCADE");
+    await client.query("CREATE TABLE public.vf_users (id UUID PRIMARY KEY DEFAULT gen_random_uuid())");
     await client.query(`
       CREATE TABLE public.vf_orders (
-        id BIGSERIAL PRIMARY KEY,
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id UUID REFERENCES public.vf_users(id),
         provider TEXT NOT NULL CONSTRAINT vf_orders_provider_check CHECK (
           provider IN ('herosms','voidmob','manual','peakerr','justanotherpanel','bitcall',
             'grizzlysms','fivesim','cloudzy','proxycheap','namesilo','openprovider')
         ),
         product_type TEXT NOT NULL CONSTRAINT vf_orders_product_type_check CHECK (
           product_type IN ('sms_otp','long_term_number','dedicated_number','esim',
-            'mobile_proxy','smm_service','hlr_lookup','rdp_server','domain_registration','domain_transfer','domain_renewal','business_email','manual_service')
-        )
+            'mobile_proxy','smm_service','hlr_lookup','rdp_server','domain_registration','business_email')
+        ),
+        status TEXT NOT NULL DEFAULT 'pending',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `);
-    await client.query("CREATE TABLE public.vf_payments (id BIGSERIAL PRIMARY KEY, provider TEXT NOT NULL CONSTRAINT vf_payments_provider_check CHECK (provider IN ('monnify','squad','nowpayments')))");
+    await client.query(`
+      CREATE TABLE public.vf_fulfilment_jobs (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        provider TEXT NOT NULL CONSTRAINT vf_fulfilment_jobs_provider_check CHECK (
+          provider IN ('voidmob','herosms','peakerr','justanotherpanel','bitcall',
+            'grizzlysms','fivesim','cloudzy','proxycheap','openprovider')
+        ),
+        status TEXT NOT NULL DEFAULT 'pending'
+      )
+    `);
+    await client.query("CREATE TABLE public.vf_payments (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), provider TEXT NOT NULL CONSTRAINT vf_payments_provider_check CHECK (provider IN ('monnify','squad','nowpayments')))");
+    await client.query("CREATE SEQUENCE public.vf_orders_id_seq");
     const directory = path.join(__dirname, "..", "db", "migrations");
     for (const name of [
+      "025_business_email.sql",
+      "026_manual_hosting_ssl_checkout.sql",
       "026_wallet_payment_provider.sql",
       "027_dynadot_webhook_events.sql",
       "028_dynadot_order_reconciliation.sql",
@@ -145,6 +168,14 @@ async function main() {
     const paymentProviders = await client.query("SELECT provider FROM public.vf_payments ORDER BY id");
     assert.equal(paymentProviders.rowCount, 2, "wallet and existing gateway payment providers must remain valid");
 
+    const businessEmailRls = await client.query(
+      "SELECT relname, relrowsecurity FROM pg_class " +
+      "WHERE oid IN ('public.vf_business_email_subscriptions'::regclass, 'public.vf_business_email_mailboxes'::regclass) " +
+      "ORDER BY relname"
+    );
+    assert.equal(businessEmailRls.rowCount, 2);
+    assert.ok(businessEmailRls.rows.every(row => row.relrowsecurity),
+      "Business Email subscription and mailbox tables must have RLS enabled");
     const rls = await client.query(
       "SELECT relrowsecurity FROM pg_class WHERE oid='public.vf_dynadot_webhook_events'::regclass"
     );
