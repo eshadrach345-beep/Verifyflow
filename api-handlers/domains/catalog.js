@@ -24,11 +24,15 @@ module.exports = async function handler(req, res) {
     }
     const items = prices.map(item => {
       const extension = String(item.tld || "").toLowerCase().replace(".", "");
-      const registrationSupported = !["us", "ca", "eu"].includes(extension) && Number(item.registrationUsd) > 0;
+      const extensionEligible = !["us", "ca", "eu"].includes(extension);
+      const registrationSupported = extensionEligible && Number(item.registrationUsd) > 0;
+      const transferSupported = extensionEligible && Number(item.transferUsd) > 0;
       return {
       ...item,
       registrationSupported,
       registrationSupportLabel: registrationSupported ? "Supported" : "Not yet supported",
+      transferSupported,
+      transferSupportLabel: transferSupported ? "Supported" : "Not yet supported",
       retailRegistrationUsd: Math.ceil(item.registrationUsd * (1 + markup / 100) * 100) / 100,
       retailRenewalUsd: item.renewalUsd == null ? null : Math.ceil(item.renewalUsd * (1 + markup / 100) * 100) / 100,
       retailTransferUsd: item.transferUsd == null ? null : Math.ceil(item.transferUsd * (1 + markup / 100) * 100) / 100
