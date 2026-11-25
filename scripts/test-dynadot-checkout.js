@@ -334,10 +334,49 @@ async function main() {
     );
     assert.equal(timeoutRefunds.rows[0].count, 0, "uncertain supplier outcomes must not be automatically refunded");
 
+    const acceptedForWebhook = await submit(commerce.purchase, {
+      domain: "fail-webhook.example.com", years: 1,
+      checkoutKey: "checkout_failed_webhook_0001", contact
+    });
+    assert.equal(acceptedForWebhook.status, 202);
+    const failurePayload = {
+      event: "order_completed",
+      event_id: "failure-webhook-event",
+      timestamp: Date.now(),
+      data: {
+        order_id: 700004,
+        status: "Completed",
+        order_item_list: [{ type: "Domain Registration", name: "fail-webhook.example.com", status: "Failed" }]
+      }
+    };
+    await pool.query(
+      "INSERT INTO vf_dynadot_webhook_events (event_id,event_type,event_timestamp,payload) VALUES ($1,$2,$3,$4::jsonb)",
+      [failurePayload.event_id, failurePayload.event, new Date(failurePayload.timestamp), JSON.stringify(failurePayload)]
+    );
+    const failedWebhookOutcome = await processDynadotEvent(pool, failurePayload.event_id);
+    assert.equal(failedWebhookOutcome.outcome, "failed");
+    const failedWebhookOrder = await pool.query(
+      "SELECT status FROM vf_orders WHERE product_name='fail-webhook.example.com'"
+    );
+    assert.equal(failedWebhookOrder.rows[0].status, "failed");
+    const webhookRefunds = await pool.query(
+      "SELECT COUNT(*)::int AS count FROM vf_wallet_transactions " +
+      "WHERE reference_type='order_refund' AND reference_id=(SELECT id::text FROM vf_orders WHERE product_name='fail-webhook.example.com')"
+    );
+    assert.equal(webhookRefunds.rows[0].count, 1);
+    const duplicateWebhookOutcome = await processDynadotEvent(pool, failurePayload.event_id);
+    assert.equal(duplicateWebhookOutcome.duplicate, true);
+    const webhookRefundsAfterDuplicate = await pool.query(
+      "SELECT COUNT(*)::int AS count FROM vf_wallet_transactions " +
+      "WHERE reference_type='order_refund' AND reference_id=(SELECT id::text FROM vf_orders WHERE product_name='fail-webhook.example.com')"
+    );
+    assert.equal(webhookRefundsAfterDuplicate.rows[0].count, 1,
+      "duplicate webhook delivery must not create a second wallet refund");
+
     const paymentRows = await pool.query(
       "SELECT provider,status FROM vf_payments ORDER BY id"
     );
-    assert.equal(paymentRows.rowCount, 4);
+    assert.equal(paymentRows.rowCount, 7);
     assert.ok(paymentRows.rows.every(row => row.provider === "wallet" && row.status === "paid"));
 
     console.log("Dynadot checkout PostgreSQL tests passed (wallet debit, idempotency, definite refund, timeout hold).");
