@@ -18,7 +18,7 @@ async function requireAdmin(req, res) {
   return true;
 }
 async function readCloudzy() {
-  if (!String(process.env.CLOUDZY_API_TOKEN || "").trim()) {
+  if (!String(process.env.CLOUDZY_TOKEN || "").trim()) {
     return { provider: "cloudzy", label: "Cloudzy", configured: false, connected: false,
       eligibleCount: 0, totalServices: null, regionsCount: 0, osTemplatesCount: 0,
       message: "Cloudzy API token is not configured in this deployment." };
