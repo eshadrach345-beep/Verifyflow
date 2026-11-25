@@ -63,7 +63,7 @@ async function createWalletOrder({ user, checkoutKey, productType, selectedProvi
     const balanceMinor = Number(wallet.rows[0]?.balance_minor || 0);
     if (balanceMinor < tax.totalUsdMinor) {
       await client.query("ROLLBACK");
-      const error = new Error("Your wallet balance is too low. Add funds or choose Squad at checkout.");
+      const error = new Error("Your wallet balance is too low. Add funds to your wallet before checkout.");
       error.code = "WALLET_INSUFFICIENT_FUNDS";
       error.status = 402;
       throw error;
@@ -100,6 +100,9 @@ async function createWalletOrder({ user, checkoutKey, productType, selectedProvi
       [orderId, user.id, orderNumber, quote.provider || selectedProvider, productType, quote.productName,
         quote.salePriceCents, tax.totalUsdMinor, orderIdempotencyKey, checkoutKey, JSON.stringify(metadata)]
     );
+    if (productType === "business_email") {
+      await businessEmail.persistCheckoutSelection(client, { userId: user.id, orderId, quote });
+    }
     await client.query(
       "INSERT INTO vf_payments (order_id, payment_reference, currency, amount_minor, status) " +
       "VALUES ($1, $2, 'USD', $3, 'paid')",
@@ -174,16 +177,12 @@ module.exports = async function handler(req, res) {
     traceCheckout("session_verified");
     if (!user) return sendJson(res, 401, { ok: false, error: "Please sign in before placing an order." });
 
-    // Hosted payment gateways are Squad and NOWPayments. Wallet purchases remain internal.
-    const paymentMethod = String(body.paymentMethod || "squad").toLowerCase();
-    if (!["wallet", "squad", "nowpayments"].includes(paymentMethod)) {
-      return sendJson(res, 400, { ok: false, error: "Choose Wallet, Squad or Crypto as your payment method." });
+    // Product orders are wallet-only. Squad and Crypto are used to fund the wallet, not to pay individual orders.
+    const paymentMethod = String(body.paymentMethod || "wallet").toLowerCase();
+    if (paymentMethod !== "wallet") {
+      return sendJson(res, 400, { ok: false, error: "VerifyFlow orders must be paid from your wallet. Add funds to your wallet before checkout." });
     }
-    // NOWPayments and wallet balances are real-money paths, not Squad sandbox
-    // paths. Treat them as LIVE so the global order gate always applies.
-    const config = paymentMethod === "squad"
-      ? (() => { const c = getSquadConfig(); return { environment: c.environment.toUpperCase() }; })()
-      : { environment: "LIVE" };
+    const config = { environment: "LIVE" };
     if (process.env.VERCEL_ENV === "production" && config.environment !== "LIVE") {
       return sendJson(res, 503, { ok: false, error: "Live payments are not available until the production payment gateway is approved and configured." });
     }
@@ -226,9 +225,6 @@ module.exports = async function handler(req, res) {
         }
       };
     } else if (productType === "business_email") {
-      if (paymentMethod === "wallet") {
-        return sendJson(res, 400, { ok: false, error: "Business Email must be paid through Squad or NOWPayments so mailbox provisioning starts only after gateway verification." });
-      }
       quote = await businessEmail.quoteBusinessEmail({
         userId: user.id,
         domain: body.domain,
