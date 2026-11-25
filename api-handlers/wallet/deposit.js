@@ -4,6 +4,7 @@ const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../
 const { getCheckoutAmount } = require("../../lib/checkout-currency");
 const { initiateSquadPayment } = require("../../lib/squad");
 const { createInvoice } = require("../../lib/nowpayments");
+const { enforceAuthRateLimit, pruneExpiredRateLimits } = require("../../lib/rate-limit");
 
 async function getCustomerBillingProfile(userId) {
   const result = await getPool().query(
@@ -25,6 +26,10 @@ module.exports = async function handler(req,res) {
   try{
     const user=await getSessionUser(req);
     if(!user) return sendJson(res,401,{ok:false,error:"Please sign in to fund your wallet."});
+    if (await enforceAuthRateLimit(req, res, {
+      scope: "wallet-deposit", identifier: user.id, ipLimit: 30, identityLimit: 10, windowSeconds: 3600
+    })) return;
+    await pruneExpiredRateLimits();
     const paymentMethod=String(body.paymentMethod||"squad").toLowerCase();
     if(!["squad","nowpayments"].includes(paymentMethod)) return sendJson(res,400,{ok:false,error:"Choose Squad or Crypto as your payment method."});
     if (process.env.VERCEL_ENV === "production" && paymentMethod === "squad" &&
