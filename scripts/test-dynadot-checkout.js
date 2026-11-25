@@ -1,0 +1,258 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const { Pool } = require("pg");
+
+function response() {
+  return {
+    statusCode: 200,
+    headers: {},
+    body: "",
+    setHeader(name, value) { this.headers[name.toLowerCase()] = value; },
+    end(value) { this.body = String(value || ""); }
+  };
+}
+
+async function main() {
+  const connectionString = process.env.DYNADOT_TEST_DATABASE_URL;
+  if (!connectionString) throw new Error("DYNADOT_TEST_DATABASE_URL is required for the isolated checkout test.");
+  const pool = new Pool({ connectionString, max: 4 });
+  const userId = "00000000-0000-4000-8000-000000000123";
+  const originalEnv = {
+    VERCEL_ENV: process.env.VERCEL_ENV,
+    DYNADOT_COMMERCE_ENABLED: process.env.DYNADOT_COMMERCE_ENABLED,
+    VERIFYFLOW_LIVE_ORDERS_ENABLED: process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED
+  };
+
+  try {
+    await pool.query("DROP TABLE IF EXISTS public.vf_dynadot_webhook_events CASCADE");
+    await pool.query("DROP TABLE IF EXISTS public.vf_order_events CASCADE");
+    await pool.query("DROP TABLE IF EXISTS public.vf_payments CASCADE");
+    await pool.query("DROP TABLE IF EXISTS public.vf_orders CASCADE");
+    await pool.query("DROP TABLE IF EXISTS public.vf_wallet_transactions CASCADE");
+    await pool.query("DROP TABLE IF EXISTS public.vf_wallet_accounts CASCADE");
+
+    await pool.query(`
+      CREATE TABLE public.vf_wallet_accounts (
+        user_id UUID PRIMARY KEY,
+        currency TEXT NOT NULL DEFAULT 'USD',
+        balance_minor BIGINT NOT NULL DEFAULT 0,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE TABLE public.vf_wallet_transactions (
+        id BIGSERIAL PRIMARY KEY,
+        user_id UUID NOT NULL,
+        amount_minor BIGINT NOT NULL,
+        currency TEXT NOT NULL,
+        transaction_type TEXT NOT NULL,
+        reference_type TEXT NOT NULL,
+        reference_id TEXT NOT NULL,
+        description TEXT NOT NULL,
+        metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+        UNIQUE(user_id, reference_type, reference_id)
+      );
+      CREATE TABLE public.vf_orders (
+        id UUID PRIMARY KEY,
+        user_id UUID NOT NULL,
+        order_number TEXT NOT NULL,
+        provider TEXT NOT NULL,
+        product_type TEXT NOT NULL,
+        product_name TEXT NOT NULL,
+        status TEXT NOT NULL,
+        currency TEXT NOT NULL,
+        subtotal_minor BIGINT NOT NULL,
+        total_minor BIGINT NOT NULL,
+        idempotency_key TEXT NOT NULL,
+        checkout_key TEXT NOT NULL,
+        supplier_order_id TEXT,
+        metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE TABLE public.vf_payments (
+        id BIGSERIAL PRIMARY KEY,
+        order_id UUID NOT NULL,
+        payment_reference TEXT NOT NULL,
+        currency TEXT NOT NULL,
+        amount_minor BIGINT NOT NULL,
+        status TEXT NOT NULL,
+        provider TEXT NOT NULL,
+        verified_at TIMESTAMPTZ
+      );
+      CREATE TABLE public.vf_order_events (
+        id BIGSERIAL PRIMARY KEY,
+        order_id UUID NOT NULL,
+        event_type TEXT NOT NULL,
+        message TEXT NOT NULL,
+        details JSONB NOT NULL DEFAULT '{}'::jsonb,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE TABLE public.vf_dynadot_webhook_events (
+        event_id TEXT PRIMARY KEY,
+        event_type TEXT NOT NULL,
+        event_timestamp TIMESTAMPTZ NOT NULL,
+        payload JSONB NOT NULL,
+        received_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        processing_status TEXT NOT NULL DEFAULT 'pending',
+        processed_at TIMESTAMPTZ,
+        processing_attempts INTEGER NOT NULL DEFAULT 0,
+        processing_error TEXT
+      );
+    `);
+    await pool.query("INSERT INTO vf_wallet_accounts (user_id,currency,balance_minor) VALUES ($1,'USD',100000)", [userId]);
+
+    const auth = require("../lib/auth");
+    auth.getPool = () => pool;
+    auth.getSessionUser = async () => ({ id: userId, email: "checkout-test@example.com" });
+    auth.sameOrigin = () => true;
+
+    const dynadot = require("../lib/dynadot");
+    dynadot.configured = () => true;
+    dynadot.searchDomain = async domain => ({
+      code: 200,
+      data: {
+        domain_name: domain,
+        available: true,
+        premium: "no",
+        price_list: [{ registration_price: "10.00" }]
+      }
+    });
+    dynadot.getTldPrices = async options => ({
+      code: 200,
+      data: {
+        tld_price_list: [{
+          tld: options.tlds,
+          currency: "USD",
+          all_years_register_price: ["10.00", "18.00", "25.00", "32.00", "45.00", "54.00", "63.00", "72.00", "81.00", "90.00"],
+          all_years_renew_price: ["12.00"],
+          transfer_price: "10.00"
+        }]
+      }
+    });
+    let registrationCalls = 0;
+    dynadot.registerDomain = async domain => {
+      registrationCalls += 1;
+      if (domain === "reject.example.net") {
+        const error = new Error("Domain registration rejected.");
+        error.code = "DYNADOT_HTTP_409";
+        error.status = 409;
+        error.definite = true;
+        throw error;
+      }
+      if (domain === "timeout.example.org") {
+        const error = new Error("Dynadot request timed out.");
+        error.code = "DYNADOT_TIMEOUT";
+        throw error;
+      }
+      return { code: 202, data: { order_id: 700001 } };
+    };
+
+    delete process.env.VERCEL_ENV;
+    process.env.DYNADOT_COMMERCE_ENABLED = "true";
+    process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED = "true";
+
+    const commerce = require("../api-handlers/domains/dynadot-commerce");
+    const contact = {
+      firstName: "Ada",
+      lastName: "Okafor",
+      address: "12 Marina Road",
+      city: "Lagos",
+      state: "Lagos",
+      postalCode: "100001",
+      country: "NG",
+      email: "ada@example.com",
+      phone: "+234.8012345678"
+    };
+    async function submit(handler, body) {
+      const res = response();
+      await handler({ method: "POST", headers: {}, body }, res);
+      return { status: res.statusCode, body: JSON.parse(res.body || "{}") };
+    }
+
+    const firstKey = "checkout_registration_000000001";
+    const first = await submit(commerce.purchase, {
+      domain: "example.com", years: 1, checkoutKey: firstKey, contact
+    });
+    assert.equal(first.status, 202);
+    assert.equal(first.body.ok, true);
+    assert.equal(first.body.status, "processing");
+    assert.equal(registrationCalls, 1);
+
+    const saved = await pool.query(
+      "SELECT provider,product_type,status,supplier_order_id,metadata FROM vf_orders WHERE product_name='example.com'"
+    );
+    assert.equal(saved.rowCount, 1);
+    assert.equal(saved.rows[0].provider, "dynadot");
+    assert.equal(saved.rows[0].product_type, "domain_registration");
+    assert.equal(saved.rows[0].supplier_order_id, "700001");
+    assert.equal(saved.rows[0].status, "processing");
+    assert.equal(saved.rows[0].metadata.checkout.supplierInput.registrantContact, undefined,
+      "registrant contact PII must not be persisted in checkout metadata");
+
+    const afterFirst = await pool.query("SELECT balance_minor FROM vf_wallet_accounts WHERE user_id=$1", [userId]);
+    assert.equal(Number(afterFirst.rows[0].balance_minor), 98800);
+
+    const duplicate = await submit(commerce.purchase, {
+      domain: "example.com", years: 1, checkoutKey: "checkout_registration_000000002", contact
+    });
+    assert.equal(duplicate.status, 200);
+    assert.equal(duplicate.body.reused, true);
+    assert.equal(registrationCalls, 1, "same in-flight domain must not be submitted twice");
+    const afterDuplicate = await pool.query("SELECT balance_minor FROM vf_wallet_accounts WHERE user_id=$1", [userId]);
+    assert.equal(Number(afterDuplicate.rows[0].balance_minor), 98800);
+
+    const rejected = await submit(commerce.purchase, {
+      domain: "reject.example.net", years: 1, checkoutKey: "checkout_rejected_order_0001", contact
+    });
+    assert.equal(rejected.status, 502);
+    assert.equal(rejected.body.ok, false);
+    const failedOrder = await pool.query(
+      "SELECT status FROM vf_orders WHERE product_name='reject.example.net'"
+    );
+    assert.equal(failedOrder.rows[0].status, "failed");
+    const rejectedLedger = await pool.query(
+      "SELECT transaction_type,amount_minor FROM vf_wallet_transactions " +
+      "WHERE reference_type IN ('wallet_order','order_refund') " +
+      "AND reference_id=(SELECT id::text FROM vf_orders WHERE product_name='reject.example.net') ORDER BY id"
+    );
+    assert.equal(rejectedLedger.rowCount, 2);
+    assert.deepEqual(rejectedLedger.rows.map(row => row.transaction_type), ["purchase", "refund"]);
+
+    const uncertain = await submit(commerce.purchase, {
+      domain: "timeout.example.org", years: 1, checkoutKey: "checkout_timeout_order_0001", contact
+    });
+    assert.equal(uncertain.status, 202);
+    assert.equal(uncertain.body.status, "processing");
+    const uncertainOrder = await pool.query(
+      "SELECT status,metadata#>>'{fulfilment,status}' AS fulfilment_status FROM vf_orders WHERE product_name='timeout.example.org'"
+    );
+    assert.equal(uncertainOrder.rows[0].status, "processing");
+    assert.equal(uncertainOrder.rows[0].fulfilment_status, "unknown");
+    const timeoutRefunds = await pool.query(
+      "SELECT COUNT(*)::int AS count FROM vf_wallet_transactions " +
+      "WHERE reference_type='order_refund' AND reference_id=(SELECT id::text FROM vf_orders WHERE product_name='timeout.example.org')"
+    );
+    assert.equal(timeoutRefunds.rows[0].count, 0, "uncertain supplier outcomes must not be automatically refunded");
+
+    const paymentRows = await pool.query(
+      "SELECT provider,status FROM vf_payments ORDER BY id"
+    );
+    assert.equal(paymentRows.rowCount, 3);
+    assert.ok(paymentRows.rows.every(row => row.provider === "wallet" && row.status === "paid"));
+
+    console.log("Dynadot checkout PostgreSQL tests passed (wallet debit, idempotency, definite refund, timeout hold).");
+  } finally {
+    if (originalEnv.VERCEL_ENV === undefined) delete process.env.VERCEL_ENV;
+    else process.env.VERCEL_ENV = originalEnv.VERCEL_ENV;
+    if (originalEnv.DYNADOT_COMMERCE_ENABLED === undefined) delete process.env.DYNADOT_COMMERCE_ENABLED;
+    else process.env.DYNADOT_COMMERCE_ENABLED = originalEnv.DYNADOT_COMMERCE_ENABLED;
+    if (originalEnv.VERIFYFLOW_LIVE_ORDERS_ENABLED === undefined) delete process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED;
+    else process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED = originalEnv.VERIFYFLOW_LIVE_ORDERS_ENABLED;
+    await pool.end();
+  }
+}
+
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
