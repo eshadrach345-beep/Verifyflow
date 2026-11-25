@@ -71,7 +71,20 @@ module.exports = async function dynadotWebhook(req, res) {
       "VALUES ($1,$2,$3,$4::jsonb) ON CONFLICT (event_id) DO NOTHING RETURNING event_id",
       [eventId, event, new Date(timestamp), JSON.stringify(payload)]
     );
-    return sendJson(res, 200, { ok: true, duplicate: result.rowCount === 0 });
+    // Process both new and duplicate deliveries: a previous attempt may have
+    // been retained as pending while the local order was still being submitted.
+    const { processDynadotEvent } = require("../../lib/dynadot-webhooks");
+    const outcome = await processDynadotEvent(pool, eventId);
+    if (!outcome.processed && !outcome.pending) {
+      return sendJson(res, 500, { ok: false, duplicate: result.rowCount === 0, retryable: true });
+    }
+    return sendJson(res, 200, {
+      ok: true,
+      duplicate: result.rowCount === 0,
+      processed: Boolean(outcome.processed),
+      pending: Boolean(outcome.pending),
+      reason: outcome.reason || null
+    });
   } catch (error) {
     const status = Number(error.status) || 500;
     if (status >= 500) console.error("[webhooks/dynadot]", error.code || error.message);
