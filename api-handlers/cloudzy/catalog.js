@@ -22,7 +22,7 @@ module.exports=async function handler(req,res){
     })).sort((a,b)=>a.priceCents-b.priceCents||a.title.localeCompare(b.title));
     return json(res,200,{
       ok:true,items,regions:catalog.regions,osTemplates:catalog.osTemplates,apps:catalog.apps,
-      appCount:catalog.apps.length,appCatalogAvailable:catalog.appCatalogAvailable,
+      appCount:catalog.apps.length,appCatalogReturned:catalog.appCatalogReturned,appCatalogAvailable:catalog.appCatalogAvailable,
       appCatalogError:catalog.appCatalogError,appCatalogComplete:catalog.appCatalogComplete===true,
       appCatalogSource:"cloudzy_unified_api",appCatalogTotal:catalog.appCatalogTotal,
       billingCycles:[...BILLING_CYCLES],updatedAt:new Date().toISOString(),
