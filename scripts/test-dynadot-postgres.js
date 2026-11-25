@@ -21,11 +21,11 @@ async function main() {
         id BIGSERIAL PRIMARY KEY,
         provider TEXT NOT NULL CONSTRAINT vf_orders_provider_check CHECK (
           provider IN ('herosms','voidmob','manual','peakerr','justanotherpanel','bitcall',
-            'grizzlysms','fivesim','cloudzy','proxycheap')
+            'grizzlysms','fivesim','cloudzy','proxycheap','namesilo','openprovider')
         ),
         product_type TEXT NOT NULL CONSTRAINT vf_orders_product_type_check CHECK (
           product_type IN ('sms_otp','long_term_number','dedicated_number','esim',
-            'mobile_proxy','smm_service','hlr_lookup','rdp_server','business_email','manual_service')
+            'mobile_proxy','smm_service','hlr_lookup','rdp_server','domain_registration','domain_transfer','domain_renewal','business_email','manual_service')
         )
       )
     `);
