@@ -41,8 +41,11 @@ module.exports = async function handler(req, res) {
   try {
     const extension = domain.split(".").pop();
     const prices = await namesilo.getPrices();
-    const extensionPrice = prices.filter(item => String(item.tld || "").toLowerCase().replace(".", "") === extension)
-      .sort((a, b) => String(b.tld || "").length - String(a.tld || "").length)[0];
+    const extensionPrice = prices.filter(item => {
+      const tld = String(item.tld || "").trim().toLowerCase();
+      const suffix = tld.startsWith(".") ? tld : "." + tld;
+      return suffix.length > 1 && domain.endsWith(suffix);
+    }).sort((a, b) => String(b.tld || "").length - String(a.tld || "").length)[0];
     const registrationSupported = !["us", "ca", "eu"].includes(extension) &&
       Boolean(extensionPrice && Number(extensionPrice.registrationUsd) > 0);
     if (!registrationSupported) {
