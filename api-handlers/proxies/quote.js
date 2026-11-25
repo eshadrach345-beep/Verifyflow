@@ -17,7 +17,7 @@ module.exports = async function handler(req, res) {
     const body = await readJson(req);
     const selection = openCatalogProductToken(String(body.productId || ""));
     if (selection.provider !== "proxycheap" || selection.productType !== "mobile_proxy") {
-      return sendJson(res, 400, { ok: false, error: "Choose a valid Proxy-Cheap mobile proxy offer." });
+      return sendJson(res, 400, { ok: false, error: "Choose a valid VerifyFlow mobile proxy package." });
     }
     const serviceId = proxycheap.safeId(selection.productId, "service ID");
     const config = proxycheap.buildMobileConfig(body.proxyConfig || {}, selection.planId);
@@ -38,7 +38,7 @@ module.exports = async function handler(req, res) {
       error: error.code === "PROXYCHEAP_NOT_CONFIGURED"
         ? "Mobile proxy ordering is not configured yet."
         : error.status === 422
-          ? "Proxy-Cheap rejected this configuration. Change the traffic amount and request a new quote."
+          ? "VerifyFlow could not accept this traffic configuration. Change the traffic amount and request a new quote."
           : "A current mobile proxy price could not be confirmed. Please try again."
     });
   }

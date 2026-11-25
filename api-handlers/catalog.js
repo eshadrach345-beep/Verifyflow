@@ -213,7 +213,7 @@ module.exports = async function handler(req, res) {
   if (process.env.PROXYCHEAP_API_KEY && process.env.PROXYCHEAP_API_SECRET) {
     try {
       proxyItems.push(...await mobileProxyRows());
-      if (!proxyItems.length) warnings.push("Proxy-Cheap has no supported rotating mobile proxy service available.");
+      if (!proxyItems.length) warnings.push("No supported VerifyFlow mobile proxy package is currently available.");
     } catch (error) {
       console.error("[catalog/proxycheap]", JSON.stringify({ code: error.code || "PROXYCHEAP_CATALOGUE_ERROR", status: error.status || null, message: error.providerMessage || null }));
       warnings.push("Mobile proxy offers are temporarily unavailable.");

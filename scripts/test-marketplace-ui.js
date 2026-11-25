@@ -27,6 +27,10 @@ const paymentService = fs.readFileSync("lib/squad-payment-service.js", "utf8");
 const paymentWebhook = fs.readFileSync("api-handlers/payments/squad-webhook.js", "utf8");
 const fulfilment = fs.readFileSync("lib/fulfilment.js", "utf8");
 const proxyCatalog = fs.readFileSync("api-handlers/catalog.js", "utf8");
+
+const hostingPage = fs.readFileSync("hosting.html", "utf8");
+const publicProxyCatalogue = fs.readFileSync("api-handlers/proxies/catalog.js", "utf8");
+const publicProxyQuote = fs.readFileSync("api-handlers/proxies/quote.js", "utf8");
 const accountPage = fs.readFileSync("account.html", "utf8");
 
 const categories = ["sms", "rentals", "dedicated", "esim", "hlr", "webphone", "marketing", "hosting"];
@@ -309,6 +313,21 @@ assert.ok(checkout.includes("renderCloudzyAppChoices") && checkout.includes("dat
 assert.ok(dashboard.includes("grid-template-columns:minmax(0,1fr)!important") &&
   dashboard.includes("catalog-item-detail{") && dashboard.includes("max-height:none!important"),
   "Mobile catalogue cards must show full product descriptions and selectable controls in a single readable column.");
+
+
+assert.ok(hostingPage.includes("VerifyFlow Business Email") && hostingPage.includes('href="/business-email.html"') &&
+  !hostingPage.includes("Titan Business Email") && !hostingPage.includes("Request on VerifyFlow"),
+  "Published-price VerifyFlow Business Email must lead directly to its secure mailbox checkout, not a quote request.");
+assert.ok(hostingPage.includes("Google Workspace supplier pricing") && hostingPage.includes("Request a quote") &&
+  !hostingPage.includes("</p></button></article>"),
+  "Only services without confirmed live pricing may remain enquiry-only, and hosting cards must have valid markup.");
+assert.ok(publicProxyCatalogue.includes('"name": "VerifyFlow Mobile Proxy"') === false &&
+  publicProxyCatalogue.includes('name: "VerifyFlow Mobile Proxy"') &&
+  !publicProxyCatalogue.includes("service?.name || service?.title") &&
+  !publicProxyCatalogue.includes("plan?.name || plan?.title"),
+  "The public proxy catalogue must not expose supplier service or plan names.");
+assert.ok(!publicProxyQuote.includes("Proxy-Cheap rejected") && !publicProxyQuote.includes("valid Proxy-Cheap"),
+  "Customer-facing proxy quote errors must use VerifyFlow branding.");
 
 console.log("VerifyFlow marketplace, SMM product manager, supplier order wiring and SEO checks passed.");
 
