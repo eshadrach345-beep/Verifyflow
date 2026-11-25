@@ -25,17 +25,17 @@ async function main() {
         ),
         product_type TEXT NOT NULL CONSTRAINT vf_orders_product_type_check CHECK (
           product_type IN ('sms_otp','long_term_number','dedicated_number','esim',
-            'mobile_proxy','smm_service','hlr_lookup','rdp_server')
+            'mobile_proxy','smm_service','hlr_lookup','rdp_server','business_email','manual_service')
         )
       )
     `);
     await client.query("CREATE TABLE public.vf_payments (id BIGSERIAL PRIMARY KEY, provider TEXT NOT NULL CONSTRAINT vf_payments_provider_check CHECK (provider IN ('monnify','squad','nowpayments')))");
     const directory = path.join(__dirname, "..", "db", "migrations");
     for (const name of [
+      "026_wallet_payment_provider.sql",
       "027_dynadot_webhook_events.sql",
       "028_dynadot_order_reconciliation.sql",
-      "029_dynadot_domain_product_types.sql",
-      "030_allow_wallet_payment_provider.sql"
+      "029_dynadot_domain_product_types.sql"
     ]) {
       const sql = fs.readFileSync(path.join(directory, name), "utf8");
       await client.query("BEGIN");
@@ -51,10 +51,10 @@ async function main() {
     await client.query(
       "INSERT INTO public.vf_orders (provider,product_type) VALUES " +
       "('dynadot','domain_registration'),('dynadot','domain_transfer')," +
-      "('dynadot','domain_renewal'),('fivesim','sms_otp')"
+      "('dynadot','domain_renewal'),('fivesim','sms_otp'),('openprovider','business_email'),('manual','manual_service')"
     );
     const orders = await client.query("SELECT provider,product_type FROM public.vf_orders ORDER BY id");
-    assert.equal(orders.rowCount, 4, "Dynadot order types and an existing supplier order must persist");
+    assert.equal(orders.rowCount, 6, "Dynadot domain types and existing business email/manual/SMS orders must persist");
 
     const invalidProvider = await client.query(
       "SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint " +
