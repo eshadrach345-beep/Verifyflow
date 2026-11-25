@@ -44,3 +44,4 @@ module.exports=async function handler(req,res){
    orderingEnabled:false,purchaseMessage:"Domain checkout is being connected to Dynadot. Registration will be enabled after sandbox and wallet-order reconciliation tests pass."},"public, s-maxage=300, stale-while-revalidate=600");
  }catch(error){console.error("[domains/catalog]",error.code||"DYNADOT_ERROR");return json(res,502,{ok:false,error:"Dynadot domain prices could not be loaded."});}
 };
+module.exports.normalizeTld = normalizeTld;
