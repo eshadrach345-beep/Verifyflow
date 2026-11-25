@@ -44,6 +44,7 @@ const routes = {
     }
   },
   "admin/fulfilment": require("../api-handlers/admin/fulfilment"),
+  "admin/cloudzy-lifecycle-test": require("../api-handlers/admin/cloudzy-lifecycle-test"),
   "admin/orders": require("../api-handlers/admin/orders"),
   "admin/payments": require("../api-handlers/admin/payments"),
   "admin/readiness": require("../api-handlers/admin/readiness"),

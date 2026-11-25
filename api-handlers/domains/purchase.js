@@ -5,6 +5,7 @@ const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../
 const { ensureWalletAccount, postWalletTransaction } = require("../../lib/wallet");
 const namesilo = require("../../lib/namesilo");
 const { calculateVat } = require("../../lib/vat");
+const { validateRegistrationContact, registrationOutcome } = require("../../lib/namesilo-commerce");
 
 function bucketDomains(value) {
   if (value == null) return [];
@@ -21,17 +22,7 @@ function validDomain(value) {
   return /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain) ? domain : "";
 }
 function validContact(body) {
-  const contact = {
-    firstName: clean(body.firstName, 64), lastName: clean(body.lastName, 64),
-    address: clean(body.address, 180), city: clean(body.city, 80),
-    state: clean(body.state, 80), postalCode: clean(body.postalCode, 24),
-    country: clean(body.country, 64), email: clean(body.email, 254).toLowerCase(),
-    phone: clean(body.phone, 32)
-  };
-  if (Object.values(contact).some(value => !value) ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email) ||
-      !/^\+?[0-9 ()-]{7,32}$/.test(contact.phone)) return null;
-  return contact;
+  return validateRegistrationContact(body);
 }
 
 module.exports = async function handler(req, res) {
@@ -136,23 +127,37 @@ module.exports = async function handler(req, res) {
     try {
       const registration = await namesilo.registerDomain({ domain, years, contact });
       const supplierDomain = registration?.domain || registration?.domains?.domain || domain;
-      const contactFallback = Number(registration?.code) === 302;
-      const finalStatus = contactFallback ? "processing" : "completed";
-      const serviceData = { domain: supplierDomain, years, registered: true, registrantEmail: contact.email,
+      const outcome = registrationOutcome(registration, supplierPriceCents);
+      const contactFallback = outcome.contactFallback === true;
+      const nameserverFallback = outcome.nameserverFallback === true;
+      const finalStatus = outcome.needsReview ? "processing" : "completed";
+      const serviceData = {
+        domain: supplierDomain, years, registered: true, registrantEmail: contact.email,
         registrantContactStatus: contactFallback ? "account_profile_fallback_review_required" : "customer_details_accepted",
-        registeredAt: new Date().toISOString() };
+        nameserverStatus: nameserverFallback ? "default_nameservers_used_review_recommended" : "requested_nameservers_applied",
+        supplierAmountCents: outcome.actualSupplierCents,
+        expectedSupplierAmountCents: outcome.expectedSupplierCents,
+        supplierPriceVarianceCents: outcome.supplierPriceVarianceCents,
+        supplierPriceReconciliation: outcome.priceReconciliation,
+        registeredAt: new Date().toISOString()
+      };
       await pool.query(
         "UPDATE vf_orders SET status=$3,supplier_order_id=$2,metadata=jsonb_set(COALESCE(metadata,'{}'::jsonb),'{fulfilment}',$4::jsonb,true),updated_at=NOW() WHERE id=$1",
-        [orderId,domain,finalStatus,JSON.stringify({status:finalStatus,supplierStatus:"registered",serviceData})]
+        [orderId,domain,finalStatus,JSON.stringify({status:finalStatus,supplierStatus:"registered",registrationCode:outcome.code,nameserverFallback,contactFallback,priceReconciliation:outcome.priceReconciliation,serviceData})]
       );
       await pool.query(
         "INSERT INTO vf_order_events (order_id,event_type,message,details) VALUES ($1,$2,$3,$4::jsonb)",
-        [orderId,contactFallback ? "registrant_contact_review_required" : "fulfilment_completed",
-          contactFallback ? "NameSilo registered the domain using the account contact profile. Registrant details require support review." : "Your domain registration was confirmed by NameSilo.",
-          JSON.stringify({domain,years,contactFallback})]
+        [orderId,contactFallback ? "registrant_contact_review_required" : nameserverFallback ? "nameserver_fallback_applied" : outcome.needsReview ? "supplier_price_reconciliation_required" : "fulfilment_completed",
+          contactFallback ? "NameSilo registered the domain using the account contact profile. Registrant details require support review." :
+            nameserverFallback ? "NameSilo registered the domain using its default nameservers. Registration succeeded; nameserver settings should be reviewed." :
+            outcome.needsReview ? "NameSilo confirmed registration, but the supplier amount could not be reconciled automatically. Support review is required." :
+            "Your domain registration was confirmed by NameSilo.",
+          JSON.stringify({domain,years,contactFallback,nameserverFallback,registrationCode:outcome.code,actualSupplierCents:outcome.actualSupplierCents,expectedSupplierCents:outcome.expectedSupplierCents,supplierPriceVarianceCents:outcome.supplierPriceVarianceCents,priceReconciliation:outcome.priceReconciliation})]
       );
       return sendJson(res,200,{ok:true,orderId,orderNumber,domain,status:finalStatus,
-        message:contactFallback ? "The domain is registered, but NameSilo used its account contact profile. Support review is required." : "Domain registration completed."});
+        message:contactFallback ? "The domain is registered, but NameSilo used its account contact profile. Support review is required." :
+          nameserverFallback ? "The domain is registered. NameSilo used its default nameservers; review your DNS settings." :
+          outcome.needsReview ? "The domain is registered. Supplier price reconciliation is pending support review." : "Domain registration completed."});
     } catch (error) {
       const uncertain = ["NAMESILO_TIMEOUT","NAMESILO_BAD_RESPONSE","NAMESILO_NETWORK_ERROR"].includes(error.code) || Number(error.status||0)>=500;
       if (uncertain) {
