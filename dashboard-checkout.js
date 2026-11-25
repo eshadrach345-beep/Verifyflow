@@ -255,20 +255,17 @@ document.body.insertAdjacentHTML("beforeend", `
         <label class="catalog-duration vf-billing-country" for="vf-billing-country">Billing country<select id="vf-billing-country" name="billingCountry" autocomplete="country-name" required><option value="" selected disabled>Choose your billing country</option>${billingCountryOptions}</select></label>
         <div class="vf-checkout-price"><span>Estimated total</span><strong id="vf-checkout-price">—</strong></div>
         <fieldset class="vf-payment-choice">
-          <legend>How would you like to pay?</legend>
-          <label><input type="radio" name="vf-payment-method" value="wallet"> <span>Pay from my VerifyFlow wallet <small id="vf-wallet-balance" class="vf-wallet-balance">Checking wallet balance…</small></span></label>
-          <label><input type="radio" name="vf-payment-method" value="squad" checked> <span>Pay with Squad <small>Card, bank, USSD or bank transfer</small></span></label>
-          <label><input type="radio" name="vf-payment-method" value="nowpayments"> <span>Pay with Crypto <small>BTC, USDT and other supported cryptocurrencies</small></span></label>
-          <a href="/account.html?panel=wallet" class="account-text-link">Fund your wallet ↗</a>
+          <legend>Payment method</legend>
+          <label><input type="radio" name="vf-payment-method" value="wallet" checked> <span>Pay from my VerifyFlow wallet <small id="vf-wallet-balance" class="vf-wallet-balance">Checking wallet balance…</small></span></label>
+          <a href="/account.html?panel=wallet" class="account-text-link">Add funds to your wallet ↗</a>
         </fieldset>
         <p class="vf-checkout-note">The final price is confirmed using a fresh supplier quote before payment.</p>
-        <p class="vf-checkout-note">Squad may apply a $10 minimum to international payments; any eligible surplus is credited to your USD VerifyFlow wallet. Crypto invoices are priced directly in USD.</p>
         <label id="vf-duration-wrap" class="catalog-duration" hidden>Rental period<select id="vf-duration-select"></select></label>
         <label id="vf-herosms-method-wrap" class="catalog-duration" hidden>Verification method<select id="vf-herosms-method-select"><option value="sms">SMS</option></select></label>
         <label id="vf-hlr-numbers-wrap" class="catalog-duration" hidden>Phone numbers for lookup<textarea id="vf-hlr-numbers" rows="4" placeholder="+2348012345678&#10;+447700900123" autocomplete="off"></textarea><small>Enter international-format numbers, one per line. Up to 100 numbers per order.</small></label>
-        <p class="vf-checkout-note">Catalogue prices are shown in USD. Squad checkout supports card, bank, USSD and transfer; local Squad payments are converted to NGN. Crypto checkout is handled by NOWPayments. Enter the country associated with your billing address. VerifyFlow currently collects no VAT until the applicable tax treatment is confirmed.</p>
+        <p class="vf-checkout-note">All product orders are paid from your USD VerifyFlow wallet. Add funds to your wallet before checkout. Your wallet is credited only after your deposit payment is verified. VerifyFlow currently collects no VAT until the applicable tax treatment is confirmed.</p>
         <p id="vf-checkout-message" class="vf-checkout-message" role="status" aria-live="polite"></p>
-        <button id="vf-checkout-submit" class="vf-buy-button" type="submit">Continue to secure payment ↗</button>
+        <button id="vf-checkout-submit" class="vf-buy-button" type="submit">Pay from wallet</button>
       </form>
     </dialog>
   `);
@@ -931,7 +928,7 @@ document.body.insertAdjacentHTML("beforeend", `
       billingCountryInput?.setCustomValidity("Enter the country for your billing address.");
       billingCountryInput?.reportValidity();
       submit.disabled = false;
-      submit.textContent = "Continue to payment ↗";
+      submit.textContent = "Pay from wallet";
       return;
     }
     billingCountryInput.setCustomValidity("");
@@ -956,9 +953,9 @@ document.body.insertAdjacentHTML("beforeend", `
       selected.estimate = Number(selected.unitPrice || selected.estimate) * numbers.length;
       renderEstimate(selected.estimate);
     }
-    const paymentMethod = form.querySelector('input[name="vf-payment-method"]:checked')?.value || "squad";
+    const paymentMethod = form.querySelector('input[name="vf-payment-method"]:checked')?.value || "wallet";
     if (paymentMethod === "wallet" && walletBalanceMinor != null && walletBalanceMinor < renderEstimate(selected.estimate).total) {
-      message.textContent = "Your wallet balance is too low to cover this order. Fund your wallet or choose another payment method.";
+      message.textContent = "Your wallet balance is too low to cover this order. Please add funds to your wallet and try again.";
       submit.disabled = false;
       submit.textContent = "Continue to payment ↗";
       return;
@@ -1014,7 +1011,7 @@ document.body.insertAdjacentHTML("beforeend", `
     } catch (error) {
       message.textContent = error.message || "Please try again.";
       submit.disabled = false;
-      submit.textContent = "Try payment again ↗";
+      submit.textContent = "Try wallet payment again";
     }
   });
 
