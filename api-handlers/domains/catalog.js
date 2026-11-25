@@ -30,7 +30,7 @@ module.exports=async function handler(req,res){
   }
   const items=rows.map(normalizeTld).filter(Boolean);
   if(!items.length)return json(res,502,{ok:false,error:"Dynadot returned no usable domain prices."});
-  const markup=Number(process.env.DYNADOT_RETAIL_MARKUP_PERCENT||process.env.NAMESILO_RETAIL_MARKUP_PERCENT||20);
+  const markup=Number(process.env.DYNADOT_RETAIL_MARKUP_PERCENT||20);
   if(!Number.isFinite(markup)||markup<0||markup>200)return json(res,503,{ok:false,error:"Domain pricing is temporarily unavailable."});
   const priced=items.map(item=>{
    const extension=item.tld.slice(1),eligible=!["us","ca","eu"].includes(extension);
@@ -40,8 +40,9 @@ module.exports=async function handler(req,res){
     retailRenewalUsd:item.renewalUsd==null?null:Math.ceil(item.renewalUsd*(1+markup/100)*100)/100,
     retailTransferUsd:item.transferUsd==null?null:Math.ceil(item.transferUsd*(1+markup/100)*100)/100};
   });
+  const orderingEnabled = process.env.VERCEL_ENV !== "preview" && process.env.DYNADOT_COMMERCE_ENABLED === "true" && process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED === "true";
   return json(res,200,{ok:true,supplier:"dynadot",currency:"USD",markupPercent:markup,updatedAt:new Date().toISOString(),count:priced.length,items:priced,
-   orderingEnabled:false,purchaseMessage:"Domain checkout is being connected to Dynadot. Registration will be enabled after sandbox and wallet-order reconciliation tests pass."},"public, s-maxage=300, stale-while-revalidate=600");
+   orderingEnabled,purchaseMessage:orderingEnabled?"Dynadot registration, transfer and renewal checkout is enabled.":"Domain checkout is paused until Dynadot sandbox and wallet-order reconciliation checks are complete."},"public, s-maxage=300, stale-while-revalidate=600");
  }catch(error){console.error("[domains/catalog]",error.code||"DYNADOT_ERROR");return json(res,502,{ok:false,error:"Dynadot domain prices could not be loaded."});}
 };
 module.exports.normalizeTld = normalizeTld;
