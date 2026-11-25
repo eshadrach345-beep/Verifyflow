@@ -60,6 +60,12 @@ async function main() {
   assert.equal(adminPayments.status, 401);
   assert.equal(adminPayments.body.ok, false);
 
+  for (const route of ["domains/purchase", "domains/transfer", "domains/renew"]) {
+    const blocked = await request(route, "POST");
+    assert.equal(blocked.status, 503, route + " must not fall back to the legacy NameSilo registrar");
+    assert.equal(blocked.body.code, "DYNADOT_COMMERCE_PENDING");
+  }
+
   const dynadotWebhook = await request("webhooks/dynadot");
   assert.equal(dynadotWebhook.status, 405, "Dynadot webhook route is registered and accepts POST only");
 
