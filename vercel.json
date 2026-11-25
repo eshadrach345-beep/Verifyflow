@@ -55,5 +55,6 @@
       "path": "/api/cron/cloudzy-renewals",
       "schedule": "0 2 * * *"
     }
-  ]
+  ],
+  "installCommand": "npm install && node scripts/run-production-migrations.js"
 }
