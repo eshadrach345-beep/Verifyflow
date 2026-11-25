@@ -52,6 +52,20 @@ assert.ok(REQUIRED_MIGRATIONS.includes("023_restore_current_rdp_wallet_schema"))
 assert.ok(REQUIRED_TABLES.includes("vf_proxycheap_webhook_events"));
 assert.equal(get(complete, "cloudzy_api").status, "needs_action");
 assert.equal(get(complete, "ngn_exchange_rate").status, "needs_action");
+assert.equal(get(complete, "wallet_funding").status, "review");
+assert.equal(get(complete, "fivesim_api").status, "needs_action");
+assert.equal(get(complete, "fivesim_autobuy").status, "needs_action");
+assert.equal(get(complete, "manual_fulfilment").status, "needs_action");
+const configuredOperations = buildLaunchChecks(makeEnv({
+  FIVESIM_API_KEY: "fivesim-key-present",
+  FIVESIM_FULFILMENT_ENABLED: "true",
+  FIVESIM_AUTOBUY_CONFIRMED: "true",
+  VERIFYFLOW_MANUAL_FULFILMENT_ENABLED: "true"
+}), readyDatabase());
+assert.equal(get(configuredOperations, "fivesim_api").status, "review");
+assert.equal(get(configuredOperations, "fivesim_autobuy").status, "review");
+assert.equal(get(configuredOperations, "manual_fulfilment").status, "review");
+
 const configuredCloudzyAndRate = buildLaunchChecks(makeEnv({
   CLOUDZY_TOKEN: "cloudzy-token-present",
   CLOUDZY_API_BASE_URL: "https://dash.cloudzy.com/api",
@@ -99,4 +113,5 @@ assert.equal(noSecretsReturned.includes("proxy-secret-present"), false);
 assert.equal(noSecretsReturned.includes("proxy-webhook-secret-present"), false);
 assert.equal(noSecretsReturned.includes("squad-secret-present"), false);
 assert.equal(configuredNoSecretsReturned.includes("cloudzy-token-present"), false);
+assert.equal(JSON.stringify(configuredOperations).includes("fivesim-key-present"), false);
 console.log("Launch readiness checks passed (database, migrations, Bitcall/JAP gates and secret redaction).");
