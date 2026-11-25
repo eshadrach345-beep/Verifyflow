@@ -148,10 +148,10 @@ module.exports = async function handler(req, res) {
   catch { return sendJson(res, 400, { ok: false, error: "Please submit a valid order." }); }
 
   if (String(body.productType || "") === "esim") {
-    return sendJson(res, 410, { ok: false, error: "eSIM is coming soon. This product cannot be purchased yet." });
+    return sendJson(res, 410, { ok: false, error: "eSIM is not yet supported by the four approved supplier integrations. No purchase can be placed." });
   }
   if (String(body.productType || "") === "hlr_lookup") {
-    return sendJson(res, 410, { ok: false, error: "HLR lookup is coming soon. This product cannot be purchased yet." });
+    return sendJson(res, 410, { ok: false, error: "HLR lookup is not yet supported by the four approved supplier integrations. No purchase can be placed." });
   }
 
   const checkoutKey = String(body.checkoutKey || "");
