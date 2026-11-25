@@ -49,7 +49,8 @@ async function main() {
       return { ok: true, status: 200, text: async () => 'a:1:{s:5:"ready";b:1;}' };
     };
     await api.call("order", "create", { payment_method: "Wallet" }, { testMode: true });
-    assert.match(String(captured.body), /TEST_MODE=1/);
+    assert.equal(captured.url, "https://api.duoservers.com/?TEST_MODE=1");
+    assert.doesNotMatch(String(captured.body), /TEST_MODE/);
   } finally {
     for (const [key, value] of Object.entries({
       RESELLERSPANEL_API_HOST: original.host,
