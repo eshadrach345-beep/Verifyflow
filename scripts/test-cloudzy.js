@@ -71,6 +71,9 @@ async function main() {
   try {
     const cloudzy = require("../lib/cloudzy");
     assert.equal(cloudzy.apiBase(), "https://dash.cloudzy.com/api/v1");
+    process.env.CLOUDZY_API_BASE_URL = "https://api.cloudzy.example/api";
+    assert.equal(cloudzy.apiBase(), "https://api.cloudzy.example/api/v1", "the canonical unified API base URL must take precedence");
+    delete process.env.CLOUDZY_API_BASE_URL;
     const catalog = await cloudzy.getRdpCatalog();
     assert.equal(catalog.plans.length, 2, "both Windows and Linux-compatible VPS plans should be listed");
     assert.equal(catalog.plans[0].id, "plan-win");
