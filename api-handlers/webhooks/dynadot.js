@@ -28,6 +28,19 @@ async function readRawBody(req) {
   }
   return Buffer.concat(chunks);
 }
+function parseWebhookTimestamp(value) {
+  if (typeof value === "number" || (typeof value === "string" && /^\\d+$/.test(value.trim()))) {
+    const numeric = Number(value);
+    if (!Number.isFinite(numeric) || numeric <= 0) return null;
+    const milliseconds = numeric < 1e12 ? numeric * 1000 : numeric;
+    const date = new Date(milliseconds);
+    return Number.isNaN(date.getTime()) ? null : date;
+  }
+  if (typeof value !== "string" || !value.trim()) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 function verifySignature({ key, secret, pathAndQuery, requestId, rawBody, signature }) {
   if (!key || !secret || !signature) return false;
   const message = [key, pathAndQuery, requestId || "", rawBody.toString("utf8")].join("\n");
@@ -46,7 +59,10 @@ module.exports = async function dynadotWebhook(req, res) {
   if (!key || !secret) return sendJson(res, 503, { ok: false, error: "Dynadot webhook is not configured." });
   try {
     const authorization = String(req.headers.authorization || "");
-    if (authorization !== "Bearer " + key) return sendJson(res, 401, { ok: false, error: "Invalid webhook authorization." });
+    // Dynadot documentation shows both a raw key and Bearer form in its examples.
+    if (authorization !== key && authorization !== "Bearer " + key) {
+      return sendJson(res, 401, { ok: false, error: "Invalid webhook authorization." });
+    }
     const rawBody = await readRawBody(req);
     if (!rawBody.length) return sendJson(res, 400, { ok: false, error: "Webhook body is empty." });
     const requestId = String(req.headers["x-request-id"] || "");
@@ -58,18 +74,19 @@ module.exports = async function dynadotWebhook(req, res) {
     let payload;
     try { payload = JSON.parse(rawBody.toString("utf8")); }
     catch { return sendJson(res, 400, { ok: false, error: "Invalid JSON webhook payload." }); }
-    const event = String(payload?.event || "").trim();
-    const eventId = String(payload?.event_id ?? "").trim();
-    const timestamp = Number(payload?.timestamp);
+    const event = String(payload?.event ?? payload?.Event ?? "").trim().toLowerCase();
+    const eventId = String(payload?.event_id ?? payload?.eventId ?? payload?.EventId ?? "").trim();
+    const timestampDate = parseWebhookTimestamp(payload?.timestamp ?? payload?.Timestamp);
+    const data = payload?.data ?? payload?.Data;
     if (!/^[a-z][a-z0-9_]{1,100}$/.test(event) || !/^[A-Za-z0-9._:-]{1,160}$/.test(eventId) ||
-        !Number.isFinite(timestamp) || !payload.data || typeof payload.data !== "object") {
+        !timestampDate || !data || typeof data !== "object" || Array.isArray(data)) {
       return sendJson(res, 400, { ok: false, error: "Webhook event is missing required fields." });
     }
     const pool = getPool();
     const result = await pool.query(
       "INSERT INTO vf_dynadot_webhook_events (event_id,event_type,event_timestamp,payload) " +
       "VALUES ($1,$2,$3,$4::jsonb) ON CONFLICT (event_id) DO NOTHING RETURNING event_id",
-      [eventId, event, new Date(timestamp), JSON.stringify(payload)]
+      [eventId, event, timestampDate, JSON.stringify(payload)]
     );
     // Process both new and duplicate deliveries: a previous attempt may have
     // been retained as pending while the local order was still being submitted.
@@ -97,4 +114,5 @@ module.exports = async function dynadotWebhook(req, res) {
   }
 };
 module.exports.verifySignature = verifySignature;
+module.exports.parseWebhookTimestamp = parseWebhookTimestamp;
 module.exports.config = { api: { bodyParser: false } };
