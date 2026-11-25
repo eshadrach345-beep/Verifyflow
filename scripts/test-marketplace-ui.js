@@ -343,8 +343,8 @@ assert.ok(dashboard.includes('["airalo","airalo.com"]') && dashboard.includes('[
 assert.ok(dashboard.includes(".catalog-item.catalog-compact") && dashboard.includes(".catalog-platform-group>summary"), "Storefront must use compact icon-first styling and clear platform dropdown rows");
 
 
-assert.ok(dashboard.includes("Not yet supported") && domainsPage.includes("Not yet supported"), "Unsupported supplier services and unsupported domain extensions must be clearly labelled.");
 const domainsPage = fs.readFileSync("domains.js", "utf8");
+assert.ok(dashboard.includes("Not yet supported") && domainsPage.includes("Not yet supported"), "Unsupported supplier services and unsupported domain extensions must be clearly labelled.");
 const domainCatalog = fs.readFileSync("api-handlers/domains/catalog.js", "utf8");
 const domainSearch = fs.readFileSync("api-handlers/domains/search.js", "utf8");
 assert.ok(domainsPage.includes("VerifyFlow registration price:") && domainsPage.includes("checkout is temporarily paused") &&
