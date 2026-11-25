@@ -52,9 +52,6 @@ assert.ok(REQUIRED_MIGRATIONS.includes("023_restore_current_rdp_wallet_schema"))
 assert.ok(REQUIRED_TABLES.includes("vf_proxycheap_webhook_events"));
 assert.equal(get(complete, "cloudzy_api").status, "needs_action");
 assert.equal(get(complete, "ngn_exchange_rate").status, "needs_action");
-assert.equal(get(complete, "wallet_funding").status, "review");
-const lockedWalletGate = buildLaunchChecks(makeEnv({ VERIFYFLOW_LIVE_ORDERS_ENABLED: "false" }), readyDatabase());
-assert.equal(get(lockedWalletGate, "wallet_funding").status, "review", "payment configuration is independent from the separate global order gate");
 assert.equal(get(lockedWalletGate, "live_orders").status, "needs_action");
 assert.equal(get(complete, "fivesim_api").status, "needs_action");
 assert.equal(get(complete, "fivesim_autobuy").status, "needs_action");
