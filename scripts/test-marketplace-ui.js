@@ -112,6 +112,38 @@ assert.ok(fs.readFileSync("api-handlers/catalog.js", "utf8").includes("sealCatal
   "Public supplier catalogue IDs must be encrypted before they reach the customer");
 assert.ok(fs.readFileSync("api-handlers/orders/create.js", "utf8").includes("openCatalogProductToken"),
   "Checkout must validate and resolve encrypted catalogue selections on the server");
+
+assert.ok(orderCreate.includes('if (productType === "manual_service")') &&
+  orderCreate.includes('selectedProvider = "manual"'),
+  "Hosting and SSL checkout must create a manual fulfilment quote");
+assert.ok(orderCreate.includes('if (productType === "business_email")') &&
+  orderCreate.includes("businessEmail.quoteBusinessEmail") &&
+  orderCreate.includes('selectedProvider = "openprovider"'),
+  "Business Email checkout must quote through Openprovider");
+assert.ok(orderCreate.includes('if (productType === "mobile_proxy")') &&
+  orderCreate.includes("proxycheap.getPrice") &&
+  orderCreate.includes("proxycheap.quotePrice"),
+  "Mobile proxy checkout must retrieve and validate a current ProxyCheap retail quote");
+assert.ok(orderCreate.includes('if (productType === "smm_service")') &&
+  orderCreate.includes("provider = 'justanotherpanel'") &&
+  orderCreate.includes("calculateSmmOrderPrice"),
+  "Social services checkout must use only published JAP products and a server-calculated retail price");
+const activeSupplierSwitches = orderCreate.slice(
+  orderCreate.indexOf("const fulfilmentSwitches = {"),
+  orderCreate.indexOf("if (!Object.hasOwn(fulfilmentSwitches")
+);
+assert.ok(activeSupplierSwitches.includes("justanotherpanel:") &&
+  activeSupplierSwitches.includes("proxycheap:") &&
+  activeSupplierSwitches.includes("openprovider:") &&
+  activeSupplierSwitches.includes("manual:") &&
+  !/cloudzy|bitcall|fivesim|voidmob|namesilo|resellerspanel/i.test(activeSupplierSwitches),
+  "Checkout must expose exactly the four approved integrations plus manual fulfilment");
+assert.ok(!/cloudzy|bitcall|fivesim|voidmob|namesilo|resellerspanel/i.test(orderCreate),
+  "Customer order handler must not call or select retired suppliers");
+assert.ok(orderCreate.includes("four approved supplier integrations") &&
+  orderCreate.includes("SMS verification") === false,
+  "Unsupported non-approved services must fail closed before payment");
+
 assert.ok(checkout.includes('visibleRows(category)'), "Checkout must search within the card's original category");
 
 assert.ok(dashboard.includes('id="catalog-country"') && dashboard.includes("populateCountryOptions(data.countries)"),
