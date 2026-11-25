@@ -133,10 +133,17 @@ async function main() {
     dynadot.registerDomain = async domain => {
       registrationCalls += 1;
       if (domain === "reject.example.net") {
-        const error = new Error("Domain registration rejected.");
+        const error = new Error("Invalid registration details.");
+        error.code = "DYNADOT_HTTP_400";
+        error.status = 400;
+        error.definite = true;
+        throw error;
+      }
+      if (domain === "conflict.example.xyz") {
+        const error = new Error("An order already exists for this domain.");
         error.code = "DYNADOT_HTTP_409";
         error.status = 409;
-        error.definite = true;
+        error.definite = false;
         throw error;
       }
       if (domain === "timeout.example.org") {
@@ -218,6 +225,22 @@ async function main() {
     assert.equal(rejectedLedger.rowCount, 2);
     assert.deepEqual(rejectedLedger.rows.map(row => row.transaction_type), ["purchase", "refund"]);
 
+    const conflict = await submit(commerce.purchase, {
+      domain: "conflict.example.xyz", years: 1, checkoutKey: "checkout_conflict_order_0001", contact
+    });
+    assert.equal(conflict.status, 202);
+    assert.equal(conflict.body.status, "processing");
+    const conflictOrder = await pool.query(
+      "SELECT status,metadata#>>'{fulfilment,status}' AS fulfilment_status FROM vf_orders WHERE product_name='conflict.example.xyz'"
+    );
+    assert.equal(conflictOrder.rows[0].status, "processing");
+    assert.equal(conflictOrder.rows[0].fulfilment_status, "unknown");
+    const conflictRefunds = await pool.query(
+      "SELECT COUNT(*)::int AS count FROM vf_wallet_transactions " +
+      "WHERE reference_type='order_refund' AND reference_id=(SELECT id::text FROM vf_orders WHERE product_name='conflict.example.xyz')"
+    );
+    assert.equal(conflictRefunds.rows[0].count, 0, "ambiguous order conflicts must be held for reconciliation, not refunded");
+
     const uncertain = await submit(commerce.purchase, {
       domain: "timeout.example.org", years: 1, checkoutKey: "checkout_timeout_order_0001", contact
     });
@@ -237,7 +260,7 @@ async function main() {
     const paymentRows = await pool.query(
       "SELECT provider,status FROM vf_payments ORDER BY id"
     );
-    assert.equal(paymentRows.rowCount, 3);
+    assert.equal(paymentRows.rowCount, 4);
     assert.ok(paymentRows.rows.every(row => row.provider === "wallet" && row.status === "paid"));
 
     console.log("Dynadot checkout PostgreSQL tests passed (wallet debit, idempotency, definite refund, timeout hold).");
