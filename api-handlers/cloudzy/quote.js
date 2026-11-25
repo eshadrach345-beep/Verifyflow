@@ -18,7 +18,7 @@ module.exports=async function handler(req,res){
       application=catalog.apps.find(x=>x.name===name||x.id===name);
       if(!application||application.minRamMb>plan.memoryMb||application.minVcpu>plan.cpuCores||(application.supportedOsIds.length&&!application.supportedOsIds.includes(osTemplateId)))
         return sendJson(res,409,{ok:false,error:"That One-Click App is not compatible with this plan or operating system."});
-      const details=await getCloudzyApp(application.name);
+      const details=await getCloudzyApp(application.id || application.name);
       if(details.enabled===false)return sendJson(res,409,{ok:false,error:"That Cloudzy One-Click App is disabled."});
       try{validateCloudzyAppParameters(details,body.applicationParams||{});}catch(error){if(error.status===400)return sendJson(res,400,{ok:false,error:error.message});throw error;}
       applicationDisplayName=application.displayName;

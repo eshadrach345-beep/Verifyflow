@@ -318,7 +318,15 @@ document.body.insertAdjacentHTML("beforeend", `
         const regions = Array.isArray(item.regions) ? item.regions : [];
         const osTemplates = Array.isArray(item.osTemplates) ? item.osTemplates : [];
         const apps = Array.isArray(cloudzyCatalogue?.apps) ? cloudzyCatalogue.apps : [];
-        if (!regions.length || !osTemplates.length) return;
+        const availableCycles = (Array.isArray(item.billingCycles) ? item.billingCycles : [])
+          .filter(cycle => cycle && cycle.available === true && ["hourly","daily","weekly","monthly","quarterly","semi-annually","annually"].includes(String(cycle.billingCycle)));
+        const preferredCycle = availableCycles.find(cycle => cycle.billingCycle === "monthly") || availableCycles[0];
+        const cycleOptions = availableCycles.map(cycle => {
+          const labels = { "semi-annually": "Semi-annual", "annually": "Annual" };
+          const label = labels[cycle.billingCycle] || cycle.billingCycle.charAt(0).toUpperCase() + cycle.billingCycle.slice(1);
+          return '<option value="' + esc(cycle.billingCycle) + '"' + (cycle === preferredCycle ? " selected" : "") + '>' + esc(label) + '</option>';
+        }).join("");
+        if (!regions.length || !osTemplates.length || !cycleOptions) return;
         const area = document.createElement("div");
         area.className = "vf-buy-area vf-rdp-buy-area";
         area.innerHTML = '<label>Server location<select data-rdp-region>' +
@@ -327,9 +335,7 @@ document.body.insertAdjacentHTML("beforeend", `
           '<label>Operating system<select data-rdp-os>' +
           osTemplates.map((os,index) => '<option value="' + esc(os.id) + '"' + (index===0?" selected":"") + '>' + esc(os.name) + '</option>').join("") +
           '</select></label>' +
-          '<label>Billing cycle<select data-rdp-cycle>' +
-          '<option value="hourly">Hourly</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly" selected>Monthly</option><option value="quarterly">Quarterly</option><option value="semi-annually">Semi-annual</option><option value="annually">Annual</option>' +
-          '</select></label>' +
+          '<label>Billing cycle<select data-rdp-cycle>' + cycleOptions + '</select></label>' +
           '<label>One-Click App (optional)<input type="search" list="vf-cloudzy-app-options" data-cloudzy-app autocomplete="off" placeholder="Search ' + esc(apps.length.toLocaleString()) + ' apps…"></label>' +
           '<small data-cloudzy-app-status>' + (apps.length ? 'Search Cloudzy apps. App installation uses the same server creation workflow.' : 'The Cloudzy application catalogue is currently unavailable.') + '</small>' +
           '<div data-cloudzy-app-params><small>Leave blank to deploy the selected operating system only.</small></div>' +

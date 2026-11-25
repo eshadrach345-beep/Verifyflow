@@ -84,7 +84,7 @@ async function main() {
     const created = await cloudzy.createServer({
       planId: "plan-win", region: "us-east-1", hostname: "vf-test",
       osTemplateId: "win-2022", billingCycle: "monthly",
-      applicationName: "wordpress", applicationParams: { adminPassword: "safe-test-value" }
+      applicationName: "WordPress display name is intentionally ignored", applicationId: "wordpress", applicationParams: { adminPassword: "safe-test-value" }
     }, "vf-idempotency-test");
     assert.equal(cloudzy.extractServerId(created), "server-123");
     const createCall = calls.find(call => call.url.endsWith("/services"));

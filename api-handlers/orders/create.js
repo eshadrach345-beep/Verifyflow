@@ -241,7 +241,7 @@ module.exports = async function handler(req, res) {
             (application.supportedOsIds.length && !application.supportedOsIds.includes(osTemplateId))) {
           return sendJson(res, 409, { ok: false, error: "This application is not compatible with the selected plan or operating system." });
         }
-        const details = await getCloudzyApp(application.name);
+        const details = await getCloudzyApp(application.id || application.name);
         if (details.enabled === false) return sendJson(res, 409, { ok: false, error: "That Cloudzy application is currently disabled." });
         try {
           applicationParams = validateCloudzyAppParameters(details, body.applicationParams || {});
@@ -274,8 +274,8 @@ module.exports = async function handler(req, res) {
         supplierCurrency,
         supplierInput: {
           planId: plan.id, region, osTemplateId, billingCycle,
-          applicationName: application?.name || "", applicationParams,
-          osTemplateFamily: String(selectedOs.family || "").toLowerCase(),
+          applicationName: application?.name || "", applicationId: application?.id || "",
+          applicationParams, osTemplateFamily: String(selectedOs.family || "").toLowerCase(),
           retailPriceCents: salePriceCents
         },
         productSnapshot: {
