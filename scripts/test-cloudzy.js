@@ -7,6 +7,7 @@ async function main() {
   process.env.CLOUDZY_URL = "https://dash.cloudzy.com/api";
   const calls = [];
   let autoRenew = false;
+  let appTotal = null;
   const originalFetch = global.fetch;
   global.fetch = async (url, options = {}) => {
     calls.push({ url: String(url), options });
@@ -29,10 +30,13 @@ async function main() {
         ]
       } };
     } else if (String(url).endsWith("/ocas")) {
-      payload = { data: [
-        { name: "wordpress", displayName: "WordPress", category: "CMS", description: "Website CMS", minRamMb: 1024, minVcpu: 1, supportedOsIds: ["ubuntu"], enabled: true },
-        { name: "disabled-app", displayName: "Disabled", enabled: false }
-      ] };
+      payload = { data: {
+        items: [
+          { name: "wordpress", displayName: "WordPress", category: "CMS", description: "Website CMS", minRamMb: 1024, minVcpu: 1, supportedOsIds: ["ubuntu"], enabled: true },
+          { name: "disabled-app", displayName: "Disabled", enabled: false }
+        ],
+        ...(appTotal == null ? {} : { total: appTotal })
+      } };
     } else if (String(url).endsWith("/ocas/wordpress")) {
       payload = { data: {
         name: "wordpress", displayName: "WordPress", category: "CMS",
@@ -86,6 +90,16 @@ async function main() {
     assert.equal(catalog.plans.find(plan => plan.id === "plan-win").billingCycles.find(cycle => cycle.billingCycle === "quarterly").available, false);
     assert.equal(catalog.apps.length, 1);
     assert.equal(catalog.apps[0].name, "wordpress");
+    assert.equal(catalog.appCatalogReturned, 2);
+    assert.equal(catalog.appCatalogComplete, false, "a catalogue without a supplier total must never be marked complete");
+    assert.equal(catalog.appCatalogTotal, null, "unknown supplier totals must remain unknown");
+    appTotal = 10;
+    const partialApps = await cloudzy.getRdpCatalog();
+    assert.equal(partialApps.appCatalogComplete, false);
+    assert.equal(partialApps.appCatalogTotal, 10, "an explicit larger supplier total proves that this response is incomplete");
+    appTotal = 2;
+    const completeApps = await cloudzy.getRdpCatalog();
+    assert.equal(completeApps.appCatalogComplete, true, "a response matching an explicit supplier total may be marked complete");
     const app = await cloudzy.getCloudzyApp("wordpress");
     assert.equal(app.manifest.params[0].name, "adminPassword");
     assert.deepEqual(cloudzy.validateCloudzyAppParameters(app, { adminPassword: "safe-test-value" }), { adminPassword: "safe-test-value" });
