@@ -4,7 +4,8 @@ const { randomBytes, randomUUID } = require("node:crypto");
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
 const { ensureWalletAccount, postWalletTransaction } = require("../../lib/wallet");
 const namesilo = require("../../lib/namesilo");
-const { calculateVat } = require("../../lib/vat");\nconst { validateRegistrationContact, registrationOutcome } = require("../../lib/namesilo-commerce");
+const { calculateVat } = require("../../lib/vat");
+const { validateRegistrationContact, registrationOutcome } = require("../../lib/namesilo-commerce");
 
 function bucketDomains(value) {
   if (value == null) return [];
@@ -164,7 +165,9 @@ module.exports = async function handler(req, res) {
           JSON.stringify({domain,years,contactFallback,nameserverFallback,registrationCode:outcome.code,actualSupplierCents:outcome.actualSupplierCents,expectedSupplierCents:outcome.expectedSupplierCents,supplierPriceVarianceCents:outcome.supplierPriceVarianceCents,priceReconciliation:outcome.priceReconciliation})]
       );
       return sendJson(res,200,{ok:true,orderId,orderNumber,domain,status:finalStatus,
-        message:contactFallback ? "The domain is registered, but NameSilo used its account contact profile. Support review is required." :\n          nameserverFallback ? "The domain is registered. NameSilo used its default nameservers; review your DNS settings." :\n          outcome.needsReview ? "The domain is registered. Supplier price reconciliation is pending support review." : "Domain registration completed."});
+        message:contactFallback ? "The domain is registered, but NameSilo used its account contact profile. Support review is required." :
+          nameserverFallback ? "The domain is registered. NameSilo used its default nameservers; review your DNS settings." :
+          outcome.needsReview ? "The domain is registered. Supplier price reconciliation is pending support review." : "Domain registration completed."});
     } catch (error) {
       const uncertain = ["NAMESILO_TIMEOUT","NAMESILO_BAD_RESPONSE","NAMESILO_NETWORK_ERROR"].includes(error.code) || Number(error.status||0)>=500;
       if (uncertain) {
