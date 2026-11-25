@@ -22,7 +22,7 @@ for (const provider of ["dynadot", "openprovider", "justanotherpanel", "proxyche
 }
 assert.ok(!telegram.includes("Cloudzy") && !telegram.includes("Bitcall"), "Telegram alerts must not present retired integrations as active suppliers");
 assert.match(squad, /notifyWalletDeposit\(topup, "Squad"\)/);
-assert.match(crypto, /notifyWalletDeposit\(topup, "Crypto \\(NOWPayments\\)"\)/);
+assert.ok(crypto.includes('notifyWalletDeposit(topup, "Crypto (NOWPayments)")'), "NOWPayments wallet deposits must notify the Telegram admin bot");
 assert.match(fulfilment, /notifySupplierOrder\(orderId, "funding_required"/);
 assert.match(fulfilment, /notifySupplierOrder\(orderId, state === "completed" \? "completed" : "processing"\)/);
 assert.match(fulfilment, /supplier_funding_required/);
