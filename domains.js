@@ -174,11 +174,11 @@
       const response = await fetch("/api/domains/search?domain=" + encodeURIComponent(domain), { cache: "no-store", headers: { Accept: "application/json" } });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error("Domain availability is temporarily unavailable. Please try again shortly.");
-      const supported = data.status === "available" && registrationSupported(data.domain);
-      const label = data.status === "available" && !supported ? "Not yet supported" :
+      const supported = data.status === "available" && data.registrationSupported === true && (domainPrices.length ? registrationSupported(data.domain) : true);
+      const label = data.status === "not_supported" || (data.status === "available" && !supported) ? "Not yet supported" :
         data.status === "available" ? "Available" : data.status === "unavailable" ? "Already registered / unavailable" :
         data.status === "invalid" ? "Invalid domain name" : "Could not verify availability";
-      const explanation = data.status === "available" && !supported
+      const explanation = data.status === "not_supported" || (data.status === "available" && !supported)
         ? "VerifyFlow cannot register this extension yet. Please choose an extension marked Supported in the catalogue."
         : "Confirm the final price and availability at checkout before registering. Search results do not reserve a domain.";
       result.innerHTML = '<div class="vf-domain-result"><strong>' + escapeHtml(data.domain) + '</strong><span class="vf-domain-status">' + label + '</span></div><p class="vf-domain-muted">' + explanation + '</p>';
