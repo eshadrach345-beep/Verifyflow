@@ -4,8 +4,6 @@ const { randomBytes, randomUUID } = require("node:crypto");
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
 const { getSquadConfig, initiateSquadPayment } = require("../../lib/squad");
 const { createInvoice } = require("../../lib/nowpayments");
-const fivesim = require("../../lib/fivesim");
-const voidmob = require("../../lib/voidmob");
 const { getCheckoutAmount } = require("../../lib/checkout-currency");
 const { calculateSmmOrderPrice } = require("../../lib/smm-pricing");
 const { applySquadMinimum } = require("../../lib/squad-minimum");
@@ -13,7 +11,6 @@ const { calculateVat } = require("../../lib/vat");
 const { ensureWalletAccount, postWalletTransaction } = require("../../lib/wallet");
 const { enqueuePaidOrder, processFulfilmentForOrder } = require("../../lib/fulfilment");
 const { openCatalogProductToken } = require("../../lib/catalog-token");
-const { getRdpCatalog, getCloudzyApp, validateCloudzyAppParameters, quotePlan: quoteCloudzyPlan, BILLING_CYCLES } = require("../../lib/cloudzy");
 const proxycheap = require("../../lib/proxycheap");
 const businessEmail = require("../../lib/business-email");
 const { getManualService, validateServiceDetails } = require("../../lib/manual-services");
@@ -151,10 +148,10 @@ module.exports = async function handler(req, res) {
   catch { return sendJson(res, 400, { ok: false, error: "Please submit a valid order." }); }
 
   if (String(body.productType || "") === "esim") {
-    return sendJson(res, 410, { ok: false, error: "eSIM is coming soon. This product cannot be purchased yet." });
+    return sendJson(res, 410, { ok: false, error: "eSIM is not yet supported by the four approved supplier integrations. No purchase can be placed." });
   }
   if (String(body.productType || "") === "hlr_lookup") {
-    return sendJson(res, 410, { ok: false, error: "HLR lookup is coming soon. This product cannot be purchased yet." });
+    return sendJson(res, 410, { ok: false, error: "HLR lookup is not yet supported by the four approved supplier integrations. No purchase can be placed." });
   }
 
   const checkoutKey = String(body.checkoutKey || "");
@@ -236,87 +233,10 @@ module.exports = async function handler(req, res) {
         return sendJson(res, 409, { ok: false, error: "The Business Email price has changed. Refresh the page and review the updated total." });
       }
     } else if (productType === "rdp_server") {
-      const selection = openCatalogProductToken(String(body.productId || ""));
-      if (selection.provider !== "cloudzy" || selection.productType !== "rdp_server") {
-        return sendJson(res, 400, { ok: false, error: "Choose a valid Cloudzy VPS plan from the catalogue." });
-      }
-      const region = String(body.region || "").trim();
-      const osTemplateId = String(body.osTemplateId || "").trim();
-      const billingCycle = String(body.billingCycle || "monthly").trim().toLowerCase();
-      const applicationName = String(body.applicationName || "").trim();
-      const catalog = await getRdpCatalog();
-      const plan = catalog.plans.find(item => item.id === selection.productId);
-      const selectedRegion = catalog.regions.find(item => item.id === region);
-      const selectedOs = plan?.osTemplates.find(item => item.id === osTemplateId);
-      const selectedCycle = plan?.billingCycles?.find(item => item.billingCycle === billingCycle);
-      const renewalMigrations = await getPool().query(
-        "SELECT version FROM vf_schema_migrations WHERE version = ANY($1::text[])",
-        [["017_cloudzy_rdp", "018_cloudzy_renewal_lifecycle"]]
-      );
-      if (renewalMigrations.rowCount !== 2) {
-        return sendJson(res, 503, { ok: false, error: "Cloudzy VPS ordering is not ready yet. Please try again later." });
-      }
-      if (!plan || !selectedRegion || !selectedOs || !BILLING_CYCLES.has(billingCycle) || !selectedCycle || selectedCycle.available !== true) {
-        return sendJson(res, 409, { ok: false, error: "Choose a Cloudzy plan, region, operating system and billing cycle that are currently available." });
-      }
-      if (plan.inStock === false) return sendJson(res, 409, { ok: false, error: "This Cloudzy plan is currently out of stock. Choose another plan." });
-      let application = null;
-      let applicationParams = {};
-      if (applicationName) {
-        application = catalog.apps.find(item => item.name === applicationName || item.id === applicationName);
-        if (!application) return sendJson(res, 409, { ok: false, error: "That Cloudzy application is no longer listed. Refresh the application catalogue." });
-        if (application.minRamMb > plan.memoryMb || application.minVcpu > plan.cpuCores ||
-            (application.supportedOsIds.length && !application.supportedOsIds.includes(osTemplateId))) {
-          return sendJson(res, 409, { ok: false, error: "This application is not compatible with the selected plan or operating system." });
-        }
-        const details = await getCloudzyApp(application.id || application.name);
-        if (details.enabled === false) return sendJson(res, 409, { ok: false, error: "That Cloudzy application is currently disabled." });
-        try {
-          applicationParams = validateCloudzyAppParameters(details, body.applicationParams || {});
-        } catch (error) {
-          if (error.status === 400) return sendJson(res, 400, { ok: false, error: error.message });
-          throw error;
-        }
-      } else if (body.applicationParams && Object.keys(body.applicationParams).length) {
-        return sendJson(res, 400, { ok: false, error: "Choose a Cloudzy application before submitting its settings." });
-      }
-      const cloudzyQuote = await quoteCloudzyPlan({ planId: plan.id, region, billingCycle });
-      const supplierPriceCents = Number(cloudzyQuote.grandTotalCents);
-      const supplierCurrency = String(cloudzyQuote.currency || "USD").toUpperCase();
-      if (!Number.isSafeInteger(supplierPriceCents) || supplierPriceCents <= 0 || supplierCurrency !== "USD") {
-        return sendJson(res, 503, { ok: false, error: "Cloudzy could not confirm the final USD price for this VPS configuration." });
-      }
-      // Keep the order-time quote identical to the public Cloudzy quote endpoint.
-      // VerifyFlow's existing Cloudzy margin is 80% on supplier cost.
-      const salePriceCents = Math.ceil(supplierPriceCents * 1.80 - 1e-9);
-      const expectedPriceCents = Number(body.expectedPriceCents);
-      if (!Number.isSafeInteger(expectedPriceCents) || expectedPriceCents !== salePriceCents) {
-        return sendJson(res, 409, { ok: false, error: "The Cloudzy VPS price has changed. Please refresh the quote before paying." });
-      }
-      selectedProvider = "cloudzy";
-      quote = {
-        provider: "cloudzy",
-        productName: "Cloudzy VPS · " + plan.name + (application ? " · " + application.displayName : ""),
-        salePriceCents,
-        supplierPriceCents,
-        supplierCurrency,
-        supplierInput: {
-          planId: plan.id, region, osTemplateId, billingCycle,
-          applicationName: application?.name || "", applicationId: application?.id || "",
-          applicationParams, osTemplateFamily: String(selectedOs.family || "").toLowerCase(),
-          retailPriceCents: salePriceCents
-        },
-        productSnapshot: {
-          platform: "Cloudzy VPS",
-          planId: plan.id, planName: plan.name, region, regionName: selectedRegion.name,
-          osTemplateId, osTemplateName: selectedOs.name, osTemplateFamily: String(selectedOs.family || "").toLowerCase(), billingCycle,
-          applicationName: application?.name || null, applicationId: application?.id || null,
-          applicationDisplayName: application?.displayName || null,
-          applicationCategory: application?.category || null,
-          cpuCores: plan.cpuCores, memoryMb: plan.memoryMb, diskGb: plan.diskGb,
-          bandwidthTb: plan.bandwidthTb, cloudzyQuote
-        }
-      };
+      return sendJson(res, 410, {
+        ok: false,
+        error: "RDP and VPS services are handled manually by VerifyFlow. Contact support for availability and a confirmed quote; automatic supplier checkout is not available."
+      });
     } else if (productType === "mobile_proxy") {
       const selection = openCatalogProductToken(String(body.productId || ""));
       if (selection.provider !== "proxycheap" || selection.productType !== "mobile_proxy") {
@@ -412,45 +332,19 @@ module.exports = async function handler(req, res) {
         }
       };
     } else {
-      // The customer only submits an encrypted catalogue selection. Supplier
-      // identity, raw inventory IDs and country routing are resolved server-side.
-      const selection = openCatalogProductToken(String(body.productId || ""));
-      if (selection.productType !== productType) {
-        return sendJson(res, 400, { ok: false, error: "That product selection does not match the selected service. Refresh the catalogue." });
-      }
-      selectedProvider = selection.provider;
-      if (selection.provider === "bitcall") {
-        return sendJson(res, 409, { ok: false, error: "This supplier has been retired. Refresh the catalogue and select an available VerifyFlow product." });
-      }
-      const input = {
-        productId: selection.productId,
-        country: selection.country,
-        countryId: selection.countryId,
-        countryCode: selection.countryCode,
-        providerCountry: selection.providerCountry,
-        operator: selection.operator,
-        productName: selection.productName,
-        durationDays: Number(body.durationDays),
-        provider: selection.provider,
-        verificationType: String(body.verificationType || "sms").toLowerCase()
-      };
-      quote = selection.provider === "fivesim" && productType === "sms_otp"
-        ? await fivesim.quoteOtpProduct(selection.productId, selection.country, selection.providerCountry, selection.operator)
-        : selection.provider === "voidmob" && productType === "long_term_number"
-          ? await voidmob.quoteLongTermNumber(selection.productId, body.durationDays)
-          : selection.provider === "voidmob" && productType === "dedicated_number"
-            ? await voidmob.quoteDedicatedNumber(selection.country)
-            : null;
-      if (!quote) return sendJson(res, 400, { ok: false, error: "That supplier is no longer supported. Refresh the catalogue and choose an available product." });
+      return sendJson(res, 410, {
+        ok: false,
+        error: "This service is not yet supported by VerifyFlow's four approved supplier integrations."
+      });
     }
     traceCheckout("supplier_quote_ready");
 
     const fulfilmentSwitches = {
-      fivesim: Boolean(process.env.FIVESIM_API_KEY) && process.env.FIVESIM_FULFILMENT_ENABLED === "true" && process.env.FIVESIM_AUTOBUY_CONFIRMED === "true",
-      voidmob: Boolean(process.env.VOIDMOB_API_KEY) && process.env.VOIDMOB_FULFILMENT_ENABLED === "true" && process.env.VOIDMOB_AUTOBUY_CONFIRMED === "true",
-      justanotherpanel: process.env.JUSTANOTHERPANEL_FULFILMENT_ENABLED === "true" && process.env.JUSTANOTHERPANEL_AUTOBUY_CONFIRMED === "true",
-      cloudzy: process.env.CLOUDZY_FULFILMENT_ENABLED === "true" && process.env.CLOUDZY_AUTOBUY_CONFIRMED === "true" && process.env.CLOUDZY_RENEWAL_MANAGEMENT_CONFIRMED === "true" && Boolean(process.env.CRON_SECRET),
-      proxycheap: Boolean(process.env.PROXYCHEAP_API_KEY && process.env.PROXYCHEAP_API_SECRET) && process.env.PROXYCHEAP_FULFILMENT_ENABLED === "true" && process.env.PROXYCHEAP_AUTOBUY_CONFIRMED === "true",
+      justanotherpanel: process.env.JUSTANOTHERPANEL_FULFILMENT_ENABLED === "true" &&
+        process.env.JUSTANOTHERPANEL_AUTOBUY_CONFIRMED === "true",
+      proxycheap: Boolean(process.env.PROXYCHEAP_API_KEY && process.env.PROXYCHEAP_API_SECRET) &&
+        process.env.PROXYCHEAP_FULFILMENT_ENABLED === "true" &&
+        process.env.PROXYCHEAP_AUTOBUY_CONFIRMED === "true",
       openprovider: productType === "business_email" && businessEmail.fulfilmentConfigured(),
       manual: process.env.VERIFYFLOW_MANUAL_FULFILMENT_ENABLED === "true"
     };
@@ -471,14 +365,6 @@ module.exports = async function handler(req, res) {
     }
 
     const tax = calculateVat(quote.salePriceCents);
-    if (productType === "rdp_server") {
-      // Current renewal worker only supports monthly billing. Non-monthly Cloudzy
-      // terms are prepaid for their selected cycle and never enter monthly renewal.
-      quote.supplierInput.renewalPriceCents =
-        String(quote.supplierInput.billingCycle || "monthly").toLowerCase() === "monthly"
-          ? tax.totalUsdMinor : null;
-    }
-
     if (paymentMethod === "wallet") {
       const walletProviderMigration = await getPool().query(
         "SELECT version FROM vf_schema_migrations WHERE version = $1",

@@ -1,10 +1,6 @@
 "use strict";
 
-const { retailPriceCents } = require("../lib/retail-pricing");
-const { otpRetailPriceCents } = require("../lib/otp-pricing");
 const { sealCatalogProductToken } = require("../lib/catalog-token");
-const fivesim = require("../lib/fivesim");
-const voidmob = require("../lib/voidmob");
 const proxycheap = require("../lib/proxycheap");
 const { listManualServices } = require("../lib/manual-services");
 
@@ -15,19 +11,6 @@ function json(res, status, body, cacheControl = "private, no-store") {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.end(JSON.stringify(body));
 }
-function fivesimReady() {
-  return Boolean(process.env.FIVESIM_API_KEY) &&
-    process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED === "true" &&
-    process.env.FIVESIM_FULFILMENT_ENABLED === "true" &&
-    process.env.FIVESIM_AUTOBUY_CONFIRMED === "true";
-}
-function voidmobReady() {
-  return Boolean(process.env.VOIDMOB_API_KEY) &&
-    process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED === "true" &&
-    process.env.VOIDMOB_FULFILMENT_ENABLED === "true" &&
-    process.env.VOIDMOB_AUTOBUY_CONFIRMED === "true";
-}
-function unavailable(message) { return { ok: false, items: [], message }; }
 function proxyServiceRows(payload) {
   if (Array.isArray(payload)) return payload;
   if (Array.isArray(payload?.items)) return payload.items;
@@ -76,6 +59,7 @@ function validCountry(value) {
   const code = String(value || "").trim().toLowerCase();
   return /^[a-z]{2}$/.test(code) ? code : "";
 }
+
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
@@ -84,153 +68,46 @@ module.exports = async function handler(req, res) {
   const country = validCountry(req.query?.country || "us");
   if (!country) return json(res, 400, { ok: false, error: "Enter a valid two-letter country code." });
 
-  let countries = [], items = [], esimItems = [], hlrItems = [], rentalItems = [], dedicatedItems = [], proxyItems = [];
+  let proxyItems = [];
   const warnings = [];
-
-  // FiveSIM is the customer-facing OTP catalogue and purchase supplier.
-  try {
-    countries = await fivesim.getCountries();
-    const selectedCountry = countries.find(row => row.code === country);
-    if (selectedCountry) {
-      const offers = await fivesim.getOtpOffers(selectedCountry.providerCountry);
-      // Collapse equivalent supplier pools into one customer-facing service.
-      // Keep the cheapest in-stock option; retain the supplier operator only
-      // inside the signed product token used by the server at purchase time.
-      const cheapestByService = new Map();
-      for (const offer of offers) {
-        const serviceName = String(offer.name || offer.product || "").trim();
-        const identity = serviceName.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-        if (!identity) continue;
-        const retailPriceCents = otpRetailPriceCents(offer.supplierPriceCents);
-        const availableCount = Math.max(0, Number(offer.availableCount) || 0);
-        const candidate = { offer, serviceName, retailPriceCents, availableCount };
-        const previous = cheapestByService.get(identity);
-        if (!previous ||
-            (availableCount > 0 && previous.availableCount <= 0) ||
-            ((availableCount > 0) === (previous.availableCount > 0) && retailPriceCents < previous.retailPriceCents) ||
-            ((availableCount > 0) === (previous.availableCount > 0) && retailPriceCents === previous.retailPriceCents && availableCount > previous.availableCount)) {
-          cheapestByService.set(identity, candidate);
-        }
-      }
-      items = [...cheapestByService.values()].map(({ offer, serviceName, retailPriceCents, availableCount }) => ({
-        id: sealCatalogProductToken({
-          provider: "fivesim", productType: "sms_otp",
-          productId: offer.product, country,
-          providerCountry: selectedCountry.providerCountry,
-          operator: offer.operator, productName: serviceName
-        }),
-        name: serviceName,
-        countryCode: country.toUpperCase(),
-        countryName: selectedCountry.name,
-        available: availableCount > 0,
-        availableCount,
-        deliveryRate: Number(offer.deliveryRate) || 0,
-        orderingEnabled: fivesimReady(),
-        supportsVerificationMethods: false,
-        priceCents: retailPriceCents,
-        currency: "USD"
-      })).sort((a, b) => a.priceCents - b.priceCents || a.name.localeCompare(b.name));
-    } else {
-      warnings.push("FiveSIM does not currently list OTP offers for this country.");
-    }
-  } catch (error) {
-    warnings.push("FiveSIM OTP offers are temporarily unavailable.");
-    console.error("[catalog/fivesim-otp]", JSON.stringify({ code: error.code || "FIVESIM_CATALOGUE_ERROR", status: error.status || null }));
-  }
-
-  // HLR/MNP/number-type products are deferred; no HLR purchase tokens are generated.
-  hlrItems = [];
-
-  // VoidMob supplies US long-term SMS rentals and monthly dedicated SMS numbers.
-  if (process.env.VOIDMOB_API_KEY) {
-    if (country === "us") {
-      try {
-        const services = await voidmob.getServices("us");
-        rentalItems = services.map(service => {
-          const durations = [3, 7, 14, 30].map(days => {
-            const field = "ltr_" + days + "d_price_cents";
-            const cost = Number(service?.[field] || 0);
-            if (!Number.isSafeInteger(cost) || cost <= 0) return null;
-            return { days, priceCents: retailPriceCents(cost) };
-          }).filter(Boolean);
-          if (!durations.length) return null;
-          return {
-            id: sealCatalogProductToken({
-              provider: "voidmob", productType: "long_term_number",
-              productId: String(service.id), country: "us",
-              productName: String(service.name || "SMS number rental")
-            }),
-            name: String(service.name || "SMS number rental"),
-            country: "us", countryCode: "US", countryName: "United States",
-            durations,
-            priceCents: Math.min(...durations.map(row => row.priceCents)),
-            available: service.available === true,
-            orderingEnabled: voidmobReady() && service.available === true,
-            currency: "USD", delivery: "SMS"
-          };
-        }).filter(Boolean);
-      } catch (error) {
-        console.error("[catalog/voidmob-rentals]", JSON.stringify({ code: error.code || "VOIDMOB_RENTAL_CATALOGUE_ERROR", status: error.status || null }));
-        warnings.push("VoidMob long-term rentals are temporarily unavailable.");
-      }
-    }
-
-    try {
-      const availableCountries = await voidmob.getDedicatedCountries();
-      dedicatedItems = availableCountries.map(row => {
-        const code = String(row?.country || "").toLowerCase();
-        const cost = Number(row?.quoted_price_cents || 0);
-        if (!/^[a-z]{2}$/.test(code) || !Number.isSafeInteger(cost) || cost <= 0) return null;
-        return {
-          id: sealCatalogProductToken({
-            provider: "voidmob", productType: "dedicated_number",
-            productId: code, country: code,
-            productName: String(row.name || code.toUpperCase()) + " dedicated number"
-          }),
-          name: String(row.name || code.toUpperCase()) + " dedicated number",
-          country: code, countryCode: code.toUpperCase(),
-          countryName: String(row.name || code.toUpperCase()),
-          priceCents: retailPriceCents(cost),
-          inStock: row.in_stock === true,
-          orderingEnabled: voidmobReady() && row.in_stock === true,
-          currency: "USD", billingPeriod: "monthly", delivery: "SMS"
-        };
-      }).filter(Boolean);
-    } catch (error) {
-      console.error("[catalog/voidmob-dedicated]", JSON.stringify({ code: error.code || "VOIDMOB_DEDICATED_CATALOGUE_ERROR", status: error.status || null }));
-      warnings.push("VoidMob dedicated numbers are temporarily unavailable.");
-    }
-  }
-
-  // eSIM is intentionally deferred; no eSIM products or checkout tokens are issued.
-  esimItems = [];
-
   if (process.env.PROXYCHEAP_API_KEY && process.env.PROXYCHEAP_API_SECRET) {
     try {
-      proxyItems.push(...await mobileProxyRows());
+      proxyItems = await mobileProxyRows();
       if (!proxyItems.length) warnings.push("No supported VerifyFlow mobile proxy package is currently available.");
     } catch (error) {
-      console.error("[catalog/proxycheap]", JSON.stringify({ code: error.code || "PROXYCHEAP_CATALOGUE_ERROR", status: error.status || null, message: error.providerMessage || null }));
+      console.error("[catalog/proxycheap]", JSON.stringify({
+        code: error.code || "PROXYCHEAP_CATALOGUE_ERROR",
+        status: error.status || null
+      }));
       warnings.push("Mobile proxy offers are temporarily unavailable.");
     }
   }
 
   const manualServices = listManualServices();
+  const notSupported = "Not yet supported by the four approved supplier integrations.";
   const body = {
     ok: true, country, updatedAt: new Date().toISOString(), currency: "USD",
-    countries: countries.map(({ code, name }) => ({ code, name })),
+    countries: [],
     taxNote: "Displayed prices are before applicable VAT or local sales taxes. Applicable taxes are added separately at checkout based on the customer's billing location.",
     sections: {
-      sms: { ok: true, items, message: items.length ? null : warnings.find(w => /FiveSIM/.test(w)) || "No in-stock FiveSIM OTP offers were returned for this country." },
-      rentals: { ok: true, items: rentalItems, message: rentalItems.length ? "VoidMob long-term SMS number rentals are listed for the United States. Choose a 3, 7, 14 or 30 day term." : country === "us" ? "VoidMob long-term SMS rentals are currently unavailable." : "VoidMob long-term SMS rentals are currently available for the United States only." },
-      esim: { ok: true, items: esimItems, message: "Coming soon. We are preparing eSIM plans for VerifyFlow." },
-      hlr: { ok: true, items: [], message: "Coming soon. HLR, MNP and number-type lookup are being prepared for VerifyFlow." },
-      webphone: { ok: true, items: [], message: "Coming soon. The VerifyFlow WebPhone is being prepared." },
+      sms: { ok: true, items: [], message: "SMS verification, including Telegram, WhatsApp and Facebook codes, is " + notSupported },
+      rentals: { ok: true, items: [], message: "Long-term SMS number rentals are " + notSupported },
+      esim: { ok: true, items: [], message: "eSIM services are " + notSupported },
+      hlr: { ok: true, items: [], message: "HLR, MNP and number-type lookup are " + notSupported },
+      webphone: { ok: true, items: [], message: "WebPhone is " + notSupported },
       proxies: { ok: true, items: proxyItems, message: proxyItems.length ? null : "Mobile proxy offers are not currently available." },
-      dedicated: { ok: true, items: dedicatedItems, message: dedicatedItems.length ? "VoidMob monthly dedicated SMS number offers are listed." : "VoidMob has no dedicated SMS numbers listed at this time." },
-      hosting: { ok: true, items: manualServices, message: manualServices.length ? (manualServices.some(item => item.orderingEnabled) ? null : "Hosting and SSL prices are listed. Submit your domain and setup details at checkout; the VerifyFlow team will process your order.") : "Hosting and SSL services are temporarily unavailable." }
+      dedicated: { ok: true, items: [], message: "Dedicated SMS numbers are " + notSupported },
+      hosting: {
+        ok: true, items: manualServices,
+        message: manualServices.length
+          ? "Hosting and SSL orders are handled manually by VerifyFlow after payment."
+          : "Hosting and SSL services are temporarily unavailable."
+      }
     },
-    summary: { sms: items.length, rentals: rentalItems.length, esim: 0, proxies: proxyItems.length, dedicated: dedicatedItems.length, hosting: manualServices.length, hlr: 0, webphone: 0 },
+    summary: {
+      sms: 0, rentals: 0, esim: 0, proxies: proxyItems.length,
+      dedicated: 0, hosting: manualServices.length, hlr: 0, webphone: 0
+    },
     warnings
   };
   return json(res, 200, body, "public, s-maxage=30, stale-while-revalidate=120");

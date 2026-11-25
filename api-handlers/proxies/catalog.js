@@ -17,7 +17,7 @@ module.exports = async function handler(req, res) {
   }
   try {
     const raw = await pc.getServices();
-    const services = serviceRows(raw).map((service, serviceIndex) => ({
+    const services = serviceRows(raw).filter(service => String(service?.id || service?.serviceId || "").toLowerCase() === "rotating-mobile").map((service, serviceIndex) => ({
       id: String(service?.id || service?.serviceId || ""),
       name: "VerifyFlow Mobile Proxy",
       description: "Choose a data package and configure your traffic allowance at checkout.",

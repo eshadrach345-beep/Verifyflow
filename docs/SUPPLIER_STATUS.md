@@ -1,54 +1,46 @@
 # VerifyFlow supplier status register
 
-This file is the source of truth for supplier integrations. Do not reintroduce a retired supplier, restore its catalogue, or enable its API flags unless the owner explicitly approves it again.
+This file is the source of truth for the approved supplier scope. A legacy adapter, secret, migration, or historical order does not make a supplier active.
 
 Last updated: 2026-11-25
 
-## Active supplier integrations
+## The four approved supplier integrations
 
-| Supplier | Current use | Notes |
+| Supplier | Permitted services | Guardrails |
 |---|---|---|
-| FiveSIM | SMS OTP | Customer-facing OTP supplier. Shared pricing lives in `lib/otp-pricing.js`; it must not depend on another supplier's adapter. |
-| VoidMob | Long-term SMS rentals and dedicated SMS numbers | Customer catalogue and fulfilment routes remain separate from OTP. |
-| Proxy-Cheap | Mobile proxies | Supplier-specific product and plan names are redacted from the customer storefront. |
-| Cloudzy | VPS, Windows RDP, Linux VPS and One-Click Apps | One unified API and one server-creation workflow. Use `CLOUDZY_TOKEN`; do not split products into separate integrations. |
-| JustAnotherPanel | Social-media marketing services | Optional supplier; customer products are owner-published and priced. |
-| NameSilo | Domain registration, transfer and renewal | Domain extension support is determined by the live supported catalogue. |
-| Openprovider | Business Email | Current mailbox provisioning integration. |
+| Dynadot | Domain search, registration, transfers, renewals and domain management | Sole registrar for new domain orders |
+| Openprovider | VerifyFlow Business Email and separate mailbox provisioning | No NameSilo dependency |
+| JustAnotherPanel (JAP) | Only owner-approved, published social/marketing services returned by its catalogue | Customer prices and products are managed through the JAP catalogue |
+| ProxyCheap | Mobile proxy packages | Fixed 80% markup; supplier identifiers and raw costs stay out of customer UI |
 
-## Explicitly cancelled suppliers
+RDP, VPS, shared hosting and SSL are handled manually by VerifyFlow. No supplier API is used for these categories. RDP/VPS pricing must be explicitly configured before any paid self-service checkout is enabled.
 
-| Supplier | Status | Required handling |
-|---|---|---|
-| Bitcall | **Removed from the customer product catalogue by owner on 2026-11-25** | Keep the Bitcall API adapter and existing `BITCALL_*` credentials available for the owner to remove later. Do not publish Bitcall OTP, eSIM or HLR products or route new customer orders to Bitcall. Keep WebPhone, HLR, eSIM and other future-service cards visible as Coming Soon. Historical Bitcall orders remain audit-only/manual-review; do not auto-retry. |
+## Retired / excluded from new purchases
 
-## Other historical integrations and catalogue changes
+- Cloudzy: no API calls, routes, catalogues, admin supplier cards, automatic provisioning or renewal jobs.
+- Bitcall: no API calls, routes, WebCall configuration exposure, catalogues or new orders.
+- FiveSIM and VoidMob: not part of the approved four-supplier set; do not query their catalogues, quote products, submit orders or refresh old supplier orders.
+- NameSilo and ResellersPanel: cancelled for new orders. Dynadot is the only registrar for new domains.
 
-The following names occur in historical code, environment variables, migrations or old listings. Their presence there does **not** mean the owner explicitly cancelled the supplier. Do not infer a cancellation or reactivate an integration without checking the owner's latest decision.
+Keep old adapter files, credentials, migrations and historical order records unless a separate explicit deletion request is given. Their existence is for audit/history only and must never make a retired provider reachable from a customer or admin flow.
 
-| Name | What is known |
-|---|---|
-| Peakerr | A migration retires its published catalogue and funding settings. This is a catalogue/database change, not proof that the owner explicitly cancelled the supplier. |
-| HeroSMS / GrizzlySMS | Legacy supplier identifiers and environment variables remain in the project. Current active status requires confirmation; do not enable them automatically. |
-| Titan Business Email listing | The old Titan-branded customer request card was replaced by the current Openprovider Business Email checkout. This records a product-listing replacement, not a confirmed cancellation of the underlying supplier account. |
-| Monnify | Historical payment-provider configuration/schema remains. It is not an active supplier settlement route in the current supplier list. Do not infer a supplier cancellation from this. |
+## Telegram
 
-## Payment providers (not suppliers)
+Telegram has two separate uses:
+1. Telegram SMS verification must be shown as **Not yet supported** unless one of the four approved suppliers explicitly offers the exact SMS product and the order can be fulfilled through that supplier. Do not route FiveSIM or VoidMob orders.
+2. The VerifyFlow Telegram Bot (`TELEGRAM_BOT_TOKEN` and `TELEGRAM_ADMIN_CHAT_ID`) remains enabled for authorised admin notifications, including wallet deposits, supplier-order events and operational alerts. Never expose the bot token or chat ID to customers.
 
-| Provider | Status |
-|---|---|
-| Squad | Current checkout/payment integration. Treat existing configured secrets as sensitive and do not replace them without owner instruction. |
-| NOWPayments | Current payment integration for supported payment flows. |
-| Monnify | Legacy payment-schema identifier only; not an active supplier. Do not reintroduce it as a checkout provider without explicit owner approval. |
+JAP may publish Telegram social/marketing services only where its own live catalogue confirms them. These are not SMS verification products.
 
-## Database and schema compatibility
+## Historical data and fulfilment safety
 
-Old migrations and stored order rows may retain historical provider strings so existing data remains readable. A provider name in a migration, constraint, old order, or historical test is not evidence that the provider is active. For retired-provider orders, preserve the audit record and route uncertain cases to manual review rather than contacting a retired API or issuing an automatic refund.
+Preserve historical orders, supplier references, payment records and customer account history. Retired-provider orders must be flagged for manual review and must not trigger API polling, automatic retries, additional charges or automatic refunds based on an unknown supplier outcome.
 
-## Rules for future changes
+## Release rules
 
-1. Check this register and the owner's latest explicit decisions before adding, restoring, or cancelling any supplier.
-2. Keep shared pricing utilities supplier-neutral.
-3. A retired provider must not appear in customer catalogues, admin supplier controls, launch-readiness requirements, or automatic fulfilment switches.
-4. Preserve historical records where required, but do not make new purchases or automatic retry attempts against retired suppliers.
-5. Ask the owner before changing any retired status.
+1. Only the four approved supplier names above may appear as active supplier connections or be used for new automated fulfilment.
+2. Keep provider identity, supplier order IDs, raw supplier price and internal credentials server-side.
+3. Keep unsupported products/extensions visibly labelled **Not yet supported** and make them unpurchasable.
+4. Run CI and disposable PostgreSQL migration tests before any production schema change.
+5. Never run checkout tests against the Preview environment while it shares Production Supabase credentials.
+6. Keep all changes in one consolidated release; do not merge or deploy partial changes without the owner's final go-ahead.

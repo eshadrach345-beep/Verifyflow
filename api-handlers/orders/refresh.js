@@ -1,155 +1,138 @@
 "use strict";
 
+const { createHash } = require("node:crypto");
 const { getSessionUser, sendJson, readJson, sameOrigin, getPool } = require("../../lib/auth");
 const { refreshOrderFromSupplier } = require("../../lib/fulfilment");
-const { refundFailedOrder } = require("../../lib/wallet");
-const namesilo = require("../../lib/namesilo");
-const { classifyTransferStatus } = require("../../lib/namesilo-commerce");
-function expiryDate(value) {
-  const raw = String(value || "").trim();
-  if (!raw) return null;
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(raw)
-    ? new Date(raw + "T23:59:59.000Z") : new Date(raw);
+const dynadot = require("../../lib/dynadot");
+const { processDynadotEvent } = require("../../lib/dynadot-webhooks");
+
+function statusText(value) {
+  return String(value || "").trim().toLowerCase();
+}
+
+function domainExpiryFromReply(reply, expectedDomain) {
+  const data = reply?.data || {};
+  const returnedName = String(data.domain_name ?? data.domainName ?? data.name ?? expectedDomain).toLowerCase();
+  if (returnedName !== String(expectedDomain).toLowerCase() || statusText(data.status ?? data.domain_status) !== "active") return null;
+  const raw = data.expiration_date ?? data.expirationDate ?? data.expires_at ?? data.expiresAt;
+  if (raw === null || raw === undefined || raw === "") return null;
+  let date;
+  if (typeof raw === "number" || /^\d{10,13}$/.test(String(raw))) {
+    const numeric = Number(raw);
+    date = new Date(numeric > 100000000000 ? numeric : numeric * 1000);
+  } else {
+    date = new Date(String(raw));
+  }
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-async function refreshNameSiloRenewal(orderId,userId) {
-  const pool=getPool();
-  const result=await pool.query(
-    "SELECT id,provider,product_type,status,metadata FROM vf_orders WHERE id=$1 AND user_id=$2 LIMIT 1",
-    [orderId,userId]
+async function refreshDynadotOrder(order, pool) {
+  const finalStatus = ["completed", "failed", "refunded", "cancelled"].includes(statusText(order.status));
+  // Completed renewals still need a fresh expiry lookup so the customer can
+  // see the date that the registrar actually extended to.
+  if (finalStatus && !(order.product_type === "domain_renewal" && statusText(order.status) === "completed")) {
+    return { id: order.id, status: order.status, domain: order.product_name };
+  }
+  const supplierOrderId = String(order.supplier_order_id || "").trim();
+  if (!/^\d{1,30}$/.test(supplierOrderId)) {
+    return {
+      id: order.id,
+      status: order.status || "processing",
+      domain: order.product_name,
+      message: "Dynadot order reference is still being linked. Check again shortly; do not submit another order."
+    };
+  }
+
+  const reply = await dynadot.getOrder(supplierOrderId);
+  const data = reply?.data || {};
+  const returnedOrderId = String(
+    data.order_id ?? data.orderId ?? reply?.order_id ?? reply?.orderId ?? ""
+  ).trim();
+  if (returnedOrderId !== supplierOrderId) {
+    const error = new Error("Dynadot returned a different order reference.");
+    error.code = "DYNADOT_ORDER_ID_MISMATCH";
+    throw error;
+  }
+
+  const supplierStatus = String(data.status || "").trim();
+  if (statusText(supplierStatus) !== "completed") {
+    return {
+      id: order.id,
+      status: order.status || "processing",
+      domain: order.product_name,
+      supplierStatus: supplierStatus || "unknown",
+      message: "Dynadot is still processing this domain order. Check again later; no second order has been submitted."
+    };
+  }
+
+  // Reuse the same strict webhook worker for polling and webhooks. A stable
+  // synthetic event ID makes repeated customer refreshes idempotent while a
+  // changed supplier payload can be processed as a new reconciliation event.
+  const digest = createHash("sha256").update(JSON.stringify(data)).digest("hex").slice(0, 24);
+  const eventId = "poll-" + supplierOrderId + "-" + digest;
+  const payload = {
+    event: "order_completed",
+    event_id: eventId,
+    timestamp: Date.now(),
+    data
+  };
+  await pool.query(
+    "INSERT INTO vf_dynadot_webhook_events " +
+    "(event_id,event_type,event_timestamp,payload) VALUES ($1,'order_completed',$2,$3::jsonb) " +
+    "ON CONFLICT (event_id) DO NOTHING",
+    [eventId, new Date(payload.timestamp), JSON.stringify(payload)]
   );
-  if(!result.rowCount)throw Object.assign(new Error("Order not found."),{code:"ORDER_NOT_FOUND"});
-  const order=result.rows[0];
-  if(order.provider!=="namesilo"||order.product_type!=="domain_renewal")return null;
-  const snapshot=order.metadata?.checkout?.productSnapshot||{};
-  const domain=String(snapshot.domain||"").toLowerCase();
-  const previousExpiry=expiryDate(snapshot.previousExpiry);
-  if(!domain||!previousExpiry)throw Object.assign(new Error("Renewal order is missing its domain or previous expiry."),{code:"NAMESILO_RENEWAL_METADATA_MISSING"});
-  if(["completed","failed"].includes(String(order.status).toLowerCase()))return {id:order.id,status:order.status,domain};
-  const info=await namesilo.getDomainInfo(domain);
-  const currentExpiry=expiryDate(info?.expires);
-  const checkedAt=new Date().toISOString();
-  if(!currentExpiry)return {id:order.id,status:"processing",domain,expiresAt:null,message:"NameSilo has not returned a verifiable expiration date yet."};
-  const completed=currentExpiry.getTime()>previousExpiry.getTime();
-  const client=await pool.connect();
-  try{
-    await client.query("BEGIN");
-    const locked=await client.query("SELECT status,metadata FROM vf_orders WHERE id=$1 AND user_id=$2 FOR UPDATE",[orderId,userId]);
-    if(!locked.rowCount)throw Object.assign(new Error("Order not found."),{code:"ORDER_NOT_FOUND"});
-    const existingStatus=String(locked.rows[0].status||"").toLowerCase();
-    if(["completed","failed"].includes(existingStatus)){
-      await client.query("COMMIT");
-      return {id:orderId,status:existingStatus,domain};
+  const outcome = await processDynadotEvent(pool, eventId);
+  const refreshed = await pool.query(
+    "SELECT status,metadata#>>'{fulfilment,status}' AS fulfilment_status " +
+    "FROM vf_orders WHERE id=$1 AND user_id=$2 LIMIT 1",
+    [order.id, order.user_id]
+  );
+  const current = refreshed.rows[0] || {};
+  let expiresAt = null;
+  if (current.status === "completed" && order.product_type === "domain_renewal") {
+    const previousExpiry = new Date(order.metadata?.checkout?.productSnapshot?.previousExpiry || "");
+    if (!Number.isNaN(previousExpiry.getTime())) {
+      try {
+        const domainReply = await dynadot.getDomain(order.product_name);
+        const currentExpiry = domainExpiryFromReply(domainReply, order.product_name);
+        if (currentExpiry && currentExpiry.getTime() > previousExpiry.getTime()) {
+          expiresAt = currentExpiry.toISOString();
+          await pool.query(
+            "UPDATE vf_orders SET metadata=jsonb_set(COALESCE(metadata,'{}'::jsonb),'{fulfilment,serviceData,expiresAt}',to_jsonb($2::text),true),updated_at=NOW() WHERE id=$1 AND user_id=$3",
+            [order.id, expiresAt, order.user_id]
+          );
+        }
+      } catch (error) {
+        // The order completion remains authoritative; expiration detail can be refreshed later.
+        console.error("[orders/refresh/dynadot-expiry]", error.code || "DYNADOT_DOMAIN_STATUS_UNAVAILABLE");
+      }
     }
-    const previousService=locked.rows[0].metadata?.fulfilment?.serviceData&&typeof locked.rows[0].metadata.fulfilment.serviceData==="object"
-      ?locked.rows[0].metadata.fulfilment.serviceData:{};
-    const serviceData={...previousService,domain,status:completed?"completed":"awaiting_confirmation",
-      previousExpiry:previousExpiry.toISOString(),expiresAt:currentExpiry.toISOString(),lastCheckedAt:checkedAt,
-      ...(completed?{renewedAt:previousService.renewedAt||checkedAt}:{})};
-    await client.query(
-      "UPDATE vf_orders SET status=$2,metadata=jsonb_set(COALESCE(metadata,'{}'::jsonb),'{fulfilment}',$3::jsonb,true),updated_at=NOW() WHERE id=$1",
-      [orderId,completed?"completed":"processing",JSON.stringify({status:completed?"completed":"unknown",supplierStatus:completed?"renewed":"awaiting_confirmation",serviceData})]
-    );
-    if(completed&&existingStatus!=="completed"){
-      await client.query(
-        "INSERT INTO vf_order_events (order_id,event_type,message,details) VALUES ($1,'domain_renewal_completed','NameSilo confirmed that the domain expiration date was extended.',$2::jsonb)",
-        [orderId,JSON.stringify({domain,previousExpiry:previousExpiry.toISOString(),expiresAt:currentExpiry.toISOString()})]
-      );
-    }
-    await client.query("COMMIT");
-    return {id:orderId,status:completed?"completed":"processing",domain,expiresAt:currentExpiry.toISOString()};
-  }catch(error){await client.query("ROLLBACK").catch(()=>{});throw error;}
-  finally{client.release();}
+  }
+  return {
+    id: order.id,
+    status: current.status || order.status || "processing",
+    domain: order.product_name,
+    supplierStatus,
+    ...(expiresAt ? { expiresAt } : {}),
+    reconciliation: outcome.reason || outcome.outcome || null,
+    message: current.status === "completed"
+      ? expiresAt ? "Dynadot confirmed this domain renewal and the new expiration date." : "Dynadot confirmed this domain order."
+      : current.status === "failed"
+        ? "Dynadot reported that this domain order failed. Check your wallet refund in the order details."
+        : "Dynadot has not yet provided a matching final item status. Your order remains under reconciliation."
+  };
 }
 
-
-async function refreshNameSiloTransfer(orderId, userId) {
-  const pool = getPool();
-  const result = await pool.query(
-    "SELECT id,provider,product_type,status,metadata FROM vf_orders WHERE id=$1 AND user_id=$2 LIMIT 1",
-    [orderId,userId]
-  );
-  if (!result.rowCount) {
-    const error = new Error("Order not found.");
-    error.code = "ORDER_NOT_FOUND";
-    throw error;
-  }
-  const order = result.rows[0];
-  if (order.provider !== "namesilo" || order.product_type !== "domain_transfer") return null;
-  const domain = String(order.metadata?.checkout?.productSnapshot?.domain || "").toLowerCase();
-  if (!domain) {
-    const error = new Error("Transfer order is missing its domain reference.");
-    error.code = "NAMESILO_TRANSFER_DOMAIN_MISSING";
-    throw error;
-  }
-  if (["completed","failed"].includes(String(order.status).toLowerCase())) {
-    return { id: order.id, status: order.status, domain };
-  }
-
-  const supplier = await namesilo.checkTransferStatus(domain);
-  const rawStatus = String(supplier?.status || "");
-  const classification = classifyTransferStatus(rawStatus);
-  const message = String(supplier?.message || "NameSilo transfer status updated.");
-  const checkedAt = new Date().toISOString();
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    const locked = await client.query(
-      "SELECT status FROM vf_orders WHERE id=$1 AND user_id=$2 FOR UPDATE",
-      [orderId,userId]
-    );
-    if (!locked.rowCount) throw Object.assign(new Error("Order not found."),{code:"ORDER_NOT_FOUND"});
-    const currentStatus = String(locked.rows[0].status || "").toLowerCase();
-    if (["completed","failed"].includes(currentStatus)) {
-      await client.query("COMMIT");
-      return { id: orderId, status: currentStatus, domain };
-    }
-    if (classification === "unknown") {
-      await client.query("COMMIT");
-      return { id: orderId, status: currentStatus || "processing", domain, transferStatus: rawStatus || "Unknown" };
-    }
-    const finalOrderStatus = classification === "completed" ? "completed" :
-      classification === "failed" ? "failed" : "processing";
-    const previousServiceData = order.metadata?.fulfilment?.serviceData &&
-      typeof order.metadata.fulfilment.serviceData === "object" ? order.metadata.fulfilment.serviceData : {};
-    const transferStatusChanged = String(previousServiceData.transferStatus || "") !== rawStatus ||
-      String(order.metadata?.fulfilment?.status || "") !== classification;
-    const serviceData = {
-      ...previousServiceData,
-      domain, status: classification, transferStatus: rawStatus,
-      transferMessage: message, lastCheckedAt: checkedAt,
-      ...(classification === "completed" ? { transferredAt: previousServiceData.transferredAt || checkedAt } : {})
-    };
-    await client.query(
-      "UPDATE vf_orders SET status=$2,metadata=jsonb_set(COALESCE(metadata,'{}'::jsonb),'{fulfilment}',$3::jsonb,true),updated_at=NOW() WHERE id=$1",
-      [orderId,finalOrderStatus,JSON.stringify({status:classification,supplierStatus:rawStatus,serviceData})]
-    );
-    if (classification === "failed") {
-      const refund = await refundFailedOrder(client,orderId,"NameSilo transfer reached a terminal failure status: "+rawStatus);
-      await client.query(
-        "INSERT INTO vf_order_events (order_id,event_type,message,details) VALUES ($1,'wallet_refund_credited',$2,$3::jsonb)",
-        [orderId,refund.applied
-          ? "The domain transfer failed. The payment has been returned to your VerifyFlow wallet."
-          : "The domain transfer failed. Support must review the wallet refund.",
-          JSON.stringify({domain,transferStatus:rawStatus,refunded:refund.applied,amountMinor:refund.amountMinor||null})]
-      );
-    } else if (transferStatusChanged) {
-      await client.query(
-        "INSERT INTO vf_order_events (order_id,event_type,message,details) VALUES ($1,$2,$3,$4::jsonb)",
-        [orderId,classification === "completed" ? "domain_transfer_completed" : "domain_transfer_status_updated",
-          classification === "completed" ? "NameSilo confirmed that the domain transfer is complete." : "NameSilo transfer status: "+rawStatus,
-          JSON.stringify({domain,transferStatus:rawStatus,message})]
-      );
-    }
-    await client.query("COMMIT");
-    return { id:orderId,status:finalOrderStatus,domain,transferStatus:rawStatus,transferMessage:message };
-  } catch(error) {
-    await client.query("ROLLBACK").catch(()=>{});
-    throw error;
-  } finally {
-    client.release();
-  }
+async function refreshLegacyRegistrarOrder(order) {
+  return {
+    id: order.id,
+    status: order.status,
+    domain: order.product_name,
+    legacySupplierRetired: true,
+    manualReviewRequired: !["completed", "failed", "refunded", "cancelled"].includes(statusText(order.status)),
+    message: "This historical order belongs to a retired registrar integration. Its record is preserved, but VerifyFlow no longer sends status requests to that supplier. Contact support for manual review."
+  };
 }
 
 module.exports = async function handler(req, res) {
@@ -169,15 +152,37 @@ module.exports = async function handler(req, res) {
     if (!/^[0-9a-f-]{36}$/i.test(orderId)) {
       return sendJson(res, 400, { ok: false, error: "The order reference is invalid." });
     }
-    const transfer = await refreshNameSiloTransfer(orderId,user.id);
-    if (transfer) return sendJson(res, 200, { ok:true, order:transfer });
-    const renewal = await refreshNameSiloRenewal(orderId,user.id);
-    if (renewal) return sendJson(res,200,{ok:true,order:renewal});
-    const result = await refreshOrderFromSupplier(orderId, user.id);
-    return sendJson(res, 200, { ok: true, order: result });
+    const pool = getPool();
+    const result = await pool.query(
+      "SELECT id,user_id,provider,product_type,product_name,status,supplier_order_id,metadata " +
+      "FROM vf_orders WHERE id=$1 AND user_id=$2 LIMIT 1",
+      [orderId, user.id]
+    );
+    if (!result.rowCount) return sendJson(res, 404, { ok: false, error: "That order could not be found in your account." });
+    const order = result.rows[0];
+
+    if (order.provider === "dynadot" &&
+        ["domain_registration", "domain_transfer", "domain_renewal"].includes(order.product_type)) {
+      const refreshed = await refreshDynadotOrder(order, pool);
+      return sendJson(res, 200, { ok: true, order: refreshed });
+    }
+
+    // Keep legacy NameSilo history visible, but don't send any new status
+    // traffic to a registrar that has been removed from VerifyFlow's scope.
+    if (order.provider === "namesilo" &&
+        ["domain_registration", "domain_transfer", "domain_renewal"].includes(order.product_type)) {
+      const legacy = await refreshLegacyRegistrarOrder(order);
+      return sendJson(res, 200, { ok: true, order: legacy });
+    }
+
+    const refreshed = await refreshOrderFromSupplier(orderId, user.id);
+    return sendJson(res, 200, { ok: true, order: refreshed });
   } catch (error) {
     if (error.code === "ORDER_NOT_FOUND") return sendJson(res, 404, { ok: false, error: "That order could not be found in your account." });
     console.error("[orders/refresh]", error.code || error.message);
     return sendJson(res, 503, { ok: false, error: "Your supplier status could not be refreshed right now." });
   }
 };
+
+module.exports.refreshDynadotOrder = refreshDynadotOrder;
+module.exports.refreshLegacyRegistrarOrder = refreshLegacyRegistrarOrder;

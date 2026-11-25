@@ -25,9 +25,9 @@ module.exports = async function handler(req, res) {
     const rawPrice = await proxycheap.getPrice(serviceId, config);
     const quote = proxycheap.quotePrice(rawPrice);
     return sendJson(res, 200, {
-      ok: true, provider: "proxycheap", productType: "mobile_proxy",
-      productName: selection.productName || "Rotating Mobile Proxy",
-      priceCents: quote.salePriceCents, supplierPriceCents: quote.supplierPriceCents,
+      ok: true, productType: "mobile_proxy",
+      productName: "VerifyFlow Mobile Proxy",
+      priceCents: quote.salePriceCents,
       currency: "USD", trafficGb: config.traffic, expiresInSeconds: 90
     });
   } catch (error) {

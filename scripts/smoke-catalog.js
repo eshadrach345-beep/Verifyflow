@@ -6,19 +6,14 @@ function response() {
 }
 async function main() {
   const originalFetch = global.fetch;
-  const names = ["FIVESIM_API_KEY", "VOIDMOB_API_KEY", "PROXYCHEAP_API_KEY", "PROXYCHEAP_API_SECRET"];
+  const names = ["PROXYCHEAP_API_KEY", "PROXYCHEAP_API_SECRET"];
   const saved = Object.fromEntries(names.map(name => [name, process.env[name]]));
   for (const name of names) delete process.env[name];
   const calls = [];
   global.fetch = async input => {
     const url = new URL(String(input));
     calls.push(url);
-    // FiveSIM's public catalogue endpoints are intentionally read without a key.
-    // Return an empty country list in this smoke test so no OTP product can appear.
-    if (url.hostname === "5sim.net" && url.pathname === "/v1/guest/countries") {
-      return new Response(JSON.stringify([]), { status: 200, headers: { "Content-Type": "application/json" } });
-    }
-    throw new Error("Unexpected supplier request: " + url.hostname + url.pathname);
+    throw new Error("No supplier should be called when no approved supplier credentials are configured: " + url.hostname + url.pathname);
   };
   try {
     const res = response();
@@ -29,18 +24,24 @@ async function main() {
     assert.equal(body.ok, true);
     assert.equal(body.country, "us");
     for (const category of ["sms", "rentals", "esim", "hlr", "webphone", "proxies", "dedicated"]) {
-      assert.equal(body.sections[category].items.length, 0, category + " should have no products in this empty-credentials smoke test");
+      assert.equal(body.sections[category].items.length, 0, category + " should be empty without approved supplier products");
     }
-    assert.equal(calls.filter(url => url.hostname === "5sim.net").length, 1, "FiveSIM public catalogue discovery should be used once");
-    assert.equal(calls.some(url => /bitcall/i.test(url.hostname)), false, "retired suppliers must never be called by catalogue discovery");
-    assert.equal(calls.some(url => url.hostname.includes("voidmob")), false, "VoidMob must not be called without credentials");
+    assert.match(body.sections.sms.message, /Telegram/);
+    assert.match(body.sections.sms.message, /Not yet supported/);
+    assert.equal(calls.length, 0, "catalogue must not make requests to retired or unconfigured suppliers");
+    assert.equal(body.sections.hosting.ok, true);
+    assert.match(body.sections.hosting.message, /manually/i);
+    assert.equal(JSON.stringify(body).toLowerCase().includes("fivesim"), false);
+    assert.equal(JSON.stringify(body).toLowerCase().includes("voidmob"), false);
+    assert.equal(JSON.stringify(body).toLowerCase().includes("cloudzy"), false);
+    assert.equal(JSON.stringify(body).toLowerCase().includes("bitcall"), false);
     const wrongMethod = response();
     await handler({ method: "POST", query: { country: "us" } }, wrongMethod);
     assert.equal(wrongMethod.statusCode, 405);
     const invalidCountry = response();
     await handler({ method: "GET", query: { country: "USA" } }, invalidCountry);
     assert.equal(invalidCountry.statusCode, 400);
-    console.log("Catalogue smoke tests passed (FiveSIM public discovery, no retired supplier/VoidMob calls, empty service families, method and country validation).");
+    console.log("Catalogue smoke tests passed (no unapproved supplier calls, Telegram SMS unavailable, manual hosting, method and country validation).");
   } finally {
     global.fetch = originalFetch;
     for (const name of names) { if (saved[name] === undefined) delete process.env[name]; else process.env[name] = saved[name]; }

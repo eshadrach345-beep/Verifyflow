@@ -60,6 +60,15 @@ async function main() {
   assert.equal(adminPayments.status, 401);
   assert.equal(adminPayments.body.ok, false);
 
+  for (const route of ["domains/purchase", "domains/transfer", "domains/renew"]) {
+    const blocked = await request(route, "POST");
+    assert.equal(blocked.status, 503, route + " must not fall back to the legacy NameSilo registrar");
+    assert.equal(blocked.body.code, "DYNADOT_COMMERCE_PENDING");
+  }
+
+  const dynadotWebhook = await request("webhooks/dynadot");
+  assert.equal(dynadotWebhook.status, 405, "Dynadot webhook route is registered and accepts POST only");
+
   const squadWebhook = await request("payments/squad-webhook");
   assert.equal(squadWebhook.status, 405);
   const removedMonnifyWebhook = await request("payments/webhook");
@@ -70,6 +79,14 @@ async function main() {
   const adminSupport = await request("admin/support");
   assert.equal(adminSupport.status, 401);
   assert.equal(adminSupport.body.ok, false);
+
+  for (const route of [
+    "cloudzy/catalog", "cloudzy/app", "cloudzy/quote", "orders/rdp-renewal",
+    "cron/cloudzy-renewals", "admin/cloudzy-lifecycle-test", "admin/webcall-config", "proxies/catalog"
+  ]) {
+    const retired = await request(route);
+    assert.equal(retired.status, 404, route + " must not be routable");
+  }
 
   const unknown = await request("not-a-real-route");
   assert.equal(unknown.status, 404);

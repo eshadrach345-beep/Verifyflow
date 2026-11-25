@@ -125,14 +125,16 @@ module.exports = async function handler(req, res) {
     if (current.provider === "manual") {
       return sendJson(res, 409, { ok: false, error: "VerifyFlow manual service orders must be completed with the Complete manually action." });
     }
-    const retryUnknown = current.status === "unknown" && String(body.action || "") === "retry_unknown" && current.provider === "voidmob";
-    if (current.status === "unknown" && ["bitcall", "justanotherpanel", "cloudzy"].includes(current.provider)) {
-      return sendJson(res, 409, { ok: false, error: "This supplier has not confirmed the original request. Reconcile the order in the supplier dashboard before attempting any new purchase; automatic retry is disabled to prevent duplicate charges." });
+    if (current.status === "unknown") {
+      return sendJson(res, 409, {
+        ok: false,
+        error: "The supplier has not confirmed the original request. Reconcile it with the approved supplier before taking any further action; automatic retry is disabled to prevent duplicate charges."
+      });
     }
-    if ((current.status !== "pending" && !retryUnknown) || !["paid", "processing"].includes(current.order_status)) {
-      return sendJson(res, 409, { ok: false, error: "Only pending jobs or explicitly reconciled unknown jobs can be submitted." });
+    if (current.status !== "pending" || !["paid", "processing"].includes(current.order_status)) {
+      return sendJson(res, 409, { ok: false, error: "Only paid orders with pending fulfilment jobs can be submitted." });
     }
-    const result = await processFulfilmentForOrder(orderId, { retryUnknown });
+    const result = await processFulfilmentForOrder(orderId);
     return sendJson(res, 200, { ok: true, result });
   } catch (error) {
     console.error("[admin/fulfilment]", error.code || error.message);

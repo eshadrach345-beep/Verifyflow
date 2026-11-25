@@ -29,14 +29,17 @@ const fulfilment = fs.readFileSync("lib/fulfilment.js", "utf8");
 const proxyCatalog = fs.readFileSync("api-handlers/catalog.js", "utf8");
 
 const hostingPage = fs.readFileSync("hosting.html", "utf8");
-const publicProxyCatalogue = fs.readFileSync("api-handlers/proxies/catalog.js", "utf8");
 const publicProxyQuote = fs.readFileSync("api-handlers/proxies/quote.js", "utf8");
 const accountPage = fs.readFileSync("account.html", "utf8");
 
 const categories = ["sms", "rentals", "dedicated", "esim", "hlr", "webphone", "marketing", "hosting"];
-assert.ok(dashboard.includes('data-catalog-tab="rdp"'), "Dashboard must expose the Cloudzy RDP category");
-assert.ok(checkout.includes('category === "rdp"') && checkout.includes('data-rdp-region') && checkout.includes('data-rdp-cycle'), "Cloudzy cards must configure region, OS and billing cycle through the unified server flow");
-assert.ok(accountPage.includes("data-rdp-autorenew") && accountPage.includes("Next renewal"), "RDP orders must expose renewal date and auto-renew controls");
+assert.ok(dashboard.includes('data-catalog-tab="rdp"') && dashboard.includes("RDP &amp; VPS · Manual quote"),
+  "Dashboard must expose an RDP/VPS manual-quote category");
+assert.ok(checkout.includes("RDP and VPS services are arranged manually by VerifyFlow") &&
+  !checkout.includes("api/cloudzy") && !checkout.includes("rdp_server"),
+  "RDP/VPS checkout must be manual-only with no automated supplier route");
+assert.ok(accountPage.includes("data-rdp-autorenew") && accountPage.includes("Next renewal"),
+  "Historical RDP order records and account details must remain available");
 
 // The homepage category links must land on the live catalogue filter.
 for (const category of categories) {
@@ -108,6 +111,38 @@ assert.ok(fs.readFileSync("api-handlers/catalog.js", "utf8").includes("sealCatal
   "Public supplier catalogue IDs must be encrypted before they reach the customer");
 assert.ok(fs.readFileSync("api-handlers/orders/create.js", "utf8").includes("openCatalogProductToken"),
   "Checkout must validate and resolve encrypted catalogue selections on the server");
+
+assert.ok(orderCreate.includes('if (productType === "manual_service")') &&
+  orderCreate.includes('selectedProvider = "manual"'),
+  "Hosting and SSL checkout must create a manual fulfilment quote");
+assert.ok(orderCreate.includes('if (productType === "business_email")') &&
+  orderCreate.includes("businessEmail.quoteBusinessEmail") &&
+  orderCreate.includes('selectedProvider = "openprovider"'),
+  "Business Email checkout must quote through Openprovider");
+assert.ok(orderCreate.includes('if (productType === "mobile_proxy")') &&
+  orderCreate.includes("proxycheap.getPrice") &&
+  orderCreate.includes("proxycheap.quotePrice"),
+  "Mobile proxy checkout must retrieve and validate a current ProxyCheap retail quote");
+assert.ok(orderCreate.includes('if (productType === "smm_service")') &&
+  orderCreate.includes("provider = 'justanotherpanel'") &&
+  orderCreate.includes("calculateSmmOrderPrice"),
+  "Social services checkout must use only published JAP products and a server-calculated retail price");
+const activeSupplierSwitches = orderCreate.slice(
+  orderCreate.indexOf("const fulfilmentSwitches = {"),
+  orderCreate.indexOf("if (!Object.hasOwn(fulfilmentSwitches")
+);
+assert.ok(activeSupplierSwitches.includes("justanotherpanel:") &&
+  activeSupplierSwitches.includes("proxycheap:") &&
+  activeSupplierSwitches.includes("openprovider:") &&
+  activeSupplierSwitches.includes("manual:") &&
+  !/cloudzy|bitcall|fivesim|voidmob|namesilo|resellerspanel/i.test(activeSupplierSwitches),
+  "Checkout must expose exactly the four approved integrations plus manual fulfilment");
+assert.ok(!/cloudzy|bitcall|fivesim|voidmob|namesilo|resellerspanel/i.test(orderCreate),
+  "Customer order handler must not call or select retired suppliers");
+assert.ok(orderCreate.includes("four approved supplier integrations") &&
+  orderCreate.includes("SMS verification") === false,
+  "Unsupported non-approved services must fail closed before payment");
+
 assert.ok(checkout.includes('visibleRows(category)'), "Checkout must search within the card's original category");
 
 assert.ok(dashboard.includes('id="catalog-country"') && dashboard.includes("populateCountryOptions(data.countries)"),
@@ -307,8 +342,8 @@ assert.ok(dashboard.includes('["airalo","airalo.com"]') && dashboard.includes('[
 assert.ok(dashboard.includes(".catalog-item.catalog-compact") && dashboard.includes(".catalog-platform-group>summary"), "Storefront must use compact icon-first styling and clear platform dropdown rows");
 
 
-assert.ok(dashboard.includes("Not yet supported") === false, "Unsupported domain labels must be rendered by the domain page, not the marketplace dashboard.");
 const domainsPage = fs.readFileSync("domains.js", "utf8");
+assert.ok(dashboard.includes("Not yet supported") && domainsPage.includes("Not yet supported"), "Unsupported supplier services and unsupported domain extensions must be clearly labelled.");
 const domainCatalog = fs.readFileSync("api-handlers/domains/catalog.js", "utf8");
 const domainSearch = fs.readFileSync("api-handlers/domains/search.js", "utf8");
 assert.ok(domainsPage.includes("VerifyFlow registration price:") && domainsPage.includes("checkout is temporarily paused") &&
@@ -325,9 +360,10 @@ assert.ok(dashboard.includes('data-catalog-tab="hosting"') && dashboard.includes
 assert.ok(checkout.includes('type: "manual_service"') && checkout.includes("data-manual-service-details") &&
   orderCreate.includes('productType === "manual_service"') && fulfilment.includes('provider === "manual"'),
   "Paid hosting and SSL orders must use server-side quotes and the manual fulfilment queue.");
-assert.ok(checkout.includes("renderCloudzyAppChoices") && checkout.includes("data-cloudzy-app-list") &&
-  checkout.includes("vf-cloudzy-app-group") && dashboard.includes("vf-cloudzy-app-list"),
-  "Cloudzy One-Click Apps must have a searchable category-grouped picker.");
+assert.ok(!dashboard.includes("Cloudzy") && !checkout.includes("Cloudzy") &&
+  !checkout.includes("api/cloudzy") && !dashboard.includes("api/cloudzy") &&
+  dashboard.includes("Request a server quote"),
+  "RDP/VPS pages must not load Cloudzy listings or app selection; they must route to manual support.");
 assert.ok(dashboard.includes("grid-template-columns:minmax(0,1fr)!important") &&
   dashboard.includes("catalog-item-detail{") && dashboard.includes("max-height:none!important"),
   "Mobile catalogue cards must show full product descriptions and selectable controls in a single readable column.");
@@ -339,11 +375,13 @@ assert.ok(hostingPage.includes("VerifyFlow Business Email") && hostingPage.inclu
 assert.ok(hostingPage.includes("Google Workspace supplier pricing") && hostingPage.includes("Request a quote") &&
   !hostingPage.includes("</p></button></article>"),
   "Only services without confirmed live pricing may remain enquiry-only, and hosting cards must have valid markup.");
-assert.ok(publicProxyCatalogue.includes('"name": "VerifyFlow Mobile Proxy"') === false &&
-  publicProxyCatalogue.includes('name: "VerifyFlow Mobile Proxy"') &&
-  !publicProxyCatalogue.includes("service?.name || service?.title") &&
-  !publicProxyCatalogue.includes("plan?.name || plan?.title"),
-  "The public proxy catalogue must not expose supplier service or plan names.");
+const apiRoutes = fs.readFileSync("api/index.js", "utf8");
+assert.ok(!dashboard.includes("/api/proxies/catalog") && !apiRoutes.includes('"proxies/catalog"'),
+  "Raw ProxyCheap catalogue identifiers must not be exposed through a customer-facing route.");
+assert.ok(!publicProxyQuote.includes('provider: "proxycheap"') &&
+  !publicProxyQuote.includes("supplierPriceCents: quote.supplierPriceCents") &&
+  publicProxyQuote.includes('productName: "VerifyFlow Mobile Proxy"'),
+  "Proxy quotes must expose only the VerifyFlow retail price and generic product name.");
 assert.ok(!publicProxyQuote.includes("Proxy-Cheap rejected") && !publicProxyQuote.includes("valid Proxy-Cheap"),
   "Customer-facing proxy quote errors must use VerifyFlow branding.");
 
@@ -353,16 +391,20 @@ assert.ok(dashboard.includes('active==="marketing"?results:results.slice(0,rende
 assert.ok(dashboard.includes("all platforms shown") && dashboard.includes("renderMarketingHierarchy(visible)"), "All social platforms must be listed with expandable service groups.");
 assert.ok(checkout.includes('class="vf-smm-live-total"') && checkout.includes('Math.ceil(Number(product.price) * quantity / 1000)'), "SMM quantity changes must show the calculated total before checkout.");
 assert.ok(checkout.includes('if (category === "dedicated") return { type: "dedicated_number"') && checkout.includes('window.location.assign(data.checkoutUrl)'), "Dedicated-number cards must use the shared secure checkout redirect.");
-assert.ok(orderCreate.includes('productType || "") === "esim"') && orderCreate.includes("eSIM is coming soon") && orderCreate.includes("HLR lookup is coming soon"), "eSIM and HLR must be blocked from new checkout while Coming soon.");
-assert.ok(dashboard.includes('const categoryKeys=["sms","rentals","dedicated","esim","proxies","hlr","webphone","marketing","rdp","hosting"]') && dashboard.includes('if(active==="esim")') && dashboard.includes("eSIM Coming soon") && proxyCatalog.includes('esim: { ok: true, items: esimItems') && proxyCatalog.includes("Coming soon. We are preparing eSIM"), "eSIM must remain visible as Coming soon with no purchasable listings.");
-assert.ok(dashboard.includes('data-catalog-tab="hlr"') && dashboard.includes("HLR · Coming soon") && dashboard.includes('data-catalog-tab="webphone"') && dashboard.includes("WebPhone · Coming soon"), "HLR and WebPhone must be visible as Coming soon categories.");
+assert.ok(orderCreate.includes('productType || "") === "esim"') && orderCreate.includes("eSIM is not yet supported") && orderCreate.includes("HLR lookup is not yet supported"), "eSIM and HLR must be blocked from new checkout as not yet supported.");
+assert.ok(dashboard.includes('const categoryKeys=["sms","rentals","dedicated","esim","proxies","hlr","webphone","marketing","rdp","hosting"]') && dashboard.includes('if(active==="esim")') && dashboard.includes("eSIM · Not yet supported") && proxyCatalog.includes('esim: { ok: true, items: [], message: "eSIM services are " + notSupported }') && proxyCatalog.includes('const notSupported = "Not yet supported by the four approved supplier integrations."'), "eSIM must remain visible as Not yet supported with no purchasable listings.");
+assert.ok(dashboard.includes('data-catalog-tab="hlr"') && dashboard.includes("HLR · Not yet supported") && dashboard.includes('data-catalog-tab="webphone"') && dashboard.includes("WebPhone · Not yet supported"), "HLR and WebPhone must be visible as not-yet-supported categories.");
 assert.ok(orderCreate.includes('checkoutUrl, paymentReference') && !orderCreate.includes('checkoutUrl: provider.checkoutUrl, paymentReference'), "The shared checkout response must use the initialized URL for Squad checkout.");
 assert.ok(orderCreate.includes("providerMessage") && orderCreate.includes("providerStatus"), "Payment failures must preserve safe provider diagnostics.");
 
 const panelTheme = fs.readFileSync("panel-theme.css", "utf8");
 const panelShell = fs.readFileSync("panel-shell.js", "utf8");
-assert.ok(proxyCatalog.includes("fivesim.getCountries") && proxyCatalog.includes("fivesim.getOtpOffers") && proxyCatalog.includes("cheapestByService") && proxyCatalog.includes("operator: offer.operator") && orderCreate.includes("fivesim.quoteOtpProduct") && dashboard.includes("The lowest-priced available offer is shown.") && !dashboard.includes("const pool=String(x.poolLabel"),
-  "FiveSIM must keep operator routing server-side while customers see one cheapest service offer");
+assert.ok(proxyCatalog.includes("SMS verification, including Telegram, WhatsApp and Facebook codes") &&
+  proxyCatalog.includes("Not yet supported by the four approved supplier integrations") &&
+  !proxyCatalog.includes("fivesim") && !proxyCatalog.includes("voidmob") &&
+  !orderCreate.includes("fivesim.quoteOtpProduct") && !orderCreate.includes("voidmob.") &&
+  dashboard.includes("RDP &amp; VPS · Manual quote"),
+  "SMS services including Telegram must stay visibly unsupported until an approved supplier can fulfil them; retired SMS suppliers must not be called.");
 for (const page of [home, dashboard, accountPage]) {
   assert.ok(page.includes('href="/panel-theme.css"'), "Customer pages must load the shared dark panel theme");
   assert.ok(page.includes('src="/panel-shell.js"'), "Customer pages must load the shared mobile panel navigation");
@@ -376,8 +418,8 @@ assert.ok(dashboard.includes('data-catalog-tab="proxies"') && dashboard.includes
   "Mobile proxy products must be reachable from the customer catalogue category");
 assert.ok(panelShell.includes('/dashboard.html?category=proxies#catalogue'),
   "Mobile More menu must link to the mobile proxy catalogue");
-assert.ok(proxyCatalog.includes('proxies: { ok: true, items: proxyItems'),
-  "The customer catalogue API must expose the Proxy-Cheap mobile proxy section");
+assert.ok(proxyCatalog.includes('proxies: { ok: true, items: proxyItems') && proxyCatalog.includes("proxycheap.quotePrice"),
+  "The customer catalogue API must expose retail-priced mobile proxy packages");
 
 assert.ok(panelTheme.includes("Bitcall mobile dashboard reference"), "Mobile dashboard must include the Bitcall reference layout");
 assert.ok(panelTheme.includes(".account-page{min-height:calc(100dvh - 74px)"), "Account and wallet screens must use the same mobile panel theme");

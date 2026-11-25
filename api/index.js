@@ -2,49 +2,17 @@
 
 // One Vercel function handles every API path. vercel.json rewrites /api/*
 // to /api?path=... so nested endpoints do not depend on platform catch-all routing.
+const dynadotCommerce = require("../api-handlers/domains/dynadot-commerce");
 const routes = {
   "account/profile": require("../api-handlers/account/profile"),
   "business-email/overview": require("../api-handlers/business-email/overview"),
   "business-email/password": require("../api-handlers/business-email/password"),
   "admin/access": require("../api-handlers/admin/access"),
-  "proxies/catalog": require("../api-handlers/proxies/catalog"),
   "proxies/quote": require("../api-handlers/proxies/quote"),
   "webhooks/proxycheap": require("../api-handlers/webhooks/proxycheap"),
+  "webhooks/dynadot": require("../api-handlers/webhooks/dynadot"),
   "admin/proxycheap-probe": require("../api-handlers/admin/proxycheap-probe"),
-  "admin/webcall-config": async function webcallConfig(req, res) {
-    const { getSessionUser, sendJson } = require("../lib/auth");
-    if (req.method !== "GET") {
-      res.setHeader("Allow", "GET");
-      return sendJson(res, 405, { ok: false, error: "Method not allowed." });
-    }
-    res.setHeader("Cache-Control", "no-store, private");
-    try {
-      const user = await getSessionUser(req);
-      if (!user) return sendJson(res, 401, { ok: false, error: "Please sign in." });
-      const allowed = String(process.env.VERIFYFLOW_ADMIN_EMAILS || "")
-        .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
-      if (!allowed.includes(String(user.email || "").toLowerCase())) {
-        return sendJson(res, 403, { ok: false, error: "Not authorized." });
-      }
-      const key = String(process.env.BITCALL_WEBPHONE_EMBED_KEY || "").trim();
-      const sipDomain = String(process.env.BITCALL_WEBPHONE_SIP_DOMAIN || "").trim();
-      const sipUsername = String(process.env.BITCALL_WEBPHONE_SIP_USERNAME || "").trim();
-      if (!key || !sipDomain) {
-        return sendJson(res, 200, { ok: true, configured: false });
-      }
-      return sendJson(res, 200, {
-        ok: true,
-        configured: true,
-        key,
-        sip: { domain: sipDomain, ...(sipUsername ? { username: sipUsername } : {}) }
-      });
-    } catch (error) {
-      console.error("[admin/webcall-config]", error.code || error.message);
-      return sendJson(res, 503, { ok: false, error: "WebCall configuration could not be loaded." });
-    }
-  },
   "admin/fulfilment": require("../api-handlers/admin/fulfilment"),
-  "admin/cloudzy-lifecycle-test": require("../api-handlers/admin/cloudzy-lifecycle-test"),
   "admin/orders": require("../api-handlers/admin/orders"),
   "admin/payments": require("../api-handlers/admin/payments"),
   "admin/readiness": require("../api-handlers/admin/readiness"),
@@ -60,22 +28,17 @@ const routes = {
   "auth/reset-password": require("../api-handlers/auth/reset-password"),
   "auth/verify-email": require("../api-handlers/auth/verify-email"),
   "catalog": require("../api-handlers/catalog"),
-  "cloudzy/catalog": require("../api-handlers/cloudzy/catalog"),
-  "cloudzy/app": require("../api-handlers/cloudzy/app"),
-  "cloudzy/quote": require("../api-handlers/cloudzy/quote"),
   "domains/catalog": require("../api-handlers/domains/catalog"),
   "domains/search": require("../api-handlers/domains/search"),
-  "domains/purchase": require("../api-handlers/domains/purchase"),
-  "domains/transfer": require("../api-handlers/domains/transfer"),
-  "domains/renew": require("../api-handlers/domains/renew"),
+  "domains/purchase": dynadotCommerce.purchase,
+  "domains/transfer": dynadotCommerce.transfer,
+  "domains/renew": dynadotCommerce.renew,
   "marketing-catalog": require("../api-handlers/marketing-catalog"),
   "db-status": require("../api-handlers/db-status"),
   "health": require("../api-handlers/health"),
   "orders": require("../api-handlers/orders"),
   "orders/create": require("../api-handlers/orders/create"),
   "orders/refresh": require("../api-handlers/orders/refresh"),
-  "orders/rdp-renewal": require("../api-handlers/orders/rdp-renewal"),
-  "cron/cloudzy-renewals": require("../api-handlers/cron/cloudzy-renewals"),
   "support/chat": require("../api-handlers/support-chat"),
   "wallet": require("../api-handlers/wallet/index"),
   "wallet/deposit": require("../api-handlers/wallet/deposit"),
