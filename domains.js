@@ -27,6 +27,15 @@
   let domainOrderingEnabled = false;
   let purchaseDisabledMessage = "Domain registration is temporarily paused while VerifyFlow completes live payment and registrar launch checks.";
   const money = value => "$" + Number(value).toFixed(2);
+  function domainExtensionRow(domain) {
+    const value = String(domain || "").trim().toLowerCase();
+    return domainPrices.filter(row => value.endsWith(String(row.tld || "").toLowerCase()))
+      .sort((a, b) => String(b.tld || "").length - String(a.tld || "").length)[0] || null;
+  }
+  function registrationSupported(domain) {
+    const row = domainExtensionRow(domain);
+    return Boolean(row && row.registrationSupported === true && Number(row.retailRegistrationUsd) > 0);
+  }
   const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
   }[ch]));
@@ -63,8 +72,14 @@
       renewButton.textContent = domainOrderingEnabled ? "Renew with VerifyFlow wallet" : "Renewals temporarily paused";
       updatePurchaseState();
       catalogue.innerHTML = '<div class="vf-domain-table-wrap"><table class="vf-domain-table"><thead><tr><th>Extension</th><th>Registration / year</th><th>Renewal / year</th><th>Transfer</th></tr></thead><tbody>' +
-        data.items.map(item => '<tr><td>' + escapeHtml(item.tld) + '</td><td>' + money(item.retailRegistrationUsd) + '</td><td>' + (item.retailRenewalUsd == null ? "—" : money(item.retailRenewalUsd)) + '</td><td>' + (item.retailTransferUsd == null ? "—" : money(item.retailTransferUsd)) + '</td></tr>').join("") +
-        '</tbody></table></div><p class="vf-domain-muted">Showing ' + data.count + ' extensions. Prices refreshed ' + new Date(data.updatedAt).toLocaleString() + '.</p>';
+        data.items.map(item => {
+          const registration = item.registrationSupported === true && Number(item.retailRegistrationUsd) > 0
+            ? money(item.retailRegistrationUsd) : "Not yet supported";
+          const renewal = Number(item.retailRenewalUsd) > 0 ? money(item.retailRenewalUsd) : "Not yet supported";
+          const transfer = Number(item.retailTransferUsd) > 0 ? money(item.retailTransferUsd) : "Not yet supported";
+          return '<tr><td>' + escapeHtml(item.tld) + '</td><td>' + registration + '</td><td>' + renewal + '</td><td>' + transfer + '</td></tr>';
+        }).join("") +
+        '</tbody></table></div><p class="vf-domain-muted">Showing ' + data.count + ' extensions. Unsupported registration extensions are marked clearly. Prices refreshed ' + new Date(data.updatedAt).toLocaleString() + '.</p>';
     } catch (error) {
       catalogue.textContent = error.message || "Live domain prices are temporarily unavailable. Please try again later.";
     }
@@ -75,8 +90,8 @@
       .sort((a,b) => String(b.tld).length - String(a.tld).length)[0];
     const value = Number(item?.retailRenewalUsd);
     renewEstimate.textContent = Number.isFinite(value) && value > 0
-      ? "Estimated one-year renewal price: " + money(value) + " USD before any applicable VAT. NameSilo ownership and expiry are rechecked before checkout."
-      : "No renewal price is available for this extension yet. The renewal cannot proceed until NameSilo returns a verified price.";
+      ? "Estimated one-year renewal price: " + money(value) + " USD before any applicable VAT. registrar ownership and expiry are rechecked before checkout."
+      : "No renewal price is available for this extension yet. The renewal cannot proceed until the registrar returns a verified price.";
   }
   renewDomainInput.addEventListener("input", updateRenewEstimate);
   renewForm.addEventListener("submit", async event => {
@@ -159,10 +174,15 @@
       const response = await fetch("/api/domains/search?domain=" + encodeURIComponent(domain), { cache: "no-store", headers: { Accept: "application/json" } });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error("Domain availability is temporarily unavailable. Please try again shortly.");
-      const available = data.available;
-      const label = data.status === "available" ? "Available" : data.status === "unavailable" ? "Already registered / unavailable" : data.status === "invalid" ? "Invalid domain name" : "Could not verify availability";
-      result.innerHTML = '<div class="vf-domain-result"><strong>' + escapeHtml(data.domain) + '</strong><span class="vf-domain-status">' + label + '</span></div><p class="vf-domain-muted">Confirm the final price and availability at checkout before registering. Search results do not reserve a domain.</p>';
-      selectedDomain = data.status === "available" ? data.domain : "";
+      const supported = data.status === "available" && registrationSupported(data.domain);
+      const label = data.status === "available" && !supported ? "Not yet supported" :
+        data.status === "available" ? "Available" : data.status === "unavailable" ? "Already registered / unavailable" :
+        data.status === "invalid" ? "Invalid domain name" : "Could not verify availability";
+      const explanation = data.status === "available" && !supported
+        ? "VerifyFlow cannot register this extension yet. Please choose an extension marked Supported in the catalogue."
+        : "Confirm the final price and availability at checkout before registering. Search results do not reserve a domain.";
+      result.innerHTML = '<div class="vf-domain-result"><strong>' + escapeHtml(data.domain) + '</strong><span class="vf-domain-status">' + label + '</span></div><p class="vf-domain-muted">' + explanation + '</p>';
+      selectedDomain = supported ? data.domain : "";
       selectedCheckoutKey = selectedDomain ? crypto.randomUUID() : "";
       updatePurchaseState();
       status.textContent = data.status === "unknown" ? "We could not confirm availability. Please retry in a moment." : "Search completed.";
