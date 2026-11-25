@@ -42,7 +42,7 @@ async function main() {
     assert.equal(camelTld.registrationUsd, 10);
     assert.equal(camelTld.renewalUsd, 11);
     await dynadot.searchDomain("example.com", { showPrice: true, currency: "usd" });
-    await dynadot.getTldPrices({ currency: "usd", page: 0, pageSize: 100 });
+    await dynadot.getTldPrices({ currency: "usd", page: 0, pageSize: 100, showMultiYear: true });
     const call = calls[0];
     assert.equal(call.url.pathname, "/restful/v2/domains/example.com/search");
     assert.equal(call.url.searchParams.get("show_price"), "true");
@@ -53,6 +53,7 @@ async function main() {
     assert.equal(call.options.headers["X-Signature"], expected);
     assert.equal(calls[1].url.pathname, "/restful/v2/domains/get_tld_price");
     assert.equal(calls[1].url.searchParams.get("page_size"), "100");
+    assert.equal(calls[1].url.searchParams.get("show_multi_year_price"), "true");
     await dynadot.registerDomain("example.com", { domain: { duration: 1 } });
     assert.equal(calls[2].url.pathname, "/restful/v2/domains/example.com/register");
     assert.equal(calls[2].options.method, "POST");
