@@ -96,5 +96,6 @@ assert.equal(noSecretsReturned.includes("jap-key-present"), false);
 assert.equal(noSecretsReturned.includes("proxy-key-present"), false);
 assert.equal(noSecretsReturned.includes("proxy-secret-present"), false);
 assert.equal(noSecretsReturned.includes("proxy-webhook-secret-present"), false);
-assert.equal(noSecretsReturned.includes("squad-secret-present"), false);\nassert.equal(noSecretsReturned.includes("cloudzy-token-present"), false);
+assert.equal(noSecretsReturned.includes("squad-secret-present"), false);
+assert.equal(noSecretsReturned.includes("cloudzy-token-present"), false);
 console.log("Launch readiness checks passed (database, migrations, Bitcall/JAP gates and secret redaction).");
