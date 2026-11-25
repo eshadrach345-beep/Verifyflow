@@ -91,8 +91,10 @@ async function main(){
     assert.equal(otp.operator,"virtual2");
     assert.equal(body.sections.esim.items.length,0);
     assert.match(body.sections.esim.message,/coming soon/i);
-    assert.equal(body.sections.hlr.items.length,3,"Bitcall HLR/MNP/NT must remain available in the catalogue");
-    assert.deepEqual(body.sections.hlr.items.map(item=>item.lookupCategory),["hlr","mnp","nt"]);
+    assert.equal(body.sections.hlr.items.length,0,"HLR/MNP/NT must remain deferred from checkout");
+    assert.match(body.sections.hlr.message,/coming soon/i);
+    assert.equal(body.sections.webphone.items.length,0);
+    assert.match(body.sections.webphone.message,/coming soon/i);
     assert.equal(body.sections.rentals.items.length,1);
     assert.equal(body.sections.rentals.items[0].orderingEnabled,false);
     const rental=openCatalogProductToken(body.sections.rentals.items[0].id);

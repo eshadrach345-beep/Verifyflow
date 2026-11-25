@@ -1,40 +1,21 @@
 "use strict";
-const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const { calculateSmmRetailRateMinorPer1000, calculateSmmOrderPrice } = require("../lib/smm-pricing");
-
-const lowCost = calculateSmmOrderPrice({
-  supplierRate: 0.40, supplierCurrency: "USD", quantity: 2000, usdNgnRate: 1400
-});
-assert.deepEqual(lowCost, {
-  supplierPriceCents: 80,
-  salePriceCents: 280,
-  retailRateMinorPer1000: 140
-}, "A $0.80 supplier cost for 2,000 units must produce $2.00 profit and a $2.80 retail price");
-
-const exactThreshold = calculateSmmOrderPrice({
-  supplierRate: 0.50, supplierCurrency: "USD", quantity: 2000, usdNgnRate: 1400
-});
-assert.equal(exactThreshold.supplierPriceCents, 100);
-assert.equal(exactThreshold.salePriceCents, 180, "Exactly $1.00 for 2,000 units does not qualify for the below-$1 rule");
-
-const nairaLowCost = calculateSmmRetailRateMinorPer1000({
-  supplierRate: 560, supplierCurrency: "NGN", usdNgnRate: 1400
-});
-assert.equal(nairaLowCost, 140, "NGN supplier rates must be converted to USD before applying the threshold");
-assert.equal(calculateSmmRetailRateMinorPer1000({ supplierRate: 1, supplierCurrency: "EUR", usdNgnRate: 1400 }), null);
-
-const orderSource = fs.readFileSync("api-handlers/orders/create.js", "utf8");
-const quoteSource = fs.readFileSync("api-handlers/cloudzy/quote.js", "utf8");
-assert.match(orderSource, /supplierPriceCents \* 1\.80/);
-assert.match(quoteSource, /supplierPriceCents \* 1\.80/);
-assert.match(orderSource, /calculateSmmOrderPrice/);
-for (const file of [
-  "api-handlers/orders/create.js",
-  "api-handlers/wallet/deposit.js",
-  "api-handlers/payments/verify.js",
-  "api-handlers/payments/squad-webhook.js",
-  "api-handlers/payments/nowpayments-webhook.js"
-]) assert.match(fs.readFileSync(file, "utf8"), /VERCEL_ENV\s*===\s*"preview"/, file + " must block live payment mutations in Preview");
-
-console.log("VerifyFlow pricing and Preview payment-isolation tests passed.");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const {calculateSmmRetailRateMinorPer1000,calculateSmmOrderPrice,minimumProfitUsdCentsPer1000}=require("../lib/smm-pricing");
+assert.equal(minimumProfitUsdCentsPer1000(1400),72);
+const oneThousand=calculateSmmOrderPrice({supplierRate:0.40,supplierCurrency:"USD",quantity:1000,usdNgnRate:1400});
+assert.deepEqual(oneThousand,{supplierPriceCents:40,salePriceCents:112,retailRateMinorPer1000:112},"Every 1,000 SMM units must earn at least ₦1,000 profit");
+const twoThousand=calculateSmmOrderPrice({supplierRate:0.40,supplierCurrency:"USD",quantity:2000,usdNgnRate:1400});
+assert.deepEqual(twoThousand,{supplierPriceCents:80,salePriceCents:224,retailRateMinorPer1000:112},"The NGN floor scales with ordered quantity");
+const highCost=calculateSmmOrderPrice({supplierRate:2,supplierCurrency:"USD",quantity:1000,usdNgnRate:1400});
+assert.deepEqual(highCost,{supplierPriceCents:200,salePriceCents:360,retailRateMinorPer1000:360},"Higher-cost services retain 80% profit-on-cost");
+assert.equal(calculateSmmRetailRateMinorPer1000({supplierRate:560,supplierCurrency:"NGN",usdNgnRate:1400}),112);
+assert.equal(calculateSmmRetailRateMinorPer1000({supplierRate:1,supplierCurrency:"EUR",usdNgnRate:1400}),null);
+const bitcall=fs.readFileSync("lib/bitcall.js","utf8");
+assert.match(bitcall,/costUsdCents \* 2\.5/);
+assert.match(bitcall,/100000 \/ usdNgnRate/);
+const orderSource=fs.readFileSync("api-handlers/orders/create.js","utf8");
+assert.match(orderSource,/calculateSmmOrderPrice/);
+for(const file of ["api-handlers/orders/create.js","api-handlers/wallet/deposit.js","api-handlers/payments/verify.js","api-handlers/payments/squad-webhook.js","api-handlers/payments/nowpayments-webhook.js"])
+ assert.match(fs.readFileSync(file,"utf8"),/VERCEL_ENV\s*===\s*"preview"/,file+" must block live payment mutations in Preview");
+console.log("VerifyFlow profit rules passed (₦1,000 per 1,000 SMM units and ₦1,000 per OTP, with 80%/150% profit rules).");
