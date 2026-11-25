@@ -97,23 +97,34 @@ function isDefiniteRejection(error) {
     [400, 401, 402, 403, 404, 422, 429].includes(Number(error?.providerCode));
 }
 async function getTldPrice(domain) {
-  const extension = domain.split(".").slice(1).join(".");
+  // Ask Dynadot for every possible suffix so country-code TLDs such as
+  // .co.uk are resolved correctly. Choose the longest matching registered TLD.
+  const labels = domain.split(".");
+  const candidates = labels.slice(1).map((_, index) => labels.slice(index + 1).join("."));
   const reply = await dynadot.getTldPrices({
-    currency: "usd", page: 0, pageSize: 100, showMultiYear: true, tlds: extension
+    currency: "usd", page: 0, pageSize: 100, showMultiYear: true, tlds: candidates
   });
   const data = reply?.data || {};
   const pageRows = Array.isArray(data.tld_price_list) ? data.tld_price_list :
     Array.isArray(data.tldPriceList) ? data.tldPriceList : [];
-  const matching = pageRows.find(row =>
-    String(row?.tld || "").replace(/^\./, "").toLowerCase() === extension
-  );
+  const matching = pageRows.filter(row => {
+    const tld = String(row?.tld || "").replace(/^\./, "").toLowerCase();
+    return candidates.includes(tld) && domain.endsWith("." + tld);
+  }).sort((a, b) => String(b?.tld || "").length - String(a?.tld || "").length)[0];
   if (!matching) {
     const error = new Error("Dynadot has not returned a price for this domain extension.");
     error.status = 409;
     error.code = "DYNADOT_TLD_PRICE_MISSING";
     throw error;
   }
-  return { raw: matching, normalized: normalizeTld(matching) };
+  const normalized = normalizeTld(matching);
+  if (!normalized) {
+    const error = new Error("Dynadot returned an invalid price record for this domain extension.");
+    error.status = 503;
+    error.code = "DYNADOT_TLD_PRICE_INVALID";
+    throw error;
+  }
+  return { raw: matching, normalized };
 }
 function retailPrice(supplierUsd, markup) {
   const cents = Math.ceil(Number(supplierUsd) * 100);
