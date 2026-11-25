@@ -83,4 +83,5 @@ module.exports = async function dynadotWebhook(req, res) {
     });
   }
 };
+module.exports.verifySignature = verifySignature;
 module.exports.config = { api: { bodyParser: false } };
