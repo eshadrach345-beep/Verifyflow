@@ -95,6 +95,9 @@ async function main() {
     assert.equal(bitcall.otpRetailPriceCents(10), 82, "$0.10 OTP still earns the ₦1,000 minimum profit");
     assert.equal(bitcall.otpRetailPriceCents(99), 248, "$0.99 OTP uses 150% profit-on-cost when that is higher");
     assert.equal(bitcall.otpRetailPriceCents(100), 250, "$1.00 OTP earns 150% profit-on-cost");
+    assert.equal(bitcall.otpRetailPriceCents(10, { VERIFYFLOW_USD_NGN_RATE: "1400.5" }), 82, "decimal FX rates are accepted");
+    assert.throws(() => bitcall.otpRetailPriceCents(10, {}), error => error.code === "BITCALL_USD_NGN_RATE_MISSING");
+    assert.throws(() => bitcall.otpRetailPriceCents(10, { VERIFYFLOW_USD_NGN_RATE: "0" }), error => error.code === "BITCALL_USD_NGN_RATE_INVALID");
 
     const plans = await bitcall.getEsimPlans();
     assert.equal(plans.items[0].planId, "pln_12345678901234567890");
