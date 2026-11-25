@@ -31,6 +31,7 @@ module.exports = async function handler(req, res) {
                 'quantity', o.metadata#>>'{checkout,productSnapshot,quantity}',
                 'targetUrl', o.metadata#>>'{checkout,productSnapshot,targetUrl}',
                 'message', o.metadata#>>'{fulfilment,customerDelivery,message}',
+                'setup_details', o.metadata#>>'{checkout,supplierInput,serviceDetails}',
                 'hlr_results', COALESCE(o.metadata#>'{fulfilment,serviceData,results}', o.metadata#>'{fulfilment,serviceData,result}'),
                 'hlr_number', o.metadata#>>'{fulfilment,serviceData,number}',
                 'domain', o.metadata#>>'{fulfilment,serviceData,domain}',
