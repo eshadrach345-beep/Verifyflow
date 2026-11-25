@@ -187,6 +187,184 @@ module.exports = async function handler(req, res) {
       return sendJson(res, 503, { ok: false, error: "Customer orders are temporarily locked while VerifyFlow completes its live payment and supplier verification." });
     }
     const productType = String(body.productType || "");
+    let selectedProvider = String(body.provider || "").toLowerCase();
+    let quote;
+
+    if (productType === "manual_service") {
+      const service = getManualService(String(body.productId || ""));
+      if (service.orderingEnabled !== true) {
+        return sendJson(res, 503, { ok: false, error: "Direct hosting and SSL checkout is not enabled yet. Please try again after VerifyFlow confirms live payment and manual fulfilment readiness." });
+      }
+      const serviceDetails = validateServiceDetails(body.serviceDetails);
+      selectedProvider = "manual";
+      quote = {
+        provider: "manual",
+        productName: service.name,
+        salePriceCents: service.retailPriceCents,
+        supplierPriceCents: service.supplierPriceCents,
+        supplierCurrency: "USD",
+        supplierInput: {
+          serviceId: service.id,
+          serviceName: service.name,
+          category: service.category,
+          billingPeriod: service.billingPeriod,
+          serviceDetails
+        },
+        productSnapshot: {
+          platform: "VerifyFlow Hosting & SSL",
+          serviceId: service.id,
+          serviceName: service.name,
+          category: service.category,
+          billingPeriod: service.billingPeriod,
+          billingLabel: service.billingLabel,
+          supplierPriceCents: service.supplierPriceCents,
+          retailPriceCents: service.retailPriceCents
+        }
+      };
+    } else if (productType === "business_email") {
+      quote = await businessEmail.quoteBusinessEmail({
+        userId: user.id,
+        domain: body.domain,
+        mailboxes: body.mailboxes
+      });
+      selectedProvider = "openprovider";
+      const expectedPriceCents = Number(body.expectedPriceCents);
+      if (!Number.isSafeInteger(expectedPriceCents) || expectedPriceCents !== quote.salePriceCents) {
+        return sendJson(res, 409, { ok: false, error: "The Business Email price has changed. Refresh the page and review the updated total." });
+      }
+    } else if (productType === "rdp_server") {
+      return sendJson(res, 410, {
+        ok: false,
+        error: "RDP and VPS services are handled manually by VerifyFlow. Contact support for availability and a confirmed quote; automatic supplier checkout is not available."
+      });
+    } else if (productType === "mobile_proxy") {
+      const selection = openCatalogProductToken(String(body.productId || ""));
+      if (selection.provider !== "proxycheap" || selection.productType !== "mobile_proxy") {
+        return sendJson(res, 400, { ok: false, error: "Choose a valid Proxy-Cheap mobile proxy plan." });
+      }
+      selectedProvider = "proxycheap";
+      const serviceId = proxycheap.safeId(selection.productId, "service ID");
+      const proxyMigration = await getPool().query(
+        "SELECT version FROM vf_schema_migrations WHERE version = $1",
+        ["021_proxycheap_mobile_proxies"]
+      );
+      if (proxyMigration.rowCount !== 1) {
+        return sendJson(res, 503, { ok: false, error: "Mobile proxy ordering is waiting for a database update. Please try again shortly." });
+      }
+      const proxyConfig = proxycheap.buildMobileConfig(body.proxyConfig || {}, selection.planId);
+      await proxycheap.getSetup(serviceId, selection.planId);
+      const supplierQuote = await proxycheap.getPrice(serviceId, proxyConfig);
+      const priced = proxycheap.quotePrice(supplierQuote);
+      const expectedPriceCents = Number(body.expectedPriceCents);
+      if (!Number.isSafeInteger(expectedPriceCents) || expectedPriceCents !== priced.salePriceCents) {
+        return sendJson(res, 409, { ok: false, error: "The mobile proxy price has changed. Request a fresh quote before paying." });
+      }
+      quote = {
+        provider: "proxycheap",
+        productName: "Rotating Mobile Proxy · " + proxyConfig.traffic + " GB",
+        salePriceCents: priced.salePriceCents,
+        supplierPriceCents: priced.supplierPriceCents,
+        supplierCurrency: "USD",
+        supplierInput: { serviceId, config: proxyConfig },
+        productSnapshot: {
+          platform: "Mobile Proxy",
+          serviceId,
+          serviceName: selection.productName || "Rotating Mobile Proxy",
+          planId: selection.planId || null,
+          trafficGb: proxyConfig.traffic,
+          supplier: "proxycheap"
+        }
+      };
+    } else if (productType === "smm_service") {
+      const productId = String(body.productId || "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productId)) {
+        return sendJson(res, 400, { ok: false, error: "Choose a valid social media product from the catalogue." });
+      }
+      const productResult = await getPool().query(
+        "SELECT id, provider, supplier_service_id, platform, product_name, description, min_quantity, max_quantity, retail_rate_minor_per_1000, supplier_rate, supplier_currency " +
+        "FROM vf_smm_products WHERE id = $1 AND is_active = TRUE AND provider = 'justanotherpanel' LIMIT 1",
+        [productId]
+      );
+      if (!productResult.rowCount) return sendJson(res, 404, { ok: false, error: "That social media product is no longer available." });
+      const product = productResult.rows[0];
+      selectedProvider = String(product.provider);
+      const quantity = Number(body.quantity);
+      if (!Number.isSafeInteger(quantity) || quantity < Number(product.min_quantity) || quantity > Number(product.max_quantity)) {
+        return sendJson(res, 400, { ok: false, error: "Choose a quantity within the supplier's limits." });
+      }
+      let target;
+      try {
+        target = new URL(String(body.targetUrl || "").trim());
+        if (!["https:", "http:"].includes(target.protocol) || target.username || target.password) throw new Error("invalid");
+      } catch {
+        return sendJson(res, 400, { ok: false, error: "Enter a valid public profile or content URL." });
+      }
+      const supplierRate = product.supplier_rate == null ? null : Number(product.supplier_rate);
+      const smmPrice = calculateSmmOrderPrice({
+        supplierRate,
+        supplierCurrency: product.supplier_currency,
+        quantity,
+        usdNgnRate: process.env.VERIFYFLOW_USD_NGN_RATE
+      });
+      if (!smmPrice) {
+        return sendJson(res, 503, { ok: false, error: "The supplier price for this service could not be verified. Please contact support." });
+      }
+      const salePriceCents = smmPrice.salePriceCents;
+      const supplierPriceCents = smmPrice.supplierPriceCents;
+      const productName = String(product.platform) + " " + String(product.product_name);
+      quote = {
+        provider: selectedProvider, productName, salePriceCents, supplierPriceCents,
+        supplierCurrency: "USD",
+        supplierInput: {
+          serviceId: String(product.supplier_service_id),
+          supplierRateCurrency: String(product.supplier_currency || "").toUpperCase(),
+          link: target.toString(),
+          quantity
+        },
+        productSnapshot: {
+          productId: String(product.id), platform: String(product.platform),
+          productName: String(product.product_name), supplierServiceId: String(product.supplier_service_id),
+          supplier: selectedProvider, quantity, targetUrl: target.toString(),
+          supplierRate: supplierRate,
+          supplierRateCurrency: String(product.supplier_currency || "").toUpperCase(),
+          retailRateMinorPer1000: smmPrice.retailRateMinorPer1000,
+          minQuantity: Number(product.min_quantity), maxQuantity: Number(product.max_quantity)
+        }
+      };
+    } else {
+      return sendJson(res, 410, {
+        ok: false,
+        error: "This service is not yet supported by VerifyFlow's four approved supplier integrations."
+      });
+    }
+    traceCheckout("supplier_quote_ready");
+
+    const fulfilmentSwitches = {
+      justanotherpanel: process.env.JUSTANOTHERPANEL_FULFILMENT_ENABLED === "true" &&
+        process.env.JUSTANOTHERPANEL_AUTOBUY_CONFIRMED === "true",
+      proxycheap: Boolean(process.env.PROXYCHEAP_API_KEY && process.env.PROXYCHEAP_API_SECRET) &&
+        process.env.PROXYCHEAP_FULFILMENT_ENABLED === "true" &&
+        process.env.PROXYCHEAP_AUTOBUY_CONFIRMED === "true",
+      openprovider: productType === "business_email" && businessEmail.fulfilmentConfigured(),
+      manual: process.env.VERIFYFLOW_MANUAL_FULFILMENT_ENABLED === "true"
+    };
+    if (!Object.hasOwn(fulfilmentSwitches, selectedProvider)) {
+      return sendJson(res, 400, { ok: false, error: "Choose a supported supplier." });
+    }
+    if (String(config.environment || "").toUpperCase() === "LIVE" &&
+        (process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED !== "true" || !fulfilmentSwitches[selectedProvider])) {
+      return sendJson(res, 503, {
+        ok: false,
+        error: "Live customer orders are still locked until payments, supplier auto-buy and fulfilment launch checks are complete."
+      });
+    }
+
+    if (!Number.isSafeInteger(quote.salePriceCents) || quote.salePriceCents <= 0 ||
+        (productType !== "smm_service" && productType !== "business_email" && (!Number.isSafeInteger(quote.supplierPriceCents) || quote.supplierPriceCents <= 0))) {
+      return sendJson(res, 503, { ok: false, error: "A current price could not be confirmed for this product." });
+    }
+
+    const tax = calculateVat(quote.salePriceCents);
     if (paymentMethod === "wallet") {
       const walletProviderMigration = await getPool().query(
         "SELECT version FROM vf_schema_migrations WHERE version = $1",
