@@ -26,6 +26,7 @@ async function main() {
     assert.equal(webhook.verifySignature({ key: hookKey, secret: hookSecret, pathAndQuery: hookPath, requestId: hookRequestId, rawBody: raw, signature: "invalid" }), false);
     assert.equal(dynadot.configured(), true);
     await dynadot.searchDomain("example.com", { showPrice: true, currency: "usd" });
+    await dynadot.getTldPrices({ currency: "usd", page: 0, pageSize: 100 });
     const call = calls[0];
     assert.equal(call.url.pathname, "/restful/v2/domains/example.com/search");
     assert.equal(call.url.searchParams.get("show_price"), "true");
@@ -34,13 +35,15 @@ async function main() {
       .update(["test-api-key", call.url.pathname + call.url.search, call.options.headers["X-Request-ID"], ""].join("\n"))
       .digest("base64");
     assert.equal(call.options.headers["X-Signature"], expected);
+    assert.equal(calls[1].url.pathname, "/restful/v2/domains/get_tld_price");
+    assert.equal(calls[1].url.searchParams.get("page_size"), "100");
     await dynadot.registerDomain("example.com", { domain: { duration: 1 } });
-    assert.equal(calls[1].url.pathname, "/restful/v2/domains/example.com/register");
-    assert.equal(calls[1].options.method, "POST");
+    assert.equal(calls[2].url.pathname, "/restful/v2/domains/example.com/register");
+    assert.equal(calls[2].options.method, "POST");
     await dynadot.transferDomain("example.com", { domain: { auth_code: "sample" } });
-    assert.equal(calls[2].url.pathname, "/restful/v2/domains/example.com/transfer_in");
+    assert.equal(calls[3].url.pathname, "/restful/v2/domains/example.com/transfer_in");
     await dynadot.renewDomain("example.com", { duration: 1, year: 2027 });
-    assert.equal(calls[3].url.pathname, "/restful/v2/domains/example.com/renew");
+    assert.equal(calls[4].url.pathname, "/restful/v2/domains/example.com/renew");
     await assert.rejects(() => dynadot.searchDomain("not a domain"), error => error.code === "DYNADOT_INVALID_DOMAIN");
     console.log("Dynadot API client tests passed (HMAC signature, auth, search, register, transfer and renewal request construction).");
   } finally {
