@@ -360,9 +360,9 @@ function makeHandler(kind) {
         return sendJson(res, 400, { ok: false, error: "This domain extension is not yet supported for VerifyFlow orders." });
       }
       const markup = getMarkup();
-      let productType, supplierPriceUsd, retailSubtotalMinor, supplierInput = {}, snapshot = {}, supplierReply;
+      let productType, supplierPriceUsd, retailSubtotalMinor, supplierInput = {}, snapshot = {}, supplierReply, registrantContact = null;
       if (kind === "purchase") {
-        const contact = buildRegistrantContact(body.contact || body);
+        registrantContact = buildRegistrantContact(body.contact || body);
         const search = await dynadot.searchDomain(domain, { showPrice: true, currency: "usd" });
         const searchData = search?.data || {};
         const returnedName = String(searchData.domain_name ?? searchData.domainName ?? domain).toLowerCase();
@@ -378,7 +378,7 @@ function makeHandler(kind) {
         supplierPriceUsd = years === 1 && Number(searchedPrice) > 0 ? Number(searchedPrice) : yearsPrice;
         if (!(supplierPriceUsd > 0)) return sendJson(res, 503, { ok: false, error: "Dynadot has not returned a reliable price for this registration term. No payment was taken." });
         productType = "domain_registration";
-        supplierInput = { registrantContact: contact };
+        supplierInput = {};
         snapshot = { premium: false };
       } else if (kind === "transfer") {
         if (years !== 1) return sendJson(res, 400, { ok: false, error: "Dynadot domain transfers are submitted as a one-year term." });
@@ -428,7 +428,7 @@ function makeHandler(kind) {
       try {
         if (kind === "purchase") {
           supplierReply = await dynadot.registerDomain(domain, {
-            domain: { duration: years, registrant_contact: supplierInput.registrantContact },
+            domain: { duration: years, registrant_contact: registrantContact },
             currency: "usd",
             register_premium: false
           });
