@@ -10,11 +10,13 @@ module.exports=async function handler(req,res){
  try{
   const result=await dynadot.searchDomain(domain,{showPrice:true,currency:"usd"}),data=result?.data||{};
   const returnedName=String(data.domain_name||data.domainName||domain).toLowerCase();
+  const unsupportedSuffixes=[".us",".ca",".eu"];
+  const extensionSupported=!unsupportedSuffixes.some(suffix=>domain.endsWith(suffix));
   if(returnedName!==domain||typeof data.available!=="boolean")return json(res,502,{ok:false,error:"Dynadot returned an incomplete availability result."});
   const priceList=Array.isArray(data.price_list)?data.price_list:Array.isArray(data.priceList)?data.priceList:[],price=priceList[0]||null,supplierPriceUsd=money(price?.registration_price??price?.registrationPrice);
   const markup=Number(process.env.DYNADOT_RETAIL_MARKUP_PERCENT||process.env.NAMESILO_RETAIL_MARKUP_PERCENT||20);
   const retailPriceUsd=supplierPriceUsd&&Number.isFinite(markup)&&markup>=0&&markup<=200?Math.ceil(supplierPriceUsd*(1+markup/100)*100)/100:null;
-  return json(res,200,{ok:true,supplier:"dynadot",domain,available:data.available,status:data.available?"available":"unavailable",
-   premium:String(data.premium||"unknown").toLowerCase(),registrationSupported:Boolean(supplierPriceUsd),supplierPriceUsd,retailPriceUsd,currency:String(price?.currency||price?.currencyType||"USD").toUpperCase()});
+  return json(res,200,{ok:true,supplier:"dynadot",domain,available:data.available,status:!extensionSupported?"not_supported":data.available?"available":"unavailable",
+   premium:String(data.premium||"unknown").toLowerCase(),registrationSupported:extensionSupported&&Boolean(supplierPriceUsd),transferSupported:extensionSupported&&Boolean(money(price?.transfer_price??price?.transferPrice)),supplierPriceUsd,retailPriceUsd,currency:String(price?.currency||price?.currencyType||"USD").toUpperCase()});
  }catch(error){console.error("[domains/search]",error.code||"DYNADOT_ERROR");const status=error.code==="DYNADOT_INVALID_DOMAIN"?400:502;return json(res,status,{ok:false,error:status===400?"Enter a valid domain name.":"Dynadot could not verify this domain right now."});}
 };
