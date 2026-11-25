@@ -89,7 +89,8 @@ const safeDefaults = buildLaunchChecks(makeEnv({
 assert.equal(get(safeDefaults, "bitcall_autobuy").status, "needs_action");
 assert.equal(get(safeDefaults, "live_orders").status, "needs_action");
 
-const noSecretsReturned = JSON.stringify(complete);\nconst configuredNoSecretsReturned = JSON.stringify(configuredCloudzyAndRate);
+const noSecretsReturned = JSON.stringify(complete);
+const configuredNoSecretsReturned = JSON.stringify(configuredCloudzyAndRate);
 assert.equal(noSecretsReturned.includes("bitcall-key-present"), false);
 assert.equal(noSecretsReturned.includes("bitcall-secret-present"), false);
 assert.equal(noSecretsReturned.includes("jap-key-present"), false);
