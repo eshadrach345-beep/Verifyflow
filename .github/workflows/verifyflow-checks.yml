@@ -2,9 +2,9 @@ name: VerifyFlow checks
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, master]
   push:
-    branches: [main, feat/verifyflow-supplier-replacements]
+    branches: [main, 'release/**', feat/verifyflow-supplier-replacements]
 
 permissions:
   contents: read
