@@ -43,7 +43,7 @@ module.exports=async function handler(req,res){
     retailTransferUsd:item.transferUsd==null?null:Math.ceil(item.transferUsd*(1+markup/100)*100)/100};
   });
   const orderingEnabled = process.env.VERCEL_ENV !== "preview" && process.env.DYNADOT_COMMERCE_ENABLED === "true" && process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED === "true";
-  return json(res,200,{ok:true,supplier:"dynadot",currency:"USD",markupPercent:markup,updatedAt:new Date().toISOString(),count:priced.length,items:priced,
+  return json(res,200,{ok:true,currency:"USD",markupPercent:markup,updatedAt:new Date().toISOString(),count:priced.length,items:priced,
    orderingEnabled,purchaseMessage:orderingEnabled?"Dynadot registration, transfer and renewal checkout is enabled.":"Domain checkout is paused until Dynadot sandbox and wallet-order reconciliation checks are complete."},"public, s-maxage=300, stale-while-revalidate=600");
  }catch(error){console.error("[domains/catalog]",error.code||"DYNADOT_ERROR");return json(res,502,{ok:false,error:"Dynadot domain prices could not be loaded."});}
 };
