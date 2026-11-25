@@ -87,7 +87,24 @@ async function main() {
     assert.equal(calls[8].url.origin, "https://api-sandbox.dynadot.com");
     assert.equal(calls[8].options.headers.Authorization, "Bearer sandbox-api-key");
     process.env.DYNADOT_MODE = "production";
-    console.log("Dynadot API client tests passed (HMAC signatures, auth, search, TLD prices, register, transfer and renewal request construction).");
+    await dynadot.getDomainRecords("example.com");
+    assert.equal(calls[9].url.pathname, "/restful/v2/domains/example.com/records");
+    assert.equal(calls[9].options.method, "GET");
+    const dnsPayload = {
+      dns_main_list: [{ record_type: "mx", record_value1: "mail.example.test", record_value2: "10" }],
+      dns_sub_list: [{ sub_host: "autodiscover", record_type: "cname", record_value1: "mail.example.test" }],
+      ttl: 3600,
+      add_dns_to_current_setting: true
+    };
+    await dynadot.addDomainRecords("example.com", dnsPayload);
+    assert.equal(calls[10].url.pathname, "/restful/v2/domains/example.com/records");
+    assert.equal(calls[10].options.method, "POST");
+    assert.deepEqual(JSON.parse(calls[10].options.body), dnsPayload);
+    assert.equal(calls[10].options.headers.Authorization, "Bearer test-api-key");
+    assert.ok(calls[10].options.headers["X-Signature"]);
+    assert.throws(() => dynadot.addDomainRecords("example.com", { dns_main_list: [], dns_sub_list: [] }),
+      error => error.code === "DYNADOT_DNS_RECORDS_INVALID");
+    console.log("Dynadot API client tests passed (HMAC signatures, auth, search, TLD pricing, register, transfer, renewal and DNS read/append request construction).");
   } finally {
     global.fetch = originalFetch;
   }
