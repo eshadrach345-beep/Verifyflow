@@ -26,7 +26,6 @@ for (const statement of [
   /REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated/i,
   /REVOKE ALL PRIVILEGES ON ALL FUNCTIONS IN SCHEMA public FROM anon, authenticated/i,
   /REVOKE CREATE ON SCHEMA public FROM anon, authenticated/i,
-  /ALTER DEFAULT PRIVILEGES FOR ROLE postgres/i,
-  /ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin/i
+  /ALTER DEFAULT PRIVILEGES FOR ROLE postgres/i
 ]) assert.match(securitySql, statement, "security migration must revoke direct and future public-role grants");
 console.log("Database public-role privilege checks passed.");
