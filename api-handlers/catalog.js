@@ -5,6 +5,7 @@ const { sealCatalogProductToken } = require("../lib/catalog-token");
 const fivesim = require("../lib/fivesim");
 const voidmob = require("../lib/voidmob");
 const proxycheap = require("../lib/proxycheap");
+const { listManualServices } = require("../lib/manual-services");
 
 function json(res, status, body, cacheControl = "private, no-store") {
   res.statusCode = status;
@@ -221,6 +222,7 @@ module.exports = async function handler(req, res) {
   }
 
   const lockedMessage = "Offers are listed. Live purchases remain locked until payment and supplier fulfilment launch checks are confirmed.";
+  const manualServices = listManualServices();
   const body = {
     ok: true, country, updatedAt: new Date().toISOString(), currency: "USD",
     countries: countries.map(({ code, name }) => ({ code, name })),
@@ -232,9 +234,10 @@ module.exports = async function handler(req, res) {
       hlr: { ok: true, items: [], message: "Coming soon. HLR, MNP and number-type lookup are being prepared for VerifyFlow." },
       webphone: { ok: true, items: [], message: "Coming soon. The VerifyFlow WebPhone is being prepared." },
       proxies: { ok: true, items: proxyItems, message: proxyItems.length ? (proxyItems.some(item => item.orderingEnabled) ? null : lockedMessage) : "Mobile proxy offers are not currently available." },
-      dedicated: { ok: true, items: dedicatedItems, message: dedicatedItems.length ? "VoidMob monthly dedicated SMS number offers are listed." : "VoidMob has no dedicated SMS numbers listed at this time." }
+      dedicated: { ok: true, items: dedicatedItems, message: dedicatedItems.length ? "VoidMob monthly dedicated SMS number offers are listed." : "VoidMob has no dedicated SMS numbers listed at this time." },
+      hosting: { ok: true, items: manualServices, message: manualServices.length ? (manualServices.some(item => item.orderingEnabled) ? null : "Hosting and SSL prices are listed. Direct checkout will open after manual-fulfilment and live payment are enabled.") : "Hosting and SSL services are temporarily unavailable." }
     },
-    summary: { sms: items.length, rentals: rentalItems.length, esim: 0, proxies: proxyItems.length, dedicated: dedicatedItems.length, hlr: 0, webphone: 0 },
+    summary: { sms: items.length, rentals: rentalItems.length, esim: 0, proxies: proxyItems.length, dedicated: dedicatedItems.length, hosting: manualServices.length, hlr: 0, webphone: 0 },
     warnings
   };
   return json(res, 200, body, "public, s-maxage=30, stale-while-revalidate=120");
