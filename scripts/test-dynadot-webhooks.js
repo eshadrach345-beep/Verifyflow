@@ -24,7 +24,7 @@ assert.equal(classifyItem({ type: "Domain Registration", name: "example.com", st
 
 assert.equal(itemsOf({ order_item_list: [{ type: "Domain Registration" }] }).length, 1);
 assert.equal(itemsOf({ orderItemList: [{ type: "Domain Registration" }] }).length, 1);
-assert.equal(itemsOf({ Data: { OrderItemList: [{ Type: "Domain Registration" }] } }).length, 0);
+assert.equal(itemsOf(eventData({ Data: { OrderItemList: [{ Type: "Domain Registration" }] } })).length, 1);
 assert.equal(itemsOf({ OrderItemList: [{ Type: "Domain Registration" }] }).length, 1);
 assert.equal(classifyItem({ Type: "Domain Registration", Name: "example.com", Status: "Registered" }, order), "completed");
 assert.equal(classifyItem({ Type: "Domain Registration", Name: "example.com", Status: "Failed" }, order), "failed");
