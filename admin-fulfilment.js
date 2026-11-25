@@ -15,12 +15,6 @@
   };
   const approvedAutoProviders = new Set(["openprovider", "justanotherpanel", "proxycheap"]);
   const retiredProviders = new Set(["cloudzy", "bitcall", "fivesim", "voidmob", "namesilo", "resellerspanel"]);
-  const supplierBalanceMinor = snapshot => {
-    if (!snapshot) return null;
-    if (snapshot.balanceCents != null && Number.isSafeInteger(Number(snapshot.balanceCents))) return Number(snapshot.balanceCents);
-    if (snapshot.balance == null || !Number.isFinite(Number(snapshot.balance))) return null;
-    return Math.round(Number(snapshot.balance) * 100);
-  };
   async function loadQueue() {
     body.innerHTML = '<tr><td colspan="8" class="empty">Loading fulfilment queue…</td></tr>';
     try {
