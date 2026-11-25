@@ -6,9 +6,9 @@ process.env.DATABASE_URL = "postgres://verifyflow-test:secret@example.invalid/ve
 const { sealCatalogProductToken, openCatalogProductToken } = require("../lib/catalog-token");
 
 const source = {
-  provider: "bitcall",
+  provider: "fivesim",
   productType: "sms_otp",
-  productId: "ALPHA-GB-whatsapp",
+  productId: "whatsapp",
   country: "gb",
   countryCode: "GB_1"
 };
