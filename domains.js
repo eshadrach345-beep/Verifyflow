@@ -181,7 +181,17 @@
       const explanation = data.status === "not_supported" || (data.status === "available" && !supported)
         ? "VerifyFlow cannot register this extension yet. Please choose an extension marked Supported in the catalogue."
         : "Confirm the final price and availability at checkout before registering. Search results do not reserve a domain.";
-      result.innerHTML = '<div class="vf-domain-result"><strong>' + escapeHtml(data.domain) + '</strong><span class="vf-domain-status">' + label + '</span></div><p class="vf-domain-muted">' + explanation + '</p>';
+      const extensionPrice = domainExtensionRow(data.domain);
+      const registrationPrice = Number(data.retailPriceUsd) > 0
+        ? Number(data.retailPriceUsd)
+        : Number(extensionPrice?.retailRegistrationUsd || 0);
+      const priceLine = data.status === "available" && data.registrationSupported === true && registrationPrice > 0
+        ? '<p class="vf-domain-price">VerifyFlow registration price: <strong>' + money(registrationPrice) + ' USD / first year</strong> before applicable VAT.</p>'
+        : "";
+      const checkoutLine = data.status === "available" && supported && !domainOrderingEnabled
+        ? '<p class="vf-domain-muted">The domain may be available at the price shown, but checkout is temporarily paused while payment and registrar launch checks are completed. No payment has been taken.</p>'
+        : "";
+      result.innerHTML = '<div class="vf-domain-result"><strong>' + escapeHtml(data.domain) + '</strong><span class="vf-domain-status">' + label + '</span></div><p class="vf-domain-muted">' + explanation + '</p>' + priceLine + checkoutLine;
       selectedDomain = supported ? data.domain : "";
       selectedCheckoutKey = selectedDomain ? crypto.randomUUID() : "";
       updatePurchaseState();

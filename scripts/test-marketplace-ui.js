@@ -296,6 +296,9 @@ assert.ok(dashboard.includes("Not yet supported") === false, "Unsupported domain
 const domainsPage = fs.readFileSync("domains.js", "utf8");
 const domainCatalog = fs.readFileSync("api-handlers/domains/catalog.js", "utf8");
 const domainSearch = fs.readFileSync("api-handlers/domains/search.js", "utf8");
+assert.ok(domainsPage.includes("VerifyFlow registration price:") && domainsPage.includes("checkout is temporarily paused") &&
+  domainsPage.includes("data.retailPriceUsd"),
+  "Domain search must show the VerifyFlow retail registration price and clearly explain when checkout is paused.");
 assert.ok(domainsPage.includes("Not yet supported") && domainsPage.includes("registrationSupported") &&
   domainsPage.includes("transferSupported") && domainCatalog.includes("registrationSupportLabel") &&
   domainCatalog.includes("transferSupportLabel") && domainSearch.includes('status: "not_supported"') &&
