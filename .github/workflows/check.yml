@@ -12,6 +12,22 @@ permissions:
 jobs:
   syntax:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: verifyflow
+          POSTGRES_PASSWORD: verifyflow-test-only
+          POSTGRES_DB: verifyflow_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U verifyflow -d verifyflow_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DYNADOT_TEST_DATABASE_URL: postgres://verifyflow:verifyflow-test-only@localhost:5432/verifyflow_test
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
