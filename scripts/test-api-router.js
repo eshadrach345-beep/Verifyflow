@@ -82,7 +82,7 @@ async function main() {
 
   for (const route of [
     "cloudzy/catalog", "cloudzy/app", "cloudzy/quote", "orders/rdp-renewal",
-    "cron/cloudzy-renewals", "admin/cloudzy-lifecycle-test", "admin/webcall-config"
+    "cron/cloudzy-renewals", "admin/cloudzy-lifecycle-test", "admin/webcall-config", "proxies/catalog"
   ]) {
     const retired = await request(route);
     assert.equal(retired.status, 404, route + " must not be routable");
