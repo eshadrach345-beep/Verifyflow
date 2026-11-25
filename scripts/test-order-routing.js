@@ -59,7 +59,9 @@ assert.ok(cloudzy.includes('request("POST","/services"')&&cloudzy.includes("conf
 assert.ok(cloudzy.includes("/plan-capacity?planId="));
 assert.ok(["powerServer","rebuildServer","resizeServer","listSnapshots","listFirewallRules","listReservedIps"].every(x=>cloudzy.includes("async function "+x)));
 assert.ok(orderCreate.includes("paymentAmountMinor")&&orderCreate.includes("paymentCurrency"));
-assert.ok(orderCreate.includes(': { environment: "LIVE" }'));
+assert.ok(orderCreate.includes('const paymentMethod = String(body.paymentMethod || "wallet").toLowerCase();'));
+assert.ok(orderCreate.includes('if (paymentMethod !== "wallet")'));
+assert.ok(orderCreate.includes('const config = { environment: "LIVE" };'));
 assert.ok(orderCreate.includes('process.env.VERCEL_ENV === "production" && process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED !== "true"'));
 assert.ok(walletDeposit.includes('process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED !== "true"'));
 assert.ok(refresh.includes("refreshOrderFromSupplier"));
