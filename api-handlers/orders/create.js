@@ -4,7 +4,6 @@ const { randomBytes, randomUUID } = require("node:crypto");
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
 const { getSquadConfig, initiateSquadPayment } = require("../../lib/squad");
 const { createInvoice } = require("../../lib/nowpayments");
-const { quoteHlrProduct: quoteBitcallHlrProduct } = require("../../lib/bitcall");
 const fivesim = require("../../lib/fivesim");
 const voidmob = require("../../lib/voidmob");
 const { getCheckoutAmount } = require("../../lib/checkout-currency");
@@ -424,8 +423,8 @@ module.exports = async function handler(req, res) {
         return sendJson(res, 400, { ok: false, error: "That product selection does not match the selected service. Refresh the catalogue." });
       }
       selectedProvider = selection.provider;
-      if (selection.provider === "bitcall" && productType !== "hlr_lookup") {
-        return sendJson(res, 503, { ok: false, error: "Bitcall OTP and eSIM are no longer sold through the customer catalogue. Refresh the catalogue and choose the current product." });
+      if (selection.provider === "bitcall") {
+        return sendJson(res, 409, { ok: false, error: "This supplier has been retired. Refresh the catalogue and select an available VerifyFlow product." });
       }
       const input = {
         productId: selection.productId,
@@ -445,15 +444,12 @@ module.exports = async function handler(req, res) {
           ? await voidmob.quoteLongTermNumber(selection.productId, body.durationDays)
           : selection.provider === "voidmob" && productType === "dedicated_number"
             ? await voidmob.quoteDedicatedNumber(selection.country)
-            : selection.provider === "bitcall" && productType === "hlr_lookup"
-              ? await quoteBitcallHlrProduct(selection.productId, body.phoneNumbers)
-              : null;
+            : null;
       if (!quote) return sendJson(res, 400, { ok: false, error: "That supplier is no longer supported. Refresh the catalogue and choose an available product." });
     }
     traceCheckout("supplier_quote_ready");
 
     const fulfilmentSwitches = {
-      bitcall: Boolean(process.env.BITCALL_KEY_ID && process.env.BITCALL_API_SECRET) && process.env.BITCALL_FULFILMENT_ENABLED === "true" && process.env.BITCALL_AUTOBUY_CONFIRMED === "true",
       fivesim: Boolean(process.env.FIVESIM_API_KEY) && process.env.FIVESIM_FULFILMENT_ENABLED === "true" && process.env.FIVESIM_AUTOBUY_CONFIRMED === "true",
       voidmob: Boolean(process.env.VOIDMOB_API_KEY) && process.env.VOIDMOB_FULFILMENT_ENABLED === "true" && process.env.VOIDMOB_AUTOBUY_CONFIRMED === "true",
       justanotherpanel: process.env.JUSTANOTHERPANEL_FULFILMENT_ENABLED === "true" && process.env.JUSTANOTHERPANEL_AUTOBUY_CONFIRMED === "true",
@@ -685,12 +681,6 @@ module.exports = async function handler(req, res) {
       SUPPLIER_PRICE_INVALID: "A current product price could not be confirmed.",
       INVALID_PRODUCT: "Please select a valid product from the catalogue.",
       INVALID_CATALOG_SELECTION: "That product selection is no longer valid. Refresh the catalogue and try again.",
-      BITCALL_NOT_CONFIGURED: "This service is temporarily unavailable. Please contact support.",
-      BITCALL_EUR_USD_RATE_MISSING: "Product pricing is temporarily unavailable. Please contact support.",
-      BITCALL_EUR_USD_RATE_INVALID: "Product pricing is temporarily unavailable. Please contact support.",
-      BITCALL_CURRENCY_UNSUPPORTED: "This product is temporarily unavailable. Please contact support.",
-      BITCALL_HLR_NUMBERS_INVALID: "Enter valid international phone numbers, one per line.",
-      BITCALL_PRODUCT_UNAVAILABLE: "That product is no longer available. Refresh the catalogue and try again.",
       OPENPROVIDER_PRICING_NOT_CONFIGURED: "Business Email pricing is being configured. Please try again later.",
       MANUAL_SERVICE_NOT_FOUND: "Choose a valid VerifyFlow hosting or SSL product.",
       MANUAL_SERVICE_DETAILS_INVALID: "Enter the domain name and setup details before checkout.",
