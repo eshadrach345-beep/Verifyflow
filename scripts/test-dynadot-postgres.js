@@ -11,7 +11,7 @@ async function main() {
   const client = new Client({ connectionString, connectionTimeoutMillis: 10000 });
   await client.connect();
   try {
-    for (const role of ["anon", "authenticated", "service_role", "postgres", "supabase_admin"]) {
+    for (const role of ["anon", "authenticated", "service_role", "postgres"]) {
       const exists = await client.query("SELECT 1 FROM pg_roles WHERE rolname = $1", [role]);
       if (!exists.rowCount) await client.query("CREATE ROLE " + role + " NOLOGIN");
     }
@@ -56,9 +56,12 @@ async function main() {
     await client.query("GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO anon, authenticated, service_role");
     await client.query("GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated, service_role");
     await client.query("GRANT CREATE ON SCHEMA public TO anon, authenticated");
-    for (const role of ["postgres", "supabase_admin"]) {
+    await client.query("GRANT CREATE ON SCHEMA public TO postgres");
+    for (const role of ["postgres"]) {
       await client.query("ALTER DEFAULT PRIVILEGES FOR ROLE " + role + " IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated");
+      await client.query("ALTER DEFAULT PRIVILEGES FOR ROLE " + role + " IN SCHEMA public GRANT ALL ON TABLES TO service_role");
       await client.query("ALTER DEFAULT PRIVILEGES FOR ROLE " + role + " IN SCHEMA public GRANT ALL ON SEQUENCES TO anon, authenticated");
+      await client.query("ALTER DEFAULT PRIVILEGES FOR ROLE " + role + " IN SCHEMA public GRANT ALL ON SEQUENCES TO service_role");
       await client.query("ALTER DEFAULT PRIVILEGES FOR ROLE " + role + " IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated");
     }
     const securitySql = fs.readFileSync(path.join(directory, "030_restrict_public_role_privileges.sql"), "utf8");
@@ -70,6 +73,17 @@ async function main() {
       await client.query("ROLLBACK");
       throw new Error("030_restrict_public_role_privileges.sql failed: " + error.message);
     }
+    await client.query("SET ROLE postgres");
+    await client.query("CREATE TABLE public.vf_default_privilege_probe (id BIGSERIAL PRIMARY KEY, value TEXT)");
+    await client.query("RESET ROLE");
+    const futureTableAccess = await client.query(
+      "SELECT has_table_privilege('anon','public.vf_default_privilege_probe','SELECT') AS anon_select, " +
+      "has_table_privilege('authenticated','public.vf_default_privilege_probe','TRUNCATE') AS authenticated_truncate, " +
+      "has_table_privilege('service_role','public.vf_default_privilege_probe','SELECT') AS service_role_select"
+    );
+    assert.equal(futureTableAccess.rows[0].anon_select, false);
+    assert.equal(futureTableAccess.rows[0].authenticated_truncate, false);
+    assert.equal(futureTableAccess.rows[0].service_role_select, true);
     const anonTableAccess = await client.query(
       "SELECT has_table_privilege('anon','public.vf_orders','SELECT') AS can_select, " +
       "has_table_privilege('anon','public.vf_orders','TRUNCATE') AS can_truncate, " +
