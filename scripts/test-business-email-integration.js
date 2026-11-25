@@ -110,6 +110,21 @@ async function testDynadotDnsSetupAppendsSafely() {
     assert.ok(body.dns_sub_list.some(row => row.sub_host === "selector1._domainkey"));
     assert.ok(calls[0].options.headers.Authorization === "Bearer test-dynadot-key");
     assert.ok(calls[1].options.headers["X-Signature"], "DNS write must use the authenticated Dynadot HMAC client");
+
+    const externalNameserverCalls = [];
+    global.fetch = async (url, options = {}) => {
+      externalNameserverCalls.push({ url: new URL(String(url)), options });
+      return new Response(JSON.stringify({
+        code: 200, message: "success",
+        data: { glue_info: { dns_main_list: [], dns_sub_list: [], glue_type: "name_servers" } }
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    };
+    await assert.rejects(
+      () => businessEmail.configureDynadotDns("example.com", []),
+      error => error.code === "BUSINESS_EMAIL_DNS_NOT_DYNADOT"
+    );
+    assert.equal(externalNameserverCalls.length, 1,
+      "a third-party nameserver domain must not receive a Dynadot DNS write");
   } finally {
     global.fetch = previousFetch;
     for (const [key, value] of Object.entries(previous)) {
