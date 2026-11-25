@@ -139,6 +139,17 @@ async function main() {
       code: 200,
       data: { domain_name: domain, expiration_date: 1893456000000, status: "active" }
     });
+    const supplierOrders = {
+      "700002": {
+        order_id: "700002", status: "Pending",
+        order_item_list: [{ type: "Domain Transfer", name: "transfer.example.co.uk", status: "Waiting" }]
+      },
+      "700003": {
+        order_id: "700003", status: "Pending",
+        order_item_list: [{ type: "Domain Renewal", name: "owned.com", status: "Waiting" }]
+      }
+    };
+    dynadot.getOrder = async orderId => ({ code: 200, data: supplierOrders[String(orderId)] || {} });
     let registrationCalls = 0;
     let transferCalls = 0;
     let renewalCalls = 0;
@@ -275,6 +286,27 @@ async function main() {
     assert.equal(transferOrder.rows[0].metadata.checkout.supplierInput.authCode, undefined,
       "transfer authorization codes must not be stored in order metadata");
 
+    const refreshHandler = require("../api-handlers/orders/refresh");
+    async function refreshOrder(orderId) {
+      const res = response();
+      await refreshHandler({ method: "POST", headers: {}, body: { orderId } }, res);
+      return { status: res.statusCode, body: JSON.parse(res.body || "{}") };
+    }
+    const pendingTransfer = await refreshOrder(transferOrder.rows[0].id);
+    assert.equal(pendingTransfer.status, 200);
+    assert.equal(pendingTransfer.body.order.status, "processing");
+    supplierOrders["700002"] = {
+      order_id: "700002", status: "Completed",
+      order_item_list: [{ type: "Domain Transfer", name: "transfer.example.co.uk", status: "Transferred" }]
+    };
+    const completedTransfer = await refreshOrder(transferOrder.rows[0].id);
+    assert.equal(completedTransfer.status, 200);
+    assert.equal(completedTransfer.body.order.status, "completed");
+    const transferAfterRefresh = await pool.query(
+      "SELECT status FROM vf_orders WHERE id=$1", [transferOrder.rows[0].id]
+    );
+    assert.equal(transferAfterRefresh.rows[0].status, "completed");
+
     const renewal = await submit(commerce.renew, {
       domain: "owned.com",
       years: 1,
@@ -289,6 +321,13 @@ async function main() {
     assert.equal(renewalOrder.rows[0].provider, "dynadot");
     assert.equal(renewalOrder.rows[0].product_type, "domain_renewal");
     assert.equal(renewalOrder.rows[0].supplier_order_id, "700003");
+    supplierOrders["700003"] = {
+      order_id: "700003", status: "Completed",
+      order_item_list: [{ type: "Domain Renewal", name: "owned.com", status: "Renewed by Owner" }]
+    };
+    const completedRenewal = await refreshOrder(renewalOrder.rows[0].id);
+    assert.equal(completedRenewal.status, 200);
+    assert.equal(completedRenewal.body.order.status, "completed");
 
     const rejected = await submit(commerce.purchase, {
       domain: "reject.example.net", years: 1, checkoutKey: "checkout_rejected_order_0001", contact
