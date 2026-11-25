@@ -16,15 +16,22 @@ Last updated: 2026-11-25
 | NameSilo | Domain registration, transfer and renewal | Domain extension support is determined by the live supported catalogue. |
 | Openprovider | Business Email | Current mailbox provisioning integration. |
 
-## Retired or inactive suppliers / product listings
+## Explicitly cancelled suppliers
 
-| Name | Status | Required handling |
+| Supplier | Status | Required handling |
 |---|---|---|
-| Bitcall | **Cancelled by owner on 2026-11-25** | Do not use as an OTP, eSIM or HLR supplier. The active adapter, admin supplier connection, launch checks, and Bitcall checkout path have been removed. Historical Bitcall order records may remain for audit; they must be sent to manual reconciliation only. Never call Bitcall, auto-retry, or auto-refund them based solely on supplier retirement. |
-| Peakerr | **Retired** | Migration `015_retire_peakerr_catalogue.sql` retires its published catalogue and supplier funding settings. Do not restore its catalogue or supplier integration. |
-| HeroSMS | **Legacy / inactive identifier** | Appears only in historical database constraint values; it is not in the current active supplier catalogue or fulfilment registry. Do not reactivate without explicit owner approval. |
-| GrizzlySMS | **Legacy / inactive identifier** | Appears only in historical database constraint values; it is not in the current active supplier catalogue or fulfilment registry. Do not reactivate without explicit owner approval. |
-| Titan Business Email listing | **Old listing retired / replaced** | The old Titan-branded request card is not an active supplier route. Current Business Email provisioning is through Openprovider. |
+| Bitcall | **Cancelled by owner on 2026-11-25** | Do not use as an OTP, eSIM or HLR supplier. Its active adapter, admin supplier connection, launch checks, and checkout path are being removed. Historical Bitcall order records may remain for audit and manual reconciliation only. Never call Bitcall, auto-retry, or auto-refund them solely because the supplier was cancelled. |
+
+## Other historical integrations and catalogue changes
+
+The following names occur in historical code, environment variables, migrations or old listings. Their presence there does **not** mean the owner explicitly cancelled the supplier. Do not infer a cancellation or reactivate an integration without checking the owner's latest decision.
+
+| Name | What is known |
+|---|---|
+| Peakerr | A migration retires its published catalogue and funding settings. This is a catalogue/database change, not proof that the owner explicitly cancelled the supplier. |
+| HeroSMS / GrizzlySMS | Legacy supplier identifiers and environment variables remain in the project. Current active status requires confirmation; do not enable them automatically. |
+| Titan Business Email listing | The old Titan-branded customer request card was replaced by the current Openprovider Business Email checkout. This records a product-listing replacement, not a confirmed cancellation of the underlying supplier account. |
+| Monnify | Historical payment-provider configuration/schema remains. It is not an active supplier settlement route in the current supplier list. Do not infer a supplier cancellation from this. |
 
 ## Payment providers (not suppliers)
 
@@ -40,7 +47,7 @@ Old migrations and stored order rows may retain historical provider strings so e
 
 ## Rules for future changes
 
-1. Check this register before adding or restoring any supplier.
+1. Check this register and the owner's latest explicit decisions before adding, restoring, or cancelling any supplier.
 2. Keep shared pricing utilities supplier-neutral.
 3. A retired provider must not appear in customer catalogues, admin supplier controls, launch-readiness requirements, or automatic fulfilment switches.
 4. Preserve historical records where required, but do not make new purchases or automatic retry attempts against retired suppliers.
