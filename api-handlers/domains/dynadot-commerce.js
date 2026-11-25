@@ -388,7 +388,7 @@ function makeHandler(kind) {
         if (!(supplierPriceUsd > 0)) return sendJson(res, 503, { ok: false, error: "Dynadot has not returned a reliable price for this registration term. No payment was taken." });
         productType = "domain_registration";
         supplierInput = {};
-        snapshot = { premium: false };
+        snapshot = { premium: false, tld: tldPrice.normalized.tld };
       } else if (kind === "transfer") {
         if (years !== 1) return sendJson(res, 400, { ok: false, error: "Dynadot domain transfers are submitted as a one-year term." });
         const authCode = String(body.authCode || "").trim();
@@ -400,7 +400,7 @@ function makeHandler(kind) {
         if (!(supplierPriceUsd > 0)) return sendJson(res, 409, { ok: false, error: "Dynadot has not returned a reliable transfer price for this extension. No payment was taken." });
         productType = "domain_transfer";
         supplierInput = { authCodeProvided: true };
-        snapshot = { years: 1 };
+        snapshot = { years: 1, tld: tldPrice.normalized.tld };
       } else {
         if (years !== 1) return sendJson(res, 400, { ok: false, error: "Choose a one-year renewal term." });
         const pool = getPool();
