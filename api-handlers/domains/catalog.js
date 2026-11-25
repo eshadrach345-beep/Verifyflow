@@ -10,11 +10,11 @@ function firstPrice(value){
 function normalizeTld(item){
  const tld=String(item?.tld||"").trim().toLowerCase().replace(/^\./,"");
  if(!/^[a-z0-9-]{2,63}$/.test(tld))return null;
- const registrationUsd=firstPrice(item.all_years_register_price??item.registration_price);
- const renewalUsd=firstPrice(item.all_years_renew_price??item.renewal_price);
- const transferUsd=firstPrice(item.transfer_price);
+ const registrationUsd=firstPrice(item.all_years_register_price??item.allYearsRegisterPrice??item.registration_price??item.registrationPrice);
+ const renewalUsd=firstPrice(item.all_years_renew_price??item.allYearsRenewPrice??item.renewal_price??item.renewalPrice);
+ const transferUsd=firstPrice(item.transfer_price??item.transferPrice);
  if(!registrationUsd)return null;
- return {tld:"."+tld,registrationUsd,renewalUsd,transferUsd,currency:String(item.currency||"USD").toUpperCase(),priceUnit:String(item.price_unit||"year")};
+ return {tld:"."+tld,registrationUsd,renewalUsd,transferUsd,currency:String(item.currency||item.currencyType||"USD").toUpperCase(),priceUnit:String(item.price_unit||item.priceUnit||"year")};
 }
 module.exports=async function handler(req,res){
  if(req.method!=="GET"){res.setHeader("Allow","GET");return json(res,405,{ok:false,error:"Method not allowed."});}
@@ -24,9 +24,9 @@ module.exports=async function handler(req,res){
   for(let page=0;page<20;page++){
    const reply=await dynadot.getTldPrices({currency:"usd",page,pageSize:100});
    const data=reply?.data||{};
-   const pageRows=Array.isArray(data.tld_price_list)?data.tld_price_list:[];
+   const pageRows=Array.isArray(data.tld_price_list)?data.tld_price_list:Array.isArray(data.tldPriceList)?data.tldPriceList:[];
    rows.push(...pageRows);
-   if(pageRows.length<100 || data.has_next_page===false || data.pagination_result?.has_next_page===false)break;
+   if(pageRows.length<100 || data.has_next_page===false || data.hasNextPage===false || data.pagination_result?.has_next_page===false || data.paginationResult?.hasNextPage===false)break;
   }
   const items=rows.map(normalizeTld).filter(Boolean);
   if(!items.length)return json(res,502,{ok:false,error:"Dynadot returned no usable domain prices."});
