@@ -29,7 +29,7 @@ async function readRawBody(req) {
   return Buffer.concat(chunks);
 }
 function parseWebhookTimestamp(value) {
-  if (typeof value === "number" || (typeof value === "string" && /^\\d+$/.test(value.trim()))) {
+  if (typeof value === "number" || (typeof value === "string" && /^[0-9]+$/.test(value.trim()))) {
     const numeric = Number(value);
     if (!Number.isFinite(numeric) || numeric <= 0) return null;
     const milliseconds = numeric < 1e12 ? numeric * 1000 : numeric;
