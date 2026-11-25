@@ -104,8 +104,8 @@ async function createWalletOrder({ user, checkoutKey, productType, selectedProvi
       await businessEmail.persistCheckoutSelection(client, { userId: user.id, orderId, quote });
     }
     await client.query(
-      "INSERT INTO vf_payments (order_id, payment_reference, currency, amount_minor, status) " +
-      "VALUES ($1, $2, 'USD', $3, 'paid')",
+      "INSERT INTO vf_payments (order_id, payment_reference, currency, amount_minor, status, provider, verified_at) " +
+      "VALUES ($1, $2, 'USD', $3, 'paid', 'wallet', NOW())",
       [orderId, walletReference, tax.totalUsdMinor]
     );
     await postWalletTransaction(client, {
