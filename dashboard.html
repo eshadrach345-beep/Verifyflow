@@ -706,20 +706,19 @@ html,body{background:var(--vfr-bg)!important}
   .catalog-item-detail{font-size:10px;line-height:1.45;min-height:2.9em;max-height:2.9em}
 }
 </style>
-<style id="vf-mobile-catalog-and-cloudzy-picker">
-/* Full-width, searchable Cloudzy app browser */
-.vf-cloudzy-app-label{display:grid;gap:7px}
-.vf-cloudzy-app-list{max-height:340px;overflow-y:auto;overscroll-behavior:contain;border:1px solid #c8d0d2;border-radius:9px;background:#fff;padding:8px;margin:0 0 8px;box-shadow:0 8px 24px rgba(15,17,17,.12)}
-.vf-cloudzy-app-list[hidden]{display:none}
-.vf-cloudzy-app-group{margin:0 0 10px}
-.vf-cloudzy-app-group:last-child{margin-bottom:0}
-.vf-cloudzy-app-group h4{position:sticky;top:-8px;z-index:2;margin:0;padding:9px 8px;background:#eef4f5;color:#334d58;font:800 12px/1.3 Inter,Arial,sans-serif}
-.vf-cloudzy-app-group h4 small{float:right;color:#647882}
-.vf-cloudzy-app-option{display:grid;gap:3px;width:100%;padding:10px 9px;border:0;border-bottom:1px solid #edf0f0;background:#fff;color:#15232b;text-align:left;cursor:pointer}
-.vf-cloudzy-app-option:hover,.vf-cloudzy-app-option:focus{background:#eef7f8;outline:2px solid #007185;outline-offset:-2px}
-.vf-cloudzy-app-option strong{font-size:13px;line-height:1.35}
-.vf-cloudzy-app-option small{font-size:11px;line-height:1.4;color:#66727b}
-.vf-cloudzy-app-empty{padding:16px;color:#66727b;font-size:13px}
+<style id="vf-mobile-catalog-and-manual-services">
+
+
+
+
+
+
+
+
+
+
+
+
 .catalog-hosting .catalog-item-detail{display:block!important;overflow:visible!important;max-height:none!important;min-height:0!important;-webkit-line-clamp:unset!important;line-clamp:unset!important}
 .catalog-hosting .catalog-item-copy{min-height:0!important}
 @media(max-width:700px){
@@ -743,7 +742,7 @@ html,body{background:var(--vfr-bg)!important}
  .vf-buy-area select,.vf-buy-area input{min-height:46px;font-size:15px}
  .vf-buy-area textarea{min-height:92px;font-size:15px}
  .vf-buy-button{width:100%;min-height:46px;white-space:normal}
- .vf-cloudzy-app-list{max-height:280px}
+
  .catalog-tabs{overflow-x:auto;flex-wrap:nowrap;white-space:nowrap}
 }
 </style>
@@ -752,7 +751,7 @@ html,body{background:var(--vfr-bg)!important}
 <button class="vf-location" id="vf-category-toggle" type="button" aria-expanded="false" aria-controls="vf-category-menu"><small>Explore</small><strong>All products <span aria-hidden="true">⌄</span></strong></button>
 <form class="vf-search" action="/dashboard.html#catalogue" method="get" role="search"><label class="sr-only" for="vf-dash-search">Search all products</label><input id="vf-dash-search" name="search" type="search" placeholder="Search every product, service or country..." autocomplete="off"><button type="submit" aria-label="Search all products">⌕</button></form>
 <a class="vf-account" href="/account.html"><small>Your space</small><strong>Sign in / Account</strong></a></div>
-<nav class="vf-subnav" aria-label="Product categories"><a href="#catalogue" data-nav-category="all">☰ <b>All products</b></a><a href="#catalogue" data-nav-category="esim">eSIM · Coming soon</a><a href="#catalogue" data-nav-category="sms">OTP verification</a><a href="#catalogue" data-nav-category="hlr">HLR · Coming soon</a><a href="#catalogue" data-nav-category="webphone">WebPhone · Coming soon</a><a href="/account.html#panel-wallet">Top up</a><a href="#catalogue" data-nav-category="marketing">Social Media Boosters</a><a href="#catalogue" data-nav-category="hosting">Hosting &amp; SSL</a><a href="/domains.html">Domain Names</a></nav></header><div class="vf-category-backdrop" id="vf-category-backdrop" hidden></div><aside class="vf-category-menu" id="vf-category-menu" role="dialog" aria-modal="true" aria-label="All VerifyFlow services" hidden><div class="vf-category-menu-head"><div><span>VERIFYFLOW MARKETPLACE</span><strong>Explore every service</strong></div><button type="button" id="vf-category-close" aria-label="Close services menu">×</button></div><a href="#catalogue" data-menu-category="all">☰ All products</a><a href="#catalogue" data-menu-category="sms">✉ SMS verification</a><a href="#catalogue" data-menu-category="rentals">◉ Number rentals</a><a href="#catalogue" data-menu-category="dedicated">▣ Dedicated numbers</a><a href="#catalogue" data-menu-category="hlr">⌕ HLR · Coming soon</a><a href="#catalogue" data-menu-category="webphone">☎ WebPhone · Coming soon</a><a href="#catalogue" data-menu-category="esim">⌁ eSIM · Coming soon</a><a href="#catalogue" data-menu-category="proxies">◎ Mobile proxies</a><a href="#catalogue" data-menu-category="marketing">✦ Social Media Boosters</a><a href="#catalogue" data-menu-category="rdp">▣ Cloud Servers &amp; Apps</a><a href="#catalogue" data-menu-category="hosting">▤ Hosting &amp; SSL</a><a href="/domains.html">🌐 Domain Names</a></aside><main class="dash-shell">
+<nav class="vf-subnav" aria-label="Product categories"><a href="#catalogue" data-nav-category="all">☰ <b>All products</b></a><a href="#catalogue" data-nav-category="esim">eSIM · Coming soon</a><a href="#catalogue" data-nav-category="sms">OTP verification</a><a href="#catalogue" data-nav-category="hlr">HLR · Coming soon</a><a href="#catalogue" data-nav-category="webphone">WebPhone · Coming soon</a><a href="/account.html#panel-wallet">Top up</a><a href="#catalogue" data-nav-category="marketing">Social Media Boosters</a><a href="#catalogue" data-nav-category="hosting">Hosting &amp; SSL</a><a href="/domains.html">Domain Names</a></nav></header><div class="vf-category-backdrop" id="vf-category-backdrop" hidden></div><aside class="vf-category-menu" id="vf-category-menu" role="dialog" aria-modal="true" aria-label="All VerifyFlow services" hidden><div class="vf-category-menu-head"><div><span>VERIFYFLOW MARKETPLACE</span><strong>Explore every service</strong></div><button type="button" id="vf-category-close" aria-label="Close services menu">×</button></div><a href="#catalogue" data-menu-category="all">☰ All products</a><a href="#catalogue" data-menu-category="sms">✉ SMS verification</a><a href="#catalogue" data-menu-category="rentals">◉ Number rentals</a><a href="#catalogue" data-menu-category="dedicated">▣ Dedicated numbers</a><a href="#catalogue" data-menu-category="hlr">⌕ HLR · Coming soon</a><a href="#catalogue" data-menu-category="webphone">☎ WebPhone · Coming soon</a><a href="#catalogue" data-menu-category="esim">⌁ eSIM · Coming soon</a><a href="#catalogue" data-menu-category="proxies">◎ Mobile proxies</a><a href="#catalogue" data-menu-category="marketing">✦ Social Media Boosters</a><a href="#catalogue" data-menu-category="rdp">▣ RDP &amp; VPS · Manual quote</a><a href="#catalogue" data-menu-category="hosting">▤ Hosting &amp; SSL</a><a href="/domains.html">🌐 Domain Names</a></aside><main class="dash-shell">
 <div class="dash-wrap">
   <a class="dash-crumb" href="/">← BACK TO HOME</a>
   <div class="dash-heading">
@@ -828,7 +827,7 @@ html,body{background:var(--vfr-bg)!important}
       <button class="catalog-tab" data-catalog-tab="hlr" type="button" aria-selected="false">HLR · Coming soon</button>
       <button class="catalog-tab" data-catalog-tab="webphone" type="button" aria-selected="false">WebPhone · Coming soon</button>
       <button class="catalog-tab" data-catalog-tab="marketing" type="button" aria-selected="false">Social Media Boosters</button>
-      <button class="catalog-tab" data-catalog-tab="rdp" type="button" aria-selected="false">Cloud Servers &amp; Apps</button>
+      <button class="catalog-tab" data-catalog-tab="rdp" type="button" aria-selected="false">RDP &amp; VPS · Manual quote</button>
       <button class="catalog-tab" data-catalog-tab="hosting" type="button" aria-selected="false">Hosting &amp; SSL</button>
     </div>
     <div class="catalog-state-row"><div class="catalog-status" id="catalog-status" aria-live="polite">Loading all product categories…</div><span class="catalog-live-indicator"><i></i> Live listings</span></div>
@@ -874,7 +873,7 @@ html,body{background:var(--vfr-bg)!important}
  const ordersPanel=document.getElementById("customer-orders");
  const ordersList=document.getElementById("orders-list");
  const ordersCount=document.getElementById("orders-count");
- const categoryLabels={all:"All products",sms:"SMS verification",rentals:"Long-term numbers",esim:"eSIM plans",proxies:"Mobile proxies",dedicated:"Dedicated numbers",hlr:"HLR lookup",webphone:"WebPhone",marketing:"Social Media Boosters",rdp:"Cloud Servers & Apps",hosting:"Hosting & SSL"};
+ const categoryLabels={all:"All products",sms:"SMS verification",rentals:"Long-term numbers",esim:"eSIM plans",proxies:"Mobile proxies",dedicated:"Dedicated numbers",hlr:"HLR lookup",webphone:"WebPhone",marketing:"Social Media Boosters",rdp:"RDP & VPS · Manual quote",hosting:"Hosting & SSL"};
  const categoryKeys=["sms","rentals","dedicated","esim","proxies","hlr","webphone","marketing","rdp","hosting"];
  const params=new URLSearchParams(window.location.search);
  const requestedCategory=params.get("category");
@@ -1016,12 +1015,6 @@ html,body{background:var(--vfr-bg)!important}
    const description=String(x.description||"Prices include the VerifyFlow retail margin. Payment is followed by manual order fulfilment.");
    return card("hosting",x.name||"VerifyFlow hosting service",String(x.category||"Hosting")+" · "+String(x.billingLabel||"one-time"),specifications||description,
     x.priceCents,x.billingLabel||"before applicable tax",x.orderingEnabled===true?"AVAILABLE":"ORDERS PAUSED","USD","",key,productDataAttribute);
-  }
-  if(category==="rdp"){
-   const specs=[x.cpuCores?x.cpuCores+" vCPU":null,x.memoryMb?Math.round(x.memoryMb/1024*10)/10+" GB RAM":null,x.diskGb?x.diskGb+" GB NVMe":null,x.bandwidthTb?x.bandwidthTb+" TB transfer":null].filter(Boolean).join(" · ");
-   const families=Array.isArray(x.osTemplates)?[...new Set(x.osTemplates.map(os=>String(os.family||"").toLowerCase()).filter(Boolean))]:[];
-   const serverKinds=[families.includes("linux")?"Linux VPS":null,families.includes("windows")?"Windows RDP":null].filter(Boolean);
-   return card("rdp",x.title||"Cloudzy Cloud Server",specs||"Cloud server plan",(serverKinds.length?serverKinds.join(" · ")+" · ":"")+"Deploy Linux, Windows or a One-Click App through one Cloudzy server workflow.",x.priceCents,"from · live configuration quote before checkout",x.orderingEnabled?"AVAILABLE":"ORDERS PAUSED",x.currency,"",key,productDataAttribute);
   }
   if(category==="sms"){
    const title=x.name||"SMS verification";
@@ -1285,6 +1278,11 @@ html,body{background:var(--vfr-bg)!important}
   }
   results.sort((a,b)=>a.category===b.category&&a.category==="sms"?Number(a.item.priceCents||0)-Number(b.item.priceCents||0)||smsPopularity(a.item)-smsPopularity(b.item):0);
   if(!results.length){
+   if(active==="rdp"){
+    empty("RDP & VPS · Manual quote","RDP and VPS are not sold through automatic supplier checkout. Contact VerifyFlow for availability, configuration and a confirmed manual quote.");
+    grid.insertAdjacentHTML("beforeend",'<p class="catalog-empty-action"><a class="vf-buy-button" href="/support.html">Request a server quote</a></p>');
+    status.textContent="Manual RDP/VPS requests";return;
+   }
    if(active==="esim"){
     empty("eSIM Coming soon","We are preparing eSIM plans for VerifyFlow. Listings and purchases will appear here when the service is ready.");
     status.textContent="eSIM Coming soon";return;
@@ -1383,11 +1381,7 @@ html,body{background:var(--vfr-bg)!important}
    const response=await fetch("/api/catalog?country="+encodeURIComponent(country),{headers:{Accept:"application/json"},cache:"default"});
    const data=await response.json();
    if(!response.ok||!data.sections)throw new Error("Please refresh again shortly.");
-   try {
-    const rdpResponse=await fetch("/api/cloudzy/catalog",{headers:{Accept:"application/json"},cache:"no-store"});
-    const rdpData=await rdpResponse.json();
-    data.sections.rdp={ok:Boolean(rdpResponse.ok&&rdpData.ok),items:Array.isArray(rdpData.items)?rdpData.items:[],message:rdpData.message||null};
-   } catch { data.sections.rdp={ok:false,items:[],message:"Cloudzy RDP catalogue is temporarily unavailable."}; }
+   data.sections.rdp={ok:true,items:[],message:"RDP and VPS orders are arranged manually. Request a quote from VerifyFlow support."};
    // Import all Proxy-Cheap service families and plans. The rotating-mobile
    // offer is already priced by /api/catalog; other families stay visible but
    // cannot be purchased until their configuration and live price are verified.
