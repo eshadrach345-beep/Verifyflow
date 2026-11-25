@@ -510,7 +510,7 @@
    if(order.product_type==="domain_renewal"){
     add("Previous expiration",data.previous_expiry?dateLabel(data.previous_expiry):null);
     add("New expiration",data.expires_at?dateLabel(data.expires_at):null);
-    if(!data.expires_at) add("Renewal status","Awaiting NameSilo confirmation");
+    if(!data.expires_at) add("Renewal status",data.status==="completed"?"Renewal confirmed by Dynadot; updated expiration date is being checked":"Awaiting Dynadot confirmation");
    }
   }
   if(order.product_type==="sms_otp"||order.product_type==="long_term_number"||order.product_type==="dedicated_number"){
