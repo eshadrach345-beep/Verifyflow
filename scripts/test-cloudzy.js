@@ -53,6 +53,10 @@ async function main() {
       payload = { data: { grandTotalCents: 1500, subtotalMonthlyCents: 1500, currency: "USD" } };
     } else if (String(url).includes("/plan-capacity?")) {
       payload = { data: { capacityKnown: true, available: true } };
+    } else if (String(url).endsWith("/services") && options.method === "GET") {
+      payload = { data: [{ id: "server-123", hostname: "vf-test" }] };
+    } else if (String(url).endsWith("/services/server-123") && options.method === "DELETE") {
+      payload = { data: { id: "server-123", deleted: true } };
     } else if (String(url).endsWith("/services") && options.method === "POST") {
       payload = { data: { id: "server-123", state: "provisioning" } };
     } else if (String(url).endsWith("/services/server-123") && options.method === "PATCH") {
@@ -106,6 +110,11 @@ async function main() {
     assert.deepEqual(JSON.parse(createCall.options.body).config, { ocaName: "wordpress", ocaParams: { adminPassword: "safe-test-value" } });
     assert.equal(cloudzy.extractIpAddress({ ipAddress: "192.0.2.10" }), "192.0.2.10");
     assert.equal(cloudzy.extractPassword({ password: "sample" }), "sample");
+    const listedServers = await cloudzy.listServers();
+    assert.equal(listedServers[0].hostname, "vf-test");
+    const deleted = await cloudzy.deleteServer("server-123");
+    assert.equal(deleted.deleted, true);
+    assert.ok(calls.some(call => call.url.endsWith("/services/server-123") && call.options.method === "DELETE"));
     const server = await cloudzy.getServer("server-123");
     assert.equal(cloudzy.extractNextRenewalAt(server), "2026-12-22T00:00:00.000Z");
     assert.equal(cloudzy.extractAutoRenew(server), false);
