@@ -50,6 +50,15 @@ assert.ok(REQUIRED_MIGRATIONS.includes("021_proxycheap_mobile_proxies"));
 assert.ok(REQUIRED_MIGRATIONS.includes("022_proxycheap_webhook_events"));
 assert.ok(REQUIRED_MIGRATIONS.includes("023_restore_current_rdp_wallet_schema"));
 assert.ok(REQUIRED_TABLES.includes("vf_proxycheap_webhook_events"));
+assert.equal(get(complete, "cloudzy_api").status, "needs_action");
+assert.equal(get(complete, "ngn_exchange_rate").status, "needs_action");
+const configuredCloudzyAndRate = buildLaunchChecks(makeEnv({
+  CLOUDZY_TOKEN: "cloudzy-token-present",
+  CLOUDZY_API_BASE_URL: "https://dash.cloudzy.com/api",
+  VERIFYFLOW_USD_NGN_RATE: "1450.25"
+}), readyDatabase());
+assert.equal(get(configuredCloudzyAndRate, "cloudzy_api").status, "review");
+assert.equal(get(configuredCloudzyAndRate, "ngn_exchange_rate").status, "review");
 assert.equal(get(complete, "cloudzy_renewal_cron").status, "needs_action");
 const cronReady = buildLaunchChecks(makeEnv({ CRON_SECRET: "cron-secret-present" }), readyDatabase());
 assert.equal(get(cronReady, "cloudzy_renewal_cron").status, "review");
@@ -87,5 +96,5 @@ assert.equal(noSecretsReturned.includes("jap-key-present"), false);
 assert.equal(noSecretsReturned.includes("proxy-key-present"), false);
 assert.equal(noSecretsReturned.includes("proxy-secret-present"), false);
 assert.equal(noSecretsReturned.includes("proxy-webhook-secret-present"), false);
-assert.equal(noSecretsReturned.includes("squad-secret-present"), false);
+assert.equal(noSecretsReturned.includes("squad-secret-present"), false);\nassert.equal(noSecretsReturned.includes("cloudzy-token-present"), false);
 console.log("Launch readiness checks passed (database, migrations, Bitcall/JAP gates and secret redaction).");
