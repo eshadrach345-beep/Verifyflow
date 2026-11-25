@@ -9,14 +9,14 @@ const { normalizeTld } = require("./catalog");
 const { validateRegistrationContact } = require("../../lib/namesilo-commerce");
 const { replayDynadotEvents } = require("../../lib/dynadot-webhooks");
 
-const DOMAIN_RE = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/;
+const DOMAIN_RE = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 const CHECKOUT_RE = /^[A-Za-z0-9_-]{20,80}$/;
 
 function clean(value, max) {
-  return String(value || "").trim().replace(/\\s+/g, " ").slice(0, max);
+  return String(value || "").trim().replace(/\s+/g, " ").slice(0, max);
 }
 function validDomain(value) {
-  const domain = clean(value, 253).toLowerCase().replace(/^https?:\\/\\//, "").replace(/\\/$/, "");
+  const domain = clean(value, 253).toLowerCase().replace(/^https?:\/\//, "").replace(/\/$/, "");
   return DOMAIN_RE.test(domain) ? domain : "";
 }
 function getMarkup(env = process.env) {
@@ -43,7 +43,7 @@ function priceForYears(value, years) {
 }
 function apiOrderId(reply) {
   const value = reply?.data?.order_id ?? reply?.data?.orderId ?? reply?.order_id ?? reply?.orderId;
-  return /^\\d{1,30}$/.test(String(value ?? "")) ? String(value) : "";
+  return /^\d{1,30}$/.test(String(value ?? "")) ? String(value) : "";
 }
 function buildRegistrantContact(contact) {
   const validated = validateRegistrationContact(contact || {});
@@ -53,7 +53,7 @@ function buildRegistrantContact(contact) {
     error.code = "DYNADOT_CONTACT_INVALID";
     throw error;
   }
-  const phone = validated.phone.match(/^\\+([1-9]\\d{0,2})\\.(\\d{4,14})$/);
+  const phone = validated.phone.match(/^\+([1-9]\d{0,2})\.(\d{4,14})$/);
   if (!phone) {
     const error = new Error("Enter the phone number with its country code, for example +234.8012345678.");
     error.status = 400;
@@ -74,7 +74,7 @@ function buildRegistrantContact(contact) {
 }
 function expiryDate(value) {
   if (value === null || value === undefined || value === "") return null;
-  if (typeof value === "number" || /^\\d{10,13}$/.test(String(value))) {
+  if (typeof value === "number" || /^\d{10,13}$/.test(String(value))) {
     const number = Number(value);
     const date = new Date(number > 100000000000 ? number : number * 1000);
     return Number.isNaN(date.getTime()) ? null : date;
@@ -108,7 +108,7 @@ async function getTldPrice(domain) {
         data.pagination_result?.has_next_page === false || data.paginationResult?.hasNextPage === false) break;
   }
   const extension = domain.split(".").slice(1).join(".");
-  const matching = rows.filter(row => String(row?.tld || "").replace(/^\\./, "").toLowerCase() === extension)
+  const matching = rows.filter(row => String(row?.tld || "").replace(/^\./, "").toLowerCase() === extension)
     .sort((a, b) => String(b?.tld || "").length - String(a?.tld || "").length)[0];
   if (!matching) {
     const error = new Error("Dynadot has not returned a price for this domain extension.");
@@ -383,7 +383,7 @@ function makeHandler(kind) {
       } else if (kind === "transfer") {
         if (years !== 1) return sendJson(res, 400, { ok: false, error: "Dynadot domain transfers are submitted as a one-year term." });
         const authCode = String(body.authCode || "").trim();
-        if (!authCode || authCode.length > 256 || /[\\r\\n]/.test(authCode)) {
+        if (!authCode || authCode.length > 256 || /[\r\n]/.test(authCode)) {
           return sendJson(res, 400, { ok: false, error: "Enter a valid domain transfer authorization code." });
         }
         const tldPrice = await getTldPrice(domain);
