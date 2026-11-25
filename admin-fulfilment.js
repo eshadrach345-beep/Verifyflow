@@ -13,6 +13,8 @@
       return (currency || "USD") + " " + (Number(minor || 0) / 100).toFixed(2);
     }
   };
+  const approvedAutoProviders = new Set(["openprovider", "justanotherpanel", "proxycheap"]);
+  const retiredProviders = new Set(["cloudzy", "bitcall", "fivesim", "voidmob", "namesilo", "resellerspanel"]);
   const supplierBalanceMinor = snapshot => {
     if (!snapshot) return null;
     if (snapshot.balanceCents != null && Number.isSafeInteger(Number(snapshot.balanceCents))) return Number(snapshot.balanceCents);
@@ -38,8 +40,6 @@
       } catch {}
       const balances = {};
       if (supplierSnapshot) {
-        balances.voidmob = supplierBalanceMinor(supplierSnapshot.voidMob);
-        balances.herosms = supplierSnapshot.heroSms?.balance == null ? null : Math.round(Number(supplierSnapshot.heroSms.balance) * 100);
         for (const provider of supplierSnapshot.providers || []) balances[provider.provider] = provider.balance == null ? null : Math.round(Number(provider.balance) * 100);
       }
       const pendingCosts = {};
@@ -61,18 +61,22 @@
         return "Deposit at least " + money(deposit, "USD") + " (shortfall " + money(shortfall, "USD") + ")";
       };
       if (!jobs.length) {
-        body.innerHTML = '<tr><td colspan="8" class="empty">No supplier jobs have been created yet.</td></tr>';
+        body.innerHTML = '<tr><td colspan="8" class="empty">No fulfilment jobs have been created yet.</td></tr>';
         return;
       }
       body.innerHTML = jobs.map(job => {
         const manualOrder = job.supplier === "manual" && job.product_type === "manual_service";
+        const retiredOrder = retiredProviders.has(String(job.supplier || "").toLowerCase());
+        const approvedSupplierOrder = approvedAutoProviders.has(String(job.supplier || "").toLowerCase());
         const action = manualOrder && ["paid", "processing"].includes(job.order_status) && job.fulfilment_status === "pending" ? "complete_manual" :
-          !manualOrder && ["paid", "processing"].includes(job.order_status) && job.fulfilment_status === "pending" ? "submit" :
-          !manualOrder && ["paid", "processing"].includes(job.order_status) && job.fulfilment_status === "unknown" && job.supplier === "voidmob" ? "retry_unknown" : null;
+          approvedSupplierOrder && ["paid", "processing"].includes(job.order_status) && job.fulfilment_status === "pending" ? "submit" : null;
+        const supplierLabel = manualOrder ? "VerifyFlow manual" :
+          retiredOrder ? "Retired supplier · manual review" :
+            approvedSupplierOrder ? job.supplier : "Unapproved supplier · review only";
         const fundingIssue = /insufficient|balance|funds|deposit/i.test(String(job.last_error_code || "") + " " + String(job.last_error_message || ""));
-        const actionLabel = action === "complete_manual" ? "Complete manually" : action === "retry_unknown" ? "Reconcile safely" : fundingIssue ? "Retry after funding" : "Submit";
+        const actionLabel = action === "complete_manual" ? "Complete manually" : fundingIssue ? "Retry after funding" : "Submit";
         return '<tr><td><b>' + esc(job.order_number) + '</b></td>' +
-          '<td>' + esc(job.product_name) + '<br><span class="muted">' + esc(job.product_type) + ' · ' + esc(job.supplier === "manual" ? "VerifyFlow manual" : job.supplier || "supplier") + '</span>' + (job.service_details ? '<br><small class="muted">Customer setup: ' + esc(job.service_details) + '</small>' : '') + '</td>' +
+          '<td>' + esc(job.product_name) + '<br><span class="muted">' + esc(job.product_type) + ' · ' + esc(supplierLabel) + '</span>' + (job.service_details ? '<br><small class="muted">Customer setup: ' + esc(job.service_details) + '</small>' : '') + '</td>' +
           '<td><span class="status ' + esc(job.fulfilment_status) + '">' + esc(job.fulfilment_status) + '</span></td>' +
           '<td>' + esc(job.supplier_status || "—") + '</td>' +
           '<td>' + (job.supplier_cost_minor == null ? "—" : esc(money(job.supplier_cost_minor, job.supplier_currency))) + '</td>' +
