@@ -135,9 +135,10 @@ async function main() {
         }
       };
     };
+    let ownedDomainExpiry = 1893456000000;
     dynadot.getDomain = async domain => ({
       code: 200,
-      data: { domain_name: domain, expiration_date: 1893456000000, status: "active" }
+      data: { domain_name: domain, expiration_date: domain === "owned.com" ? ownedDomainExpiry : 1893456000000, status: "active" }
     });
     const supplierOrders = {
       "700002": {
@@ -325,9 +326,16 @@ async function main() {
       order_id: "700003", status: "Completed",
       order_item_list: [{ type: "Domain Renewal", name: "owned.com", status: "Renewed by Owner" }]
     };
+    ownedDomainExpiry = 1924992000000;
     const completedRenewal = await refreshOrder(renewalOrder.rows[0].id);
     assert.equal(completedRenewal.status, 200);
     assert.equal(completedRenewal.body.order.status, "completed");
+    assert.equal(completedRenewal.body.order.expiresAt, "2031-01-01T00:00:00.000Z");
+    const savedRenewalExpiry = await pool.query(
+      "SELECT metadata#>>'{fulfilment,serviceData,expiresAt}' AS expires_at FROM vf_orders WHERE id=$1",
+      [renewalOrder.rows[0].id]
+    );
+    assert.equal(savedRenewalExpiry.rows[0].expires_at, "2031-01-01T00:00:00.000Z");
 
     const rejected = await submit(commerce.purchase, {
       domain: "reject.example.net", years: 1, checkoutKey: "checkout_rejected_order_0001", contact
