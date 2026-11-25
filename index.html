@@ -1521,6 +1521,7 @@ html,body{background:var(--vfr-bg)!important}
     const isOtp=order.product_type==="sms_otp";
     const isRental=order.product_type==="long_term_number";
     const isSmm=order.product_type==="smm_service";
+    const isCloudServer=order.product_type==="rdp_server";
     const details=[];
     if((isOtp||isRental)&&(delivery||service)){
      const phone=delivery?.phoneNumber||service?.phone_number;
@@ -1532,10 +1533,19 @@ html,body{background:var(--vfr-bg)!important}
      if(isRental&&delivery&&!delivery.message)details.push('<p class="order-waiting">No new rental SMS is reported yet. Refresh the rental to check again.</p>');
      if(delivery?.status==="expired")details.push('<p class="order-waiting">This activation or rental has expired or was cancelled. Contact support if you need an order review.</p>');
     }
+    if(isCloudServer&&service){
+     if(service.hostname)details.push('<div class="order-delivery-line"><span>Hostname</span><strong>'+esc(service.hostname)+'</strong></div>');
+     if(service.ip_address)details.push('<div class="order-delivery-line"><span>Server IP</span><strong>'+esc(service.ip_address)+'</strong></div>');
+     if(service.username)details.push('<div class="order-delivery-line"><span>Login</span><strong>'+esc(service.username)+'</strong></div>');
+     if(service.password)details.push('<div class="order-delivery-line"><span>Password</span><strong>'+esc(service.password)+'</strong></div>');
+     if(service.connection_type&&service.rdp_port)details.push('<div class="order-delivery-line"><span>Connection</span><strong>'+esc(service.connection_type)+' · port '+esc(service.rdp_port)+'</strong></div>');
+     if(!service.password||!["active","running","ready"].includes(String(service.status||"").toLowerCase()))details.push('<p class="order-waiting">Your Cloudzy server is provisioning. This order checks server status automatically and will show the IP and login details when active.</p>');
+    }
     const state=String(order.fulfilment_status||order.status||"pending").replaceAll("_"," ");
-    const pollable=order.has_active_delivery===true&&["sms_otp","smm_service"].includes(order.product_type)&&!["completed","failed","unknown"].includes(String(order.fulfilment_status||"").toLowerCase());
+    const refreshable=["sms_otp","smm_service","rdp_server"].includes(order.product_type);
+    const pollable=order.has_active_delivery===true&&refreshable&&!["completed","failed","unknown"].includes(String(order.fulfilment_status||"").toLowerCase());
     const showRefresh=pollable||(isRental&&order.has_active_delivery===true);
-    const refreshButton=showRefresh?'<button type="button" class="order-refresh-button" data-refresh-order="'+esc(order.id)+'">'+(isOtp?"Check for SMS":isRental?"Refresh rental messages":"Refresh progress")+'</button>':"";
+    const refreshButton=showRefresh?'<button type="button" class="order-refresh-button" data-refresh-order="'+esc(order.id)+'">'+(isOtp?"Check for SMS":isRental?"Refresh rental messages":isCloudServer?"Check server status":"Refresh progress")+'</button>':"";
     const sub=order.order_number+" · "+new Date(order.created_at).toLocaleDateString();
     return '<article class="order-row"><div class="order-main"><div><strong>'+esc(order.product_name)+'</strong><small>'+esc(sub)+'</small></div><span class="order-status order-'+esc(order.status)+'">'+esc(state)+'</span></div>'+
      (details.length?'<div class="order-delivery">'+details.join("")+'</div>':"")+
@@ -1560,7 +1570,7 @@ html,body{background:var(--vfr-bg)!important}
  async function refreshPendingCustomerOrders(){
   if(orderRefreshInFlight||document.visibilityState==="hidden")return;
   const pending=orderCache.filter(order=>order.has_active_delivery===true&&
-   ["sms_otp","smm_service"].includes(order.product_type)&&
+   ["sms_otp","smm_service","rdp_server"].includes(order.product_type)&&
    !["completed","failed","unknown"].includes(String(order.fulfilment_status||"").toLowerCase()));
   if(!pending.length)return;
   orderRefreshInFlight=true;
