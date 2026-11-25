@@ -77,3 +77,9 @@ CREATE INDEX IF NOT EXISTS vf_business_email_mailboxes_order_idx
 -- A mailbox address can belong to only one subscription on the same domain.
 CREATE UNIQUE INDEX IF NOT EXISTS vf_business_email_domain_address_uq
   ON vf_business_email_mailboxes(domain, email_address);
+
+-- Mailbox credentials and subscription records are server-managed only.
+-- The application connects through its private PostgreSQL connection; no
+-- anon/authenticated PostgREST policies are required.
+ALTER TABLE vf_business_email_subscriptions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE vf_business_email_mailboxes ENABLE ROW LEVEL SECURITY;
