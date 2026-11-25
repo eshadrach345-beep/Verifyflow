@@ -218,6 +218,10 @@ assert.ok(walletDepositApi.includes("walletAmountMinor<500") &&
   "Wallet top-ups must enforce the $5 minimum in the API and account form");
 assert.ok(orderCreate.includes('await businessEmail.persistCheckoutSelection(client, { userId: user.id, orderId, quote });'),
   "Wallet-paid Business Email orders must persist mailbox selections before fulfilment");
+const walletPaymentMigration = fs.readFileSync("db/migrations/026_wallet_payment_provider.sql", "utf8");
+assert.ok(walletPaymentMigration.includes("vf_payments_provider_check") &&
+  walletPaymentMigration.includes("'wallet'") && walletPaymentMigration.includes("'nowpayments'"),
+  "The database must permit wallet as a verified order payment provider");
 assert.ok(fulfilment.includes("refundFailedOrder") &&
   fulfilment.includes("wallet_refund_credited") &&
   fulfilment.includes('failedStatuses.includes(status)'),
