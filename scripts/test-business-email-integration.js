@@ -102,7 +102,7 @@ async function testDynadotDnsSetupAppendsSafely() {
     assert.equal(body.add_dns_to_current_setting, true, "existing DNS records must be preserved");
     assert.equal(body.ttl, 3600);
     assert.deepEqual(body.dns_main_list.map(row => row.record_type).sort(), ["mx", "txt"]);
-    assert.deepEqual(body.dns_sub_list.map(row => row.record_type).sort(), ["cname", "cname", "cname"]);
+    assert.deepEqual(body.dns_sub_list.map(row => row.record_type).sort(), ["cname", "cname", "cname", "txt"]);
     assert.ok(body.dns_main_list.some(row => row.record_value1 === "mail.op-email.eu" && row.record_value2 === "10"));
     assert.ok(body.dns_main_list.some(row => row.record_value1 === "v=spf1 mx a -all"));
     assert.ok(body.dns_sub_list.some(row => row.sub_host === "autodiscover"));
