@@ -2,6 +2,7 @@
 
 const assert = require("node:assert/strict");
 const { Pool } = require("pg");
+const { processDynadotEvent } = require("../lib/dynadot-webhooks");
 
 function response() {
   return {
@@ -129,7 +130,13 @@ async function main() {
         }]
       }
     });
+    dynadot.getDomain = async domain => ({
+      code: 200,
+      data: { domain_name: domain, expiration_date: 1893456000000, status: "active" }
+    });
     let registrationCalls = 0;
+    let transferCalls = 0;
+    let renewalCalls = 0;
     dynadot.registerDomain = async domain => {
       registrationCalls += 1;
       if (domain === "reject.example.net") {
@@ -151,7 +158,38 @@ async function main() {
         error.code = "DYNADOT_TIMEOUT";
         throw error;
       }
-      return { code: 202, data: { order_id: 700001 } };
+      if (domain === "example.com") {
+        const payload = {
+          event: "order_completed",
+          event_id: "early-success-event",
+          timestamp: Date.now(),
+          data: {
+            order_id: 700001,
+            status: "Completed",
+            order_item_list: [{ type: "Domain Registration", name: "example.com", status: "Registered" }]
+          }
+        };
+        await pool.query(
+          "INSERT INTO vf_dynadot_webhook_events (event_id,event_type,event_timestamp,payload) VALUES ($1,$2,$3,$4::jsonb)",
+          [payload.event_id, payload.event, new Date(payload.timestamp), JSON.stringify(payload)]
+        );
+        const early = await processDynadotEvent(pool, payload.event_id);
+        assert.equal(early.pending, true, "webhook arriving before supplier order ID must be held pending");
+        return { code: 202, data: { order_id: 700001 } };
+      }
+      if (domain === "fail-webhook.example.com") return { code: 202, data: { order_id: 700004 } };
+      return { code: 202, data: { order_id: 700005 } };
+    };
+    dynadot.transferDomain = async (domain, details) => {
+      transferCalls += 1;
+      assert.equal(details.domain.auth_code, "EPP-TEST-123");
+      return { code: 202, data: { order_id: 700002 } };
+    };
+    dynadot.renewDomain = async (domain, details) => {
+      renewalCalls += 1;
+      assert.equal(details.duration, 1);
+      assert.equal(details.year, 2030);
+      return { code: 202, data: { order_id: 700003 } };
     };
 
     delete process.env.VERCEL_ENV;
