@@ -380,9 +380,9 @@ document.body.insertAdjacentHTML("beforeend", `
           '<label>Billing cycle<select data-rdp-cycle>' + cycleOptions + '</select></label>' +
           '<label class="vf-cloudzy-app-label">One-Click App (optional)<input type="search" data-cloudzy-app autocomplete="off" placeholder="Search ' + esc(apps.length.toLocaleString()) + ' apps…" aria-autocomplete="list" aria-expanded="false"></label>' +
           '<div class="vf-cloudzy-app-list" data-cloudzy-app-list role="listbox" hidden></div>' +
-          '<small data-cloudzy-app-status>' + (apps.length ? (cloudzyCatalogue?.appCatalogComplete === false && Number(cloudzyCatalogue.appCatalogTotal) > apps.length
-            ? 'Showing ' + apps.length.toLocaleString() + ' of ' + Number(cloudzyCatalogue.appCatalogTotal).toLocaleString() + ' applications returned by Cloudzy. The supplier catalogue is incomplete.'
-            : apps.length.toLocaleString() + ' applications available across all returned categories.') + ' Search or browse the list; installation uses the same Cloudzy server workflow.' : 'The Cloudzy application catalogue is currently unavailable.') + '</small>' +
+          '<small data-cloudzy-app-status>' + (apps.length ? (cloudzyCatalogue?.appCatalogComplete === true
+            ? apps.length.toLocaleString() + ' enabled applications are available across all returned categories.'
+            : 'Cloudzy returned ' + Number(cloudzyCatalogue?.appCatalogReturned ?? apps.length).toLocaleString() + ' catalogue entries (' + apps.length.toLocaleString() + ' enabled). The total catalogue size is not confirmed.') + ' Search or browse the list; installation uses the same Cloudzy server workflow.' : 'The Cloudzy application catalogue is currently unavailable.') + '</small>' +
           '<div data-cloudzy-app-params><small>Leave blank to deploy the selected operating system only.</small></div>' +
           '<button class="vf-buy-button" type="button" data-vf-buy="true" data-product-type="rdp_server" data-product-id="' + esc(product.id) + '" data-product-name="' + esc(item.title || "Cloudzy Cloud Server") + '" data-product-price="' + esc(product.price) + '"' + (product.available ? "" : " disabled") + '>Continue to checkout →</button>';
         card.querySelector(".catalog-item-copy")?.appendChild(area);
