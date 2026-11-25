@@ -18,6 +18,7 @@ Status: Dynadot REST client, guarded domain checkout handlers, webhook reconcili
 - Persist Dynadot supplier order identifiers and reconcile webhook events idempotently against the matching local order. Never mark an order complete based only on a domain name or an unmatched event.
 - Registration, transfer-in and renewal now route to dedicated Dynadot handlers only. Each requires both `DYNADOT_COMMERCE_ENABLED=true` and `VERIFYFLOW_LIVE_ORDERS_ENABLED=true`; Preview is always blocked. Do not set the production launch flags until Dynadot sandbox tests confirm each operation and webhook lifecycle end to end. Never fall back to NameSilo.
 - The wallet debit, local order and wallet payment record are committed atomically before a single supplier submission. Clear supplier rejections are refunded idempotently; timeouts, network failures and ambiguous `409` conflicts remain processing for reconciliation and are not retried or refunded automatically.
+- Customer order refresh polls the exact Dynadot supplier order ID, then reuses the same webhook reconciliation worker. It exposes registration/transfer/renewal results, checks the post-renewal expiration date, and keeps retired NameSilo order history without contacting NameSilo.
 - Persist only the flag that registrant details were provided; do not put registrant contact PII or transfer authorization codes into checkout metadata.
 
 ## Other service categories
