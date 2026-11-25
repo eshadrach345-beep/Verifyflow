@@ -207,11 +207,17 @@ assert.ok(paymentService.includes("verifyAndApplySquadPayment") &&
   paymentWebhook.includes("verifyAndApplySquadPayment"),
   "Wallet top-ups and product orders must be credited only after server-side Squad verification");
 assert.ok(orderCreate.includes('paymentMethod === "wallet"') &&
+  orderCreate.includes('if (paymentMethod !== "wallet")') &&
   orderCreate.includes("createWalletOrder") &&
-  checkout.includes('value="wallet"') &&
-  checkout.includes('value="squad"') &&
-  !checkout.includes("monnify"),
-  "Checkout must support wallet balance or Squad only, with no Monnify option");
+  checkout.includes('value="wallet" checked') &&
+  !checkout.includes('value="squad"') &&
+  !checkout.includes('value="nowpayments"'),
+  "Every product checkout must use the wallet; direct Squad and Crypto order payments must be unavailable");
+assert.ok(walletDepositApi.includes("walletAmountMinor<500") &&
+  accountPage.includes('id="wallet-fund-amount" type="number" min="5"'),
+  "Wallet top-ups must enforce the $5 minimum in the API and account form");
+assert.ok(orderCreate.includes('await businessEmail.persistCheckoutSelection(client, { userId: user.id, orderId, quote });'),
+  "Wallet-paid Business Email orders must persist mailbox selections before fulfilment");
 assert.ok(fulfilment.includes("refundFailedOrder") &&
   fulfilment.includes("wallet_refund_credited") &&
   fulfilment.includes('failedStatuses.includes(status)'),
