@@ -18,6 +18,7 @@ async function main() {
   };
   try {
     const dynadot = require("../lib/dynadot");
+    const { validateRegistrationContact } = require("../lib/domain-contact");
     const webhook = require("../api-handlers/webhooks/dynadot");
     const raw = Buffer.from(JSON.stringify({ event: "domain_registration", event_id: 123, timestamp: 1700000000000, data: { domain: "example.com" } }));
     const hookKey = "test-hook-key", hookSecret = "test-hook-secret", hookPath = "/api/webhooks/dynadot", hookRequestId = "request-123";
@@ -26,6 +27,25 @@ async function main() {
     assert.equal(webhook.verifySignature({ key: hookKey, secret: hookSecret, pathAndQuery: hookPath, requestId: hookRequestId, rawBody: raw, signature: hookSignature }), true);
     assert.equal(webhook.verifySignature({ key: hookKey, secret: hookSecret, pathAndQuery: hookPath, requestId: hookRequestId, rawBody: raw, signature: "invalid" }), false);
     assert.equal(dynadot.configured(), true);
+    const validRegistrant = validateRegistrationContact({
+      firstName: "Ada", lastName: "Lovelace", address: "10 Example Street",
+      city: "London", state: "London", postalCode: "SW1A 1AA", country: "GB",
+      email: "ada@example.com", phone: "+44.02079460000"
+    });
+    assert.ok(validRegistrant, "valid domain registrant contact must pass supplier-neutral validation");
+    assert.equal(validRegistrant.email, "ada@example.com");
+    assert.equal(validRegistrant.phone, "+44.02079460000");
+    assert.equal(validateRegistrationContact({
+      firstName: "Ada", lastName: "Lovelace", address: "10 Example Street",
+      city: "London", state: "London", postalCode: "SW1A 1AA", country: "GB",
+      email: "not-an-email", phone: "+44.02079460000"
+    }), null, "invalid registrant email must be rejected");
+    assert.equal(validateRegistrationContact({
+      firstName: "Ada", lastName: "Lovelace", address: "10 Example Street",
+      city: "London", state: "London", postalCode: "SW1A 1AA", country: "GB",
+      email: "ada@example.com", phone: "02079460000"
+    }), null, "phone must include a country calling code");
+
     const catalog = require("../api-handlers/domains/catalog");
     const snakeTld = catalog.normalizeTld({
       tld: "com", currency: "USD", price_unit: "year",
