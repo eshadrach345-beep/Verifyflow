@@ -20,9 +20,14 @@ module.exports=async function handler(req,res){
  if(req.method!=="GET"){res.setHeader("Allow","GET");return json(res,405,{ok:false,error:"Method not allowed."});}
  if(!dynadot.configured())return json(res,503,{ok:false,configured:false,error:"Domain search is temporarily unavailable."});
  try{
-  const first=await dynadot.getTldPrices({currency:"usd",page:0,pageSize:100});
-  const data=first?.data||{};
-  const rows=Array.isArray(data.tld_price_list)?data.tld_price_list:[];
+  const rows=[];
+  for(let page=0;page<20;page++){
+   const reply=await dynadot.getTldPrices({currency:"usd",page,pageSize:100});
+   const data=reply?.data||{};
+   const pageRows=Array.isArray(data.tld_price_list)?data.tld_price_list:[];
+   rows.push(...pageRows);
+   if(pageRows.length<100 || data.has_next_page===false || data.pagination_result?.has_next_page===false)break;
+  }
   const items=rows.map(normalizeTld).filter(Boolean);
   if(!items.length)return json(res,502,{ok:false,error:"Dynadot returned no usable domain prices."});
   const markup=Number(process.env.DYNADOT_RETAIL_MARKUP_PERCENT||process.env.NAMESILO_RETAIL_MARKUP_PERCENT||20);
