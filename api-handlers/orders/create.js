@@ -388,7 +388,7 @@ module.exports = async function handler(req, res) {
         supplierRate,
         supplierCurrency: product.supplier_currency,
         quantity,
-        usdNgnRate: process.env.VERIFYFLOW_USD_NGN_RATE || 1400
+        usdNgnRate: process.env.VERIFYFLOW_USD_NGN_RATE
       });
       if (!smmPrice) {
         return sendJson(res, 503, { ok: false, error: "The supplier price for this service could not be verified. Please contact support." });
