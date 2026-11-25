@@ -25,6 +25,22 @@ async function main() {
     assert.equal(webhook.verifySignature({ key: hookKey, secret: hookSecret, pathAndQuery: hookPath, requestId: hookRequestId, rawBody: raw, signature: hookSignature }), true);
     assert.equal(webhook.verifySignature({ key: hookKey, secret: hookSecret, pathAndQuery: hookPath, requestId: hookRequestId, rawBody: raw, signature: "invalid" }), false);
     assert.equal(dynadot.configured(), true);
+    const catalog = require("../api-handlers/domains/catalog");
+    const snakeTld = catalog.normalizeTld({
+      tld: "com", currency: "USD", price_unit: "year",
+      all_years_register_price: ["12.00"], all_years_renew_price: ["14.00"], transfer_price: "12.00"
+    });
+    assert.equal(snakeTld.tld, ".com");
+    assert.equal(snakeTld.registrationUsd, 12);
+    assert.equal(snakeTld.renewalUsd, 14);
+    assert.equal(snakeTld.transferUsd, 12);
+    const camelTld = catalog.normalizeTld({
+      tld: "net", currencyType: "USD", priceUnit: "year",
+      allYearsRegisterPrice: [{ price: "10.00" }],
+      allYearsRenewPrice: [{ price: "11.00" }], transferPrice: "10.00"
+    });
+    assert.equal(camelTld.registrationUsd, 10);
+    assert.equal(camelTld.renewalUsd, 11);
     await dynadot.searchDomain("example.com", { showPrice: true, currency: "usd" });
     await dynadot.getTldPrices({ currency: "usd", page: 0, pageSize: 100 });
     const call = calls[0];
