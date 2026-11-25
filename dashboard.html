@@ -900,7 +900,7 @@ html,body{background:var(--vfr-bg)!important}
    fallback
   };
  };
- const cleanProxyLabel=value=>String(value??"").replace(/proxy[-\\s]?cheap/ig,"mobile proxy provider").replace(/\\bsupplier\\s*catalogue\\b/ig,"service catalogue").replace(/\\s{2,}/g," ").trim();
+ const cleanProxyLabel=value=>String(value??"").replace(/proxy[- ]?cheap/ig,"mobile proxy provider").replace(/supplier +catalogue/ig,"service catalogue").replace(/ {2,}/g," ").trim();
  const money=(cents,currency="USD")=>{
   const amount=Number(cents);
   if(!Number.isSafeInteger(amount)||amount<=0)return "Price unavailable";
