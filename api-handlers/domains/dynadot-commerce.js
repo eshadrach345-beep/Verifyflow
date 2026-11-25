@@ -87,8 +87,8 @@ function domainInfo(reply, domain) {
   const returnedName = String(data.domain_name ?? data.domainName ?? data.name ?? domain).toLowerCase();
   if (returnedName !== domain) return null;
   const expiration = expiryDate(data.expiration_date ?? data.expirationDate ?? data.expires_at ?? data.expiresAt);
-  const status = String(data.status ?? data.domain_status ?? data.domainStatus ?? "active").trim().toLowerCase();
-  if (!expiration || !status || ["expired", "deleted grace", "deleted", "disabled"].includes(status)) return null;
+  const status = String(data.status ?? data.domain_status ?? data.domainStatus ?? "").trim().toLowerCase();
+  if (!expiration || status !== "active") return null;
   return { expiration, status };
 }
 function isDefiniteRejection(error) {
