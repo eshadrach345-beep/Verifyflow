@@ -44,7 +44,7 @@ async function readOpenprovider() {
       message: "Openprovider Business Email API credentials are not configured." };
   }
   try {
-    const inventory = await openprovider.listDomains();
+    const inventory = await openprovider.request("GET", "mailcow/domains/list", { query: { limit: 1, offset: 0 } });
     const total = Number.isSafeInteger(Number(inventory?.total)) ? Number(inventory.total) : 0;
     return { provider: "openprovider", label: "Openprovider", connected: true, balance: null, currency: "USD",
       eligibleCount: total, totalServices: total, catalogueLabel: "Business email domains",
