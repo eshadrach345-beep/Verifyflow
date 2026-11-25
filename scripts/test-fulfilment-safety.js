@@ -1,6 +1,7 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const { fulfilmentEnabledForOrder, enqueuePaidOrder } = require("../lib/fulfilment");
 
 const approved = {
@@ -40,6 +41,13 @@ for (const provider of ["cloudzy", "bitcall", "fivesim", "voidmob", "namesilo", 
 }
 assert.equal(fulfilmentEnabledForOrder("proxycheap", { sandboxTest: true }, approved, "mobile_proxy"), false);
 assert.equal(fulfilmentEnabledForOrder("proxycheap", {}, { ...approved, SQUAD_ENVIRONMENT: "SANDBOX" }, "mobile_proxy"), false);
+
+const adminFulfilment = fs.readFileSync("api-handlers/admin/fulfilment.js", "utf8");
+assert.ok(adminFulfilment.includes('if (current.status === "unknown")') &&
+  !adminFulfilment.includes("retry_unknown") &&
+  !adminFulfilment.includes('current.provider === "voidmob"'),
+  "Admin must never retry an order with an unknown supplier outcome, including historical VoidMob orders.");
+
 
 async function attemptQueue(provider) {
   const statements = [];
