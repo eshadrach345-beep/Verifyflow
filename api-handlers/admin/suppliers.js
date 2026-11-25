@@ -3,7 +3,8 @@
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
 const { readProvider } = require("../../lib/smm-catalog");
 const proxycheap = require("../../lib/proxycheap");
-const { getRdpCatalog } = require("../../lib/cloudzy");
+const dynadot = require("../../lib/dynadot");
+const openprovider = require("../../lib/openprovider");
 const SUPPLIERS = new Set(["justanotherpanel"]);
 
 function adminEmails() {
@@ -17,54 +18,62 @@ async function requireAdmin(req, res) {
   if (!allowed.includes(String(user.email || "").toLowerCase())) { sendJson(res, 403, { ok: false, error: "You do not have admin access." }); return false; }
   return true;
 }
-async function readCloudzy() {
-  if (!String(process.env.CLOUDZY_TOKEN || "").trim()) {
-    return { provider: "cloudzy", label: "Cloudzy", configured: false, connected: false,
-      eligibleCount: 0, totalServices: null, regionsCount: 0, osTemplatesCount: 0,
-      message: "Cloudzy API token is not configured in this deployment." };
+async function readDynadot() {
+  if (!dynadot.configured()) {
+    return { provider: "dynadot", label: "Dynadot", connected: false, balance: null, currency: "USD",
+      eligibleCount: 0, totalServices: null, catalogueLabel: "Domain extensions",
+      message: "Dynadot production API credentials are not configured." };
   }
   try {
-    const catalog = await getRdpCatalog();
-    const plans = Array.isArray(catalog.plans) ? catalog.plans : [];
-    const regions = Array.isArray(catalog.regions) ? catalog.regions : [];
-    const osTemplates = Array.isArray(catalog.osTemplates) ? catalog.osTemplates : [];
-    return { provider: "cloudzy", label: "Cloudzy", configured: true, connected: true,
-      eligibleCount: plans.length, totalServices: plans.length,
-      regionsCount: regions.length, osTemplatesCount: osTemplates.length,
-      message: "Cloudzy authenticated successfully. Live RDP catalogue checked." };
+    const result = await dynadot.getTldPrices({ currency: "usd", page: 0, pageSize: 1 });
+    const rows = Array.isArray(result?.data?.tld_price_list) ? result.data.tld_price_list :
+      Array.isArray(result?.data?.tldPriceList) ? result.data.tldPriceList : [];
+    return { provider: "dynadot", label: "Dynadot", connected: true, balance: null, currency: "USD",
+      eligibleCount: rows.length, totalServices: rows.length, catalogueLabel: "Domain pricing sample",
+      message: "Dynadot authenticated and returned its domain pricing catalogue. Account balance is not displayed because no verified balance endpoint is configured here." };
   } catch (error) {
-    const status = Number(error.status || 0);
-    const message = status === 401 ? "Cloudzy rejected the configured API token." :
-      status === 403 ? "Cloudzy authenticated the request but denied this API scope." :
-      status === 404 ? "Cloudzy API route was not found. Check the configured API base URL." :
-      status >= 500 ? "Cloudzy returned a server error while loading the RDP catalogue." :
-      error.code === "CLOUDZY_NETWORK_ERROR" ? "Could not reach the Cloudzy API from this deployment." :
-      "Cloudzy API connection could not be verified.";
-    return { provider: "cloudzy", label: "Cloudzy", configured: true, connected: false,
-      eligibleCount: 0, totalServices: null, regionsCount: 0, osTemplatesCount: 0,
-      status: status || null, errorCode: error.code || null, message };
+    return { provider: "dynadot", label: "Dynadot", connected: false, balance: null, currency: "USD",
+      eligibleCount: 0, totalServices: null, catalogueLabel: "Domain extensions",
+      message: error.status === 401 ? "Dynadot rejected the configured API key." : "Dynadot API connection could not be verified." };
   }
 }
-
+async function readOpenprovider() {
+  if (!openprovider.configured()) {
+    return { provider: "openprovider", label: "Openprovider", connected: false, balance: null, currency: "USD",
+      eligibleCount: 0, totalServices: null, catalogueLabel: "Business email domains",
+      message: "Openprovider Business Email API credentials are not configured." };
+  }
+  try {
+    const inventory = await openprovider.listDomains();
+    const total = Number.isSafeInteger(Number(inventory?.total)) ? Number(inventory.total) : 0;
+    return { provider: "openprovider", label: "Openprovider", connected: true, balance: null, currency: "USD",
+      eligibleCount: total, totalServices: total, catalogueLabel: "Business email domains",
+      message: "Openprovider authenticated and its Business Email domain inventory was checked. Account balance is not displayed because no verified balance endpoint is configured here." };
+  } catch (error) {
+    return { provider: "openprovider", label: "Openprovider", connected: false, balance: null, currency: "USD",
+      eligibleCount: 0, totalServices: null, catalogueLabel: "Business email domains",
+      message: error.status === 401 ? "Openprovider rejected the configured API credentials." : "Openprovider Business Email API connection could not be verified." };
+  }
+}
 async function readProxyCheap() {
   if (!process.env.PROXYCHEAP_API_KEY || !process.env.PROXYCHEAP_API_SECRET) {
-    return { provider: "proxycheap", label: "Proxy-Cheap", connected: false, supportsFundingSettings: false,
-      message: "Both Proxy-Cheap API credentials are required.", balance: null, currency: "USD",
-      eligibleCount: 0, totalServices: null, catalogueLabel: "Proxy services" };
+    return { provider: "proxycheap", label: "ProxyCheap", connected: false, supportsFundingSettings: false,
+      message: "Both ProxyCheap API credentials are required.", balance: null, currency: "USD",
+      eligibleCount: 0, totalServices: null, catalogueLabel: "Mobile proxy packages" };
   }
   try {
     const [catalogue, account] = await Promise.all([proxycheap.getServices(), proxycheap.getBalance()]);
     const rows = Array.isArray(catalogue) ? catalogue : Array.isArray(catalogue?.items) ? catalogue.items :
       Array.isArray(catalogue?.services) ? catalogue.services : Array.isArray(catalogue?.data) ? catalogue.data : [];
     const balance = Number(account?.balance);
-    return { provider: "proxycheap", label: "Proxy-Cheap", connected: true, supportsFundingSettings: false,
-      message: "Proxy-Cheap API connected. Service catalogue and account balance verified.",
-      balance: Number.isFinite(balance) ? balance : null, currency: null,
+    return { provider: "proxycheap", label: "ProxyCheap", connected: true, supportsFundingSettings: false,
+      message: "ProxyCheap API connected. Service catalogue and account balance verified.",
+      balance: Number.isFinite(balance) ? balance : null, currency: account?.currency || null,
       eligibleCount: rows.length, totalServices: rows.length, catalogueLabel: "Proxy services" };
   } catch (error) {
-    return { provider: "proxycheap", label: "Proxy-Cheap", connected: false, supportsFundingSettings: false,
-      message: error.status === 401 ? "Proxy-Cheap rejected the API credentials." : "Proxy-Cheap API or catalogue could not be verified.",
-      balance: null, currency: "USD", eligibleCount: 0, totalServices: null, catalogueLabel: "Proxy services" };
+    return { provider: "proxycheap", label: "ProxyCheap", connected: false, supportsFundingSettings: false,
+      message: error.status === 401 ? "ProxyCheap rejected the API credentials." : "ProxyCheap API or catalogue could not be verified.",
+      balance: null, currency: "USD", eligibleCount: 0, totalServices: null, catalogueLabel: "Mobile proxy packages" };
   }
 }
 module.exports = async function handler(req, res) {
@@ -92,25 +101,35 @@ module.exports = async function handler(req, res) {
       );
       return sendJson(res, 200, { ok: true, provider, minimumDepositMinor: minor });
     }
-    const [jap, proxycheapProvider, cloudzyStatus, settings] = await Promise.all([
+    const [dynadotStatus, openproviderStatus, jap, proxycheapProvider, settings] = await Promise.all([
+      readDynadot(),
+      readOpenprovider(),
       readProvider("justanotherpanel"),
       readProxyCheap(),
-      readCloudzy(),
       pool.query(
         "SELECT provider, minimum_deposit_minor FROM vf_supplier_funding_settings WHERE provider = ANY($1::text[])",
         [["justanotherpanel"]]
       )
     ]);
-    const providers = [{
-      provider: "justanotherpanel", label: "JustAnotherPanel", connected: jap.connected, supportsFundingSettings: true,
-      message: jap.message, balance: jap.balance, currency: jap.currency,
-      eligibleCount: jap.eligibleCount, totalServices: jap.totalServices,
-      catalogueLabel: "SMM services"
-    }, proxycheapProvider];
+    const providers = [
+      dynadotStatus,
+      {
+        provider: "openprovider", label: "Openprovider", connected: openproviderStatus.connected,
+        supportsFundingSettings: false, message: openproviderStatus.message, balance: null, currency: "USD",
+        eligibleCount: openproviderStatus.eligibleCount, totalServices: openproviderStatus.totalServices,
+        catalogueLabel: openproviderStatus.catalogueLabel
+      },
+      {
+        provider: "justanotherpanel", label: "JustAnotherPanel", connected: jap.connected, supportsFundingSettings: true,
+        message: jap.message, balance: jap.balance, currency: jap.currency,
+        eligibleCount: jap.eligibleCount, totalServices: jap.totalServices, catalogueLabel: "Social and marketing services"
+      },
+      proxycheapProvider
+    ];
     const minimumDeposits = Object.fromEntries(settings.rows.map(row => [
       row.provider, row.minimum_deposit_minor == null ? null : Number(row.minimum_deposit_minor)
     ]));
-    return sendJson(res, 200, { ok: true, updatedAt: new Date().toISOString(), providers, minimumDeposits, cloudzy: cloudzyStatus });
+    return sendJson(res, 200, { ok: true, updatedAt: new Date().toISOString(), providers, minimumDeposits });
   } catch (error) {
     console.error("[admin/suppliers]", error.code || error.message);
     return sendJson(res, 503, { ok: false, error: "Supplier report is temporarily unavailable." });
