@@ -15,7 +15,10 @@ const contact = validateRegistrationContact({firstName:"Jane",lastName:"Doe",add
 assert.ok(contact);
 assert.equal(validateRegistrationContact({...contact,firstName:"x".repeat(33)}),null);
 assert.equal(validateRegistrationContact({...contact,address:"x".repeat(129)}),null);
-assert.equal(validateRegistrationContact({...contact,country:"United States"}),null);\nassert.equal(validateRegistrationContact({...contact,state:"Texas"}),null);\nassert.equal(validateRegistrationContact({...contact,country:"CA",state:"ON"}).state,"ON");\nassert.equal(validateRegistrationContact({...contact,country:"CA",state:"Ontario"}),null);
+assert.equal(validateRegistrationContact({...contact,country:"United States"}),null);
+assert.equal(validateRegistrationContact({...contact,state:"Texas"}),null);
+assert.equal(validateRegistrationContact({...contact,country:"CA",state:"ON"}).state,"ON");
+assert.equal(validateRegistrationContact({...contact,country:"CA",state:"Ontario"}),null);
 assert.equal(validateRegistrationContact({...contact,phone:"+15125550199"}),null);
 const normal=registrationOutcome({code:300,order_amount:"19.99"},1999);
 assert.equal(normal.registered,true); assert.equal(normal.needsReview,false);
