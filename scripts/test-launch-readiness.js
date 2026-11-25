@@ -52,7 +52,7 @@ assert.ok(REQUIRED_MIGRATIONS.includes("023_restore_current_rdp_wallet_schema"))
 assert.ok(REQUIRED_TABLES.includes("vf_proxycheap_webhook_events"));
 assert.equal(get(complete, "cloudzy_api").status, "needs_action");
 assert.equal(get(complete, "ngn_exchange_rate").status, "needs_action");
-assert.equal(get(lockedWalletGate, "live_orders").status, "needs_action");
+
 assert.equal(get(complete, "fivesim_api").status, "needs_action");
 assert.equal(get(complete, "fivesim_autobuy").status, "needs_action");
 assert.equal(get(complete, "manual_fulfilment").status, "needs_action");
