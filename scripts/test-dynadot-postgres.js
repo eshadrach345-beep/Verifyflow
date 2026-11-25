@@ -11,6 +11,9 @@ async function main() {
   const client = new Client({ connectionString, connectionTimeoutMillis: 10000 });
   await client.connect();
   try {
+    for (const role of ["anon", "authenticated", "service_role", "postgres", "supabase_admin"]) {
+      await client.query("DO $ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '" + role + "') THEN CREATE ROLE " + role + " NOLOGIN; END IF; END $");
+    }
     // This test runs only against the disposable PostgreSQL service created by
     // GitHub Actions. Never point this variable at Supabase or production.
     await client.query("DROP TABLE IF EXISTS public.vf_dynadot_webhook_events CASCADE");
@@ -35,7 +38,8 @@ async function main() {
       "026_wallet_payment_provider.sql",
       "027_dynadot_webhook_events.sql",
       "028_dynadot_order_reconciliation.sql",
-      "029_dynadot_domain_product_types.sql"
+      "029_dynadot_domain_product_types.sql",
+      "030_restrict_public_role_privileges.sql"
     ]) {
       const sql = fs.readFileSync(path.join(directory, name), "utf8");
       await client.query("BEGIN");
@@ -45,6 +49,47 @@ async function main() {
       } catch (error) {
         await client.query("ROLLBACK");
         throw new Error(name + " failed: " + error.message);
+      }
+    }
+
+    // Recreate the broad Supabase default grants this migration must remove.
+    await client.query("GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO anon, authenticated, service_role");
+    await client.query("GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated, service_role");
+    await client.query("GRANT CREATE ON SCHEMA public TO anon, authenticated");
+    for (const role of ["postgres", "supabase_admin"]) {
+      await client.query("ALTER DEFAULT PRIVILEGES FOR ROLE " + role + " IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated");
+      await client.query("ALTER DEFAULT PRIVILEGES FOR ROLE " + role + " IN SCHEMA public GRANT ALL ON SEQUENCES TO anon, authenticated");
+      await client.query("ALTER DEFAULT PRIVILEGES FOR ROLE " + role + " IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated");
+    }
+    const anonTableAccess = await client.query(
+      "SELECT has_table_privilege('anon','public.vf_orders','SELECT') AS can_select, " +
+      "has_table_privilege('anon','public.vf_orders','TRUNCATE') AS can_truncate, " +
+      "has_table_privilege('authenticated','public.vf_orders','INSERT') AS authenticated_can_insert, " +
+      "has_table_privilege('service_role','public.vf_orders','SELECT') AS service_role_can_select"
+    );
+    assert.equal(anonTableAccess.rows[0].can_select, false);
+    assert.equal(anonTableAccess.rows[0].can_truncate, false);
+    assert.equal(anonTableAccess.rows[0].authenticated_can_insert, false);
+    assert.equal(anonTableAccess.rows[0].service_role_can_select, true);
+    const anonSequenceAccess = await client.query(
+      "SELECT has_sequence_privilege('anon','public.vf_orders_id_seq','USAGE') AS can_use"
+    );
+    assert.equal(anonSequenceAccess.rows[0].can_use, false);
+    const schemaCreate = await client.query(
+      "SELECT has_schema_privilege('anon','public','CREATE') AS anon_create, " +
+      "has_schema_privilege('authenticated','public','CREATE') AS authenticated_create"
+    );
+    assert.equal(schemaCreate.rows[0].anon_create, false);
+    assert.equal(schemaCreate.rows[0].authenticated_create, false);
+    for (const role of ["postgres", "supabase_admin"]) {
+      const defaults = await client.query(
+        "SELECT defaclobjtype, COALESCE(defaclacl::text,'') AS acl FROM pg_default_acl " +
+        "WHERE defaclrole = $1::regrole AND defaclnamespace = 'public'::regnamespace",
+        [role]
+      );
+      for (const row of defaults.rows) {
+        assert.ok(!row.acl.includes("anon=") && !row.acl.includes("authenticated="),
+          role + " future " + row.defaclobjtype + " objects must not be granted to public API roles");
       }
     }
 
