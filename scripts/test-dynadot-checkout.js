@@ -150,9 +150,10 @@ async function main() {
         order_item_list: [{ type: "Domain Renewal", name: "owned.com", status: "Waiting" }]
       }
     };
-    dynadot.getOrder = async orderId => ({ code: 200, data: supplierOrders[String(orderId)] || {} });
+    dynadot.getOrder = async orderId => { lastPolledOrderId = String(orderId); return { code: 200, data: supplierOrders[String(orderId)] || {} }; };
     let registrationCalls = 0;
     let transferCalls = 0;
+    let lastPolledOrderId = "";
     let renewalCalls = 0;
     dynadot.registerDomain = async domain => {
       registrationCalls += 1;
@@ -288,6 +289,12 @@ async function main() {
       "transfer authorization codes must not be stored in order metadata");
 
     const refreshHandler = require("../api-handlers/orders/refresh");
+    assert.equal(auth.getPool(), pool, "order refresh must use the isolated PostgreSQL pool");
+    const transferBeforeRefresh = await pool.query(
+      "SELECT id,user_id,supplier_order_id,status FROM vf_orders WHERE id=$1 AND user_id=$2",
+      [transferOrder.rows[0].id, userId]
+    );
+    assert.equal(transferBeforeRefresh.rows[0].supplier_order_id, "700002");
     async function refreshOrder(orderId) {
       const res = response();
       await refreshHandler({ method: "POST", headers: {}, body: { orderId } }, res);
@@ -296,6 +303,7 @@ async function main() {
     const pendingTransfer = await refreshOrder(transferOrder.rows[0].id);
     assert.equal(pendingTransfer.status, 200, JSON.stringify(pendingTransfer.body));
     assert.equal(pendingTransfer.body.order.status, "processing");
+    assert.equal(lastPolledOrderId, "700002", JSON.stringify(pendingTransfer.body));
     supplierOrders["700002"] = {
       order_id: "700002", status: "Completed",
       order_item_list: [{ type: "Domain Transfer", name: "transfer.example.co.uk", status: "Transferred" }]
