@@ -480,6 +480,13 @@ module.exports = async function handler(req, res) {
     }
 
     if (paymentMethod === "wallet") {
+      const walletProviderMigration = await getPool().query(
+        "SELECT version FROM vf_schema_migrations WHERE version = $1",
+        ["026_wallet_payment_provider"]
+      );
+      if (walletProviderMigration.rowCount !== 1) {
+        return sendJson(res, 503, { ok: false, error: "Wallet checkout is waiting for a database update. Please try again shortly." });
+      }
       try {
         const result = await createWalletOrder({
           user, checkoutKey, productType, selectedProvider, quote, tax,
