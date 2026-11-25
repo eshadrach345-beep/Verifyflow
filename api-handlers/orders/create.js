@@ -14,7 +14,7 @@ const { calculateVat } = require("../../lib/vat");
 const { ensureWalletAccount, postWalletTransaction } = require("../../lib/wallet");
 const { enqueuePaidOrder, processFulfilmentForOrder } = require("../../lib/fulfilment");
 const { openCatalogProductToken } = require("../../lib/catalog-token");
-const { getRdpCatalog, getCloudzyApp, validateCloudzyAppParameters, quotePlan: quoteCloudzyPlan } = require("../../lib/cloudzy");
+const { getRdpCatalog, getCloudzyApp, validateCloudzyAppParameters, quotePlan: quoteCloudzyPlan, BILLING_CYCLES } = require("../../lib/cloudzy");
 const proxycheap = require("../../lib/proxycheap");
 const businessEmail = require("../../lib/business-email");
 
@@ -150,6 +150,9 @@ module.exports = async function handler(req, res) {
   if (String(body.productType || "") === "esim") {
     return sendJson(res, 410, { ok: false, error: "eSIM is coming soon. This product cannot be purchased yet." });
   }
+  if (String(body.productType || "") === "hlr_lookup") {
+    return sendJson(res, 410, { ok: false, error: "HLR lookup is coming soon. This product cannot be purchased yet." });
+  }
 
   const checkoutKey = String(body.checkoutKey || "");
   const billingCountry = normalizeBillingCountry(body.billingCountry);
@@ -225,24 +228,20 @@ module.exports = async function handler(req, res) {
       if (renewalMigrations.rowCount !== 2) {
         return sendJson(res, 503, { ok: false, error: "Cloudzy VPS ordering is not ready yet. Please try again later." });
       }
-      if (!plan || !selectedRegion || !selectedOs || billingCycle !== "monthly") {
-        return sendJson(res, 400, { ok: false, error: "Cloudzy VPS ordering currently supports monthly plans. Refresh the catalogue and choose a compatible operating system." });
+      if (!plan || !selectedRegion || !selectedOs || !BILLING_CYCLES.has(billingCycle)) {
+        return sendJson(res, 400, { ok: false, error: "Choose a compatible Cloudzy plan, region, operating system and supported billing cycle." });
       }
       if (plan.inStock === false) return sendJson(res, 409, { ok: false, error: "This Cloudzy plan is currently out of stock. Choose another plan." });
       let application = null;
       let applicationParams = {};
       if (applicationName) {
-        const cloudzyDeveloper = require("../../lib/cloudzy-developer");
-        if (!cloudzyDeveloper.appInstallEnabled()) {
-          return sendJson(res, 503, { ok: false, error: "Cloudzy application installation is temporarily paused while the Developer API provisioning route is verified." });
-        }
-        application = catalog.apps.find(item => item.name === applicationName);
+        application = catalog.apps.find(item => item.name === applicationName || item.id === applicationName);
         if (!application) return sendJson(res, 409, { ok: false, error: "That Cloudzy application is no longer listed. Refresh the application catalogue." });
         if (application.minRamMb > plan.memoryMb || application.minVcpu > plan.cpuCores ||
             (application.supportedOsIds.length && !application.supportedOsIds.includes(osTemplateId))) {
           return sendJson(res, 409, { ok: false, error: "This application is not compatible with the selected plan or operating system." });
         }
-        const details = await getCloudzyApp(applicationName);
+        const details = await getCloudzyApp(application.name);
         if (details.enabled === false) return sendJson(res, 409, { ok: false, error: "That Cloudzy application is currently disabled." });
         try {
           applicationParams = validateCloudzyAppParameters(details, body.applicationParams || {});
@@ -275,13 +274,15 @@ module.exports = async function handler(req, res) {
         supplierCurrency,
         supplierInput: {
           planId: plan.id, region, osTemplateId, billingCycle,
-          applicationName, applicationParams, retailPriceCents: salePriceCents
+          applicationName: application?.name || "", applicationParams,
+          osTemplateFamily: String(selectedOs.family || "").toLowerCase(),
+          retailPriceCents: salePriceCents
         },
         productSnapshot: {
           platform: "Cloudzy VPS",
           planId: plan.id, planName: plan.name, region, regionName: selectedRegion.name,
-          osTemplateId, osTemplateName: selectedOs.name, billingCycle,
-          applicationName: application?.name || null,
+          osTemplateId, osTemplateName: selectedOs.name, osTemplateFamily: String(selectedOs.family || "").toLowerCase(), billingCycle,
+          applicationName: application?.name || null, applicationId: application?.id || null,
           applicationDisplayName: application?.displayName || null,
           applicationCategory: application?.category || null,
           cpuCores: plan.cpuCores, memoryMb: plan.memoryMb, diskGb: plan.diskGb,

@@ -327,10 +327,13 @@ document.body.insertAdjacentHTML("beforeend", `
           '<label>Operating system<select data-rdp-os>' +
           osTemplates.map((os,index) => '<option value="' + esc(os.id) + '"' + (index===0?" selected":"") + '>' + esc(os.name) + '</option>').join("") +
           '</select></label>' +
-          '<label>Cloudzy application (optional)<input type="search" list="vf-cloudzy-app-options" data-cloudzy-app autocomplete="off" placeholder="Search ' + esc(apps.length.toLocaleString()) + ' applications…"></label>' +
-          '<small data-cloudzy-app-status>' + (apps.length ? 'Search the Cloudzy one-click application catalogue by name.' : 'The Cloudzy application catalogue is currently unavailable.') + '</small>' +
-          '<div data-cloudzy-app-params><small>Leave blank to install the selected operating system only.</small></div>' +
-          '<button class="vf-buy-button" type="button" data-vf-buy="true" data-product-type="rdp_server" data-product-id="' + esc(product.id) + '" data-product-name="' + esc(item.title || "Cloudzy VPS") + '" data-product-price="' + esc(product.price) + '"' + (product.available ? "" : " disabled") + '>Continue to checkout →</button>';
+          '<label>Billing cycle<select data-rdp-cycle>' +
+          '<option value="hourly">Hourly</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly" selected>Monthly</option><option value="quarterly">Quarterly</option><option value="semi-annually">Semi-annual</option><option value="annually">Annual</option>' +
+          '</select></label>' +
+          '<label>One-Click App (optional)<input type="search" list="vf-cloudzy-app-options" data-cloudzy-app autocomplete="off" placeholder="Search ' + esc(apps.length.toLocaleString()) + ' apps…"></label>' +
+          '<small data-cloudzy-app-status>' + (apps.length ? 'Search Cloudzy apps. App installation uses the same server creation workflow.' : 'The Cloudzy application catalogue is currently unavailable.') + '</small>' +
+          '<div data-cloudzy-app-params><small>Leave blank to deploy the selected operating system only.</small></div>' +
+          '<button class="vf-buy-button" type="button" data-vf-buy="true" data-product-type="rdp_server" data-product-id="' + esc(product.id) + '" data-product-name="' + esc(item.title || "Cloudzy Cloud Server") + '" data-product-price="' + esc(product.price) + '"' + (product.available ? "" : " disabled") + '>Continue to checkout →</button>';
         card.querySelector(".catalog-item-copy")?.appendChild(area);
         const appInput = area.querySelector("[data-cloudzy-app]");
         appInput?.addEventListener("change", () => { refreshCloudzyAppCard(card); });
@@ -654,7 +657,7 @@ document.body.insertAdjacentHTML("beforeend", `
       ...(productType === "rdp_server" ? {
         region: String(card?.querySelector("[data-rdp-region]")?.value || ""),
         osTemplateId: String(card?.querySelector("[data-rdp-os]")?.value || ""),
-        billingCycle: "monthly",
+        billingCycle: String(card?.querySelector("[data-rdp-cycle]")?.value || "monthly"),
         applicationName: cloudzyAppSelection.applicationName,
         applicationParams: cloudzyAppSelection.applicationParams,
         applicationDisplayName: cloudzyAppSelection.applicationDisplayName
@@ -733,7 +736,7 @@ document.body.insertAdjacentHTML("beforeend", `
         if (!quoteResponse.ok || !quote.ok || !Number.isSafeInteger(Number(quote.priceCents))) throw new Error(quote.error || "The RDP configuration could not be priced. Refresh and try again.");
         selected.estimate = Number(quote.priceCents);
         selected.expectedPriceCents = Number(quote.priceCents);
-        selected.productName += " · " + quote.regionName + " · " + quote.osTemplateName + (quote.applicationDisplayName ? " · " + quote.applicationDisplayName : "") + " · Monthly";
+        selected.productName += " · " + quote.regionName + " · " + quote.osTemplateName + (quote.applicationDisplayName ? " · " + quote.applicationDisplayName : "") + " · " + (quote.billingCycleLabel || selected.billingCycle);
         document.getElementById("vf-checkout-product").textContent = selected.productName;
         renderEstimate(selected.estimate);
       } catch (error) {
