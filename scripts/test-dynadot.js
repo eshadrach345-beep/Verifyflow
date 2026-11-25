@@ -76,14 +76,16 @@ async function main() {
     await dynadot.getTransferStatus("example.com", "transfer_in");
     assert.equal(calls[6].url.pathname, "/restful/v2/domains/example.com/transfer_status");
     assert.equal(calls[6].url.searchParams.get("transfer_type"), "transfer_in");
+    await dynadot.getTldPrices({ currency: "usd", page: 0, pageSize: 100, showMultiYear: true, tlds: ["co", "co.uk"] });
+    assert.equal(calls[7].url.searchParams.get("tlds"), "co,co.uk");
     assert.throws(() => dynadot.getOrder("../bad"), error => error.code === "DYNADOT_INVALID_ORDER_ID");
     assert.throws(() => dynadot.searchDomain("not a domain"), error => error.code === "DYNADOT_INVALID_DOMAIN");
     process.env.DYNADOT_MODE = "sandbox";
     process.env.DYNADOT_SANDBOX_API_KEY = "sandbox-api-key";
     process.env.DYNADOT_SANDBOX_API_SECRET = "sandbox-api-secret";
     await dynadot.searchDomain("sandbox.example.com");
-    assert.equal(calls[7].url.origin, "https://api-sandbox.dynadot.com");
-    assert.equal(calls[7].options.headers.Authorization, "Bearer sandbox-api-key");
+    assert.equal(calls[8].url.origin, "https://api-sandbox.dynadot.com");
+    assert.equal(calls[8].options.headers.Authorization, "Bearer sandbox-api-key");
     process.env.DYNADOT_MODE = "production";
     console.log("Dynadot API client tests passed (HMAC signatures, auth, search, TLD prices, register, transfer and renewal request construction).");
   } finally {
