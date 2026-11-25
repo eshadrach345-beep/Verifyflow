@@ -27,7 +27,10 @@ function domainExpiryFromReply(reply, expectedDomain) {
 }
 
 async function refreshDynadotOrder(order, pool) {
-  if (["completed", "failed", "refunded", "cancelled"].includes(statusText(order.status))) {
+  const finalStatus = ["completed", "failed", "refunded", "cancelled"].includes(statusText(order.status));
+  // Completed renewals still need a fresh expiry lookup so the customer can
+  // see the date that the registrar actually extended to.
+  if (finalStatus && !(order.product_type === "domain_renewal" && statusText(order.status) === "completed")) {
     return { id: order.id, status: order.status, domain: order.product_name };
   }
   const supplierOrderId = String(order.supplier_order_id || "").trim();
