@@ -6,7 +6,7 @@ function response() {
 }
 async function main() {
   const originalFetch = global.fetch;
-  const names = ["BITCALL_KEY_ID", "BITCALL_API_SECRET", "FIVESIM_API_KEY", "VOIDMOB_API_KEY", "PROXYCHEAP_API_KEY", "PROXYCHEAP_API_SECRET"];
+  const names = ["FIVESIM_API_KEY", "VOIDMOB_API_KEY", "PROXYCHEAP_API_KEY", "PROXYCHEAP_API_SECRET"];
   const saved = Object.fromEntries(names.map(name => [name, process.env[name]]));
   for (const name of names) delete process.env[name];
   const calls = [];
@@ -32,7 +32,7 @@ async function main() {
       assert.equal(body.sections[category].items.length, 0, category + " should have no products in this empty-credentials smoke test");
     }
     assert.equal(calls.filter(url => url.hostname === "5sim.net").length, 1, "FiveSIM public catalogue discovery should be used once");
-    assert.equal(calls.some(url => url.hostname.includes("bitcall")), false, "no Bitcall API call may occur without configured credentials");
+    assert.equal(calls.some(url => /bitcall/i.test(url.hostname)), false, "retired suppliers must never be called by catalogue discovery");
     assert.equal(calls.some(url => url.hostname.includes("voidmob")), false, "VoidMob must not be called without credentials");
     const wrongMethod = response();
     await handler({ method: "POST", query: { country: "us" } }, wrongMethod);
@@ -40,7 +40,7 @@ async function main() {
     const invalidCountry = response();
     await handler({ method: "GET", query: { country: "USA" } }, invalidCountry);
     assert.equal(invalidCountry.statusCode, 400);
-    console.log("Catalogue smoke tests passed (FiveSIM public discovery, no unauthenticated Bitcall/VoidMob calls, empty service families, method and country validation).");
+    console.log("Catalogue smoke tests passed (FiveSIM public discovery, no retired supplier/VoidMob calls, empty service families, method and country validation).");
   } finally {
     global.fetch = originalFetch;
     for (const name of names) { if (saved[name] === undefined) delete process.env[name]; else process.env[name] = saved[name]; }
