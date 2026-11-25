@@ -80,6 +80,14 @@ async function main() {
   assert.equal(adminSupport.status, 401);
   assert.equal(adminSupport.body.ok, false);
 
+  for (const route of [
+    "cloudzy/catalog", "cloudzy/app", "cloudzy/quote", "orders/rdp-renewal",
+    "cron/cloudzy-renewals", "admin/cloudzy-lifecycle-test", "admin/webcall-config"
+  ]) {
+    const retired = await request(route);
+    assert.equal(retired.status, 404, route + " must not be routable");
+  }
+
   const unknown = await request("not-a-real-route");
   assert.equal(unknown.status, 404);
   assert.equal(unknown.body.error, "API route not found.");
