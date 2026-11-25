@@ -184,6 +184,9 @@
 @media(max-width:800px){.catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.catalog-section{padding:18px 15px}.dash-heading{align-items:flex-start;flex-direction:column}.dash-heading h1{font-size:34px}.dash-account-link{padding:11px 15px}}
 @media(max-width:600px){.dash-shell{padding:22px 12px 38px}.dash-heading{margin-bottom:17px}.dash-heading h1{font-size:29px}.dash-heading p{font-size:14px}.customer-strip{padding:14px;gap:10px;align-items:flex-start}.customer-strip-mark{width:35px;height:35px;flex-basis:35px}.customer-strip-copy strong{font-size:14px}.customer-strip-copy span{font-size:12px}.customer-strip>a,.customer-signout{font-size:11px;white-space:normal;text-align:right}.catalog-toolbar{align-items:flex-start;flex-direction:column}.catalog-toolbar h2{font-size:23px}.catalog-toolbar p{font-size:13px}.catalog-refresh{align-self:flex-start}.catalog-tab{font-size:12px;padding:9px 12px}.catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.catalog-item-visual{height:105px}.catalog-art-icon{width:51px;height:51px;font-size:24px}.catalog-item-copy{padding:12px!important}.catalog-item-copy h3{font-size:14px}.catalog-item-copy p{font-size:12px}.catalog-item-detail{font-size:11px}.catalog-state-row{align-items:flex-start}.catalog-status{font-size:11px}.catalog-live-indicator{font-size:9px}.orders-panel{padding:15px}.order-row strong{font-size:12px}.order-row small{font-size:10px}.order-status{font-size:9px;padding:6px 8px}.dash-bottom{padding:17px}.dash-bottom h2{font-size:16px}.dash-bottom p{font-size:12px}.dash-bottom a{display:inline-block;margin-top:12px}}
 @media(max-width:365px){.catalog-grid{grid-template-columns:1fr}.catalog-item-visual{height:125px}}
+.catalog-hosting .catalog-item-visual{background:linear-gradient(135deg,#e7f0f6,#f4f8fb)!important}.catalog-hosting .catalog-art-icon{color:#315d76}
+.catalog-hosting .catalog-item-copy h3{overflow-wrap:anywhere}
+@media(max-width:600px){.catalog-hosting .vf-buy-area{gap:11px}.catalog-hosting .vf-buy-area label{font-size:13px}.catalog-hosting .vf-buy-area textarea{min-height:90px}}
 </style>
 <style>
 .catalog-controls{display:grid;grid-template-columns:minmax(175px,240px) minmax(220px,1fr);gap:13px;margin:0 0 18px}
@@ -708,7 +711,7 @@ html,body{background:var(--vfr-bg)!important}
 <button class="vf-location" id="vf-category-toggle" type="button" aria-expanded="false" aria-controls="vf-category-menu"><small>Explore</small><strong>All products <span aria-hidden="true">⌄</span></strong></button>
 <form class="vf-search" action="/dashboard.html#catalogue" method="get" role="search"><label class="sr-only" for="vf-dash-search">Search all products</label><input id="vf-dash-search" name="search" type="search" placeholder="Search every product, service or country..." autocomplete="off"><button type="submit" aria-label="Search all products">⌕</button></form>
 <a class="vf-account" href="/account.html"><small>Your space</small><strong>Sign in / Account</strong></a></div>
-<nav class="vf-subnav" aria-label="Product categories"><a href="#catalogue" data-nav-category="all">☰ <b>All products</b></a><a href="#catalogue" data-nav-category="esim">eSIM · Coming soon</a><a href="#catalogue" data-nav-category="sms">OTP verification</a><a href="#catalogue" data-nav-category="hlr">HLR · Coming soon</a><a href="#catalogue" data-nav-category="webphone">WebPhone · Coming soon</a><a href="/account.html#panel-wallet">Top up</a><a href="#catalogue" data-nav-category="marketing">Social Media Boosters</a><a href="/domains.html">Domain Names</a></nav></header><div class="vf-category-backdrop" id="vf-category-backdrop" hidden></div><aside class="vf-category-menu" id="vf-category-menu" role="dialog" aria-modal="true" aria-label="All VerifyFlow services" hidden><div class="vf-category-menu-head"><div><span>VERIFYFLOW MARKETPLACE</span><strong>Explore every service</strong></div><button type="button" id="vf-category-close" aria-label="Close services menu">×</button></div><a href="#catalogue" data-menu-category="all">☰ All products</a><a href="#catalogue" data-menu-category="sms">✉ SMS verification</a><a href="#catalogue" data-menu-category="rentals">◉ Number rentals</a><a href="#catalogue" data-menu-category="dedicated">▣ Dedicated numbers</a><a href="#catalogue" data-menu-category="hlr">⌕ HLR · Coming soon</a><a href="#catalogue" data-menu-category="webphone">☎ WebPhone · Coming soon</a><a href="#catalogue" data-menu-category="esim">⌁ eSIM · Coming soon</a><a href="#catalogue" data-menu-category="proxies">◎ Mobile proxies</a><a href="#catalogue" data-menu-category="marketing">✦ Social Media Boosters</a><a href="#catalogue" data-menu-category="rdp">▣ Cloud Servers &amp; Apps</a><a href="/domains.html">🌐 Domain Names</a></aside><main class="dash-shell">
+<nav class="vf-subnav" aria-label="Product categories"><a href="#catalogue" data-nav-category="all">☰ <b>All products</b></a><a href="#catalogue" data-nav-category="esim">eSIM · Coming soon</a><a href="#catalogue" data-nav-category="sms">OTP verification</a><a href="#catalogue" data-nav-category="hlr">HLR · Coming soon</a><a href="#catalogue" data-nav-category="webphone">WebPhone · Coming soon</a><a href="/account.html#panel-wallet">Top up</a><a href="#catalogue" data-nav-category="marketing">Social Media Boosters</a><a href="#catalogue" data-nav-category="hosting">Hosting &amp; SSL</a><a href="/domains.html">Domain Names</a></nav></header><div class="vf-category-backdrop" id="vf-category-backdrop" hidden></div><aside class="vf-category-menu" id="vf-category-menu" role="dialog" aria-modal="true" aria-label="All VerifyFlow services" hidden><div class="vf-category-menu-head"><div><span>VERIFYFLOW MARKETPLACE</span><strong>Explore every service</strong></div><button type="button" id="vf-category-close" aria-label="Close services menu">×</button></div><a href="#catalogue" data-menu-category="all">☰ All products</a><a href="#catalogue" data-menu-category="sms">✉ SMS verification</a><a href="#catalogue" data-menu-category="rentals">◉ Number rentals</a><a href="#catalogue" data-menu-category="dedicated">▣ Dedicated numbers</a><a href="#catalogue" data-menu-category="hlr">⌕ HLR · Coming soon</a><a href="#catalogue" data-menu-category="webphone">☎ WebPhone · Coming soon</a><a href="#catalogue" data-menu-category="esim">⌁ eSIM · Coming soon</a><a href="#catalogue" data-menu-category="proxies">◎ Mobile proxies</a><a href="#catalogue" data-menu-category="marketing">✦ Social Media Boosters</a><a href="#catalogue" data-menu-category="rdp">▣ Cloud Servers &amp; Apps</a><a href="#catalogue" data-menu-category="hosting">▤ Hosting &amp; SSL</a><a href="/domains.html">🌐 Domain Names</a></aside><main class="dash-shell">
 <div class="dash-wrap">
   <a class="dash-crumb" href="/">← BACK TO HOME</a>
   <div class="dash-heading">
@@ -785,6 +788,7 @@ html,body{background:var(--vfr-bg)!important}
       <button class="catalog-tab" data-catalog-tab="webphone" type="button" aria-selected="false">WebPhone · Coming soon</button>
       <button class="catalog-tab" data-catalog-tab="marketing" type="button" aria-selected="false">Social Media Boosters</button>
       <button class="catalog-tab" data-catalog-tab="rdp" type="button" aria-selected="false">Cloud Servers &amp; Apps</button>
+      <button class="catalog-tab" data-catalog-tab="hosting" type="button" aria-selected="false">Hosting &amp; SSL</button>
     </div>
     <div class="catalog-state-row"><div class="catalog-status" id="catalog-status" aria-live="polite">Loading all product categories…</div><span class="catalog-live-indicator"><i></i> Live listings</span></div>
     <div class="catalog-grid" id="catalog-grid"></div>
@@ -829,8 +833,8 @@ html,body{background:var(--vfr-bg)!important}
  const ordersPanel=document.getElementById("customer-orders");
  const ordersList=document.getElementById("orders-list");
  const ordersCount=document.getElementById("orders-count");
- const categoryLabels={all:"All products",sms:"SMS verification",rentals:"Long-term numbers",esim:"eSIM plans",proxies:"Mobile proxies",dedicated:"Dedicated numbers",hlr:"HLR lookup",webphone:"WebPhone",marketing:"Social Media Boosters",rdp:"Cloud Servers & Apps"};
- const categoryKeys=["sms","rentals","dedicated","esim","proxies","hlr","webphone","marketing","rdp"];
+ const categoryLabels={all:"All products",sms:"SMS verification",rentals:"Long-term numbers",esim:"eSIM plans",proxies:"Mobile proxies",dedicated:"Dedicated numbers",hlr:"HLR lookup",webphone:"WebPhone",marketing:"Social Media Boosters",rdp:"Cloud Servers & Apps",hosting:"Hosting & SSL"};
+ const categoryKeys=["sms","rentals","dedicated","esim","proxies","hlr","webphone","marketing","rdp","hosting"];
  const params=new URLSearchParams(window.location.search);
  const requestedCategory=params.get("category");
  const requestedSearch=params.get("search")||params.get("q")||"";
@@ -966,6 +970,12 @@ html,body{background:var(--vfr-bg)!important}
   // are sealed per response, so a second catalogue request may produce a
   // different token and cannot safely be used to look the card up again.
   const productDataAttribute=' data-product-json="'+esc(JSON.stringify(x))+'"';
+  if(category==="hosting"){
+   const specifications=Array.isArray(x.specifications)?x.specifications.join(" · "):"";
+   const description=String(x.description||"Prices include the VerifyFlow retail margin. Payment is followed by manual order fulfilment.");
+   return card("hosting",x.name||"VerifyFlow hosting service",String(x.category||"Hosting")+" · "+String(x.billingLabel||"one-time"),specifications||description,
+    x.priceCents,x.billingLabel||"before applicable tax",x.orderingEnabled===true?"AVAILABLE":"ORDERS PAUSED","USD","",key,productDataAttribute);
+  }
   if(category==="rdp"){
    const specs=[x.cpuCores?x.cpuCores+" vCPU":null,x.memoryMb?Math.round(x.memoryMb/1024*10)/10+" GB RAM":null,x.diskGb?x.diskGb+" GB NVMe":null,x.bandwidthTb?x.bandwidthTb+" TB transfer":null].filter(Boolean).join(" · ");
    const families=Array.isArray(x.osTemplates)?[...new Set(x.osTemplates.map(os=>String(os.family||"").toLowerCase()).filter(Boolean))]:[];
