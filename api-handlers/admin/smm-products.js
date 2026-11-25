@@ -50,7 +50,7 @@ function productRow(row) {
   const retailRateMinorPer1000 = calculateSmmRetailRateMinorPer1000({
     supplierRate: row.supplier_rate,
     supplierCurrency: row.supplier_currency,
-    usdNgnRate: process.env.VERIFYFLOW_USD_NGN_RATE || 1400
+    usdNgnRate: process.env.VERIFYFLOW_USD_NGN_RATE
   }) ?? Number(row.retail_rate_minor_per_1000);
   return {
     id: row.id, provider: row.provider, serviceId: row.supplier_service_id,
@@ -62,7 +62,7 @@ function productRow(row) {
     retailRateMinorPer1000,
     markupPercent: (() => {
       const rate = Number(row.supplier_rate), currency = String(row.supplier_currency || "").toUpperCase();
-      const fx = Number(process.env.VERIFYFLOW_USD_NGN_RATE || 1400);
+      const fx = Number(process.env.VERIFYFLOW_USD_NGN_RATE);
       const usdCost = currency === "USD" ? rate : currency === "NGN" && fx > 0 ? rate / fx : null;
       return usdCost > 0 ? Math.max(0, Math.round((retailRateMinorPer1000 / 100 / usdCost - 1) * 100)) : null;
     })(),
@@ -170,7 +170,7 @@ module.exports = async function handler(req, res) {
     if (!PROVIDERS.includes(provider)) return sendJson(res, 400, { ok: false, error: "Choose JustAnotherPanel." });
     const supplier = await readProvider(provider);
     if (!supplier.connected) return sendJson(res, 503, { ok: false, error: supplier.message || "Supplier catalogue is unavailable." });
-    const fx = Number(process.env.VERIFYFLOW_USD_NGN_RATE || 1400);
+    const fx = Number(process.env.VERIFYFLOW_USD_NGN_RATE);
     const toRetailMinor = service => {
       const rate = Number(service.supplierRateReported);
       if (!Number.isFinite(rate) || rate <= 0) return null;

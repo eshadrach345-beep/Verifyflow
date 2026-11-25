@@ -3,7 +3,24 @@
 const assert = require("node:assert/strict");
 
 process.env.DATABASE_URL = "postgres://verifyflow-test:secret@example.invalid/verifyflow";
+delete process.env.VERIFYFLOW_CATALOG_TOKEN_SECRET;
+process.env.SUPABASE_JWT_SECRET = "";
 const { sealCatalogProductToken, openCatalogProductToken } = require("../lib/catalog-token");
+
+const legacyDatabaseToken = sealCatalogProductToken({
+  provider: "fivesim", productType: "sms_otp", productId: "legacy", country: "us"
+});
+process.env.SUPABASE_JWT_SECRET = "supabase-stable-test-secret";
+assert.deepEqual(openCatalogProductToken(legacyDatabaseToken), {
+  provider: "fivesim", productType: "sms_otp", productId: "legacy", country: "us"
+}, "Tokens issued with the old database-derived key must remain readable during migration");
+const supabaseKeyToken = sealCatalogProductToken({
+  provider: "fivesim", productType: "sms_otp", productId: "supabase", country: "us"
+});
+process.env.DATABASE_URL = "postgres://legacy-neon:rotated@example.invalid/verifyflow";
+assert.deepEqual(openCatalogProductToken(supabaseKeyToken), {
+  provider: "fivesim", productType: "sms_otp", productId: "supabase", country: "us"
+}, "New catalogue tokens must remain stable when the abandoned Neon DATABASE_URL is removed or rotated");
 
 const source = {
   provider: "fivesim",
@@ -48,4 +65,4 @@ assert.throws(
   () => sealCatalogProductToken({ ...source, provider: "unknown" }),
   error => error.code === "INVALID_CATALOG_SELECTION"
 );
-console.log("Catalogue token tests passed (authenticated encryption, tamper rejection and provider/type validation).");
+console.log("Catalogue token tests passed (authenticated encryption, Supabase key priority, legacy-key compatibility, tamper rejection and provider/type validation).");

@@ -23,6 +23,22 @@ async function main() {
     const pc = require("../lib/proxycheap");
     const services = await pc.getServices();
     assert.equal(services.items[0].id, "rotating-mobile");
+    const existingMockFetch = global.fetch;
+    const fallbackMethods = [];
+    global.fetch = async (url, options = {}) => {
+      if (String(url).endsWith("/v2/order")) {
+        fallbackMethods.push(options.method);
+        if (options.method === "POST") return new Response("", { status: 405 });
+        return new Response(JSON.stringify({ services: [{ id: "rotating-mobile" }] }), {
+          status: 200, headers: { "Content-Type": "application/json" }
+        });
+      }
+      throw new Error("Unexpected fallback test request");
+    };
+    const fallbackServices = await pc.getServices();
+    assert.equal(fallbackServices.services[0].id, "rotating-mobile");
+    assert.deepEqual(fallbackMethods, ["POST", "GET"], "The services endpoint must retry GET when the documented POST method is rejected");
+    global.fetch = existingMockFetch;
     const setup = await pc.getSetup("rotating-mobile", "basic");
     assert.deepEqual(setup.countries, ["US", "GB"]);
     const quote = await pc.getPrice("rotating-mobile", { planId: "basic", quantity: 1, country: "US", traffic: 1 });

@@ -16,6 +16,9 @@ assert.deepEqual(highCost,{supplierPriceCents:200,salePriceCents:360,retailRateM
 assert.equal(calculateSmmRetailRateMinorPer1000({supplierRate:560,supplierCurrency:"NGN",usdNgnRate:1400}),112);
 assert.equal(calculateSmmRetailRateMinorPer1000({supplierRate:1,supplierCurrency:"EUR",usdNgnRate:1400}),null);
 const orderSource=fs.readFileSync("api-handlers/orders/create.js","utf8");
+const adminSmmSource=fs.readFileSync("api-handlers/admin/smm-products.js","utf8");
+assert.ok(!adminSmmSource.includes("|| 1400") && adminSmmSource.includes("usdNgnRate: process.env.VERIFYFLOW_USD_NGN_RATE"),
+ "SMM admin catalogue and publishing must use the configured USD/NGN rate without a stale fallback");
 assert.match(orderSource,/calculateSmmOrderPrice/);
 for(const file of ["api-handlers/orders/create.js","api-handlers/wallet/deposit.js","api-handlers/payments/verify.js","api-handlers/payments/squad-webhook.js","api-handlers/payments/nowpayments-webhook.js"])
  assert.match(fs.readFileSync(file,"utf8"),/VERCEL_ENV\s*===\s*"preview"/,file+" must block live payment mutations in Preview");

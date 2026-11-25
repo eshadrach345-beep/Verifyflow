@@ -4,6 +4,8 @@ const { createHmac } = require("node:crypto");
 const { verifyIpnSignature } = require("../lib/nowpayments");
 const webhookSource = require("node:fs").readFileSync("api-handlers/payments/nowpayments-webhook.js", "utf8");
 const walletSource = require("node:fs").readFileSync("lib/wallet.js", "utf8");
+const depositSource = require("node:fs").readFileSync("api-handlers/wallet/deposit.js", "utf8");
+const paymentReturnSource = require("node:fs").readFileSync("payment-return.html", "utf8");
 
 process.env.NOWPAYMENTS_IPN_SECRET = "verifyflow-test-ipn-secret";
 const payload = {
@@ -33,4 +35,10 @@ assert.ok(webhookSource.includes('topup.status === "paid"'));
 assert.ok(webhookSource.includes("status='reversed'"));
 assert.ok(webhookSource.includes("payment_reversed"));
 assert.ok(walletSource.includes("ON CONFLICT (user_id, reference_type, reference_id) DO NOTHING"));
+assert.ok(depositSource.includes("scope: \"wallet-deposit\"") && depositSource.includes("identityLimit: 10"),
+  "Wallet deposit initialization must be rate-limited per account and IP");
+assert.ok(paymentReturnSource.includes("async function verify(attempt=0)") &&
+  paymentReturnSource.includes("window.setTimeout(()=>verify(attempt+1),5000)") &&
+  paymentReturnSource.includes("attempt<24"),
+  "Pending wallet deposits must automatically poll for provider webhook confirmation");
 console.log("NOWPayments IPN signature and refund-reversal safety tests passed.");

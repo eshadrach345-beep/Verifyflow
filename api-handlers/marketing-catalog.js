@@ -31,7 +31,7 @@ module.exports = async function handler(req, res) {
       description: row.description,
       min: Number(row.min_quantity),
       max: Number(row.max_quantity),
-      pricePer1000Minor: calculateSmmRetailRateMinorPer1000({ supplierRate: row.supplier_rate, supplierCurrency: row.supplier_currency, usdNgnRate: process.env.VERIFYFLOW_USD_NGN_RATE || 1400 }) ?? Number(row.retail_rate_minor_per_1000)
+      pricePer1000Minor: calculateSmmRetailRateMinorPer1000({ supplierRate: row.supplier_rate, supplierCurrency: row.supplier_currency, usdNgnRate: process.env.VERIFYFLOW_USD_NGN_RATE }) ?? Number(row.retail_rate_minor_per_1000)
     }));
     return sendJson(res, 200, { ok: true, items, count: items.length, updatedAt: new Date().toISOString() });
   } catch (error) {

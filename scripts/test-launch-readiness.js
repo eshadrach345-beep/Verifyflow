@@ -50,6 +50,7 @@ assert.ok(REQUIRED_MIGRATIONS.includes("021_proxycheap_mobile_proxies"));
 assert.ok(REQUIRED_MIGRATIONS.includes("022_proxycheap_webhook_events"));
 assert.ok(REQUIRED_MIGRATIONS.includes("023_restore_current_rdp_wallet_schema"));
 assert.ok(REQUIRED_MIGRATIONS.includes("026_wallet_payment_provider"));
+assert.ok(REQUIRED_MIGRATIONS.includes("026_manual_hosting_ssl_checkout"));
 assert.ok(REQUIRED_TABLES.includes("vf_proxycheap_webhook_events"));
 assert.equal(get(complete, "cloudzy_api").status, "needs_action");
 assert.equal(get(complete, "ngn_exchange_rate").status, "needs_action");
@@ -73,6 +74,11 @@ const configuredCloudzyAndRate = buildLaunchChecks(makeEnv({
   VERIFYFLOW_USD_NGN_RATE: "1450.25"
 }), readyDatabase());
 assert.equal(get(configuredCloudzyAndRate, "cloudzy_api").status, "review");
+const cloudzyDefaultEndpoint = buildLaunchChecks(makeEnv({ CLOUDZY_TOKEN: "cloudzy-token-present" }), readyDatabase());
+assert.equal(get(cloudzyDefaultEndpoint, "cloudzy_api").status, "review",
+  "Cloudzy default API endpoint must not be treated as a missing required environment variable");
+assert.match(get(cloudzyDefaultEndpoint, "cloudzy_api").action, /CLOUDZY_TOKEN/);
+assert.doesNotMatch(get(cloudzyDefaultEndpoint, "cloudzy_api").action, /CLOUDZY_API_TOKEN/);
 assert.equal(get(configuredCloudzyAndRate, "ngn_exchange_rate").status, "review");
 assert.equal(get(complete, "cloudzy_renewal_cron").status, "needs_action");
 const cronReady = buildLaunchChecks(makeEnv({ CRON_SECRET: "cron-secret-present" }), readyDatabase());
