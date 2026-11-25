@@ -19,7 +19,7 @@ assert.ok(orderCreate.includes("fivesim.quoteOtpProduct"));
 assert.ok(orderCreate.includes("voidmob.quoteLongTermNumber"));
 assert.ok(orderCreate.includes("voidmob.quoteDedicatedNumber"));
 assert.ok(orderCreate.includes("HLR lookup is coming soon"));
-assert.ok(orderCreate.includes('selection.provider === "bitcall" && productType !== "hlr_lookup"'), "new Bitcall customer checkout is blocked while historical Bitcall orders may finish");
+assert.ok(orderCreate.includes('selection.provider === "bitcall"'), "all new Bitcall orders are rejected because that supplier is retired");
 assert.ok(orderCreate.includes("FROM vf_smm_products"));
 assert.ok(orderCreate.includes('productType === "mobile_proxy"'));
 assert.ok(orderCreate.includes('provider: "proxycheap"'));
