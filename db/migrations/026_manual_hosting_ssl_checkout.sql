@@ -1,4 +1,11 @@
 -- Permit paid, manually fulfilled hosting and SSL orders.
+ALTER TABLE vf_orders DROP CONSTRAINT IF EXISTS vf_orders_provider_check;
+ALTER TABLE vf_orders ADD CONSTRAINT vf_orders_provider_check
+  CHECK (provider IN (
+    'herosms','voidmob','manual','peakerr','justanotherpanel','bitcall',
+    'grizzlysms','fivesim','cloudzy','proxycheap','namesilo','openprovider'
+  ));
+
 -- These orders still use the regular verified-payment flow, but never invoke supplier auto-buy.
 ALTER TABLE vf_orders DROP CONSTRAINT IF EXISTS vf_orders_product_type_check;
 ALTER TABLE vf_orders ADD CONSTRAINT vf_orders_product_type_check
