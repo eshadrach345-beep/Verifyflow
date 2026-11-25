@@ -3,8 +3,8 @@
 const assert = require("node:assert/strict");
 
 async function main() {
-  process.env.CLOUDZY_API_TOKEN = "hpt_test_token";
-  process.env.CLOUDZY_API_BASE_URL = "https://dash.cloudzy.com/api";
+  process.env.CLOUDZY_TOKEN = "hpt_test_token";
+  process.env.CLOUDZY_URL = "https://dash.cloudzy.com/api";
   const calls = [];
   let autoRenew = false;
   const originalFetch = global.fetch;
@@ -45,6 +45,8 @@ async function main() {
       ] };
     } else if (String(url).endsWith("/pricing/quote")) {
       payload = { data: { grandTotalCents: 1500, subtotalMonthlyCents: 1500, currency: "USD" } };
+    } else if (String(url).includes("/plan-capacity?")) {
+      payload = { data: { capacityKnown: true, available: true } };
     } else if (String(url).endsWith("/services") && options.method === "POST") {
       payload = { data: { id: "server-123", state: "provisioning" } };
     } else if (String(url).endsWith("/services/server-123") && options.method === "PATCH") {
@@ -76,6 +78,9 @@ async function main() {
 
     const quote = await cloudzy.quotePlan({ planId: "plan-win", region: "us-east-1", billingCycle: "monthly" });
     assert.equal(quote.grandTotalCents, 1500);
+    assert.deepEqual(quote.availability, { capacityKnown: true, available: true });
+    assert.equal(catalog.appCatalogSource, "cloudzy_unified_api");
+    assert.deepEqual([...cloudzy.BILLING_CYCLES], ["hourly","daily","weekly","monthly","quarterly","semi-annually","annually"]);
     const created = await cloudzy.createServer({
       planId: "plan-win", region: "us-east-1", hostname: "vf-test",
       osTemplateId: "win-2022", billingCycle: "monthly",
@@ -86,6 +91,7 @@ async function main() {
     assert.equal(createCall.options.headers.Authorization, "Bearer hpt_test_token");
     assert.equal(createCall.options.headers["Idempotency-Key"], "vf-idempotency-test");
     assert.equal(JSON.parse(createCall.options.body).osTemplateId, "win-2022");
+    assert.equal(createCall.url, "https://dash.cloudzy.com/api/v1/services");
     assert.deepEqual(JSON.parse(createCall.options.body).config, { ocaName: "wordpress", ocaParams: { adminPassword: "safe-test-value" } });
     assert.equal(cloudzy.extractIpAddress({ ipAddress: "192.0.2.10" }), "192.0.2.10");
     assert.equal(cloudzy.extractPassword({ password: "sample" }), "sample");
@@ -97,6 +103,22 @@ async function main() {
     const updateCall = calls.find(call => call.options.method === "PATCH");
     assert.equal(updateCall.options.headers.Authorization, "Bearer hpt_test_token");
     assert.deepEqual(JSON.parse(updateCall.options.body), { autoRenew: true });
+    // Linux, Windows and app installs all use the same /services create endpoint.
+    const linuxCreated = await cloudzy.createServer({
+      planId: "plan-small", region: "us-east-1", hostname: "vf-linux",
+      osTemplateId: "ubuntu", billingCycle: "hourly"
+    }, "vf-linux-idempotency");
+    assert.equal(cloudzy.extractServerId(linuxCreated), "server-123");
+    const serverCreates = calls.filter(call => call.url.endsWith("/services") && call.options.method === "POST");
+    assert.equal(serverCreates.length, 2);
+    assert.equal(JSON.parse(serverCreates[1].options.body).osTemplateId, "ubuntu");
+    assert.equal(typeof cloudzy.powerServer, "function");
+    assert.equal(typeof cloudzy.rebuildServer, "function");
+    assert.equal(typeof cloudzy.resizeServer, "function");
+    assert.equal(typeof cloudzy.listSnapshots, "function");
+    assert.equal(typeof cloudzy.listFirewallRules, "function");
+    assert.equal(typeof cloudzy.listReservedIps, "function");
+    assert.ok(calls.every(call => call.options.headers.Authorization === "Bearer hpt_test_token"));
     await assert.rejects(
       () => cloudzy.quotePlan({ planId: "p", region: "r", billingCycle: "fortnightly" }),
       error => error.code === "CLOUDZY_INVALID_BILLING_CYCLE"
