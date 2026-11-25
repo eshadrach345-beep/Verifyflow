@@ -283,6 +283,7 @@ document.body.insertAdjacentHTML("beforeend", `
     if (category === "dedicated") return { type: "dedicated_number", id: item.id, available: item.inStock === true, price: item.priceCents };
     if (category === "marketing") return { type: "smm_service", id: item.id, available: true, price: item.pricePer1000Minor, min: item.min, max: item.max };
     if (category === "rdp") return { type: "rdp_server", id: item.id, available: item.orderingEnabled === true, price: item.priceCents };
+    if (category === "hosting") return { type: "manual_service", id: item.id, available: item.orderingEnabled === true, price: item.priceCents };
     return null;
   }
 
@@ -436,12 +437,15 @@ document.body.insertAdjacentHTML("beforeend", `
       const select = category === "rentals" && durations.length
         ? '<label class="vf-rental-price">Rental period<select aria-label="Choose rental period" data-rental-days>' + durations.map(option => '<option value="' + esc(option.days) + '"' + (option.days === cheapestDuration.days ? " selected" : "") + '>' + esc(option.days) + ' days</option>').join("") + '</select><small data-rental-selected-price>Selected period: ' + esc(money(cheapestDuration.price)) + ' for ' + esc(cheapestDuration.days) + ' days</small></label>'
         : "";
+      const manualDetails = category === "hosting"
+        ? '<label>Domain name and setup details<textarea data-manual-service-details minlength="4" maxlength="2000" required rows="3" placeholder="Enter the domain name and the hosting or SSL setup you need. Do not include passwords."></textarea></label><small>VerifyFlow will process paid hosting and SSL orders manually. Extended Validation SSL may take up to 10 days.</small>'
+        : "";
       const button = '<button class="vf-buy-button" type="button" data-vf-buy="true" ' +
         'data-product-type="' + esc(product.type) + '" data-product-id="' + esc(product.id) + '" ' +
         'data-product-name="' + esc(item.title || item.name || item.full_title || item.country || "VerifyFlow service") + '" ' +
         'data-product-price="' + esc(product.price) + '" data-herosms-methods="' + (product.supportsVerificationMethods ? "true" : "false") + '" data-duration-prices="' + esc(JSON.stringify(durations)) + '"' + (product.available && durations.length !== 0 || product.available && category !== "rentals" ? "" : " disabled") +
         '>Continue to checkout →</button>';
-      card.querySelector(".catalog-item-copy")?.insertAdjacentHTML("beforeend", '<div class="vf-buy-area">' + select + button + '</div>');
+      card.querySelector(".catalog-item-copy")?.insertAdjacentHTML("beforeend", '<div class="vf-buy-area">' + select + manualDetails + button + '</div>');
       if (category === "rentals" && cheapestDuration) {
         const durationSelect = card.querySelector("[data-rental-days]");
         const updateRentalPrice = () => {
@@ -607,7 +611,7 @@ document.body.insertAdjacentHTML("beforeend", `
     }
     const card = button.closest(".catalog-item");
     const productType = button.dataset.productType;
-    let smmTargetUrl = "", smmQuantity = 0;
+    let smmTargetUrl = "", smmQuantity = 0, manualServiceDetails = "";
     if (productType === "smm_service") {
       const linkInput = card?.querySelector("[data-smm-link]");
       const quantityInput = card?.querySelector("[data-smm-quantity]");
@@ -629,6 +633,11 @@ document.body.insertAdjacentHTML("beforeend", `
         quantityInput.addEventListener("input", () => quantityInput.setCustomValidity(""), { once: true });
         return;
       }
+    }
+    if (productType === "manual_service") {
+      const detailsInput = card?.querySelector("[data-manual-service-details]");
+      if (!detailsInput?.reportValidity()) return;
+      manualServiceDetails = String(detailsInput.value || "").trim();
     }
     let cloudzyAppSelection = { applicationName: "", applicationParams: {}, applicationDisplayName: "" };
     if (productType === "rdp_server") {
@@ -657,6 +666,7 @@ document.body.insertAdjacentHTML("beforeend", `
       quantity: smmQuantity,
       durationPrices: JSON.parse(button.dataset.durationPrices || "[]"),
       checkoutKey: key(),
+      serviceDetails: manualServiceDetails,
       durationDays: Number(card?.querySelector("[data-rental-days]")?.value || 0),
       supportsVerificationMethods: button.dataset.herosmsMethods === "true",
       verificationType: "sms",
@@ -898,6 +908,7 @@ document.body.insertAdjacentHTML("beforeend", `
       payload.quantity = selected.quantity;
     }
     if (selected.productType === "hlr_lookup") payload.phoneNumbers = selected.phoneNumbers;
+    if (selected.productType === "manual_service") payload.serviceDetails = selected.serviceDetails;
     if (selected.productType === "rdp_server") {
       payload.region = selected.region;
       payload.osTemplateId = selected.osTemplateId;
