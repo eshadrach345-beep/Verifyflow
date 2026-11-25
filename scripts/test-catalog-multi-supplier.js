@@ -6,20 +6,16 @@ function response(){return{statusCode:0,headers:{},setHeader(k,v){this.headers[k
 async function main(){
   const oldFetch=global.fetch;
   const names=[
-    "BITCALL_KEY_ID","BITCALL_API_SECRET","FIVESIM_API_KEY","VOIDMOB_API_KEY",
-    "VERIFYFLOW_EUR_USD_RATE","VERIFYFLOW_SMS_MARKUP_PERCENT","VERIFYFLOW_SMS_MIN_MARKUP_CENTS",
-    "VERIFYFLOW_LIVE_ORDERS_ENABLED","BITCALL_FULFILMENT_ENABLED","BITCALL_AUTOBUY_CONFIRMED",
+    "VERIFYFLOW_SMS_MARKUP_PERCENT","VERIFYFLOW_SMS_MIN_MARKUP_CENTS",
     "FIVESIM_FULFILMENT_ENABLED","FIVESIM_AUTOBUY_CONFIRMED","VOIDMOB_FULFILMENT_ENABLED",
     "VOIDMOB_AUTOBUY_CONFIRMED","PROXYCHEAP_API_KEY","PROXYCHEAP_API_SECRET","VERIFYFLOW_CATALOG_TOKEN_SECRET"
   ];
   const saved=Object.fromEntries(names.map(name=>[name,process.env[name]]));
   Object.assign(process.env,{
-    BITCALL_KEY_ID:"bitcall-test-key",BITCALL_API_SECRET:"bitcall-test-secret",
-    FIVESIM_API_KEY:"fivesim-test-key",VOIDMOB_API_KEY:"voidmob-test-key",
+    FIVESIM_API_KEY:"fivesim-test-key",VOIDMOB_API_KEY:"voidmob-test-key",VERIFYFLOW_USD_NGN_RATE:"1400",
     VERIFYFLOW_EUR_USD_RATE:"1.10",VERIFYFLOW_SMS_MARKUP_PERCENT:"50",
     VERIFYFLOW_SMS_MIN_MARKUP_CENTS:"5",VERIFYFLOW_CATALOG_TOKEN_SECRET:"test-only-catalog-token-secret-32",
     VERIFYFLOW_LIVE_ORDERS_ENABLED:"true",
-    BITCALL_FULFILMENT_ENABLED:"false",BITCALL_AUTOBUY_CONFIRMED:"false",
     FIVESIM_FULFILMENT_ENABLED:"false",FIVESIM_AUTOBUY_CONFIRMED:"false",
     VOIDMOB_FULFILMENT_ENABLED:"false",VOIDMOB_AUTOBUY_CONFIRMED:"false",
     PROXYCHEAP_API_KEY:"proxycheap-test-key",PROXYCHEAP_API_SECRET:"proxycheap-test-secret"
@@ -56,7 +52,6 @@ async function main(){
         {country:"gb",name:"United Kingdom",quoted_price_cents:5000,base_price_cents:5500,in_stock:false}
       ]}),{status:200});
     }
-    if(url.hostname==="api.bitcall.io"&&url.pathname==="/v1/hlr/products"){
       return new Response(JSON.stringify({data:[
         {productCode:"hlr:V11",category:"hlr",price:{amount:1,currency:"EUR"}},
         {productCode:"mnp:V11",category:"mnp",price:{amount:0.5,currency:"EUR"}},
