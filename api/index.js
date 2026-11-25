@@ -13,40 +13,7 @@ const routes = {
   "webhooks/proxycheap": require("../api-handlers/webhooks/proxycheap"),
   "webhooks/dynadot": require("../api-handlers/webhooks/dynadot"),
   "admin/proxycheap-probe": require("../api-handlers/admin/proxycheap-probe"),
-  "admin/webcall-config": async function webcallConfig(req, res) {
-    const { getSessionUser, sendJson } = require("../lib/auth");
-    if (req.method !== "GET") {
-      res.setHeader("Allow", "GET");
-      return sendJson(res, 405, { ok: false, error: "Method not allowed." });
-    }
-    res.setHeader("Cache-Control", "no-store, private");
-    try {
-      const user = await getSessionUser(req);
-      if (!user) return sendJson(res, 401, { ok: false, error: "Please sign in." });
-      const allowed = String(process.env.VERIFYFLOW_ADMIN_EMAILS || "")
-        .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
-      if (!allowed.includes(String(user.email || "").toLowerCase())) {
-        return sendJson(res, 403, { ok: false, error: "Not authorized." });
-      }
-      const key = String(process.env.BITCALL_WEBPHONE_EMBED_KEY || "").trim();
-      const sipDomain = String(process.env.BITCALL_WEBPHONE_SIP_DOMAIN || "").trim();
-      const sipUsername = String(process.env.BITCALL_WEBPHONE_SIP_USERNAME || "").trim();
-      if (!key || !sipDomain) {
-        return sendJson(res, 200, { ok: true, configured: false });
-      }
-      return sendJson(res, 200, {
-        ok: true,
-        configured: true,
-        key,
-        sip: { domain: sipDomain, ...(sipUsername ? { username: sipUsername } : {}) }
-      });
-    } catch (error) {
-      console.error("[admin/webcall-config]", error.code || error.message);
-      return sendJson(res, 503, { ok: false, error: "WebCall configuration could not be loaded." });
-    }
-  },
   "admin/fulfilment": require("../api-handlers/admin/fulfilment"),
-  "admin/cloudzy-lifecycle-test": require("../api-handlers/admin/cloudzy-lifecycle-test"),
   "admin/orders": require("../api-handlers/admin/orders"),
   "admin/payments": require("../api-handlers/admin/payments"),
   "admin/readiness": require("../api-handlers/admin/readiness"),
@@ -62,9 +29,6 @@ const routes = {
   "auth/reset-password": require("../api-handlers/auth/reset-password"),
   "auth/verify-email": require("../api-handlers/auth/verify-email"),
   "catalog": require("../api-handlers/catalog"),
-  "cloudzy/catalog": require("../api-handlers/cloudzy/catalog"),
-  "cloudzy/app": require("../api-handlers/cloudzy/app"),
-  "cloudzy/quote": require("../api-handlers/cloudzy/quote"),
   "domains/catalog": require("../api-handlers/domains/catalog"),
   "domains/search": require("../api-handlers/domains/search"),
   "domains/purchase": dynadotCommerce.purchase,
@@ -76,8 +40,6 @@ const routes = {
   "orders": require("../api-handlers/orders"),
   "orders/create": require("../api-handlers/orders/create"),
   "orders/refresh": require("../api-handlers/orders/refresh"),
-  "orders/rdp-renewal": require("../api-handlers/orders/rdp-renewal"),
-  "cron/cloudzy-renewals": require("../api-handlers/cron/cloudzy-renewals"),
   "support/chat": require("../api-handlers/support-chat"),
   "wallet": require("../api-handlers/wallet/index"),
   "wallet/deposit": require("../api-handlers/wallet/deposit"),
