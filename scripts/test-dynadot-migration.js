@@ -9,7 +9,7 @@ const sql = fs.readFileSync(migrationPath, "utf8");
 
 for (const productType of [
   "sms_otp", "long_term_number", "dedicated_number", "esim",
-  "mobile_proxy", "smm_service", "hlr_lookup", "rdp_server",
+  "mobile_proxy", "smm_service", "hlr_lookup", "rdp_server", "business_email", "manual_service",
   "domain_registration", "domain_transfer", "domain_renewal"
 ]) {
   assert.match(sql, new RegExp("'" + productType + "'"), "migration must preserve/allow " + productType);
