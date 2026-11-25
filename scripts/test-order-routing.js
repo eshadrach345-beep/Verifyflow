@@ -18,6 +18,8 @@ const proxyQuote = read("api-handlers/proxies/quote.js");
 const apiRoutes = read("api/index.js");
 const adminSuppliers = read("api-handlers/admin/suppliers.js");
 const adminFulfilment = read("api-handlers/admin/fulfilment.js");
+const adminFulfilmentUi = read("admin-fulfilment.js");
+
 const telegram = read("lib/telegram.js");
 const dynadot = read("lib/dynadot.js");
 const businessEmail = read("lib/business-email.js");
@@ -72,6 +74,12 @@ assert.ok(!apiRoutes.includes('"cloudzy/catalog"') && !apiRoutes.includes('"clou
 assert.ok(adminFulfilment.includes('if (current.status === "unknown")') &&
   !adminFulfilment.includes("retry_unknown") && !adminFulfilment.includes('current.provider === "voidmob"'),
   "Unknown supplier outcomes must never be automatically retried");
+assert.ok(adminFulfilmentUi.includes('new Set(["openprovider", "justanotherpanel", "proxycheap"])') &&
+  adminFulfilmentUi.includes('"Retired supplier · manual review"') &&
+  !adminFulfilmentUi.includes("retry_unknown") &&
+  !adminFulfilmentUi.includes("supplierSnapshot.voidMob"),
+  "Admin queue must show actions only for approved suppliers and keep retired orders review-only.");
+
 assert.ok(fulfilment.includes("SUPPLIER_RETIRED") && fulfilment.includes("supplierRetired") &&
   fulfilment.includes("provisionProxyCheapMobile") && fulfilment.includes("placeSmmOrder") &&
   !/cloudzy\.(?:get|create|quote|place|renew)|fivesim\.|voidmob\./i.test(fulfilment),
