@@ -6,7 +6,6 @@ const telegram = fs.readFileSync("lib/telegram.js", "utf8");
 const squad = fs.readFileSync("lib/squad-payment-service.js", "utf8");
 const crypto = fs.readFileSync("api-handlers/payments/nowpayments-webhook.js", "utf8");
 const fulfilment = fs.readFileSync("lib/fulfilment.js", "utf8");
-const bitcall = fs.readFileSync("lib/bitcall.js", "utf8");
 const proxycheap = fs.readFileSync("lib/proxycheap.js", "utf8");
 const account = fs.readFileSync("account.html", "utf8");
 
@@ -23,8 +22,9 @@ assert.match(fulfilment, /notifySupplierOrder\(orderId, "funding_required"/);
 assert.match(fulfilment, /notifySupplierOrder\(orderId, state === "completed" \? "completed" : "processing"\)/);
 assert.match(fulfilment, /supplier_funding_required/);
 assert.match(fulfilment, /sms_otp/);
-assert.match(bitcall, /error\.providerMessage = providerMessage/);
 assert.match(proxycheap, /error\.providerMessage = providerMessage/);
+assert.match(fs.readFileSync("lib/fivesim.js", "utf8"), /FIVESIM_API_KEY/);
+assert.match(fs.readFileSync("lib/voidmob.js", "utf8"), /VOIDMOB_API_KEY/);
 assert.match(account, /eventType==="supplier_funding_required"/);
 assert.match(account, /Your payment is confirmed\. Your order is awaiting processing\./);
 assert.match(squad, /if\(fulfilOrderId\)/, "Squad-paid orders must enter the supplier fulfilment worker for all supported suppliers");
