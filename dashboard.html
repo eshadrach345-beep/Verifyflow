@@ -780,7 +780,7 @@ html,body{background:var(--vfr-bg)!important}
       <button class="catalog-tab" data-catalog-tab="rentals" type="button" aria-selected="false">Number rentals</button>
       <button class="catalog-tab" data-catalog-tab="dedicated" type="button" aria-selected="false">Dedicated numbers</button>
       <button class="catalog-tab" data-catalog-tab="esim" type="button" aria-selected="false">eSIM · Coming soon</button>
-      <button class="catalog-tab" data-catalog-tab="proxies" type="button" aria-selected="false">Proxy-Cheap proxies</button>
+      <button class="catalog-tab" data-catalog-tab="proxies" type="button" aria-selected="false">Mobile proxies</button>
       <button class="catalog-tab" data-catalog-tab="hlr" type="button" aria-selected="false">HLR · Coming soon</button>
       <button class="catalog-tab" data-catalog-tab="webphone" type="button" aria-selected="false">WebPhone · Coming soon</button>
       <button class="catalog-tab" data-catalog-tab="marketing" type="button" aria-selected="false">Social Media Boosters</button>
@@ -829,7 +829,7 @@ html,body{background:var(--vfr-bg)!important}
  const ordersPanel=document.getElementById("customer-orders");
  const ordersList=document.getElementById("orders-list");
  const ordersCount=document.getElementById("orders-count");
- const categoryLabels={all:"All products",sms:"SMS verification",rentals:"Long-term numbers",esim:"eSIM plans",proxies:"Proxy-Cheap proxies",dedicated:"Dedicated numbers",hlr:"HLR lookup",webphone:"WebPhone",marketing:"Social Media Boosters",rdp:"Cloud Servers & Apps"};
+ const categoryLabels={all:"All products",sms:"SMS verification",rentals:"Long-term numbers",esim:"eSIM plans",proxies:"Mobile proxies",dedicated:"Dedicated numbers",hlr:"HLR lookup",webphone:"WebPhone",marketing:"Social Media Boosters",rdp:"Cloud Servers & Apps"};
  const categoryKeys=["sms","rentals","dedicated","esim","proxies","hlr","webphone","marketing","rdp"];
  const params=new URLSearchParams(window.location.search);
  const requestedCategory=params.get("category");
@@ -900,6 +900,7 @@ html,body{background:var(--vfr-bg)!important}
    fallback
   };
  };
+ const cleanProxyLabel=value=>String(value??"").replace(/proxy[-\\s]?cheap/ig,"mobile proxy provider").replace(/\\bsupplier\\s*catalogue\\b/ig,"service catalogue").replace(/\\s{2,}/g," ").trim();
  const money=(cents,currency="USD")=>{
   const amount=Number(cents);
   if(!Number.isSafeInteger(amount)||amount<=0)return "Price unavailable";
@@ -919,7 +920,7 @@ html,body{background:var(--vfr-bg)!important}
   const priceOf=item=>Number(category==="marketing"?item.pricePer1000Minor:item.priceCents)||0;
   for(const [index,item] of items.entries()){
    let identity;
-   if(category==="sms") identity=[clean(item.name||item.title),clean(item.countryCode||item.country||catalogue?.country),String(item.id??item.poolLabel??index)];
+   if(category==="sms") identity=[clean(item.name||item.title),clean(item.countryCode||item.country||catalogue?.country)];
    else if(category==="rentals") identity=[clean(item.name||item.title),clean(item.countryCode||item.country||catalogue?.country)];
    else if(category==="esim") identity=[clean(item.title||item.name),item.unlimited?"unlimited":Number(item.dataGb)||0,Number(item.validityDays)||0,Boolean(item.capabilities?.voice),Boolean(item.capabilities?.sms),(Array.isArray(item.countries)?item.countries:[]).map(clean).sort().join(",")];
    else if(category==="proxies") identity=[clean(item.name),clean(item.type),Number(item.dataGb)||0,Number(item.durationDays)||0,clean(item.period),clean(item.country),clean(item.carrier),clean(item.region)];
@@ -972,10 +973,9 @@ html,body{background:var(--vfr-bg)!important}
    return card("rdp",x.title||"Cloudzy Cloud Server",specs||"Cloud server plan",(serverKinds.length?serverKinds.join(" · ")+" · ":"")+"Deploy Linux, Windows or a One-Click App through one Cloudzy server workflow.",x.priceCents,"from · live configuration quote before checkout",x.orderingEnabled?"AVAILABLE":"ORDERS PAUSED",x.currency,"",key,productDataAttribute);
   }
   if(category==="sms"){
-   const pool=String(x.poolLabel||"Supplier offer");
-   const title=(x.name||"SMS verification")+" · "+pool;
-   return card("sms",title,"One-time verification · "+String(catalogue.country||"us").toUpperCase()+" · "+pool,
-    "Receive an SMS code on a temporary number for this service. Availability is shown for this exact Bitcall pool.",
+   const title=x.name||"SMS verification";
+   return card("sms",title,"One-time verification · "+String(catalogue.country||"us").toUpperCase(),
+    "Receive an SMS code on a temporary number for this service. The lowest-priced available offer is shown.",
     x.priceCents,"per activation · before VAT/tax",x.orderingEnabled===false?"ORDERS PAUSED":x.available?"AVAILABLE":"OUT OF STOCK",x.currency,catalogue.country,key,productDataAttribute);
   }
   if(category==="esim"){
@@ -1000,8 +1000,8 @@ html,body{background:var(--vfr-bg)!important}
   if(category==="proxies"){
    if(x.catalogOnly===true){
     const planLabel=x.planName?" · "+x.planName:"";
-    return card("proxies",x.name||"Proxy-Cheap service","Proxy-Cheap catalogue"+planLabel,
-     x.description||"Supplier catalogue entry. A live configuration quote is not yet verified.",
+    return card("proxies",cleanProxyLabel(x.name||"Mobile proxy service"),"Mobile proxy options"+planLabel,
+     cleanProxyLabel(x.description||"Mobile proxy service. Choose a configuration to review its live price."),
      null,"Live price quote pending","ORDERS PAUSED","USD","",key,productDataAttribute);
    }
    const type=String(x.type||"shared").toLowerCase();
@@ -1204,7 +1204,9 @@ html,body{background:var(--vfr-bg)!important}
    // Published social booster services are always shown from the lowest retail
    // price per 1,000 to the highest. This is recalculated on every catalogue load,
    // so newly bulk-imported services automatically land in the right price order.
-   const orderedRows=["sms","rentals"].includes(category)
+   const orderedRows=category==="sms"
+    ? [...rows].sort((a,b)=>Number(a.priceCents||0)-Number(b.priceCents||0)||smsPopularity(a)-smsPopularity(b)||String(a.name||"").localeCompare(String(b.name||"")))
+    : category==="rentals"
     ? [...rows].sort((a,b)=>smsPopularity(a)-smsPopularity(b)||String(a.name||"").localeCompare(String(b.name||"")))
     : category==="rdp"
     ? [...rows].sort((a,b)=>Number(a.priceCents||0)-Number(b.priceCents||0)||String(a.title||a.name||"").localeCompare(String(b.title||b.name||"")))
@@ -1230,7 +1232,7 @@ html,body{background:var(--vfr-bg)!important}
        (!query||JSON.stringify(item).toLowerCase().includes(query)||(categoryLabels[category]||"").toLowerCase().includes(query));
     }).forEach(item=>results.push({category,item}));
   }
-  results.sort((a,b)=>a.category===b.category&&a.category==="sms"?smsPopularity(a.item)-smsPopularity(b.item):0);
+  results.sort((a,b)=>a.category===b.category&&a.category==="sms"?Number(a.item.priceCents||0)-Number(b.item.priceCents||0)||smsPopularity(a.item)-smsPopularity(b.item):0);
   if(!results.length){
    if(active==="esim"){
     empty("eSIM Coming soon","We are preparing eSIM plans for VerifyFlow. Listings and purchases will appear here when the service is ready.");
@@ -1398,7 +1400,7 @@ html,body{background:var(--vfr-bg)!important}
   const serviceLabel=item=>{
    if(category==="sms"||category==="rentals")return String(item.name||item.title||"Service");
    if(category==="esim")return String(item.title||item.name||"eSIM plan");
-   if(category==="proxies")return String(item.name||((String(item.type||"shared").toLowerCase()==="shared")?"Shared mobile proxy":"Dedicated mobile proxy"));
+   if(category==="proxies")return cleanProxyLabel(item.name||((String(item.type||"shared").toLowerCase()==="shared")?"Shared mobile proxy":"Dedicated mobile proxy"));
    return String(item.name||item.country||item.title||"Number");
   };
   const services=[...new Map(items.map(item=>[productKey(category,item),{key:productKey(category,item),label:serviceLabel(item)}])).values()]
