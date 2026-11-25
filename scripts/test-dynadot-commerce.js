@@ -56,7 +56,8 @@ assert.equal(commerce.domainInfo({
   data: { domain_name: "example.com", expiration_date: 1767225600, status: "expired" }
 }, "example.com"), null);
 
-assert.equal(commerce.isDefiniteRejection({ status: 409 }), true);
+assert.equal(commerce.isDefiniteRejection({ status: 400 }), true);
+assert.equal(commerce.isDefiniteRejection({ status: 409 }), false, "409 may indicate an existing supplier order and must be reconciled");
 assert.equal(commerce.isDefiniteRejection({ providerCode: 400, status: 200 }), true);
 assert.equal(commerce.isDefiniteRejection({ status: 503 }), false);
 assert.equal(commerce.isDefiniteRejection({ status: 200 }), false);
