@@ -112,7 +112,7 @@ async function main(){
     assert.equal(body.summary.esim,0);
     assert.equal(JSON.stringify(body).includes("fivesim-test-key"),false);
     assert.equal(JSON.stringify(body).includes("voidmob-test-key"),false);
-    console.log("VerifyFlow multi-supplier catalogue tests passed (deduplicated FiveSIM OTP, VoidMob rentals/dedicated numbers, eSIM Coming soon, Bitcall HLR and mobile proxies).");
+    console.log("VerifyFlow multi-supplier catalogue tests passed (deduplicated FiveSIM OTP, VoidMob rentals/dedicated numbers, eSIM/HLR Coming soon and mobile proxies).");
   }finally{
     global.fetch=oldFetch;
     for(const name of names){if(saved[name]===undefined)delete process.env[name];else process.env[name]=saved[name];}
