@@ -17,6 +17,7 @@ const { openCatalogProductToken } = require("../../lib/catalog-token");
 const { getRdpCatalog, getCloudzyApp, validateCloudzyAppParameters, quotePlan: quoteCloudzyPlan, BILLING_CYCLES } = require("../../lib/cloudzy");
 const proxycheap = require("../../lib/proxycheap");
 const businessEmail = require("../../lib/business-email");
+const { getManualService, validateServiceDetails } = require("../../lib/manual-services");
 
 function validCheckoutKey(value) {
   return typeof value === "string" && /^[A-Za-z0-9_-]{20,80}$/.test(value);
@@ -194,7 +195,38 @@ module.exports = async function handler(req, res) {
     let selectedProvider = String(body.provider || "").toLowerCase();
     let quote;
 
-    if (productType === "business_email") {
+    if (productType === "manual_service") {
+      const service = getManualService(String(body.productId || ""));
+      if (service.orderingEnabled !== true) {
+        return sendJson(res, 503, { ok: false, error: "Direct hosting and SSL checkout is not enabled yet. Please try again after VerifyFlow confirms live payment and manual fulfilment readiness." });
+      }
+      const serviceDetails = validateServiceDetails(body.serviceDetails);
+      selectedProvider = "manual";
+      quote = {
+        provider: "manual",
+        productName: service.name,
+        salePriceCents: service.retailPriceCents,
+        supplierPriceCents: service.supplierPriceCents,
+        supplierCurrency: "USD",
+        supplierInput: {
+          serviceId: service.id,
+          serviceName: service.name,
+          category: service.category,
+          billingPeriod: service.billingPeriod,
+          serviceDetails
+        },
+        productSnapshot: {
+          platform: "VerifyFlow Hosting & SSL",
+          serviceId: service.id,
+          serviceName: service.name,
+          category: service.category,
+          billingPeriod: service.billingPeriod,
+          billingLabel: service.billingLabel,
+          supplierPriceCents: service.supplierPriceCents,
+          retailPriceCents: service.retailPriceCents
+        }
+      };
+    } else if (productType === "business_email") {
       if (paymentMethod === "wallet") {
         return sendJson(res, 400, { ok: false, error: "Business Email must be paid through Squad or NOWPayments so mailbox provisioning starts only after gateway verification." });
       }
@@ -427,7 +459,8 @@ module.exports = async function handler(req, res) {
       justanotherpanel: process.env.JUSTANOTHERPANEL_FULFILMENT_ENABLED === "true" && process.env.JUSTANOTHERPANEL_AUTOBUY_CONFIRMED === "true",
       cloudzy: process.env.CLOUDZY_FULFILMENT_ENABLED === "true" && process.env.CLOUDZY_AUTOBUY_CONFIRMED === "true" && process.env.CLOUDZY_RENEWAL_MANAGEMENT_CONFIRMED === "true" && Boolean(process.env.CRON_SECRET),
       proxycheap: Boolean(process.env.PROXYCHEAP_API_KEY && process.env.PROXYCHEAP_API_SECRET) && process.env.PROXYCHEAP_FULFILMENT_ENABLED === "true" && process.env.PROXYCHEAP_AUTOBUY_CONFIRMED === "true",
-      openprovider: productType === "business_email" && businessEmail.fulfilmentConfigured()
+      openprovider: productType === "business_email" && businessEmail.fulfilmentConfigured(),
+      manual: process.env.VERIFYFLOW_MANUAL_FULFILMENT_ENABLED === "true"
     };
     if (!Object.hasOwn(fulfilmentSwitches, selectedProvider)) {
       return sendJson(res, 400, { ok: false, error: "Choose a supported supplier." });
@@ -659,6 +692,8 @@ module.exports = async function handler(req, res) {
       BITCALL_HLR_NUMBERS_INVALID: "Enter valid international phone numbers, one per line.",
       BITCALL_PRODUCT_UNAVAILABLE: "That product is no longer available. Refresh the catalogue and try again.",
       OPENPROVIDER_PRICING_NOT_CONFIGURED: "Business Email pricing is being configured. Please try again later.",
+      MANUAL_SERVICE_NOT_FOUND: "Choose a valid VerifyFlow hosting or SSL product.",
+      MANUAL_SERVICE_DETAILS_INVALID: "Enter the domain name and setup details before checkout.",
       BUSINESS_EMAIL_DOMAIN_NOT_OWNED: "Choose a domain that is registered in your VerifyFlow account.",
       BUSINESS_EMAIL_MAILBOX_EXISTS: "One or more selected mailbox addresses already exist for this domain. Choose different prefixes.",
       BUSINESS_EMAIL_WEAK_PASSWORD: "Each mailbox needs a strong password of at least 12 characters.",

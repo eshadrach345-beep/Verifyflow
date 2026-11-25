@@ -22,12 +22,22 @@ module.exports = async function handler(req, res) {
     if (!Number.isFinite(markup) || markup < 0 || markup > 200) {
       return json(res, 503, { ok: false, error: "Domain pricing is temporarily unavailable." });
     }
-    const items = prices.map(item => ({
+    const items = prices.map(item => {
+      const extension = String(item.tld || "").toLowerCase().replace(".", "");
+      const extensionEligible = !["us", "ca", "eu"].includes(extension);
+      const registrationSupported = extensionEligible && Number(item.registrationUsd) > 0;
+      const transferSupported = extensionEligible && Number(item.transferUsd) > 0;
+      return {
       ...item,
+      registrationSupported,
+      registrationSupportLabel: registrationSupported ? "Supported" : "Not yet supported",
+      transferSupported,
+      transferSupportLabel: transferSupported ? "Supported" : "Not yet supported",
       retailRegistrationUsd: Math.ceil(item.registrationUsd * (1 + markup / 100) * 100) / 100,
       retailRenewalUsd: item.renewalUsd == null ? null : Math.ceil(item.renewalUsd * (1 + markup / 100) * 100) / 100,
       retailTransferUsd: item.transferUsd == null ? null : Math.ceil(item.transferUsd * (1 + markup / 100) * 100) / 100
-    }));
+      };
+    });
     const orderingEnabled = process.env.VERCEL_ENV === "production" && process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED === "true";
     return json(res, 200, { ok: true, supplier: "namesilo", currency: "USD", markupPercent: markup, updatedAt: new Date().toISOString(), count: items.length, items, orderingEnabled, purchaseMessage: orderingEnabled ? null : "Domain registration is temporarily paused while VerifyFlow completes live payment and registrar launch checks." }, "public, s-maxage=300, stale-while-revalidate=600");
   } catch (error) {
