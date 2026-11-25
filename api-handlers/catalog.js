@@ -62,17 +62,16 @@ async function mobileProxyRows() {
       const config = proxycheap.buildMobileConfig({ traffic: 1 }, planId || undefined);
       const priced = await proxycheap.getPrice(serviceId, config);
       const quote = proxycheap.quotePrice(priced);
-      const name = String(plan?.name || service.name || "Rotating Mobile Proxy").slice(0, 160);
+      const customerPlanName = "VerifyFlow Mobile Proxy · Package " + (items.length + 1);
       items.push({
         id: sealCatalogProductToken({
           provider: "proxycheap", productType: "mobile_proxy", productId: serviceId,
-          planId: planId || undefined, productName: name
+          planId: planId || undefined, productName: customerPlanName
         }),
-        name: "Rotating Mobile Proxy" + (plan?.name ? " · " + name : ""),
+        name: customerPlanName,
         type: "shared", dataGb: 1, durationDays: 0, period: "traffic-based",
         priceCents: quote.salePriceCents, pricePerGbCents: quote.salePriceCents,
-        currency: "USD", available: proxycheapReady(), orderingEnabled: proxycheapReady(),
-        serviceIdLabel: serviceId
+        currency: "USD", available: proxycheapReady(), orderingEnabled: proxycheapReady()
       });
     }
   }
