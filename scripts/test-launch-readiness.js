@@ -9,10 +9,6 @@ function makeEnv(overrides = {}) {
     SQUAD_API_BASE_URL: "https://sandbox-api-d.squadco.com",
     SQUAD_WEBHOOK_URL: "https://verifyflow.us.ci/api/payments/squad-webhook",
     VERIFYFLOW_LIVE_ORDERS_ENABLED: "true",
-    BITCALL_KEY_ID: "bitcall-key-present",
-    BITCALL_API_SECRET: "bitcall-secret-present",
-    BITCALL_FULFILMENT_ENABLED: "true",
-    BITCALL_AUTOBUY_CONFIRMED: "true",
     PROXYCHEAP_API_KEY: "proxy-key-present",
     PROXYCHEAP_API_SECRET: "proxy-secret-present",
     PROXYCHEAP_WEBHOOK_SECRET: "proxy-webhook-secret-present",
@@ -80,8 +76,6 @@ assert.equal(get(complete, "email_security").status, "needs_action");
 assert.equal(get(complete, "proxycheap_api").status, "review");
 assert.equal(get(complete, "proxycheap_autobuy").status, "review");
 assert.equal(get(complete, "proxycheap_webhook").status, "review");
-assert.equal(get(complete, "bitcall_key").status, "review");
-assert.equal(get(complete, "bitcall_autobuy").status, "review");
 assert.equal(get(complete, "justanotherpanel").required, false);
 assert.equal(get(complete, "justanotherpanel_autobuy").status, "review");
 
@@ -92,21 +86,15 @@ assert.equal(get(incomplete, "squad_credentials").status, "needs_action");
 assert.equal(get(incomplete, "proxycheap_api").status, "needs_action");
 assert.equal(get(incomplete, "proxycheap_autobuy").status, "needs_action");
 assert.equal(get(incomplete, "proxycheap_webhook").status, "needs_action");
-assert.equal(get(incomplete, "bitcall_autobuy").status, "needs_action");
 assert.equal(get(incomplete, "justanotherpanel_autobuy").status, "optional");
 
 const safeDefaults = buildLaunchChecks(makeEnv({
   VERIFYFLOW_LIVE_ORDERS_ENABLED: "false",
-  BITCALL_FULFILMENT_ENABLED: "false",
-  BITCALL_AUTOBUY_CONFIRMED: "false"
 }), readyDatabase());
-assert.equal(get(safeDefaults, "bitcall_autobuy").status, "needs_action");
 assert.equal(get(safeDefaults, "live_orders").status, "needs_action");
 
 const noSecretsReturned = JSON.stringify(complete);
 const configuredNoSecretsReturned = JSON.stringify(configuredCloudzyAndRate);
-assert.equal(noSecretsReturned.includes("bitcall-key-present"), false);
-assert.equal(noSecretsReturned.includes("bitcall-secret-present"), false);
 assert.equal(noSecretsReturned.includes("jap-key-present"), false);
 assert.equal(noSecretsReturned.includes("proxy-key-present"), false);
 assert.equal(noSecretsReturned.includes("proxy-secret-present"), false);
@@ -114,4 +102,4 @@ assert.equal(noSecretsReturned.includes("proxy-webhook-secret-present"), false);
 assert.equal(noSecretsReturned.includes("squad-secret-present"), false);
 assert.equal(configuredNoSecretsReturned.includes("cloudzy-token-present"), false);
 assert.equal(JSON.stringify(configuredOperations).includes("fivesim-key-present"), false);
-console.log("Launch readiness checks passed (database, migrations, Bitcall/JAP gates and secret redaction).");
+console.log("Launch readiness checks passed (database, migrations, active supplier gates and secret redaction).");
