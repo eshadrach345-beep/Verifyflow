@@ -97,19 +97,16 @@ function isDefiniteRejection(error) {
     (Number(error?.providerCode) >= 400 && Number(error?.providerCode) < 500);
 }
 async function getTldPrice(domain) {
-  const rows = [];
-  for (let page = 0; page < 20; page++) {
-    const reply = await dynadot.getTldPrices({ currency: "usd", page, pageSize: 100, showMultiYear: true });
-    const data = reply?.data || {};
-    const pageRows = Array.isArray(data.tld_price_list) ? data.tld_price_list :
-      Array.isArray(data.tldPriceList) ? data.tldPriceList : [];
-    rows.push(...pageRows);
-    if (pageRows.length < 100 || data.has_next_page === false || data.hasNextPage === false ||
-        data.pagination_result?.has_next_page === false || data.paginationResult?.hasNextPage === false) break;
-  }
   const extension = domain.split(".").slice(1).join(".");
-  const matching = rows.filter(row => String(row?.tld || "").replace(/^\./, "").toLowerCase() === extension)
-    .sort((a, b) => String(b?.tld || "").length - String(a?.tld || "").length)[0];
+  const reply = await dynadot.getTldPrices({
+    currency: "usd", page: 0, pageSize: 100, showMultiYear: true, tlds: extension
+  });
+  const data = reply?.data || {};
+  const pageRows = Array.isArray(data.tld_price_list) ? data.tld_price_list :
+    Array.isArray(data.tldPriceList) ? data.tldPriceList : [];
+  const matching = pageRows.find(row =>
+    String(row?.tld || "").replace(/^\./, "").toLowerCase() === extension
+  );
   if (!matching) {
     const error = new Error("Dynadot has not returned a price for this domain extension.");
     error.status = 409;
