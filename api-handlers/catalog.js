@@ -215,21 +215,20 @@ module.exports = async function handler(req, res) {
     }
   }
 
-  const lockedMessage = "Offers are listed. Live purchases remain locked until payment and supplier fulfilment launch checks are confirmed.";
   const manualServices = listManualServices();
   const body = {
     ok: true, country, updatedAt: new Date().toISOString(), currency: "USD",
     countries: countries.map(({ code, name }) => ({ code, name })),
     taxNote: "Displayed prices are before applicable VAT or local sales taxes. Applicable taxes are added separately at checkout based on the customer's billing location.",
     sections: {
-      sms: { ok: true, items, message: items.length ? (items.some(item => item.orderingEnabled) ? null : lockedMessage) : warnings.find(w => /FiveSIM/.test(w)) || "No in-stock FiveSIM OTP offers were returned for this country." },
+      sms: { ok: true, items, message: items.length ? null : warnings.find(w => /FiveSIM/.test(w)) || "No in-stock FiveSIM OTP offers were returned for this country." },
       rentals: { ok: true, items: rentalItems, message: rentalItems.length ? "VoidMob long-term SMS number rentals are listed for the United States. Choose a 3, 7, 14 or 30 day term." : country === "us" ? "VoidMob long-term SMS rentals are currently unavailable." : "VoidMob long-term SMS rentals are currently available for the United States only." },
       esim: { ok: true, items: esimItems, message: "Coming soon. We are preparing eSIM plans for VerifyFlow." },
       hlr: { ok: true, items: [], message: "Coming soon. HLR, MNP and number-type lookup are being prepared for VerifyFlow." },
       webphone: { ok: true, items: [], message: "Coming soon. The VerifyFlow WebPhone is being prepared." },
-      proxies: { ok: true, items: proxyItems, message: proxyItems.length ? (proxyItems.some(item => item.orderingEnabled) ? null : lockedMessage) : "Mobile proxy offers are not currently available." },
+      proxies: { ok: true, items: proxyItems, message: proxyItems.length ? null : "Mobile proxy offers are not currently available." },
       dedicated: { ok: true, items: dedicatedItems, message: dedicatedItems.length ? "VoidMob monthly dedicated SMS number offers are listed." : "VoidMob has no dedicated SMS numbers listed at this time." },
-      hosting: { ok: true, items: manualServices, message: manualServices.length ? (manualServices.some(item => item.orderingEnabled) ? null : "Hosting and SSL prices are listed. Direct checkout will open after manual-fulfilment and live payment are enabled.") : "Hosting and SSL services are temporarily unavailable." }
+      hosting: { ok: true, items: manualServices, message: manualServices.length ? (manualServices.some(item => item.orderingEnabled) ? null : "Hosting and SSL prices are listed. Submit your domain and setup details at checkout; the VerifyFlow team will process your order.") : "Hosting and SSL services are temporarily unavailable." }
     },
     summary: { sms: items.length, rentals: rentalItems.length, esim: 0, proxies: proxyItems.length, dedicated: dedicatedItems.length, hosting: manualServices.length, hlr: 0, webphone: 0 },
     warnings
