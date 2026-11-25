@@ -29,7 +29,6 @@ const fulfilment = fs.readFileSync("lib/fulfilment.js", "utf8");
 const proxyCatalog = fs.readFileSync("api-handlers/catalog.js", "utf8");
 
 const hostingPage = fs.readFileSync("hosting.html", "utf8");
-const publicProxyCatalogue = fs.readFileSync("api-handlers/proxies/catalog.js", "utf8");
 const publicProxyQuote = fs.readFileSync("api-handlers/proxies/quote.js", "utf8");
 const accountPage = fs.readFileSync("account.html", "utf8");
 
@@ -376,11 +375,13 @@ assert.ok(hostingPage.includes("VerifyFlow Business Email") && hostingPage.inclu
 assert.ok(hostingPage.includes("Google Workspace supplier pricing") && hostingPage.includes("Request a quote") &&
   !hostingPage.includes("</p></button></article>"),
   "Only services without confirmed live pricing may remain enquiry-only, and hosting cards must have valid markup.");
-assert.ok(publicProxyCatalogue.includes('"name": "VerifyFlow Mobile Proxy"') === false &&
-  publicProxyCatalogue.includes('name: "VerifyFlow Mobile Proxy"') &&
-  !publicProxyCatalogue.includes("service?.name || service?.title") &&
-  !publicProxyCatalogue.includes("plan?.name || plan?.title"),
-  "The public proxy catalogue must not expose supplier service or plan names.");
+const apiRoutes = fs.readFileSync("api/index.js", "utf8");
+assert.ok(!dashboard.includes("/api/proxies/catalog") && !apiRoutes.includes('"proxies/catalog"'),
+  "Raw ProxyCheap catalogue identifiers must not be exposed through a customer-facing route.");
+assert.ok(!publicProxyQuote.includes('provider: "proxycheap"') &&
+  !publicProxyQuote.includes("supplierPriceCents: quote.supplierPriceCents") &&
+  publicProxyQuote.includes('productName: "VerifyFlow Mobile Proxy"'),
+  "Proxy quotes must expose only the VerifyFlow retail price and generic product name.");
 assert.ok(!publicProxyQuote.includes("Proxy-Cheap rejected") && !publicProxyQuote.includes("valid Proxy-Cheap"),
   "Customer-facing proxy quote errors must use VerifyFlow branding.");
 
