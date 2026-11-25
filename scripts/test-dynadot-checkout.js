@@ -279,7 +279,7 @@ async function main() {
     assert.equal(transfer.body.status, "processing");
     assert.equal(transferCalls, 1);
     const transferOrder = await pool.query(
-      "SELECT provider,product_type,supplier_order_id,metadata FROM vf_orders WHERE product_name='transfer.example.co.uk'"
+      "SELECT id,provider,product_type,supplier_order_id,metadata FROM vf_orders WHERE product_name='transfer.example.co.uk'"
     );
     assert.equal(transferOrder.rows[0].provider, "dynadot");
     assert.equal(transferOrder.rows[0].product_type, "domain_transfer");
@@ -317,7 +317,7 @@ async function main() {
     assert.equal(renewal.body.status, "processing");
     assert.equal(renewalCalls, 1);
     const renewalOrder = await pool.query(
-      "SELECT provider,product_type,supplier_order_id FROM vf_orders WHERE product_name='owned.com' AND provider='dynadot' ORDER BY created_at DESC LIMIT 1"
+      "SELECT id,provider,product_type,supplier_order_id FROM vf_orders WHERE product_name='owned.com' AND provider='dynadot' ORDER BY created_at DESC LIMIT 1"
     );
     assert.equal(renewalOrder.rows[0].provider, "dynadot");
     assert.equal(renewalOrder.rows[0].product_type, "domain_renewal");
