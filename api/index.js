@@ -8,7 +8,6 @@ const routes = {
   "business-email/overview": require("../api-handlers/business-email/overview"),
   "business-email/password": require("../api-handlers/business-email/password"),
   "admin/access": require("../api-handlers/admin/access"),
-  "proxies/catalog": require("../api-handlers/proxies/catalog"),
   "proxies/quote": require("../api-handlers/proxies/quote"),
   "webhooks/proxycheap": require("../api-handlers/webhooks/proxycheap"),
   "webhooks/dynadot": require("../api-handlers/webhooks/dynadot"),
