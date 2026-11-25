@@ -12,9 +12,9 @@ const source = {
   country: "gb",
   countryCode: "GB_1"
 };
-const bitcallSource = { provider: "bitcall", productType: "sms_otp", productId: "ALPHA-US-whatsapp", country: "us", countryCode: "US_1", productName: "WhatsApp" };
-const bitcallToken = sealCatalogProductToken(bitcallSource);
-assert.deepEqual(openCatalogProductToken(bitcallToken), bitcallSource);
+const fivesimSource = { provider: "fivesim", productType: "sms_otp", productId: "whatsapp", country: "us", countryCode: "US_1", productName: "WhatsApp" };
+const fivesimToken = sealCatalogProductToken(fivesimSource);
+assert.deepEqual(openCatalogProductToken(fivesimToken), fivesimSource);
 
 const proxySource = { provider: "proxycheap", productType: "mobile_proxy", productId: "rotating-mobile", planId: "basic", productName: "Rotating Mobile Proxy" };
 const proxyToken = sealCatalogProductToken(proxySource);
@@ -28,7 +28,7 @@ assert.deepEqual(openCatalogProductToken(token), source);
 
 const other = sealCatalogProductToken({ ...source, productId: "BRAVO-GB-telegram", productName: "Telegram" });
 assert.deepEqual(openCatalogProductToken(other), {
-  provider: "bitcall", productType: "sms_otp", productId: "BRAVO-GB-telegram", country: "gb", countryCode: "GB_1", productName: "Telegram"
+  provider: "fivesim", productType: "sms_otp", productId: "telegram", country: "gb", countryCode: "GB_1", productName: "Telegram"
 });
 assert.notEqual(token, sealCatalogProductToken(source), "Tokens should use fresh IVs");
 
@@ -43,6 +43,7 @@ for (const invalid of [
 ]) {
   assert.throws(() => openCatalogProductToken(invalid), error => error.code === "INVALID_CATALOG_SELECTION");
 }
+assert.throws(() => sealCatalogProductToken({ ...source, provider: "bitcall" }), error => error.code === "INVALID_CATALOG_SELECTION", "retired Bitcall tokens must not be issued");
 assert.throws(
   () => sealCatalogProductToken({ ...source, provider: "unknown" }),
   error => error.code === "INVALID_CATALOG_SELECTION"
