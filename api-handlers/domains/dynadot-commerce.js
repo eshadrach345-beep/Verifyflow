@@ -148,7 +148,8 @@ async function createWalletOrder({ user, checkoutKey, domain, productType, years
     }
     const active = await client.query(
       "SELECT id,order_number,status FROM vf_orders WHERE user_id=$1 AND provider='dynadot' " +
-      "AND product_type=$2 AND LOWER(product_name)=LOWER($3) AND status IN ('paid','processing') " +
+      "AND product_type=$2 AND LOWER(product_name)=LOWER($3) " +
+      "AND (status IN ('paid','processing') OR ($2 IN ('domain_registration','domain_transfer') AND status='completed')) " +
       "ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
       [user.id, productType, domain]
     );
