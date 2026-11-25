@@ -52,12 +52,6 @@ async function main(){
         {country:"gb",name:"United Kingdom",quoted_price_cents:5000,base_price_cents:5500,in_stock:false}
       ]}),{status:200});
     }
-      return new Response(JSON.stringify({data:[
-        {productCode:"hlr:V11",category:"hlr",price:{amount:1,currency:"EUR"}},
-        {productCode:"mnp:V11",category:"mnp",price:{amount:0.5,currency:"EUR"}},
-        {productCode:"nt:V11",category:"nt",price:{amount:0.25,currency:"EUR"}}
-      ],meta:{hasNext:false}}),{status:200});
-    }
     if(url.hostname==="api.proxy-cheap.com"&&url.pathname==="/v2/order"){
       return new Response(JSON.stringify({items:[{id:"rotating-mobile",name:"Rotating Mobile",plans:[{id:"basic",name:"Basic"}]}]}),{status:200});
     }
