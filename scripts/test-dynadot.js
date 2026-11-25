@@ -42,6 +42,15 @@ async function main() {
     });
     assert.equal(camelTld.registrationUsd, 10);
     assert.equal(camelTld.renewalUsd, 11);
+    const countryCodeTld = catalog.normalizeTld({
+      tld: "co.uk", currency: "USD",
+      all_years_register_price: ["15.00"],
+      all_years_renew_price: ["17.00"],
+      transfer_price: "15.00"
+    });
+    assert.equal(countryCodeTld.tld, ".co.uk");
+    assert.equal(countryCodeTld.transferUsd, 15);
+    assert.equal(catalog.normalizeTld({ tld: "co..uk", all_years_register_price: ["10"] }), null);
     await dynadot.searchDomain("example.com", { showPrice: true, currency: "usd" });
     await dynadot.getTldPrices({ currency: "usd", page: 0, pageSize: 100, showMultiYear: true });
     const call = calls[0];
