@@ -76,7 +76,7 @@
           const registration = item.registrationSupported === true && Number(item.retailRegistrationUsd) > 0
             ? money(item.retailRegistrationUsd) : "Not yet supported";
           const renewal = Number(item.retailRenewalUsd) > 0 ? money(item.retailRenewalUsd) : "Not yet supported";
-          const transfer = Number(item.retailTransferUsd) > 0 ? money(item.retailTransferUsd) : "Not yet supported";
+          const transfer = item.transferSupported === true && Number(item.retailTransferUsd) > 0 ? money(item.retailTransferUsd) : "Not yet supported";
           return '<tr><td>' + escapeHtml(item.tld) + '</td><td>' + registration + '</td><td>' + renewal + '</td><td>' + transfer + '</td></tr>';
         }).join("") +
         '</tbody></table></div><p class="vf-domain-muted">Showing ' + data.count + ' extensions. Unsupported registration extensions are marked clearly. Prices refreshed ' + new Date(data.updatedAt).toLocaleString() + '.</p>';
