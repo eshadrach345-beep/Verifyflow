@@ -15,6 +15,8 @@ ALTER TABLE public.vf_orders
     'smm_service',
     'hlr_lookup',
     'rdp_server',
+    'business_email',
+    'manual_service',
     'domain_registration',
     'domain_transfer',
     'domain_renewal'
