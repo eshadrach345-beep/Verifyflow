@@ -80,7 +80,7 @@ async function testDynadotDnsSetupAppendsSafely() {
   global.fetch = async (url, options = {}) => {
     calls.push({ url: new URL(String(url)), options });
     const payload = calls.length === 1
-      ? { code: 200, message: "success", data: { dns_main_list: [], dns_sub_list: [] } }
+      ? { code: 200, message: "success", data: { glue_info: { dns_main_list: [], dns_sub_list: [], glue_type: "dns" } } }
       : { code: 200, message: "success", data: {} };
     return new Response(JSON.stringify(payload), {
       status: 200, headers: { "Content-Type": "application/json" }
