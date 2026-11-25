@@ -12,7 +12,8 @@ async function main() {
   await client.connect();
   try {
     for (const role of ["anon", "authenticated", "service_role", "postgres", "supabase_admin"]) {
-      await client.query("DO $ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '" + role + "') THEN CREATE ROLE " + role + " NOLOGIN; END IF; END $");
+      const exists = await client.query("SELECT 1 FROM pg_roles WHERE rolname = $1", [role]);
+      if (!exists.rowCount) await client.query("CREATE ROLE " + role + " NOLOGIN");
     }
     // This test runs only against the disposable PostgreSQL service created by
     // GitHub Actions. Never point this variable at Supabase or production.
@@ -38,8 +39,7 @@ async function main() {
       "026_wallet_payment_provider.sql",
       "027_dynadot_webhook_events.sql",
       "028_dynadot_order_reconciliation.sql",
-      "029_dynadot_domain_product_types.sql",
-      "030_restrict_public_role_privileges.sql"
+      "029_dynadot_domain_product_types.sql"
     ]) {
       const sql = fs.readFileSync(path.join(directory, name), "utf8");
       await client.query("BEGIN");
@@ -60,6 +60,15 @@ async function main() {
       await client.query("ALTER DEFAULT PRIVILEGES FOR ROLE " + role + " IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated");
       await client.query("ALTER DEFAULT PRIVILEGES FOR ROLE " + role + " IN SCHEMA public GRANT ALL ON SEQUENCES TO anon, authenticated");
       await client.query("ALTER DEFAULT PRIVILEGES FOR ROLE " + role + " IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated");
+    }
+    const securitySql = fs.readFileSync(path.join(directory, "030_restrict_public_role_privileges.sql"), "utf8");
+    await client.query("BEGIN");
+    try {
+      await client.query(securitySql);
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw new Error("030_restrict_public_role_privileges.sql failed: " + error.message);
     }
     const anonTableAccess = await client.query(
       "SELECT has_table_privilege('anon','public.vf_orders','SELECT') AS can_select, " +
