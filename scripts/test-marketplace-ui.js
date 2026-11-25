@@ -293,8 +293,10 @@ const domainsPage = fs.readFileSync("domains.js", "utf8");
 const domainCatalog = fs.readFileSync("api-handlers/domains/catalog.js", "utf8");
 const domainSearch = fs.readFileSync("api-handlers/domains/search.js", "utf8");
 assert.ok(domainsPage.includes("Not yet supported") && domainsPage.includes("registrationSupported") &&
-  domainCatalog.includes("registrationSupportLabel") && domainSearch.includes('status: "not_supported"'),
-  "Unsupported domain extensions must be labelled and blocked before checkout.");
+  domainsPage.includes("transferSupported") && domainCatalog.includes("registrationSupportLabel") &&
+  domainCatalog.includes("transferSupportLabel") && domainSearch.includes('status: "not_supported"') &&
+  domainSearch.includes('domain.endsWith(suffix)'),
+  "Unsupported domain registration and transfer extensions must be labelled and blocked before checkout.");
 assert.ok(dashboard.includes('data-catalog-tab="hosting"') && dashboard.includes('data-nav-category="hosting"') &&
   dashboard.includes('data-menu-category="hosting"') && dashboard.includes("catalog-hosting"),
   "VerifyFlow hosting and SSL must be visible as a customer-selectable catalogue category.");
