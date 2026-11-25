@@ -98,25 +98,43 @@ module.exports = async function handler(req, res) {
     const selectedCountry = countries.find(row => row.code === country);
     if (selectedCountry) {
       const offers = await fivesim.getOtpOffers(selectedCountry.providerCountry);
-      items = offers.map(offer => ({
+      // Collapse equivalent supplier pools into one customer-facing service.
+      // Keep the cheapest in-stock option; retain the supplier operator only
+      // inside the signed product token used by the server at purchase time.
+      const cheapestByService = new Map();
+      for (const offer of offers) {
+        const serviceName = String(offer.name || offer.product || "").trim();
+        const identity = serviceName.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+        if (!identity) continue;
+        const retailPriceCents = otpRetailPriceCents(offer.supplierPriceCents);
+        const availableCount = Math.max(0, Number(offer.availableCount) || 0);
+        const candidate = { offer, serviceName, retailPriceCents, availableCount };
+        const previous = cheapestByService.get(identity);
+        if (!previous ||
+            (availableCount > 0 && previous.availableCount <= 0) ||
+            ((availableCount > 0) === (previous.availableCount > 0) && retailPriceCents < previous.retailPriceCents) ||
+            ((availableCount > 0) === (previous.availableCount > 0) && retailPriceCents === previous.retailPriceCents && availableCount > previous.availableCount)) {
+          cheapestByService.set(identity, candidate);
+        }
+      }
+      items = [...cheapestByService.values()].map(({ offer, serviceName, retailPriceCents, availableCount }) => ({
         id: sealCatalogProductToken({
           provider: "fivesim", productType: "sms_otp",
           productId: offer.product, country,
           providerCountry: selectedCountry.providerCountry,
-          operator: offer.operator, productName: offer.name
+          operator: offer.operator, productName: serviceName
         }),
-        name: offer.name + " · " + offer.operator,
-        poolLabel: offer.operator,
+        name: serviceName,
         countryCode: country.toUpperCase(),
         countryName: selectedCountry.name,
-        available: offer.availableCount > 0,
-        availableCount: offer.availableCount,
-        deliveryRate: offer.deliveryRate,
+        available: availableCount > 0,
+        availableCount,
+        deliveryRate: Number(offer.deliveryRate) || 0,
         orderingEnabled: fivesimReady(),
         supportsVerificationMethods: false,
-        priceCents: otpRetailPriceCents(offer.supplierPriceCents),
+        priceCents: retailPriceCents,
         currency: "USD"
-      }));
+      })).sort((a, b) => a.priceCents - b.priceCents || a.name.localeCompare(b.name));
     } else {
       warnings.push("FiveSIM does not currently list OTP offers for this country.");
     }
