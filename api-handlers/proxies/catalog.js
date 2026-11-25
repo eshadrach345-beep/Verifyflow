@@ -17,14 +17,15 @@ module.exports = async function handler(req, res) {
   }
   try {
     const raw = await pc.getServices();
-    const services = serviceRows(raw).map(service => ({
+    const services = serviceRows(raw).map((service, serviceIndex) => ({
       id: String(service?.id || service?.serviceId || ""),
-      name: String(service?.name || service?.title || service?.id || "Proxy service"),
-      description: String(service?.description || ""),
-      plans: (Array.isArray(service?.plans) ? service.plans : []).map(plan => ({
+      name: "VerifyFlow Mobile Proxy",
+      description: "Choose a data package and configure your traffic allowance at checkout.",
+      plans: (Array.isArray(service?.plans) ? service.plans : []).map((plan, planIndex) => ({
         id: String(plan?.id || plan?.planId || ""),
-        name: String(plan?.name || plan?.title || plan?.id || "Plan")
-      })).filter(plan => plan.id)
+        name: "Package " + (planIndex + 1)
+      })).filter(plan => plan.id),
+      displayOrder: serviceIndex + 1
     })).filter(service => service.id);
     res.setHeader("Cache-Control", "private, no-store");
     return sendJson(res, 200, { ok: true, currency: "USD", services });

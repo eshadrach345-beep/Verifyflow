@@ -1,11 +1,10 @@
 "use strict";
 
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
-const { getBalance: getBitcallBalance, getOtpCountries, getOtpServices, getEsimPlans } = require("../../lib/bitcall");
 const { readProvider } = require("../../lib/smm-catalog");
 const proxycheap = require("../../lib/proxycheap");
 const { getRdpCatalog } = require("../../lib/cloudzy");
-const SUPPLIERS = new Set(["bitcall", "justanotherpanel"]);
+const SUPPLIERS = new Set(["justanotherpanel"]);
 
 function adminEmails() {
   return String(process.env.VERIFYFLOW_ADMIN_EMAILS || "").split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
@@ -18,53 +17,8 @@ async function requireAdmin(req, res) {
   if (!allowed.includes(String(user.email || "").toLowerCase())) { sendJson(res, 403, { ok: false, error: "You do not have admin access." }); return false; }
   return true;
 }
-function providerCountryCode(row) {
-  return String(row?.countryCode || row?.country_code || row?.code || row?.id || "").trim();
-}
-async function readBitcall() {
-  if (!process.env.BITCALL_KEY_ID || !process.env.BITCALL_API_SECRET) {
-    return {
-      provider: "bitcall", label: "Bitcall", connected: false, supportsFundingSettings: true,
-      message: "Bitcall API credentials are not configured.", balance: null, currency: null,
-      eligibleCount: 0, totalServices: null, catalogueLabel: "OTP and eSIM products"
-    };
-  }
-  try {
-    const [countries, plans] = await Promise.all([getOtpCountries(), getEsimPlans()]);
-    const us = (Array.isArray(countries) ? countries : []).find(row => /^us(?:[_-]|$)/i.test(providerCountryCode(row)));
-    const code = providerCountryCode(us);
-    const otp = code ? await getOtpServices(code) : { items: [] };
-    const count = (Array.isArray(otp.items) ? otp.items : []).reduce((sum, service) =>
-      sum + (Array.isArray(service.pools) ? service.pools.length : 0), 0) +
-      (Array.isArray(plans.items) ? plans.items.length : 0);
-    let account = null, balanceMessage = "Account balance could not be verified.";
-    try {
-      account = await getBitcallBalance();
-      balanceMessage = "Spendable balance and reserved funds are returned by Bitcall.";
-    } catch (error) {
-      balanceMessage = Number(error.status) === 404
-        ? "This Bitcall key has no wallet of its own (tenant-owner key). Use an account-scoped key to view the balance."
-        : "Bitcall catalogue is connected, but the account balance could not be verified.";
-    }
-    return {
-      provider: "bitcall", label: "Bitcall", connected: true, supportsFundingSettings: true,
-      message: "Bitcall API connected. OTP and eSIM catalogues checked. " + balanceMessage,
-      balance: account?.balance ?? null, reserved: account?.reserved ?? null,
-      currency: account?.currency || null, eligibleCount: count, totalServices: count,
-      catalogueLabel: "US OTP pools and eSIM plans"
-    };
-  } catch (error) {
-    return {
-      provider: "bitcall", label: "Bitcall", connected: false, supportsFundingSettings: true,
-      message: error.status === 401 ? "Bitcall rejected the API credentials." : "Bitcall API or catalogue could not be verified.",
-      balance: null, currency: null, eligibleCount: 0, totalServices: null,
-      catalogueLabel: "OTP and eSIM products"
-    };
-  }
-}
-
 async function readCloudzy() {
-  if (!String(process.env.CLOUDZY_API_TOKEN || "").trim()) {
+  if (!String(process.env.CLOUDZY_TOKEN || "").trim()) {
     return { provider: "cloudzy", label: "Cloudzy", configured: false, connected: false,
       eligibleCount: 0, totalServices: null, regionsCount: 0, osTemplatesCount: 0,
       message: "Cloudzy API token is not configured in this deployment." };
@@ -138,17 +92,16 @@ module.exports = async function handler(req, res) {
       );
       return sendJson(res, 200, { ok: true, provider, minimumDepositMinor: minor });
     }
-    const [bitcall, jap, proxycheapProvider, cloudzyStatus, settings] = await Promise.all([
-      readBitcall(),
+    const [jap, proxycheapProvider, cloudzyStatus, settings] = await Promise.all([
       readProvider("justanotherpanel"),
       readProxyCheap(),
       readCloudzy(),
       pool.query(
         "SELECT provider, minimum_deposit_minor FROM vf_supplier_funding_settings WHERE provider = ANY($1::text[])",
-        [["bitcall", "justanotherpanel"]]
+        [["justanotherpanel"]]
       )
     ]);
-    const providers = [bitcall, {
+    const providers = [{
       provider: "justanotherpanel", label: "JustAnotherPanel", connected: jap.connected, supportsFundingSettings: true,
       message: jap.message, balance: jap.balance, currency: jap.currency,
       eligibleCount: jap.eligibleCount, totalServices: jap.totalServices,

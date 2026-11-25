@@ -9,10 +9,6 @@ function makeEnv(overrides = {}) {
     SQUAD_API_BASE_URL: "https://sandbox-api-d.squadco.com",
     SQUAD_WEBHOOK_URL: "https://verifyflow.us.ci/api/payments/squad-webhook",
     VERIFYFLOW_LIVE_ORDERS_ENABLED: "true",
-    BITCALL_KEY_ID: "bitcall-key-present",
-    BITCALL_API_SECRET: "bitcall-secret-present",
-    BITCALL_FULFILMENT_ENABLED: "true",
-    BITCALL_AUTOBUY_CONFIRMED: "true",
     PROXYCHEAP_API_KEY: "proxy-key-present",
     PROXYCHEAP_API_SECRET: "proxy-secret-present",
     PROXYCHEAP_WEBHOOK_SECRET: "proxy-webhook-secret-present",
@@ -40,6 +36,10 @@ const complete = buildLaunchChecks(makeEnv(), readyDatabase());
 assert.equal(complete.some(item => item.required && item.status === "needs_action"), true);
 assert.equal(get(complete, "database").status, "ready");
 assert.equal(get(complete, "squad_credentials").status, "review");
+assert.equal(get(complete, "squad_api_endpoint").status, "review");
+const keyOnlySquad = buildLaunchChecks(makeEnv({ SQUAD_API_BASE_URL: undefined }), readyDatabase());
+assert.equal(get(keyOnlySquad, "squad_credentials").status, "review", "a configured Squad secret must not be reported missing when its endpoint check is separate");
+assert.equal(get(keyOnlySquad, "squad_api_endpoint").status, "needs_action");
 assert.equal(get(complete, "squad_webhook").status, "review");
 assert.equal(get(complete, "schema").status, "ready");
 assert.ok(REQUIRED_MIGRATIONS.includes("010_smm_categories"));
@@ -49,7 +49,31 @@ assert.ok(REQUIRED_MIGRATIONS.includes("019_restore_approved_supplier_funding"))
 assert.ok(REQUIRED_MIGRATIONS.includes("021_proxycheap_mobile_proxies"));
 assert.ok(REQUIRED_MIGRATIONS.includes("022_proxycheap_webhook_events"));
 assert.ok(REQUIRED_MIGRATIONS.includes("023_restore_current_rdp_wallet_schema"));
+assert.ok(REQUIRED_MIGRATIONS.includes("026_wallet_payment_provider"));
 assert.ok(REQUIRED_TABLES.includes("vf_proxycheap_webhook_events"));
+assert.equal(get(complete, "cloudzy_api").status, "needs_action");
+assert.equal(get(complete, "ngn_exchange_rate").status, "needs_action");
+
+assert.equal(get(complete, "fivesim_api").status, "needs_action");
+assert.equal(get(complete, "fivesim_autobuy").status, "needs_action");
+assert.equal(get(complete, "manual_fulfilment").status, "needs_action");
+const configuredOperations = buildLaunchChecks(makeEnv({
+  FIVESIM_API_KEY: "fivesim-key-present",
+  FIVESIM_FULFILMENT_ENABLED: "true",
+  FIVESIM_AUTOBUY_CONFIRMED: "true",
+  VERIFYFLOW_MANUAL_FULFILMENT_ENABLED: "true"
+}), readyDatabase());
+assert.equal(get(configuredOperations, "fivesim_api").status, "review");
+assert.equal(get(configuredOperations, "fivesim_autobuy").status, "review");
+assert.equal(get(configuredOperations, "manual_fulfilment").status, "review");
+
+const configuredCloudzyAndRate = buildLaunchChecks(makeEnv({
+  CLOUDZY_TOKEN: "cloudzy-token-present",
+  CLOUDZY_API_BASE_URL: "https://dash.cloudzy.com/api",
+  VERIFYFLOW_USD_NGN_RATE: "1450.25"
+}), readyDatabase());
+assert.equal(get(configuredCloudzyAndRate, "cloudzy_api").status, "review");
+assert.equal(get(configuredCloudzyAndRate, "ngn_exchange_rate").status, "review");
 assert.equal(get(complete, "cloudzy_renewal_cron").status, "needs_action");
 const cronReady = buildLaunchChecks(makeEnv({ CRON_SECRET: "cron-secret-present" }), readyDatabase());
 assert.equal(get(cronReady, "cloudzy_renewal_cron").status, "review");
@@ -57,8 +81,6 @@ assert.equal(get(complete, "email_security").status, "needs_action");
 assert.equal(get(complete, "proxycheap_api").status, "review");
 assert.equal(get(complete, "proxycheap_autobuy").status, "review");
 assert.equal(get(complete, "proxycheap_webhook").status, "review");
-assert.equal(get(complete, "bitcall_key").status, "review");
-assert.equal(get(complete, "bitcall_autobuy").status, "review");
 assert.equal(get(complete, "justanotherpanel").required, false);
 assert.equal(get(complete, "justanotherpanel_autobuy").status, "review");
 
@@ -69,23 +91,20 @@ assert.equal(get(incomplete, "squad_credentials").status, "needs_action");
 assert.equal(get(incomplete, "proxycheap_api").status, "needs_action");
 assert.equal(get(incomplete, "proxycheap_autobuy").status, "needs_action");
 assert.equal(get(incomplete, "proxycheap_webhook").status, "needs_action");
-assert.equal(get(incomplete, "bitcall_autobuy").status, "needs_action");
 assert.equal(get(incomplete, "justanotherpanel_autobuy").status, "optional");
 
 const safeDefaults = buildLaunchChecks(makeEnv({
   VERIFYFLOW_LIVE_ORDERS_ENABLED: "false",
-  BITCALL_FULFILMENT_ENABLED: "false",
-  BITCALL_AUTOBUY_CONFIRMED: "false"
 }), readyDatabase());
-assert.equal(get(safeDefaults, "bitcall_autobuy").status, "needs_action");
 assert.equal(get(safeDefaults, "live_orders").status, "needs_action");
 
 const noSecretsReturned = JSON.stringify(complete);
-assert.equal(noSecretsReturned.includes("bitcall-key-present"), false);
-assert.equal(noSecretsReturned.includes("bitcall-secret-present"), false);
+const configuredNoSecretsReturned = JSON.stringify(configuredCloudzyAndRate);
 assert.equal(noSecretsReturned.includes("jap-key-present"), false);
 assert.equal(noSecretsReturned.includes("proxy-key-present"), false);
 assert.equal(noSecretsReturned.includes("proxy-secret-present"), false);
 assert.equal(noSecretsReturned.includes("proxy-webhook-secret-present"), false);
 assert.equal(noSecretsReturned.includes("squad-secret-present"), false);
-console.log("Launch readiness checks passed (database, migrations, Bitcall/JAP gates and secret redaction).");
+assert.equal(configuredNoSecretsReturned.includes("cloudzy-token-present"), false);
+assert.equal(JSON.stringify(configuredOperations).includes("fivesim-key-present"), false);
+console.log("Launch readiness checks passed (database, migrations, active supplier gates and secret redaction).");

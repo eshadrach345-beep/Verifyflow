@@ -8,7 +8,7 @@ async function main() {
   const oldSecret = process.env.BITCALL_API_SECRET;
   const oldRate = process.env.VERIFYFLOW_EUR_USD_RATE;
   const oldNgnRate = process.env.VERIFYFLOW_USD_NGN_RATE;
-  process.env.VERIFYFLOW_USD_NGN_RATE = "1400";
+  process.env.VERIFYFLOW_USD_NGN_RATE = "1480";
   process.env.BITCALL_KEY_ID = "ak_test_example";
   process.env.BITCALL_API_SECRET = "test-secret-never-log";
   process.env.VERIFYFLOW_EUR_USD_RATE = "1.10";
@@ -90,9 +90,9 @@ async function main() {
     assert.equal(otpQuote.supplierInput.countryCode, "US_1");
     assert.equal(otpQuote.supplierPriceCents, 47);
     assert.equal(otpQuote.supplierCurrency, "USD");
-    assert.equal(otpQuote.salePriceCents, 119, "OTP earns at least ₦1,000 profit or 150% profit-on-cost, whichever is higher");
+    assert.equal(otpQuote.salePriceCents, 118, "OTP earns at least ₦1,000 profit or 150% profit-on-cost, whichever is higher");
     assert.equal(bitcall.otpRetailPriceCents(50), 125, "$0.50 cost uses the greater of 150% profit and the ₦1,000 floor");
-    assert.equal(bitcall.otpRetailPriceCents(10), 82, "$0.10 OTP still earns the ₦1,000 minimum profit");
+    assert.equal(bitcall.otpRetailPriceCents(10), 78, "$0.10 OTP still earns the ₦1,000 minimum profit");
     assert.equal(bitcall.otpRetailPriceCents(99), 248, "$0.99 OTP uses 150% profit-on-cost when that is higher");
     assert.equal(bitcall.otpRetailPriceCents(100), 250, "$1.00 OTP earns 150% profit-on-cost");
 

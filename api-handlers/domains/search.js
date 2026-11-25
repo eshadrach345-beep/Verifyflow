@@ -74,7 +74,7 @@ module.exports = async function handler(req, res) {
       available: status === "available" ? true : status === "unavailable" ? false : null,
       registrationSupported: true,
       status,
-      supplierPriceUsd: null
+      supplierPriceUsd: Number(extensionPrice.registrationUsd)
     });
   } catch (error) {
     console.error("[domains/search]", error.code || "NAMESILO_ERROR");

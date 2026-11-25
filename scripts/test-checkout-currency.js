@@ -9,6 +9,7 @@ assert.deepEqual(
   { currency: "NGN", amountMinor: 140000, usdAmountMinor: 100, usdNgnRate: 1400 }
 );
 assert.equal(getCheckoutAmount(101, "Nigeria", ngn).amountMinor, 141400);
+assert.equal(getCheckoutAmount(100, "Nigeria", { ...ngn, VERIFYFLOW_USD_NGN_RATE: "1400.5" }).amountMinor, 140050, "decimal exchange rates must be accepted");
 
 const usd = { SQUAD_INTERNATIONAL_ENABLED: "true" };
 assert.deepEqual(

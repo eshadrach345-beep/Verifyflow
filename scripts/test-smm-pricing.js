@@ -2,7 +2,11 @@
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const {calculateSmmRetailRateMinorPer1000,calculateSmmOrderPrice,minimumProfitUsdCentsPer1000}=require("../lib/smm-pricing");
+const {otpRetailPriceCents}=require("../lib/otp-pricing");
 assert.equal(minimumProfitUsdCentsPer1000(1400),72);
+assert.equal(minimumProfitUsdCentsPer1000(undefined),null);
+assert.equal(otpRetailPriceCents(50,{VERIFYFLOW_USD_NGN_RATE:"1400"}),125);
+assert.equal(otpRetailPriceCents(10,{VERIFYFLOW_USD_NGN_RATE:"1400"}),82);
 const oneThousand=calculateSmmOrderPrice({supplierRate:0.40,supplierCurrency:"USD",quantity:1000,usdNgnRate:1400});
 assert.deepEqual(oneThousand,{supplierPriceCents:40,salePriceCents:112,retailRateMinorPer1000:112},"Every 1,000 SMM units must earn at least ₦1,000 profit");
 const twoThousand=calculateSmmOrderPrice({supplierRate:0.40,supplierCurrency:"USD",quantity:2000,usdNgnRate:1400});
@@ -11,11 +15,8 @@ const highCost=calculateSmmOrderPrice({supplierRate:2,supplierCurrency:"USD",qua
 assert.deepEqual(highCost,{supplierPriceCents:200,salePriceCents:360,retailRateMinorPer1000:360},"Higher-cost services retain 80% profit-on-cost");
 assert.equal(calculateSmmRetailRateMinorPer1000({supplierRate:560,supplierCurrency:"NGN",usdNgnRate:1400}),112);
 assert.equal(calculateSmmRetailRateMinorPer1000({supplierRate:1,supplierCurrency:"EUR",usdNgnRate:1400}),null);
-const bitcall=fs.readFileSync("lib/bitcall.js","utf8");
-assert.match(bitcall,/costUsdCents \* 2\.5/);
-assert.match(bitcall,/100000 \/ usdNgnRate/);
 const orderSource=fs.readFileSync("api-handlers/orders/create.js","utf8");
 assert.match(orderSource,/calculateSmmOrderPrice/);
 for(const file of ["api-handlers/orders/create.js","api-handlers/wallet/deposit.js","api-handlers/payments/verify.js","api-handlers/payments/squad-webhook.js","api-handlers/payments/nowpayments-webhook.js"])
  assert.match(fs.readFileSync(file,"utf8"),/VERCEL_ENV\s*===\s*"preview"/,file+" must block live payment mutations in Preview");
-console.log("VerifyFlow profit rules passed (₦1,000 per 1,000 SMM units and ₦1,000 per OTP, with 80%/150% profit rules).");
+console.log("VerifyFlow supplier-neutral pricing rules passed (strict USD/NGN rate, ₦1,000 minimum-profit floors and 80%/150% profit rules).");

@@ -27,6 +27,10 @@ const paymentService = fs.readFileSync("lib/squad-payment-service.js", "utf8");
 const paymentWebhook = fs.readFileSync("api-handlers/payments/squad-webhook.js", "utf8");
 const fulfilment = fs.readFileSync("lib/fulfilment.js", "utf8");
 const proxyCatalog = fs.readFileSync("api-handlers/catalog.js", "utf8");
+
+const hostingPage = fs.readFileSync("hosting.html", "utf8");
+const publicProxyCatalogue = fs.readFileSync("api-handlers/proxies/catalog.js", "utf8");
+const publicProxyQuote = fs.readFileSync("api-handlers/proxies/quote.js", "utf8");
 const accountPage = fs.readFileSync("account.html", "utf8");
 
 const categories = ["sms", "rentals", "dedicated", "esim", "hlr", "webphone", "marketing", "hosting"];
@@ -203,11 +207,26 @@ assert.ok(paymentService.includes("verifyAndApplySquadPayment") &&
   paymentWebhook.includes("verifyAndApplySquadPayment"),
   "Wallet top-ups and product orders must be credited only after server-side Squad verification");
 assert.ok(orderCreate.includes('paymentMethod === "wallet"') &&
+  orderCreate.includes('if (paymentMethod !== "wallet")') &&
   orderCreate.includes("createWalletOrder") &&
-  checkout.includes('value="wallet"') &&
-  checkout.includes('value="squad"') &&
-  !checkout.includes("monnify"),
-  "Checkout must support wallet balance or Squad only, with no Monnify option");
+  checkout.includes('value="wallet" checked') &&
+  !checkout.includes('value="squad"') &&
+  !checkout.includes('value="nowpayments"'),
+  "Every product checkout must use the wallet; direct Squad and Crypto order payments must be unavailable");
+assert.ok(walletDepositApi.includes("walletAmountMinor<500") &&
+  accountPage.includes('id="wallet-fund-amount" type="number" min="5"'),
+  "Wallet top-ups must enforce the $5 minimum in the API and account form");
+assert.ok(orderCreate.includes('await businessEmail.persistCheckoutSelection(client, { userId: user.id, orderId, quote });'),
+  "Wallet-paid Business Email orders must persist mailbox selections before fulfilment");
+const walletPaymentMigration = fs.readFileSync("db/migrations/026_wallet_payment_provider.sql", "utf8");
+assert.ok(walletPaymentMigration.includes("vf_payments_provider_check") &&
+  walletPaymentMigration.includes("'wallet'") && walletPaymentMigration.includes("'nowpayments'"),
+  "The database must permit wallet as a verified order payment provider");
+const migrationHook = fs.readFileSync("scripts/run-production-migrations.js", "utf8");
+const vercelConfig = JSON.parse(fs.readFileSync("vercel.json", "utf8"));
+assert.ok(migrationHook.includes('process.env.VERCEL_ENV !== "production"') &&
+  vercelConfig.installCommand === "npm install && node scripts/run-production-migrations.js",
+  "Only Production deployment builds may apply pending Supabase migrations");
 assert.ok(fulfilment.includes("refundFailedOrder") &&
   fulfilment.includes("wallet_refund_credited") &&
   fulfilment.includes('failedStatuses.includes(status)'),
@@ -292,6 +311,9 @@ assert.ok(dashboard.includes("Not yet supported") === false, "Unsupported domain
 const domainsPage = fs.readFileSync("domains.js", "utf8");
 const domainCatalog = fs.readFileSync("api-handlers/domains/catalog.js", "utf8");
 const domainSearch = fs.readFileSync("api-handlers/domains/search.js", "utf8");
+assert.ok(domainsPage.includes("VerifyFlow registration price:") && domainsPage.includes("checkout is temporarily paused") &&
+  domainsPage.includes("data.retailPriceUsd"),
+  "Domain search must show the VerifyFlow retail registration price and clearly explain when checkout is paused.");
 assert.ok(domainsPage.includes("Not yet supported") && domainsPage.includes("registrationSupported") &&
   domainsPage.includes("transferSupported") && domainCatalog.includes("registrationSupportLabel") &&
   domainCatalog.includes("transferSupportLabel") && domainSearch.includes('status: "not_supported"') &&
@@ -309,6 +331,21 @@ assert.ok(checkout.includes("renderCloudzyAppChoices") && checkout.includes("dat
 assert.ok(dashboard.includes("grid-template-columns:minmax(0,1fr)!important") &&
   dashboard.includes("catalog-item-detail{") && dashboard.includes("max-height:none!important"),
   "Mobile catalogue cards must show full product descriptions and selectable controls in a single readable column.");
+
+
+assert.ok(hostingPage.includes("VerifyFlow Business Email") && hostingPage.includes('href="/business-email.html"') &&
+  !hostingPage.includes("Titan Business Email") && !hostingPage.includes("Request on VerifyFlow"),
+  "Published-price VerifyFlow Business Email must lead directly to its secure mailbox checkout, not a quote request.");
+assert.ok(hostingPage.includes("Google Workspace supplier pricing") && hostingPage.includes("Request a quote") &&
+  !hostingPage.includes("</p></button></article>"),
+  "Only services without confirmed live pricing may remain enquiry-only, and hosting cards must have valid markup.");
+assert.ok(publicProxyCatalogue.includes('"name": "VerifyFlow Mobile Proxy"') === false &&
+  publicProxyCatalogue.includes('name: "VerifyFlow Mobile Proxy"') &&
+  !publicProxyCatalogue.includes("service?.name || service?.title") &&
+  !publicProxyCatalogue.includes("plan?.name || plan?.title"),
+  "The public proxy catalogue must not expose supplier service or plan names.");
+assert.ok(!publicProxyQuote.includes("Proxy-Cheap rejected") && !publicProxyQuote.includes("valid Proxy-Cheap"),
+  "Customer-facing proxy quote errors must use VerifyFlow branding.");
 
 console.log("VerifyFlow marketplace, SMM product manager, supplier order wiring and SEO checks passed.");
 
