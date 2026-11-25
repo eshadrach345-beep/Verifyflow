@@ -28,6 +28,8 @@ assert.ok(proxyQuote.includes("getPrice")&&proxyQuote.includes("openCatalogProdu
 assert.ok(proxyMigration.includes("proxycheap"));
 assert.ok(orderCreate.includes("provider = 'justanotherpanel'"));
 assert.ok(orderCreate.includes('provider: "cloudzy"'));
+assert.ok(orderCreate.includes('String(quote.supplierInput.billingCycle || "monthly").toLowerCase() === "monthly"'));
+assert.ok(fulfilment.includes("monthlyRenewalEnabled") && fulfilment.includes("const retailPriceCents = monthlyRenewalEnabled ?"));
 assert.ok(fulfilment.includes("fivesim.createOtpActivation"));
 assert.ok(fulfilment.includes("voidmob.createRental"));
 assert.ok(fulfilment.includes("voidmob.createDedicatedNumber"));

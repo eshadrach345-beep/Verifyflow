@@ -445,7 +445,13 @@ module.exports = async function handler(req, res) {
     }
 
     const tax = calculateVat(quote.salePriceCents);
-    if (productType === "rdp_server") quote.supplierInput.renewalPriceCents = tax.totalUsdMinor;
+    if (productType === "rdp_server") {
+      // Current renewal worker only supports monthly billing. Non-monthly Cloudzy
+      // terms are prepaid for their selected cycle and never enter monthly renewal.
+      quote.supplierInput.renewalPriceCents =
+        String(quote.supplierInput.billingCycle || "monthly").toLowerCase() === "monthly"
+          ? tax.totalUsdMinor : null;
+    }
 
     if (paymentMethod === "wallet") {
       try {

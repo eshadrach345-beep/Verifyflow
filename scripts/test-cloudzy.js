@@ -118,6 +118,8 @@ async function main() {
     assert.equal(typeof cloudzy.listSnapshots, "function");
     assert.equal(typeof cloudzy.listFirewallRules, "function");
     assert.equal(typeof cloudzy.listReservedIps, "function");
+    await cloudzy.restoreSnapshot("server-123", "snapshot-123");
+    assert.ok(calls.at(-1).url.endsWith("/services/server-123/snapshots/snapshot-123/restore?confirm=true"));
     assert.ok(calls.every(call => call.options.headers.Authorization === "Bearer hpt_test_token"));
     await assert.rejects(
       () => cloudzy.quotePlan({ planId: "p", region: "r", billingCycle: "fortnightly" }),
