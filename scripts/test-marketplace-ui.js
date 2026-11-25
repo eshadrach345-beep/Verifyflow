@@ -222,6 +222,11 @@ const walletPaymentMigration = fs.readFileSync("db/migrations/026_wallet_payment
 assert.ok(walletPaymentMigration.includes("vf_payments_provider_check") &&
   walletPaymentMigration.includes("'wallet'") && walletPaymentMigration.includes("'nowpayments'"),
   "The database must permit wallet as a verified order payment provider");
+const migrationHook = fs.readFileSync("scripts/run-production-migrations.js", "utf8");
+const vercelConfig = JSON.parse(fs.readFileSync("vercel.json", "utf8"));
+assert.ok(migrationHook.includes('process.env.VERCEL_ENV !== "production"') &&
+  vercelConfig.installCommand === "npm install && node scripts/run-production-migrations.js",
+  "Only Production deployment builds may apply pending Supabase migrations");
 assert.ok(fulfilment.includes("refundFailedOrder") &&
   fulfilment.includes("wallet_refund_credited") &&
   fulfilment.includes('failedStatuses.includes(status)'),
