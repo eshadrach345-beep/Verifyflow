@@ -231,7 +231,7 @@ document.body.insertAdjacentHTML("beforeend", `
         ? '<label class="vf-rental-price">Rental period<select aria-label="Choose rental period" data-rental-days>' + durations.map(option => '<option value="' + esc(option.days) + '"' + (option.days === cheapestDuration.days ? " selected" : "") + '>' + esc(option.days) + ' days</option>').join("") + '</select><small data-rental-selected-price>Selected period: ' + esc(money(cheapestDuration.price)) + ' for ' + esc(cheapestDuration.days) + ' days</small></label>'
         : "";
       const manualDetails = category === "hosting"
-        ? '<label>Domain name and setup details<textarea data-manual-service-details minlength="4" maxlength="2000" required rows="3" placeholder="Enter the domain name and the hosting or SSL setup you need. Do not include passwords."></textarea></label><small>VerifyFlow aims to fulfil most paid hosting orders within about 10 minutes, subject to supplier availability. SSL issuance and validation can take longer; Extended Validation may take up to 10 days.</small>'
+        ? '<label>Domain name and setup details<textarea data-manual-service-details minlength="4" maxlength="2000" required rows="3" placeholder="Enter the domain name and the hosting or SSL setup you need. Do not include passwords."></textarea></label><small>Hosting and SSL orders are reviewed and fulfilled manually by VerifyFlow. We will update your order status in your account; activation is not instant. Extended Validation may take up to 10 days.</small>'
         : "";
       const button = '<button class="vf-buy-button" type="button" data-vf-buy="true" ' +
         'data-product-type="' + esc(product.type) + '" data-product-id="' + esc(product.id) + '" ' +
