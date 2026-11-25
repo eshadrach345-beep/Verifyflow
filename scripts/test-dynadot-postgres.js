@@ -84,6 +84,12 @@ async function main() {
     assert.equal(futureTableAccess.rows[0].anon_select, false);
     assert.equal(futureTableAccess.rows[0].authenticated_truncate, false);
     assert.equal(futureTableAccess.rows[0].service_role_select, true);
+    const futureSequenceAccess = await client.query(
+      "SELECT has_sequence_privilege('anon','public.vf_default_privilege_probe_id_seq','USAGE') AS anon_usage, " +
+      "has_sequence_privilege('service_role','public.vf_default_privilege_probe_id_seq','USAGE') AS service_usage"
+    );
+    assert.equal(futureSequenceAccess.rows[0].anon_usage, false);
+    assert.equal(futureSequenceAccess.rows[0].service_usage, true);
     const anonTableAccess = await client.query(
       "SELECT has_table_privilege('anon','public.vf_orders','SELECT') AS can_select, " +
       "has_table_privilege('anon','public.vf_orders','TRUNCATE') AS can_truncate, " +
