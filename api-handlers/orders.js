@@ -12,7 +12,7 @@ module.exports = async function handler(req, res) {
     const result = await getPool().query(
       `SELECT o.id, o.order_number, o.product_type, o.product_name, o.status, o.currency,
               o.total_minor, o.created_at, o.updated_at,
-              EXISTS (SELECT 1 FROM vf_fulfilment_jobs delivery_job WHERE delivery_job.order_id = o.id AND delivery_job.status IN ('submitted','completed','unknown')) AS has_active_delivery,
+              (EXISTS (SELECT 1 FROM vf_fulfilment_jobs delivery_job WHERE delivery_job.order_id = o.id AND delivery_job.status IN ('submitted','completed','unknown')) OR (o.provider='namesilo' AND o.product_type IN ('domain_transfer','domain_renewal') AND o.status='processing')) AS has_active_delivery,
               o.metadata->'fulfilment'->'customerDelivery' AS customer_delivery,
               o.metadata->'walletRefund' AS wallet_refund,
               jsonb_strip_nulls(jsonb_build_object(
@@ -35,7 +35,15 @@ module.exports = async function handler(req, res) {
                 'hlr_number', o.metadata#>>'{fulfilment,serviceData,number}',
                 'domain', o.metadata#>>'{fulfilment,serviceData,domain}',
                 'years', o.metadata#>>'{fulfilment,serviceData,years}',
-                'registered', o.metadata#>>'{fulfilment,serviceData,registered}'
+                'registered', o.metadata#>>'{fulfilment,serviceData,registered}',
+                'dns_status', o.metadata#>>'{fulfilment,serviceData,dnsStatus}',
+                'webmail_url', o.metadata#>>'{fulfilment,serviceData,webmailUrl}',
+                'mailboxes', o.metadata#>'{fulfilment,serviceData,mailboxes}',
+                'transfer_status', o.metadata#>>'{fulfilment,serviceData,transferStatus}',
+                'transfer_message', o.metadata#>>'{fulfilment,serviceData,transferMessage}',
+                'last_checked_at', o.metadata#>>'{fulfilment,serviceData,lastCheckedAt}',
+                'expires_at', o.metadata#>>'{fulfilment,serviceData,expiresAt}',
+                'previous_expiry', o.metadata#>>'{fulfilment,serviceData,previousExpiry}'
               )) AS customer_service,
               (SELECT j.status FROM vf_fulfilment_jobs j WHERE j.order_id = o.id LIMIT 1) AS fulfilment_status,
               COALESCE((
@@ -69,15 +77,18 @@ module.exports = async function handler(req, res) {
       [user.id]
     );
     const rdpResult = await getPool().query(
-      "SELECT s.order_id,s.server_id,s.hostname,s.region,s.os_template_id,s.server_state,s.ip_address,s.username,s.rdp_port,s.password_ciphertext,s.password_iv,s.password_auth_tag,s.next_renewal_at,s.monthly_retail_price_cents,s.auto_renew_enabled,s.renewal_state " +
+      "SELECT s.order_id,s.server_id,s.hostname,s.region,s.os_template_id,s.server_state,s.ip_address,s.username,s.rdp_port,s.password_ciphertext,s.password_iv,s.password_auth_tag,s.next_renewal_at,s.monthly_retail_price_cents,s.auto_renew_enabled,s.renewal_state,o.metadata#>>'{checkout,supplierInput,osTemplateFamily}' AS os_template_family " +
       "FROM vf_cloudzy_servers s JOIN vf_orders o ON o.id=s.order_id WHERE o.user_id=$1",
       [user.id]
     );
     const rdpByOrder = new Map(rdpResult.rows.map(row => [row.order_id, {
       status: row.server_state, server_id: row.server_id, hostname: row.hostname,
-      region: row.region, os_template_id: row.os_template_id, ip_address: row.ip_address,
-      username: row.username || "Administrator", password: decryptPassword(row),
-      rdp_port: Number(row.rdp_port || 3389), next_renewal_at: row.next_renewal_at,
+      region: row.region, os_template_id: row.os_template_id, os_template_family: row.os_template_family || "", ip_address: row.ip_address,
+      username: String(row.os_template_family || "").toLowerCase().includes("linux") ? "root" : (row.username || "Administrator"),
+      password: decryptPassword(row),
+      rdp_port: String(row.os_template_family || "").toLowerCase().includes("linux") ? 22 : Number(row.rdp_port || 3389),
+      connection_type: String(row.os_template_family || "").toLowerCase().includes("linux") ? "SSH" : "RDP",
+      next_renewal_at: row.next_renewal_at,
       monthly_price_cents: Number(row.monthly_retail_price_cents || 0),
       auto_renew_enabled: row.auto_renew_enabled === true, renewal_state: row.renewal_state || "idle"
     }]));

@@ -1,10 +1,9 @@
 "use strict";
 
-const {
-  getOtpCountries, getOtpServices, getEsimPlans, getHlrProducts,
-  supplierPriceUsdCents, retailPriceCents, otpRetailPriceCents
-} = require("../lib/bitcall");
+const { getHlrProducts, supplierPriceUsdCents, retailPriceCents, otpRetailPriceCents } = require("../lib/bitcall");
 const { sealCatalogProductToken } = require("../lib/catalog-token");
+const fivesim = require("../lib/fivesim");
+const voidmob = require("../lib/voidmob");
 const proxycheap = require("../lib/proxycheap");
 
 function json(res, status, body, cacheControl = "private, no-store") {
@@ -19,6 +18,18 @@ function bitcallReady() {
     process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED === "true" &&
     process.env.BITCALL_FULFILMENT_ENABLED === "true" &&
     process.env.BITCALL_AUTOBUY_CONFIRMED === "true";
+}
+function fivesimReady() {
+  return Boolean(process.env.FIVESIM_API_KEY) &&
+    process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED === "true" &&
+    process.env.FIVESIM_FULFILMENT_ENABLED === "true" &&
+    process.env.FIVESIM_AUTOBUY_CONFIRMED === "true";
+}
+function voidmobReady() {
+  return Boolean(process.env.VOIDMOB_API_KEY) &&
+    process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED === "true" &&
+    process.env.VOIDMOB_FULFILMENT_ENABLED === "true" &&
+    process.env.VOIDMOB_AUTOBUY_CONFIRMED === "true";
 }
 function unavailable(message) { return { ok: false, items: [], message }; }
 function proxyServiceRows(payload) {
@@ -70,57 +81,6 @@ function validCountry(value) {
   const code = String(value || "").trim().toLowerCase();
   return /^[a-z]{2}$/.test(code) ? code : "";
 }
-function countryRows(rows) {
-  const result = [];
-  const seen = new Set();
-  for (const row of Array.isArray(rows) ? rows : []) {
-    const providerCode = String(row?.countryCode || row?.country_code || row?.code || row?.id || "").trim();
-    const iso = String(row?.iso2 || row?.isoCode || row?.countryIso || row?.alpha2 ||
-      (providerCode.match(/^([a-z]{2})(?:[_-]|$)/i) || [])[1] || "").trim().toLowerCase();
-    const name = String(row?.name || row?.countryName || row?.country_name || row?.label || "").trim();
-    if (!/^[a-z]{2}$/.test(iso) || !providerCode || !name || seen.has(iso)) continue;
-    seen.add(iso);
-    result.push({ code: iso, name, providerCode });
-  }
-  return result.sort((a, b) => a.code === "us" ? -1 : b.code === "us" ? 1 : a.name.localeCompare(b.name));
-}
-function otpItems(catalog, country, countryName, providerCode) {
-  const cheapest = new Map();
-  const normalize = value => String(value || "").normalize("NFKD")
-    .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  for (const service of Array.isArray(catalog?.items) ? catalog.items : []) {
-    for (const pool of Array.isArray(service?.pools) ? service.pools : []) {
-      const serviceId = String(pool?.serviceId || pool?.id || "").trim();
-      const amount = Number(pool?.price?.amount);
-      const currency = String(pool?.price?.currency || "").toUpperCase();
-      const availableCount = Number(pool?.availableCount || 0);
-      if (!serviceId || !Number.isFinite(amount) || amount <= 0 || availableCount <= 0) continue;
-      let cost;
-      try { cost = supplierPriceUsdCents(amount, currency); } catch { continue; }
-      const name = String(service.name || service.slug || serviceId);
-      const item = {
-        id: sealCatalogProductToken({
-          provider: "bitcall", productType: "sms_otp", productId: serviceId,
-          country, countryCode: providerCode, productName: name
-        }),
-        name, countryCode: country.toUpperCase(), countryName,
-        available: true, availableCount, orderingEnabled: bitcallReady(),
-        supportsVerificationMethods: false,
-        priceCents: otpRetailPriceCents(cost), currency: "USD"
-      };
-      // Bitcall can return several supplier pools for the same app and country.
-      // Publish only the cheapest in-stock pool and keep its exact service ID
-      // so the checkout quote refers to the same pool as the displayed price.
-      const key = normalize(name) + "|" + country.toLowerCase();
-      const previous = cheapest.get(key);
-      if (!previous || item.priceCents < previous.priceCents ||
-          (item.priceCents === previous.priceCents && item.availableCount > previous.availableCount)) {
-        cheapest.set(key, item);
-      }
-    }
-  }
-  return [...cheapest.values()];
-}
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
@@ -131,86 +91,106 @@ module.exports = async function handler(req, res) {
 
   let countries = [], items = [], esimItems = [], hlrItems = [], rentalItems = [], dedicatedItems = [], proxyItems = [];
   const warnings = [];
-  const configured = Boolean(process.env.BITCALL_KEY_ID && process.env.BITCALL_API_SECRET);
-  if (configured) {
-    try {
-      countries = countryRows(await getOtpCountries());
-      const selected = countries.find(row => row.code === country);
-      if (selected) {
-        const services = await getOtpServices(selected.providerCode);
-        items = otpItems(services, country, selected.name, selected.providerCode);
-      } else {
-        warnings.push("OTP offers are not currently available for this country.");
+
+  // FiveSIM is the customer-facing OTP catalogue and purchase supplier.
+  try {
+    countries = await fivesim.getCountries();
+    const selectedCountry = countries.find(row => row.code === country);
+    if (selectedCountry) {
+      const offers = await fivesim.getOtpOffers(selectedCountry.providerCountry);
+      items = offers.map(offer => ({
+        id: sealCatalogProductToken({
+          provider: "fivesim", productType: "sms_otp",
+          productId: offer.product, country,
+          providerCountry: selectedCountry.providerCountry,
+          operator: offer.operator, productName: offer.name
+        }),
+        name: offer.name + " · " + offer.operator,
+        poolLabel: offer.operator,
+        countryCode: country.toUpperCase(),
+        countryName: selectedCountry.name,
+        available: offer.availableCount > 0,
+        availableCount: offer.availableCount,
+        deliveryRate: offer.deliveryRate,
+        orderingEnabled: fivesimReady(),
+        supportsVerificationMethods: false,
+        priceCents: otpRetailPriceCents(offer.supplierPriceCents),
+        currency: "USD"
+      }));
+    } else {
+      warnings.push("FiveSIM does not currently list OTP offers for this country.");
+    }
+  } catch (error) {
+    warnings.push("FiveSIM OTP offers are temporarily unavailable.");
+    console.error("[catalog/fivesim-otp]", JSON.stringify({ code: error.code || "FIVESIM_CATALOGUE_ERROR", status: error.status || null }));
+  }
+
+  // HLR/MNP/number-type products are deferred; no HLR purchase tokens are generated.
+  hlrItems = [];
+
+  // VoidMob supplies US long-term SMS rentals and monthly dedicated SMS numbers.
+  if (process.env.VOIDMOB_API_KEY) {
+    if (country === "us") {
+      try {
+        const services = await voidmob.getServices("us");
+        rentalItems = services.map(service => {
+          const durations = [3, 7, 14, 30].map(days => {
+            const field = "ltr_" + days + "d_price_cents";
+            const cost = Number(service?.[field] || 0);
+            if (!Number.isSafeInteger(cost) || cost <= 0) return null;
+            return { days, priceCents: retailPriceCents(cost) };
+          }).filter(Boolean);
+          if (!durations.length) return null;
+          return {
+            id: sealCatalogProductToken({
+              provider: "voidmob", productType: "long_term_number",
+              productId: String(service.id), country: "us",
+              productName: String(service.name || "SMS number rental")
+            }),
+            name: String(service.name || "SMS number rental"),
+            country: "us", countryCode: "US", countryName: "United States",
+            durations,
+            priceCents: Math.min(...durations.map(row => row.priceCents)),
+            available: service.available === true,
+            orderingEnabled: voidmobReady() && service.available === true,
+            currency: "USD", delivery: "SMS"
+          };
+        }).filter(Boolean);
+      } catch (error) {
+        console.error("[catalog/voidmob-rentals]", JSON.stringify({ code: error.code || "VOIDMOB_RENTAL_CATALOGUE_ERROR", status: error.status || null }));
+        warnings.push("VoidMob long-term rentals are temporarily unavailable.");
       }
-    } catch (error) {
-      warnings.push("OTP offers are temporarily unavailable.");
-      console.error("[catalog/bitcall-otp]", JSON.stringify({ code: error.code || "BITCALL_OTP_CATALOGUE_ERROR", status: error.status || null, message: error.providerMessage || null }));
     }
+
     try {
-      const plans = await getEsimPlans();
-      esimItems = plans.items.map(plan => {
-        const planId = String(plan?.planId || "");
-        const supportedCountries = Array.isArray(plan?.countries)
-          ? plan.countries.map(value => String(value).toUpperCase()).filter(value => /^[A-Z]{2}$/.test(value)) : [];
-        const countryCode = String(plan?.countryCode || supportedCountries[0] || "US").toUpperCase();
-        const amount = Number(plan?.price?.amount);
-        const currency = String(plan?.price?.currency || "").toUpperCase();
-        if (!/^pln_[A-Za-z0-9_-]{20,128}$/.test(planId) || !Number.isFinite(amount) || amount <= 0) return null;
-        let cost;
-        try { cost = supplierPriceUsdCents(amount, currency); } catch { return null; }
+      const availableCountries = await voidmob.getDedicatedCountries();
+      dedicatedItems = availableCountries.map(row => {
+        const code = String(row?.country || "").toLowerCase();
+        const cost = Number(row?.quoted_price_cents || 0);
+        if (!/^[a-z]{2}$/.test(code) || !Number.isSafeInteger(cost) || cost <= 0) return null;
         return {
           id: sealCatalogProductToken({
-            provider: "bitcall", productType: "esim", productId: planId,
-            country: countryCode.toLowerCase(), productName: String(plan.name || "eSIM data plan")
+            provider: "voidmob", productType: "dedicated_number",
+            productId: code, country: code,
+            productName: String(row.name || code.toUpperCase()) + " dedicated number"
           }),
-          title: String(plan.name || "eSIM plan"),
-          dataGb: plan.unlimitedData ? null : Number.isFinite(Number(plan.dataMb)) ? Math.round(Number(plan.dataMb) / 1024 * 100) / 100 : null,
-          unlimited: Boolean(plan.unlimitedData), validityDays: Number(plan.validityDays) || null,
-          capabilities: {
-            data: plan.capabilities?.data !== false,
-            voice: plan.capabilities?.voice === true,
-            sms: plan.capabilities?.sms === true,
-            fiveG: plan.capabilities?.fiveG === true
-          },
-          countries: supportedCountries, networkType: String(plan.network || plan.connectivity || ""),
-          routingLocation: String(plan.region || ""), priceCents: Math.ceil(cost * 1.80 - 1e-9),
-          currency: "USD", orderingEnabled: bitcallReady()
+          name: String(row.name || code.toUpperCase()) + " dedicated number",
+          country: code, countryCode: code.toUpperCase(),
+          countryName: String(row.name || code.toUpperCase()),
+          priceCents: retailPriceCents(cost),
+          inStock: row.in_stock === true,
+          orderingEnabled: voidmobReady() && row.in_stock === true,
+          currency: "USD", billingPeriod: "monthly", delivery: "SMS"
         };
       }).filter(Boolean);
     } catch (error) {
-      console.error("[catalog/bitcall-esim]", JSON.stringify({ code: error.code || "BITCALL_ESIM_CATALOGUE_ERROR", status: error.status || null, message: error.providerMessage || null }));
-      warnings.push("eSIM plans are temporarily unavailable.");
-    }
-    try {
-      const products = await getHlrProducts();
-      hlrItems = products.filter(product =>
-        ["hlr", "mnp", "nt"].includes(String(product?.category || "").toLowerCase()) &&
-        String(product?.productCode || "").trim()
-      ).map(product => {
-        const category = String(product.category || "hlr").toLowerCase();
-        const amount = Number(product.price?.amount), currency = String(product.price?.currency || "").toUpperCase();
-        if (!Number.isFinite(amount) || amount <= 0) return null;
-        let cost;
-        try { cost = supplierPriceUsdCents(amount, currency); } catch { return null; }
-        const title = category === "mnp" ? "MNP number portability" :
-          category === "nt" ? "Number type lookup" : "HLR number lookup";
-        return {
-          id: sealCatalogProductToken({
-            provider: "bitcall", productType: "hlr_lookup", productId: String(product.productCode),
-            country: "us", productName: title
-          }),
-          title, lookupCategory: category, priceCents: Math.ceil(cost * 1.80 - 1e-9),
-          currency: "USD", orderingEnabled: bitcallReady()
-        };
-      }).filter(Boolean);
-    } catch (error) {
-      console.error("[catalog/bitcall-hlr]", JSON.stringify({ code: error.code || "BITCALL_HLR_CATALOGUE_ERROR", status: error.status || null, message: error.providerMessage || null }));
-      warnings.push("Number lookup products are temporarily unavailable.");
+      console.error("[catalog/voidmob-dedicated]", JSON.stringify({ code: error.code || "VOIDMOB_DEDICATED_CATALOGUE_ERROR", status: error.status || null }));
+      warnings.push("VoidMob dedicated numbers are temporarily unavailable.");
     }
   }
 
-  // Long-term rentals and dedicated numbers must be sourced from Bitcall.
-  // Keep them unavailable until the supported Bitcall API and fulfilment flow are verified.
+  // eSIM is intentionally deferred; no eSIM products or checkout tokens are issued.
+  esimItems = [];
 
   if (process.env.PROXYCHEAP_API_KEY && process.env.PROXYCHEAP_API_SECRET) {
     try {
@@ -228,14 +208,15 @@ module.exports = async function handler(req, res) {
     countries: countries.map(({ code, name }) => ({ code, name })),
     taxNote: "Displayed prices are before applicable VAT or local sales taxes. Applicable taxes are added separately at checkout based on the customer's billing location.",
     sections: {
-      sms: { ok: true, items, message: items.length ? (items.some(item => item.orderingEnabled) ? null : lockedMessage) : warnings[0] || "No in-stock OTP offers were returned for this country." },
-      rentals: { ok: true, items: rentalItems, message: rentalItems.length ? "Long-term rental offers are listed. Checkout remains paused until the Bitcall purchase and delivery flow is verified." : "Bitcall long-term rental API integration is pending." },
-      esim: { ok: true, items: esimItems, message: esimItems.length ? (esimItems.some(item => item.orderingEnabled) ? null : lockedMessage) : "No eSIM plans are currently available." },
-      hlr: { ok: true, items: hlrItems, message: hlrItems.length ? (hlrItems.some(item => item.orderingEnabled) ? null : lockedMessage) : "No HLR products are currently available." },
+      sms: { ok: true, items, message: items.length ? (items.some(item => item.orderingEnabled) ? null : lockedMessage) : warnings.find(w => /FiveSIM/.test(w)) || "No in-stock FiveSIM OTP offers were returned for this country." },
+      rentals: { ok: true, items: rentalItems, message: rentalItems.length ? "VoidMob long-term SMS number rentals are listed for the United States. Choose a 3, 7, 14 or 30 day term." : country === "us" ? "VoidMob long-term SMS rentals are currently unavailable." : "VoidMob long-term SMS rentals are currently available for the United States only." },
+      esim: { ok: true, items: esimItems, message: "Coming soon. We are preparing eSIM plans for VerifyFlow." },
+      hlr: { ok: true, items: [], message: "Coming soon. HLR, MNP and number-type lookup are being prepared for VerifyFlow." },
+      webphone: { ok: true, items: [], message: "Coming soon. The VerifyFlow WebPhone is being prepared." },
       proxies: { ok: true, items: proxyItems, message: proxyItems.length ? (proxyItems.some(item => item.orderingEnabled) ? null : lockedMessage) : "Mobile proxy offers are not currently available." },
-      dedicated: { ok: true, items: dedicatedItems, message: dedicatedItems.length ? "Dedicated number offers are listed. Checkout remains paused until the Bitcall purchase and delivery flow is verified." : "No verified Bitcall dedicated-number catalogue is available yet." }
+      dedicated: { ok: true, items: dedicatedItems, message: dedicatedItems.length ? "VoidMob monthly dedicated SMS number offers are listed." : "VoidMob has no dedicated SMS numbers listed at this time." }
     },
-    summary: { sms: items.length, rentals: rentalItems.length, esim: esimItems.length, proxies: proxyItems.length, dedicated: dedicatedItems.length, hlr: hlrItems.length },
+    summary: { sms: items.length, rentals: rentalItems.length, esim: 0, proxies: proxyItems.length, dedicated: dedicatedItems.length, hlr: 0, webphone: 0 },
     warnings
   };
   return json(res, 200, body, "public, s-maxage=30, stale-while-revalidate=120");

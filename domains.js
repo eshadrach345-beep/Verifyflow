@@ -9,17 +9,59 @@
   const purchaseForm = document.getElementById("vf-domain-purchase-form");
   const purchaseStatus = document.getElementById("vf-domain-purchase-status");
   const purchaseButton = document.getElementById("vf-domain-buy-submit");
+  const transferForm = document.getElementById("vf-domain-transfer-form");
+  const transferButton = document.getElementById("vf-domain-transfer-submit");
+  const transferStatus = document.getElementById("vf-domain-transfer-status");
+  const transferEstimate = document.getElementById("vf-domain-transfer-estimate");
+  const transferGate = document.getElementById("vf-domain-transfer-gate");
+  const transferDomainInput = transferForm.querySelector('[name="domain"]');
+  let domainPrices = [];
+  const renewForm = document.getElementById("vf-domain-renew-form");
+  const renewButton = document.getElementById("vf-domain-renew-submit");
+  const renewStatus = document.getElementById("vf-domain-renew-status");
+  const renewEstimate = document.getElementById("vf-domain-renew-estimate");
+  const renewGate = document.getElementById("vf-domain-renew-gate");
+  const renewDomainInput = renewForm.querySelector('[name="domain"]');
   let selectedDomain = "";
   let selectedCheckoutKey = "";
+  let domainOrderingEnabled = false;
+  let purchaseDisabledMessage = "Domain registration is temporarily paused while VerifyFlow completes live payment and registrar launch checks.";
   const money = value => "$" + Number(value).toFixed(2);
   const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
   }[ch]));
+  function updatePurchaseState() {
+    purchasePanel.hidden = !selectedDomain || !domainOrderingEnabled;
+    if (!selectedDomain) return;
+    purchaseStatus.textContent = domainOrderingEnabled ? "" : purchaseDisabledMessage;
+    let notice = result.querySelector("[data-domain-order-notice]");
+    if (!domainOrderingEnabled) {
+      if (!notice) {
+        notice = document.createElement("p");
+        notice.className = "vf-domain-muted";
+        notice.dataset.domainOrderNotice = "true";
+        result.appendChild(notice);
+      }
+      notice.textContent = purchaseDisabledMessage;
+    } else if (notice) notice.remove();
+  }
   async function loadPrices() {
     try {
       const response = await fetch("/api/domains/catalog", { cache: "no-store", headers: { Accept: "application/json" } });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok || !Array.isArray(data.items)) throw new Error("Live domain prices are temporarily unavailable. Please try again later.");
+      domainOrderingEnabled = data.orderingEnabled === true;
+      purchaseDisabledMessage = String(data.purchaseMessage || purchaseDisabledMessage);
+      domainPrices = data.items;
+      transferButton.disabled = !domainOrderingEnabled;
+      transferGate.hidden = domainOrderingEnabled;
+      transferGate.textContent = domainOrderingEnabled ? "" : purchaseDisabledMessage;
+      transferButton.textContent = domainOrderingEnabled ? "Transfer with VerifyFlow wallet" : "Transfers temporarily paused";
+      renewButton.disabled = !domainOrderingEnabled;
+      renewGate.hidden = domainOrderingEnabled;
+      renewGate.textContent = domainOrderingEnabled ? "" : purchaseDisabledMessage;
+      renewButton.textContent = domainOrderingEnabled ? "Renew with VerifyFlow wallet" : "Renewals temporarily paused";
+      updatePurchaseState();
       catalogue.innerHTML = '<div class="vf-domain-table-wrap"><table class="vf-domain-table"><thead><tr><th>Extension</th><th>Registration / year</th><th>Renewal / year</th><th>Transfer</th></tr></thead><tbody>' +
         data.items.map(item => '<tr><td>' + escapeHtml(item.tld) + '</td><td>' + money(item.retailRegistrationUsd) + '</td><td>' + (item.retailRenewalUsd == null ? "—" : money(item.retailRenewalUsd)) + '</td><td>' + (item.retailTransferUsd == null ? "—" : money(item.retailTransferUsd)) + '</td></tr>').join("") +
         '</tbody></table></div><p class="vf-domain-muted">Showing ' + data.count + ' extensions. Prices refreshed ' + new Date(data.updatedAt).toLocaleString() + '.</p>';
@@ -27,6 +69,86 @@
       catalogue.textContent = error.message || "Live domain prices are temporarily unavailable. Please try again later.";
     }
   }
+  function updateRenewEstimate() {
+    const domain = String(renewDomainInput.value || "").trim().toLowerCase();
+    const item = domainPrices.filter(row => domain.endsWith(String(row.tld || "").toLowerCase()))
+      .sort((a,b) => String(b.tld).length - String(a.tld).length)[0];
+    const value = Number(item?.retailRenewalUsd);
+    renewEstimate.textContent = Number.isFinite(value) && value > 0
+      ? "Estimated one-year renewal price: " + money(value) + " USD before any applicable VAT. NameSilo ownership and expiry are rechecked before checkout."
+      : "No renewal price is available for this extension yet. The renewal cannot proceed until NameSilo returns a verified price.";
+  }
+  renewDomainInput.addEventListener("input", updateRenewEstimate);
+  renewForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!domainOrderingEnabled) return;
+    renewButton.disabled = true;
+    renewStatus.textContent = "Verifying domain ownership, registrar status and expiration date…";
+    const values = Object.fromEntries(new FormData(renewForm).entries());
+    try {
+      const response = await fetch("/api/domains/renew", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ domain: values.domain, years: Number(values.years), checkoutKey: crypto.randomUUID() })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) {
+        renewStatus.textContent = data.error || "The domain renewal could not be completed.";
+        if (response.status < 500) renewButton.disabled = false;
+        else renewStatus.textContent += " Check your account orders before attempting again.";
+        return;
+      }
+      renewStatus.textContent = (data.message || "Renewal submitted.") + " Order " + data.orderNumber + ".";
+      renewButton.disabled = true;
+    } catch {
+      renewStatus.textContent = "We could not confirm the response. Check your VerifyFlow orders before retrying to avoid submitting a duplicate renewal.";
+      renewButton.disabled = true;
+    }
+  });
+  function updateTransferEstimate() {
+    const domain = String(transferDomainInput.value || "").trim().toLowerCase();
+    const item = domainPrices.filter(row => domain.endsWith(String(row.tld || "").toLowerCase()))
+      .sort((a,b) => String(b.tld).length - String(a.tld).length)[0];
+    const value = Number(item?.retailTransferUsd);
+    transferEstimate.textContent = Number.isFinite(value) && value > 0
+      ? "Estimated transfer price: " + money(value) + " USD before any applicable VAT. The server rechecks the final supplier price before charging."
+      : "No transfer price is available for this extension yet. The transfer cannot proceed until NameSilo returns a verified price.";
+  }
+  transferDomainInput.addEventListener("input", updateTransferEstimate);
+  transferForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!domainOrderingEnabled) return;
+    transferButton.disabled = true;
+    transferStatus.textContent = "Checking transfer eligibility and confirming wallet payment…";
+    const values = Object.fromEntries(new FormData(transferForm).entries());
+    let receivedResponse = false;
+    try {
+      const response = await fetch("/api/domains/transfer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          domain: values.domain,
+          authCode: values.authCode,
+          checkoutKey: crypto.randomUUID()
+        })
+      });
+      receivedResponse = true;
+      const data = await response.json().catch(() => ({}));
+      transferForm.elements.authCode.value = "";
+      if (!response.ok || !data.ok) {
+        transferStatus.textContent = data.error || "The transfer could not be started.";
+        if (response.status < 500) transferButton.disabled = false;
+        else transferStatus.textContent += " Check your account orders before attempting again.";
+        return;
+      }
+      transferStatus.textContent = (data.message || "Transfer request submitted.") + " Order " + data.orderNumber + ".";
+      transferButton.disabled = true;
+    } catch (error) {
+      transferForm.elements.authCode.value = "";
+      transferStatus.textContent = "We could not confirm the response. Check your VerifyFlow orders before retrying to avoid submitting a duplicate domain transfer.";
+      transferButton.disabled = true;
+    }
+  });
   form.addEventListener("submit", async event => {
     event.preventDefault();
     const domain = input.value.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/$/, "");
@@ -42,8 +164,7 @@
       result.innerHTML = '<div class="vf-domain-result"><strong>' + escapeHtml(data.domain) + '</strong><span class="vf-domain-status">' + label + '</span></div><p class="vf-domain-muted">Confirm the final price and availability at checkout before registering. Search results do not reserve a domain.</p>';
       selectedDomain = data.status === "available" ? data.domain : "";
       selectedCheckoutKey = selectedDomain ? crypto.randomUUID() : "";
-      purchasePanel.hidden = !selectedDomain;
-      if (selectedDomain) purchaseStatus.textContent = "";
+      updatePurchaseState();
       status.textContent = data.status === "unknown" ? "We could not confirm availability. Please retry in a moment." : "Search completed.";
     } catch (error) {
       result.textContent = error.message || "Domain availability could not be checked right now. Please try again.";
@@ -54,7 +175,7 @@
   });
   purchaseForm.addEventListener("submit", async event => {
     event.preventDefault();
-    if (!selectedDomain) return;
+    if (!selectedDomain || !domainOrderingEnabled) return;
     purchaseButton.disabled = true;
     purchaseStatus.textContent = "Confirming price, availability and wallet payment…";
     const values = Object.fromEntries(new FormData(purchaseForm).entries());
@@ -70,6 +191,8 @@
       purchaseButton.disabled = true;
     } catch (error) { purchaseStatus.textContent = error.message || "Domain registration could not be completed."; purchaseButton.disabled = false; }
   });
+  updateTransferEstimate();
+  updateRenewEstimate();
   loadPrices();
 })();
 

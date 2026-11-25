@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090909">
+<meta name="description" content="Create and manage custom-domain business mailboxes through VerifyFlow.">
+<title>Business Email — VerifyFlow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/empla-storefront.css?v=4">
+<style>
+.vf-mail-page{min-height:80vh;background:#f4f5f5;padding:30px 14px 100px;color:#17232b;font-family:Inter,Arial,sans-serif}
+.vf-mail-wrap{width:min(1000px,100%);margin:auto}
+.vf-mail-hero{background:linear-gradient(120deg,#0b1722,#24514e);color:#fff;padding:30px;border-radius:16px;border-bottom:4px solid #c8f000}
+.vf-mail-hero small{color:#c8f000;font-weight:800;letter-spacing:1.3px}
+.vf-mail-hero h1{font-size:clamp(28px,5vw,40px);margin:10px 0}
+.vf-mail-hero p{max-width:700px;color:#d5e0dc;line-height:1.7;font-size:14px}
+.vf-mail-links{display:flex;gap:10px;flex-wrap:wrap;margin-top:17px}
+.vf-mail-links a,.vf-mail-button{display:inline-flex;justify-content:center;align-items:center;padding:12px 17px;border:0;border-radius:9px;background:#c8f000;color:#172000;font-weight:800;font-size:13px;text-decoration:none;cursor:pointer}
+.vf-mail-links a.secondary{background:#fff;color:#172238}
+.vf-mail-panel{background:#fff;border:1px solid #e0e6e4;border-radius:13px;padding:22px;margin-top:18px}
+.vf-mail-panel h2{font-size:20px;margin:0 0 7px}
+.vf-mail-muted{color:#68756f;font-size:12px;line-height:1.65}
+.vf-mail-field{display:grid;gap:6px;margin-top:14px}
+.vf-mail-field label,.vf-mail-mailbox label{font-size:12px;font-weight:700;color:#3d4a44}
+.vf-mail-field input,.vf-mail-field select,.vf-mail-mailbox input{box-sizing:border-box;width:100%;min-height:44px;border:1px solid #d5ded9;border-radius:8px;padding:10px 12px;background:#fff;font:14px Inter,Arial,sans-serif}
+.vf-mail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.vf-mail-mailboxes{display:grid;gap:12px;margin-top:14px}
+.vf-mail-mailbox{border:1px solid #e0e6e4;border-radius:10px;padding:15px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.vf-mail-mailbox h3{grid-column:1/-1;margin:0;font-size:14px}
+.vf-mail-mailbox .wide{grid-column:1/-1}
+.vf-mail-total{font-size:22px;font-weight:800;margin:14px 0 3px}
+.vf-mail-status{font-size:12px;line-height:1.6;margin-top:12px;white-space:pre-line}
+.vf-mail-button:disabled{opacity:.5;cursor:not-allowed}
+.vf-mail-order{padding:14px 0;border-bottom:1px solid #e9eeeb;display:grid;gap:5px}
+.vf-mail-order:last-child{border-bottom:0}
+.vf-mail-order strong{overflow-wrap:anywhere}
+.vf-mail-order small{font-size:11px;color:#68756f}
+.vf-mail-order a{color:#176c62;font-size:12px;font-weight:700}
+@media(max-width:620px){.vf-mail-hero{padding:23px 19px}.vf-mail-panel{padding:17px}.vf-mail-grid,.vf-mail-mailbox{grid-template-columns:1fr}.vf-mail-mailbox h3,.vf-mail-mailbox .wide{grid-column:auto}}
+</style>
+</head>
+<body>
+<main class="vf-mail-page"><div class="vf-mail-wrap">
+<section class="vf-mail-hero">
+<small>VERIFYFLOW · BUSINESS EMAIL</small>
+<h1>Your domain. Your professional inboxes.</h1>
+<p>Create separate business mailboxes such as info@, sales@ and support@ on a domain registered through your VerifyFlow account. Select the exact mailboxes and passwords before secure checkout.</p>
+<div class="vf-mail-links"><a href="/domains.html">Register a domain</a><a class="secondary" href="/account.html">My account</a></div>
+</section>
+<section class="vf-mail-panel">
+<h2>Configure your mailboxes</h2>
+<p class="vf-mail-muted">Choose a domain registered to your account, then configure each mailbox separately. Business Email requires Squad or NOWPayments checkout; wallet payment is not available for this service.</p>
+<div class="vf-mail-field"><label for="vf-mail-domain">Your registered domain</label><select id="vf-mail-domain" required><option value="">Loading your domains…</option></select></div>
+<div class="vf-mail-grid">
+<div class="vf-mail-field"><label for="vf-mail-quantity">Number of separate mailboxes</label><select id="vf-mail-quantity"><option value="1">1 mailbox</option><option value="2">2 mailboxes</option><option value="3">3 mailboxes</option><option value="4">4 mailboxes</option><option value="5">5 mailboxes</option><option value="6">6 mailboxes</option><option value="7">7 mailboxes</option><option value="8">8 mailboxes</option><option value="9">9 mailboxes</option><option value="10">10 mailboxes</option></select></div>
+<div class="vf-mail-field"><label for="vf-mail-country">Billing country</label><input id="vf-mail-country" maxlength="80" autocomplete="country-name" placeholder="Enter your billing country" required></div>
+</div>
+<div id="vf-mail-mailboxes" class="vf-mail-mailboxes"></div>
+<div class="vf-mail-grid">
+<div class="vf-mail-field"><label for="vf-mail-payment">Payment method</label><select id="vf-mail-payment"><option value="squad">Squad · Card, bank, USSD or transfer</option><option value="nowpayments">NOWPayments · Crypto</option></select></div>
+<div class="vf-mail-field"><label>Price</label><div id="vf-mail-price" class="vf-mail-total">Checking price…</div><small id="vf-mail-price-note" class="vf-mail-muted"></small></div>
+</div>
+<button class="vf-mail-button" id="vf-mail-checkout" type="button" disabled>Continue to secure checkout</button>
+<div id="vf-mail-status" class="vf-mail-status" role="status" aria-live="polite"></div>
+</section>
+<section class="vf-mail-panel">
+<h2>Your Business Email orders</h2>
+<p class="vf-mail-muted">Mailbox delivery and DNS connection status for services you have purchased.</p>
+<div id="vf-mail-orders" class="vf-mail-muted">Sign in to view your mailbox orders.</div>
+</section>
+</div></main>
+<script src="/business-email.js" defer></script>
+<script src="/panel-shell.js" defer></script>
+</body></html>

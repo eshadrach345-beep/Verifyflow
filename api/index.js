@@ -4,6 +4,8 @@
 // to /api?path=... so nested endpoints do not depend on platform catch-all routing.
 const routes = {
   "account/profile": require("../api-handlers/account/profile"),
+  "business-email/overview": require("../api-handlers/business-email/overview"),
+  "business-email/password": require("../api-handlers/business-email/password"),
   "admin/access": require("../api-handlers/admin/access"),
   "proxies/catalog": require("../api-handlers/proxies/catalog"),
   "proxies/quote": require("../api-handlers/proxies/quote"),
@@ -58,10 +60,13 @@ const routes = {
   "auth/verify-email": require("../api-handlers/auth/verify-email"),
   "catalog": require("../api-handlers/catalog"),
   "cloudzy/catalog": require("../api-handlers/cloudzy/catalog"),
+  "cloudzy/app": require("../api-handlers/cloudzy/app"),
   "cloudzy/quote": require("../api-handlers/cloudzy/quote"),
   "domains/catalog": require("../api-handlers/domains/catalog"),
   "domains/search": require("../api-handlers/domains/search"),
   "domains/purchase": require("../api-handlers/domains/purchase"),
+  "domains/transfer": require("../api-handlers/domains/transfer"),
+  "domains/renew": require("../api-handlers/domains/renew"),
   "marketing-catalog": require("../api-handlers/marketing-catalog"),
   "db-status": require("../api-handlers/db-status"),
   "health": require("../api-handlers/health"),

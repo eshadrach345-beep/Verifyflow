@@ -3,8 +3,8 @@
 const assert = require("node:assert/strict");
 
 async function main() {
-  process.env.CLOUDZY_API_TOKEN = "hpt_test_token";
-  process.env.CLOUDZY_API_BASE_URL = "https://dash.cloudzy.com/api";
+  process.env.CLOUDZY_TOKEN = "hpt_test_token";
+  process.env.CLOUDZY_URL = "https://dash.cloudzy.com/api";
   const calls = [];
   let autoRenew = false;
   const originalFetch = global.fetch;
@@ -19,8 +19,28 @@ async function main() {
         ],
         prices: [
           { planId: "plan-win", billingCycle: "monthly", regionId: "", monthlyEquivCents: 1200, currency: "USD", inStock: true },
-          { planId: "plan-small", billingCycle: "monthly", regionId: "", monthlyEquivCents: 400, currency: "USD", inStock: true }
+          { planId: "plan-small", billingCycle: "annually", regionId: "", monthlyEquivCents: 350, currency: "USD", inStock: true },
+          { planId: "plan-win", billingCycle: "hourly", regionId: "", monthlyEquivCents: 1300, currency: "USD", inStock: true },
+          { planId: "plan-win", billingCycle: "daily", regionId: "", monthlyEquivCents: 1250, currency: "USD", inStock: true },
+          { planId: "plan-win", billingCycle: "weekly", regionId: "", monthlyEquivCents: 1225, currency: "USD", inStock: true },
+          { planId: "plan-win", billingCycle: "quarterly", regionId: "", monthlyEquivCents: 1200, currency: "USD", inStock: false },
+          { planId: "plan-win", billingCycle: "semi-annually", regionId: "", monthlyEquivCents: 1180, currency: "USD", inStock: true },
+          { planId: "plan-win", billingCycle: "annually", regionId: "", monthlyEquivCents: 1150, currency: "USD", inStock: true }
         ]
+      } };
+    } else if (String(url).endsWith("/ocas")) {
+      payload = { data: [
+        { name: "wordpress", displayName: "WordPress", category: "CMS", description: "Website CMS", minRamMb: 1024, minVcpu: 1, supportedOsIds: ["ubuntu"], enabled: true },
+        { name: "disabled-app", displayName: "Disabled", enabled: false }
+      ] };
+    } else if (String(url).endsWith("/ocas/wordpress")) {
+      payload = { data: {
+        name: "wordpress", displayName: "WordPress", category: "CMS",
+        supportedOsIds: ["ubuntu"],
+        manifest: { params: [
+          { name: "adminPassword", label: "Administrator password", type: "password", required: true },
+          { name: "siteTitle", label: "Site title", type: "text", required: false }
+        ] }
       } };
     } else if (String(url).endsWith("/regions")) {
       payload = { data: [{ id: "us-east-1", name: "US East", isActive: true }] };
@@ -31,6 +51,8 @@ async function main() {
       ] };
     } else if (String(url).endsWith("/pricing/quote")) {
       payload = { data: { grandTotalCents: 1500, subtotalMonthlyCents: 1500, currency: "USD" } };
+    } else if (String(url).includes("/plan-capacity?")) {
+      payload = { data: { capacityKnown: true, available: true } };
     } else if (String(url).endsWith("/services") && options.method === "POST") {
       payload = { data: { id: "server-123", state: "provisioning" } };
     } else if (String(url).endsWith("/services/server-123") && options.method === "PATCH") {
@@ -46,23 +68,42 @@ async function main() {
     const cloudzy = require("../lib/cloudzy");
     assert.equal(cloudzy.apiBase(), "https://dash.cloudzy.com/api/v1");
     const catalog = await cloudzy.getRdpCatalog();
-    assert.equal(catalog.plans.length, 1);
+    assert.equal(catalog.plans.length, 2, "both Windows and Linux-compatible VPS plans should be listed");
     assert.equal(catalog.plans[0].id, "plan-win");
     assert.equal(catalog.plans[0].priceCents, 1200);
     assert.equal(catalog.regions[0].id, "us-east-1");
-    assert.equal(catalog.plans[0].osTemplates[0].id, "win-2022");
+    assert.equal(catalog.plans.find(plan => plan.id === "plan-win").osTemplates[0].id, "win-2022");
+    assert.equal(catalog.plans.find(plan => plan.id === "plan-small").osTemplates[0].id, "ubuntu");
+    assert.equal(catalog.plans.find(plan => plan.id === "plan-small").billingCycles.find(cycle => cycle.billingCycle === "annually").available, true);
+    assert.equal(catalog.plans.find(plan => plan.id === "plan-small").billingCycles.find(cycle => cycle.billingCycle === "monthly").available, false);
+    assert.equal(catalog.plans.find(plan => plan.id === "plan-win").billingCycles.find(cycle => cycle.billingCycle === "quarterly").available, false);
+    assert.equal(catalog.apps.length, 1);
+    assert.equal(catalog.apps[0].name, "wordpress");
+    const app = await cloudzy.getCloudzyApp("wordpress");
+    assert.equal(app.manifest.params[0].name, "adminPassword");
+    assert.deepEqual(cloudzy.validateCloudzyAppParameters(app, { adminPassword: "safe-test-value" }), { adminPassword: "safe-test-value" });
+    assert.throws(() => cloudzy.validateCloudzyAppParameters(app, {}), error => error.code === "CLOUDZY_APP_PARAMETER_REQUIRED");
+    assert.throws(() => cloudzy.validateCloudzyAppParameters(app, { unknown: "x" }), error => error.code === "CLOUDZY_INVALID_APP_PARAMETER");
 
     const quote = await cloudzy.quotePlan({ planId: "plan-win", region: "us-east-1", billingCycle: "monthly" });
+    const annualQuote = await cloudzy.quotePlan({ planId: "plan-small", region: "us-east-1", billingCycle: "annually" });
+    assert.equal(annualQuote.grandTotalCents, 1500);
     assert.equal(quote.grandTotalCents, 1500);
+    assert.deepEqual(quote.availability, { capacityKnown: true, available: true });
+    assert.equal(catalog.appCatalogSource, "cloudzy_unified_api");
+    assert.deepEqual([...cloudzy.BILLING_CYCLES], ["hourly","daily","weekly","monthly","quarterly","semi-annually","annually"]);
     const created = await cloudzy.createServer({
       planId: "plan-win", region: "us-east-1", hostname: "vf-test",
-      osTemplateId: "win-2022", billingCycle: "monthly"
+      osTemplateId: "win-2022", billingCycle: "monthly",
+      applicationName: "WordPress display name is intentionally ignored", applicationId: "wordpress", applicationParams: { adminPassword: "safe-test-value" }
     }, "vf-idempotency-test");
     assert.equal(cloudzy.extractServerId(created), "server-123");
     const createCall = calls.find(call => call.url.endsWith("/services"));
     assert.equal(createCall.options.headers.Authorization, "Bearer hpt_test_token");
     assert.equal(createCall.options.headers["Idempotency-Key"], "vf-idempotency-test");
     assert.equal(JSON.parse(createCall.options.body).osTemplateId, "win-2022");
+    assert.equal(createCall.url, "https://dash.cloudzy.com/api/v1/services");
+    assert.deepEqual(JSON.parse(createCall.options.body).config, { ocaName: "wordpress", ocaParams: { adminPassword: "safe-test-value" } });
     assert.equal(cloudzy.extractIpAddress({ ipAddress: "192.0.2.10" }), "192.0.2.10");
     assert.equal(cloudzy.extractPassword({ password: "sample" }), "sample");
     const server = await cloudzy.getServer("server-123");
@@ -73,6 +114,24 @@ async function main() {
     const updateCall = calls.find(call => call.options.method === "PATCH");
     assert.equal(updateCall.options.headers.Authorization, "Bearer hpt_test_token");
     assert.deepEqual(JSON.parse(updateCall.options.body), { autoRenew: true });
+    // Linux, Windows and app installs all use the same /services create endpoint.
+    const linuxCreated = await cloudzy.createServer({
+      planId: "plan-small", region: "us-east-1", hostname: "vf-linux",
+      osTemplateId: "ubuntu", billingCycle: "hourly"
+    }, "vf-linux-idempotency");
+    assert.equal(cloudzy.extractServerId(linuxCreated), "server-123");
+    const serverCreates = calls.filter(call => call.url.endsWith("/services") && call.options.method === "POST");
+    assert.equal(serverCreates.length, 2);
+    assert.equal(JSON.parse(serverCreates[1].options.body).osTemplateId, "ubuntu");
+    assert.equal(typeof cloudzy.powerServer, "function");
+    assert.equal(typeof cloudzy.rebuildServer, "function");
+    assert.equal(typeof cloudzy.resizeServer, "function");
+    assert.equal(typeof cloudzy.listSnapshots, "function");
+    assert.equal(typeof cloudzy.listFirewallRules, "function");
+    assert.equal(typeof cloudzy.listReservedIps, "function");
+    await cloudzy.restoreSnapshot("server-123", "snapshot-123");
+    assert.ok(calls.at(-1).url.endsWith("/services/server-123/snapshots/snapshot-123/restore?confirm=true"));
+    assert.ok(calls.every(call => call.options.headers.Authorization === "Bearer hpt_test_token"));
     await assert.rejects(
       () => cloudzy.quotePlan({ planId: "p", region: "r", billingCycle: "fortnightly" }),
       error => error.code === "CLOUDZY_INVALID_BILLING_CYCLE"

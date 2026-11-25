@@ -7,6 +7,8 @@ async function main() {
   const oldId = process.env.BITCALL_KEY_ID;
   const oldSecret = process.env.BITCALL_API_SECRET;
   const oldRate = process.env.VERIFYFLOW_EUR_USD_RATE;
+  const oldNgnRate = process.env.VERIFYFLOW_USD_NGN_RATE;
+  process.env.VERIFYFLOW_USD_NGN_RATE = "1400";
   process.env.BITCALL_KEY_ID = "ak_test_example";
   process.env.BITCALL_API_SECRET = "test-secret-never-log";
   process.env.VERIFYFLOW_EUR_USD_RATE = "1.10";
@@ -88,11 +90,11 @@ async function main() {
     assert.equal(otpQuote.supplierInput.countryCode, "US_1");
     assert.equal(otpQuote.supplierPriceCents, 47);
     assert.equal(otpQuote.supplierCurrency, "USD");
-    assert.equal(otpQuote.salePriceCents, 104, "OTP costs below $1 receive 120% profit");
-    assert.equal(bitcall.otpRetailPriceCents(50), 110, "$0.50 cost should retail at $1.10");
-    assert.equal(bitcall.otpRetailPriceCents(10), 22, "$0.10 cost should retail at $0.22");
-    assert.equal(bitcall.otpRetailPriceCents(99), 218, "$0.99 cost should retail at $2.18");
-    assert.equal(bitcall.otpRetailPriceCents(100), bitcall.retailPriceCents(100), "$1.00 and above keep the existing OTP markup");
+    assert.equal(otpQuote.salePriceCents, 119, "OTP earns at least ₦1,000 profit or 150% profit-on-cost, whichever is higher");
+    assert.equal(bitcall.otpRetailPriceCents(50), 125, "$0.50 cost uses the greater of 150% profit and the ₦1,000 floor");
+    assert.equal(bitcall.otpRetailPriceCents(10), 82, "$0.10 OTP still earns the ₦1,000 minimum profit");
+    assert.equal(bitcall.otpRetailPriceCents(99), 248, "$0.99 OTP uses 150% profit-on-cost when that is higher");
+    assert.equal(bitcall.otpRetailPriceCents(100), 250, "$1.00 OTP earns 150% profit-on-cost");
 
     const plans = await bitcall.getEsimPlans();
     assert.equal(plans.items[0].planId, "pln_12345678901234567890");
@@ -132,6 +134,7 @@ async function main() {
     if (oldId === undefined) delete process.env.BITCALL_KEY_ID; else process.env.BITCALL_KEY_ID = oldId;
     if (oldSecret === undefined) delete process.env.BITCALL_API_SECRET; else process.env.BITCALL_API_SECRET = oldSecret;
     if (oldRate === undefined) delete process.env.VERIFYFLOW_EUR_USD_RATE; else process.env.VERIFYFLOW_EUR_USD_RATE = oldRate;
+    if (oldNgnRate === undefined) delete process.env.VERIFYFLOW_USD_NGN_RATE; else process.env.VERIFYFLOW_USD_NGN_RATE = oldNgnRate;
   }
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

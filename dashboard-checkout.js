@@ -8,6 +8,184 @@
   let catalogue = null;
   let signedIn = false;
   let selected = null;
+
+  let cloudzyCatalogue = null;
+  const cloudzyAppDetails = new Map();
+  const cloudzyAppsPromise = null;
+
+  function ensureCloudzyAppDatalist() {
+    if (!cloudzyCatalogue || !Array.isArray(cloudzyCatalogue.apps)) return;
+    let list = document.getElementById("vf-cloudzy-app-options");
+    if (!list) {
+      list = document.createElement("datalist");
+      list.id = "vf-cloudzy-app-options";
+      document.body.appendChild(list);
+    }
+    list.innerHTML = cloudzyCatalogue.apps.map(app =>
+      '<option value="' + esc(app.name) + '" label="' + esc((app.displayName || app.name) + " · " + (app.category || "Other")) + '"></option>'
+    ).join("");
+  }
+
+  async function loadCloudzyCatalogue() {
+    try {
+      const response = await fetch("/api/cloudzy/catalog", { credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" } });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok || !Array.isArray(data.apps)) throw new Error("Cloudzy application catalogue unavailable");
+      cloudzyCatalogue = data;
+      ensureCloudzyAppDatalist();
+      return true;
+    } catch {
+      cloudzyCatalogue = null;
+      return false;
+    }
+  }
+
+  async function getCloudzyAppDetails(name) {
+    const keyName = String(name || "").trim();
+    if (cloudzyAppDetails.has(keyName)) return cloudzyAppDetails.get(keyName);
+    const response = await fetch("/api/cloudzy/app?name=" + encodeURIComponent(keyName), {
+      credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" }
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok || !data.app) throw new Error(data.error || "Cloudzy application settings could not be loaded.");
+    cloudzyAppDetails.set(keyName, data.app);
+    return data.app;
+  }
+
+  function cloudzyParameterDefinitions(raw) {
+    if (Array.isArray(raw)) return raw.filter(item => item && typeof item === "object");
+    if (raw && typeof raw === "object") {
+      return Object.entries(raw).map(([name, definition]) =>
+        ({ name, ...(definition && typeof definition === "object" ? definition : { default: definition }) })
+      );
+    }
+    return [];
+  }
+
+  function renderCloudzyParameters(card, app) {
+    const wrap = card?.querySelector("[data-cloudzy-app-params]");
+    if (!wrap) return;
+    const definitions = cloudzyParameterDefinitions(app?.manifest?.params);
+    wrap.dataset.appName = String(app?.name || "");
+    if (!definitions.length) {
+      wrap.innerHTML = '<small>No additional installation settings are required for this application.</small>';
+      return;
+    }
+    wrap.innerHTML = definitions.map(definition => {
+      const name = String(definition.name || definition.key || definition.id || "").trim();
+      if (!name) return "";
+      const label = String(definition.label || definition.title || name);
+      const type = String(definition.type || "text").toLowerCase();
+      const required = definition.required === true ? " required" : "";
+      const value = definition.default ?? definition.defaultValue ?? "";
+      const description = String(definition.description || definition.help || "");
+      const options = Array.isArray(definition.options) ? definition.options : [];
+      let control = "";
+      if (type === "boolean" || type === "checkbox") {
+        control = '<input type="checkbox" data-cloudzy-param-key="' + esc(name) + '" data-cloudzy-param-checkbox' + (value === true ? " checked" : "") + '>';
+      } else if (type === "select" && options.length) {
+        control = '<select data-cloudzy-param-key="' + esc(name) + '"' + required + '>' +
+          (required ? '<option value="">Choose ' + esc(label) + '</option>' : '<option value="">Use default</option>') +
+          options.map(option => {
+            const optionValue = typeof option === "object" ? (option.value ?? option.id ?? option.name ?? option.label ?? "") : option;
+            const optionLabel = typeof option === "object" ? (option.label ?? option.name ?? option.value ?? option.id ?? "") : option;
+            return '<option value="' + esc(optionValue) + '"' + (String(optionValue) === String(value) ? " selected" : "") + '>' + esc(optionLabel) + '</option>';
+          }).join("") + '</select>';
+      } else {
+        const inputType = ["password","email","number","url"].includes(type) ? type : "text";
+        control = '<input type="' + inputType + '" data-cloudzy-param-key="' + esc(name) + '"' + required +
+          ' value="' + esc(value) + '"' +
+          (definition.placeholder ? ' placeholder="' + esc(definition.placeholder) + '"' : "") +
+          (definition.min != null ? ' min="' + esc(definition.min) + '"' : "") +
+          (definition.max != null ? ' max="' + esc(definition.max) + '"' : "") + '>';
+      }
+      return '<label class="catalog-duration">' + esc(label) + control +
+        (description ? '<small>' + esc(description) + '</small>' : "") + '</label>';
+    }).join("");
+    if (!wrap.innerHTML) wrap.innerHTML = '<small>This application does not require additional settings.</small>';
+  }
+
+  async function refreshCloudzyAppCard(card) {
+    const input = card?.querySelector("[data-cloudzy-app]");
+    const status = card?.querySelector("[data-cloudzy-app-status]");
+    const name = String(input?.value || "").trim();
+    const wrap = card?.querySelector("[data-cloudzy-app-params]");
+    if (!input || !wrap) return;
+    input.setCustomValidity("");
+    if (!name) {
+      wrap.innerHTML = '<small>Leave blank to install the selected operating system only.</small>';
+      wrap.dataset.appName = "";
+      if (status) status.textContent = "";
+      return;
+    }
+    const listed = cloudzyCatalogue?.apps?.find(app => app.name === name);
+    if (!listed) {
+      input.setCustomValidity("Choose an application from the Cloudzy catalogue suggestions.");
+      wrap.innerHTML = "";
+      if (status) status.textContent = "Choose an exact application from the suggestions.";
+      return;
+    }
+    try {
+      if (status) status.textContent = "Checking app compatibility and installation settings…";
+      const app = await getCloudzyAppDetails(name);
+      const plan = JSON.parse(card.dataset.productJson || "{}");
+      const osId = String(card.querySelector("[data-rdp-os]")?.value || "");
+      const supported = Array.isArray(app.supportedOsIds) ? app.supportedOsIds : listed.supportedOsIds;
+      if ((Number(app.minRamMb || listed.minRamMb) > Number(plan.memoryMb || 0)) ||
+          (Number(app.minVcpu || listed.minVcpu) > Number(plan.cpuCores || 0)) ||
+          (Array.isArray(supported) && supported.length && !supported.includes(osId))) {
+        input.setCustomValidity("This app is not compatible with the selected VPS resources or operating system.");
+        wrap.innerHTML = "";
+        if (status) status.textContent = "Choose a compatible VPS plan or operating system for this app.";
+        return;
+      }
+      renderCloudzyParameters(card, app);
+      if (status) status.textContent = app.displayName + " · " + (app.category || "Cloudzy app");
+    } catch (error) {
+      input.setCustomValidity(error.message || "Cloudzy could not load this app.");
+      wrap.innerHTML = "";
+      if (status) status.textContent = error.message || "Application details are unavailable.";
+    }
+  }
+
+  async function readCloudzyAppSelection(card) {
+    const input = card?.querySelector("[data-cloudzy-app]");
+    const name = String(input?.value || "").trim();
+    if (!name) return { applicationName: "", applicationParams: {}, applicationDisplayName: "" };
+    const listed = cloudzyCatalogue?.apps?.find(app => app.name === name);
+    if (!listed) {
+      input?.setCustomValidity("Choose an application from the Cloudzy catalogue suggestions.");
+      input?.reportValidity();
+      return null;
+    }
+    const app = await getCloudzyAppDetails(name);
+    const plan = JSON.parse(card.dataset.productJson || "{}");
+    const osId = String(card.querySelector("[data-rdp-os]")?.value || "");
+    const supported = Array.isArray(app.supportedOsIds) ? app.supportedOsIds : listed.supportedOsIds;
+    if ((Number(app.minRamMb || listed.minRamMb) > Number(plan.memoryMb || 0)) ||
+        (Number(app.minVcpu || listed.minVcpu) > Number(plan.cpuCores || 0)) ||
+        (Array.isArray(supported) && supported.length && !supported.includes(osId))) {
+      input.setCustomValidity("This app is not compatible with the selected VPS resources or operating system.");
+      input.reportValidity();
+      return null;
+    }
+    if (card.querySelector("[data-cloudzy-app-params]")?.dataset.appName !== name) renderCloudzyParameters(card, app);
+    const params = {};
+    const fields = [...(card.querySelectorAll("[data-cloudzy-param-key]") || [])];
+    for (const field of fields) {
+      const keyName = field.dataset.cloudzyParamKey;
+      const value = field.hasAttribute("data-cloudzy-param-checkbox") ? field.checked : String(field.value || "").trim();
+      if (field.required && !value) {
+        field.setCustomValidity("Complete this required application setting.");
+        field.reportValidity();
+        return null;
+      }
+      field.setCustomValidity("");
+      if (value !== "" && value !== false) params[keyName] = String(value);
+    }
+    input.setCustomValidity("");
+    return { applicationName: name, applicationParams: params, applicationDisplayName: app.displayName || listed.displayName };
+  }
   const checkoutReturnParams = new URLSearchParams(window.location.search);
   const requestedProductKey = checkoutReturnParams.get("selectProduct") || "";
   const requestedProductCategory = checkoutReturnParams.get("category") || "all";
@@ -139,17 +317,35 @@ document.body.insertAdjacentHTML("beforeend", `
       if (category === "rdp") {
         const regions = Array.isArray(item.regions) ? item.regions : [];
         const osTemplates = Array.isArray(item.osTemplates) ? item.osTemplates : [];
-        if (!regions.length || !osTemplates.length) return;
+        const apps = Array.isArray(cloudzyCatalogue?.apps) ? cloudzyCatalogue.apps : [];
+        const availableCycles = (Array.isArray(item.billingCycles) ? item.billingCycles : [])
+          .filter(cycle => cycle && cycle.available === true && ["hourly","daily","weekly","monthly","quarterly","semi-annually","annually"].includes(String(cycle.billingCycle)));
+        const preferredCycle = availableCycles.find(cycle => cycle.billingCycle === "monthly") || availableCycles[0];
+        const cycleOptions = availableCycles.map(cycle => {
+          const labels = { "semi-annually": "Semi-annual", "annually": "Annual" };
+          const label = labels[cycle.billingCycle] || cycle.billingCycle.charAt(0).toUpperCase() + cycle.billingCycle.slice(1);
+          return '<option value="' + esc(cycle.billingCycle) + '"' + (cycle === preferredCycle ? " selected" : "") + '>' + esc(label) + '</option>';
+        }).join("");
+        if (!regions.length || !osTemplates.length || !cycleOptions) return;
         const area = document.createElement("div");
         area.className = "vf-buy-area vf-rdp-buy-area";
         area.innerHTML = '<label>Server location<select data-rdp-region>' +
           regions.map((region,index) => '<option value="' + esc(region.id) + '"' + (index===0?" selected":"") + '>' + esc(region.name) + '</option>').join("") +
           '</select></label>' +
-          '<label>Windows version<select data-rdp-os>' +
+          '<label>Operating system<select data-rdp-os>' +
           osTemplates.map((os,index) => '<option value="' + esc(os.id) + '"' + (index===0?" selected":"") + '>' + esc(os.name) + '</option>').join("") +
           '</select></label>' +
-          '<button class="vf-buy-button" type="button" data-vf-buy="true" data-product-type="rdp_server" data-product-id="' + esc(product.id) + '" data-product-name="' + esc(item.title || "Windows RDP Server") + '" data-product-price="' + esc(product.price) + '"' + (product.available ? "" : " disabled") + '>Continue to checkout →</button>';
+          '<label>Billing cycle<select data-rdp-cycle>' + cycleOptions + '</select></label>' +
+          '<label>One-Click App (optional)<input type="search" list="vf-cloudzy-app-options" data-cloudzy-app autocomplete="off" placeholder="Search ' + esc(apps.length.toLocaleString()) + ' apps…"></label>' +
+          '<small data-cloudzy-app-status>' + (apps.length ? 'Search Cloudzy apps. App installation uses the same server creation workflow.' : 'The Cloudzy application catalogue is currently unavailable.') + '</small>' +
+          '<div data-cloudzy-app-params><small>Leave blank to deploy the selected operating system only.</small></div>' +
+          '<button class="vf-buy-button" type="button" data-vf-buy="true" data-product-type="rdp_server" data-product-id="' + esc(product.id) + '" data-product-name="' + esc(item.title || "Cloudzy Cloud Server") + '" data-product-price="' + esc(product.price) + '"' + (product.available ? "" : " disabled") + '>Continue to checkout →</button>';
         card.querySelector(".catalog-item-copy")?.appendChild(area);
+        const appInput = area.querySelector("[data-cloudzy-app]");
+        appInput?.addEventListener("change", () => { refreshCloudzyAppCard(card); });
+        area.querySelector("[data-rdp-os]")?.addEventListener("change", () => {
+          if (appInput?.value) refreshCloudzyAppCard(card);
+        });
         return;
       }
       if (category === "proxies") {
@@ -320,7 +516,7 @@ document.body.insertAdjacentHTML("beforeend", `
       const data = await response.json();
       if (!response.ok || !data.sections) throw new Error("Catalogue unavailable");
       catalogue = data;
-      await loadMarketingCatalogue();
+      await Promise.all([loadMarketingCatalogue(), loadCloudzyCatalogue()]);
       renderButtons();
     } catch {
       catalogue = null;
@@ -434,6 +630,21 @@ document.body.insertAdjacentHTML("beforeend", `
         return;
       }
     }
+    let cloudzyAppSelection = { applicationName: "", applicationParams: {}, applicationDisplayName: "" };
+    if (productType === "rdp_server") {
+      try {
+        const appSelection = await readCloudzyAppSelection(card);
+        if (!appSelection) {
+          delete button.dataset.vfOpening;
+          return;
+        }
+        cloudzyAppSelection = appSelection;
+      } catch (error) {
+        message.textContent = error.message || "Cloudzy application settings could not be verified.";
+        delete button.dataset.vfOpening;
+        return;
+      }
+    }
     selected = {
       productType,
       productId: button.dataset.productId,
@@ -452,7 +663,10 @@ document.body.insertAdjacentHTML("beforeend", `
       ...(productType === "rdp_server" ? {
         region: String(card?.querySelector("[data-rdp-region]")?.value || ""),
         osTemplateId: String(card?.querySelector("[data-rdp-os]")?.value || ""),
-        billingCycle: "monthly"
+        billingCycle: String(card?.querySelector("[data-rdp-cycle]")?.value || "monthly"),
+        applicationName: cloudzyAppSelection.applicationName,
+        applicationParams: cloudzyAppSelection.applicationParams,
+        applicationDisplayName: cloudzyAppSelection.applicationDisplayName
       } : {}),
       ...(productType === "mobile_proxy" ? {
         proxyConfig: { traffic: Number(card?.querySelector("[data-proxy-traffic]")?.value || 1) }
@@ -522,13 +736,13 @@ document.body.insertAdjacentHTML("beforeend", `
         const quoteResponse = await fetch("/api/cloudzy/quote", {
           method: "POST", credentials: "same-origin", cache: "no-store",
           headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({ productId: selected.productId, region: selected.region, osTemplateId: selected.osTemplateId, billingCycle: selected.billingCycle })
+          body: JSON.stringify({ productId: selected.productId, region: selected.region, osTemplateId: selected.osTemplateId, billingCycle: selected.billingCycle, applicationName: selected.applicationName, applicationParams: selected.applicationParams })
         });
         const quote = await quoteResponse.json().catch(() => ({}));
         if (!quoteResponse.ok || !quote.ok || !Number.isSafeInteger(Number(quote.priceCents))) throw new Error(quote.error || "The RDP configuration could not be priced. Refresh and try again.");
         selected.estimate = Number(quote.priceCents);
         selected.expectedPriceCents = Number(quote.priceCents);
-        selected.productName += " · " + quote.regionName + " · " + quote.osTemplateName + " · Monthly";
+        selected.productName += " · " + quote.regionName + " · " + quote.osTemplateName + (quote.applicationDisplayName ? " · " + quote.applicationDisplayName : "") + " · " + (quote.billingCycleLabel || selected.billingCycle);
         document.getElementById("vf-checkout-product").textContent = selected.productName;
         renderEstimate(selected.estimate);
       } catch (error) {
@@ -688,6 +902,8 @@ document.body.insertAdjacentHTML("beforeend", `
       payload.region = selected.region;
       payload.osTemplateId = selected.osTemplateId;
       payload.billingCycle = selected.billingCycle || "monthly";
+      payload.applicationName = selected.applicationName || "";
+      payload.applicationParams = selected.applicationParams || {};
       payload.expectedPriceCents = selected.expectedPriceCents;
     }
     if (selected.productType === "mobile_proxy") {

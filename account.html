@@ -494,6 +494,20 @@
   const rows=[];
   const add=(label,value)=>{if(value!==undefined&&value!==null&&String(value)!=="")rows.push('<div class="service-detail"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>');};
   add("Service status",data.status||data.supplier_status);
+  if(order.product_type==="domain_registration"||order.product_type==="domain_transfer"||order.product_type==="domain_renewal"){
+   add("Domain",data.domain);
+   if(order.product_type==="domain_registration") add("Registered",data.registered===true?"Yes":"Pending");
+   if(order.product_type==="domain_transfer"){
+    add("Transfer status",data.transfer_status||data.status);
+    add("Registrar update",data.transfer_message);
+    add("Last checked",data.last_checked_at?dateLabel(data.last_checked_at):null);
+   }
+   if(order.product_type==="domain_renewal"){
+    add("Previous expiration",data.previous_expiry?dateLabel(data.previous_expiry):null);
+    add("New expiration",data.expires_at?dateLabel(data.expires_at):null);
+    if(!data.expires_at) add("Renewal status","Awaiting NameSilo confirmation");
+   }
+  }
   if(order.product_type==="sms_otp"||order.product_type==="long_term_number"||order.product_type==="dedicated_number"){
    add("Phone number",data.phone_number);
    if(data.code)add("Latest code",data.code);
@@ -504,9 +518,10 @@
    add("Server name",data.hostname);
    add("Region",data.region);
    add("Server IP",data.ip_address);
-   add("RDP port",data.rdp_port||3389);
-   add("Windows username",data.username||"Administrator");
-   add("Windows password",data.password);
+   add("Connection type",data.connection_type||"RDP");
+   add("Connection port",data.rdp_port||3389);
+   add("Login username",data.username||(data.connection_type==="SSH"?"root":"Administrator"));
+   add("Login password",data.password);
    add("Next renewal",data.next_renewal_at?dateLabel(data.next_renewal_at):"Checking Cloudzy billing date");
    add("Monthly renewal price",data.monthly_price_cents?currencyLabel(data.monthly_price_cents,"USD"):null);
    add("Auto-renew",typeof data.auto_renew_enabled==="boolean"?(data.auto_renew_enabled?"On":"Off"):"Unavailable");
@@ -543,6 +558,27 @@
    add("Start count",data.startCount);
    add("Target URL",snapshot.targetUrl);
   }
+  if(order.product_type==="business_email"){
+   add("Email domain",data.domain);
+   add("Provisioning status",data.status||"pending");
+   if(data.dns_status==="propagating")add("DNS status","Connecting DNS — usually takes 5–15 minutes");
+   else if(data.dns_status==="active")add("DNS status","Active");
+   else if(data.dns_status==="manual_review")add("DNS status","Support review required");
+   const mailboxes=Array.isArray(data.mailboxes)?data.mailboxes:[];
+   mailboxes.forEach(mailbox=>{
+    const details=[mailbox.quotaMb?String(mailbox.quotaMb)+" MB":null,mailbox.status||null].filter(Boolean).join(" · ");
+    rows.push('<div class="service-detail"><span>Mailbox</span><strong>'+esc(mailbox.emailAddress||"")+(details?' <small>'+esc(details)+'</small>':'')+'</strong></div>');
+    if(mailbox.mailboxId){
+     rows.push('<div class="email-password-control"><button class="account-text-link" type="button" data-email-password="'+esc(mailbox.mailboxId)+'">Reveal initial password</button></div>');
+    }
+   });
+   if(data.webmail_url&&/^https:\/\//i.test(String(data.webmail_url))){
+    rows.push('<div class="service-detail"><span>Webmail</span><strong><a href="'+esc(data.webmail_url)+'" target="_blank" rel="noopener noreferrer">Open webmail ↗</a></strong></div>');
+   }
+   if(data.dns_status!=="active"){
+    rows.push('<div class="email-password-control"><button class="account-text-link" type="button" data-business-email-refresh>Refresh DNS status ↻</button></div>');
+   }
+  }
   if(order.product_type==="mobile_proxy"){
    if(data.gateway){
     const gateway=data.gateway;
@@ -569,7 +605,7 @@
   }else{
    list.innerHTML=currentOrders.map(order=>{
     const status=String(order.status||"pending").toLowerCase().replace(/[^a-z_]/g,"");
-    const refreshButton=order.has_active_delivery&&["processing","completed"].includes(status)?'<button class="account-text-link" type="button" data-order-refresh="'+esc(order.id)+'">Refresh service status ↻</button>':"";
+    const refreshButton=order.has_active_delivery&&order.product_type!=="business_email"&&["processing","completed"].includes(status)?'<button class="account-text-link" type="button" data-order-refresh="'+esc(order.id)+'">Refresh service status ↻</button>':"";
     const fundingEvent=(Array.isArray(order.events)?order.events:[]).find(event=>event.eventType==="supplier_funding_required");
     const processingNote=fundingEvent
      ?'<p class="profile-message">'+esc(fundingEvent.message||"Your payment is confirmed. Your order is awaiting processing.")+'</p>'
@@ -594,6 +630,46 @@
   renderProfile(data.profile||fallbackUser||{});
  }
  document.getElementById("order-list").addEventListener("click",async event=>{
+  const passwordButton=event.target.closest("[data-email-password]");
+  if(passwordButton){
+   const group=passwordButton.parentElement;
+   if(passwordButton.dataset.revealed==="true"){
+    group.querySelector("[data-revealed-email-password]")?.remove();
+    passwordButton.dataset.revealed="false";
+    passwordButton.textContent="Reveal initial password";
+    return;
+   }
+   passwordButton.disabled=true;
+   passwordButton.textContent="Loading password…";
+   try{
+    const response=await fetch("/api/business-email/password",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({mailboxId:passwordButton.dataset.emailPassword})});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.ok)throw new Error(data.error||"Mailbox password could not be retrieved.");
+    const revealed=document.createElement("span");
+    revealed.setAttribute("data-revealed-email-password","");
+    revealed.className="profile-message";
+    revealed.textContent=data.emailAddress+": "+data.password;
+    group.appendChild(revealed);
+    passwordButton.dataset.revealed="true";
+    passwordButton.textContent="Hide initial password";
+   }catch(error){
+    passwordButton.textContent=error.message||"Password unavailable";
+   }finally{passwordButton.disabled=false;}
+   return;
+  }
+  const emailRefresh=event.target.closest("[data-business-email-refresh]");
+  if(emailRefresh){
+   emailRefresh.disabled=true;
+   emailRefresh.textContent="Checking DNS…";
+   try{
+    const response=await fetch("/api/business-email/overview",{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.ok)throw new Error(data.error||"DNS status could not be refreshed.");
+    await loadOrders();
+   }catch(error){emailRefresh.textContent=error.message||"DNS check failed";}
+   finally{emailRefresh.disabled=false;}
+   return;
+  }
   const renewalButton=event.target.closest("[data-rdp-autorenew]");
   if(renewalButton){
    renewalButton.disabled=true;

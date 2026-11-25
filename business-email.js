@@ -1,0 +1,186 @@
+(() => {
+  const domainSelect = document.getElementById("vf-mail-domain");
+  const quantitySelect = document.getElementById("vf-mail-quantity");
+  const mailboxesEl = document.getElementById("vf-mail-mailboxes");
+  const priceEl = document.getElementById("vf-mail-price");
+  const priceNote = document.getElementById("vf-mail-price-note");
+  const checkoutButton = document.getElementById("vf-mail-checkout");
+  const statusEl = document.getElementById("vf-mail-status");
+  const ordersEl = document.getElementById("vf-mail-orders");
+  let overview = null;
+  let priceKey = "";
+
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[ch]));
+  const money = minor => "$" + (Number(minor) / 100).toFixed(2);
+  let activeCheckoutKey = crypto.randomUUID();
+
+  function renderMailboxes() {
+    const count = Math.max(1, Math.min(10, Number(quantitySelect.value) || 1));
+    const previous = [...mailboxesEl.querySelectorAll(".vf-mail-mailbox")].map(row => ({
+      prefix: row.querySelector("[data-prefix]")?.value || "",
+      displayName: row.querySelector("[data-name]")?.value || ""
+    }));
+    mailboxesEl.innerHTML = Array.from({ length: count }, (_, index) => {
+      const row = previous[index] || {};
+      return '<article class="vf-mail-mailbox"><h3>Mailbox ' + (index + 1) + '</h3>' +
+        '<div><label>Address prefix</label><input data-prefix maxlength="64" autocomplete="off" placeholder="info" value="' + esc(row.prefix || (["info","sales","support","admin","hello","billing","team","orders","contact","service"][index])) + '" required></div>' +
+        '<div><label>Display name</label><input data-name maxlength="80" autocomplete="name" placeholder="Your name or team name" value="' + esc(row.displayName || "") + '" required></div>' +
+        '<div class="wide"><label>Initial mailbox password</label><input data-password type="password" minlength="12" maxlength="128" autocomplete="new-password" placeholder="12+ characters with uppercase, lowercase, number and symbol" required></div>' +
+        '</article>';
+    }).join("");
+    updatePrice();
+  }
+
+  function updatePrice() {
+    const count = Number(quantitySelect.value) || 1;
+    const unit = Number(overview?.pricePerMailboxMinor || 0);
+    const configured = overview?.priceConfigured === true && overview?.checkoutConfigured === true &&
+      Number.isSafeInteger(unit) && unit > 0;
+    const discountPercent = count >= 10 ? 15 : count >= 5 ? 10 : count >= 2 ? 5 : 0;
+    const discountedUnit = Math.round(unit * (100 - discountPercent) / 100);
+    const total = discountedUnit * count;
+    priceKey = configured ? String(total) : "";
+    if (!configured) {
+      priceEl.textContent = "Not yet available";
+      priceNote.textContent = overview?.priceConfigured
+        ? "Mailbox pricing or the secure webmail/DNS configuration is not ready yet. No payment will be collected."
+        : "VerifyFlow is completing its Business Email price setup. No payment will be collected until a price is configured.";
+      checkoutButton.disabled = true;
+      return;
+    }
+    priceEl.textContent = money(total);
+    priceNote.textContent = money(discountedUnit) + " per mailbox" +
+      (discountPercent ? " · " + discountPercent + "% quantity discount (saved " + money((unit - discountedUnit) * count) + ")" : "") +
+      " · before applicable VAT";
+    checkoutButton.disabled = !domainSelect.value;
+  }
+
+  function renderOrders(orders) {
+    if (!orders.length) {
+      ordersEl.textContent = "No Business Email subscriptions yet.";
+      return;
+    }
+    ordersEl.innerHTML = orders.map(order => {
+      const state = order.dnsStatus === "active" ? "Active" :
+        order.status === "manual_review" ? "Needs review" :
+        order.dnsStatus === "propagating" ? "Connecting DNS — usually takes 5–15 minutes" :
+        String(order.status || "Pending").replace(/_/g, " ");
+      const webmail = overview?.webmailUrl ? '<a href="' + esc(overview.webmailUrl) + '" target="_blank" rel="noopener noreferrer">Open webmail ↗</a>' : "";
+      const addresses = (order.mailboxes || []).map(item =>
+        '<div><strong>' + esc(item.emailAddress) + '</strong><small>' +
+        (item.quotaMb ? esc(item.quotaMb) + ' MB · ' : '') + esc(item.status || 'Pending') + '</small></div>'
+      ).join("");
+      return '<article class="vf-mail-order"><strong>' + esc(order.domain) + '</strong><small>Order ' + esc(order.orderNumber || "") + ' · ' + esc(state) + '</small>' + addresses + webmail + '</article>';
+    }).join("");
+  }
+
+  async function loadOverview() {
+    statusEl.textContent = "Loading domains and mailbox details…";
+    try {
+      const response = await fetch("/api/business-email/overview", {
+        credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" }
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.status === 401) {
+        statusEl.textContent = "Please sign in to use Business Email.";
+        domainSelect.innerHTML = '<option value="">Sign in required</option>';
+        ordersEl.innerHTML = '<a href="/account.html?returnTo=' + encodeURIComponent("/business-email.html") + '">Sign in to your VerifyFlow account ↗</a>';
+        return;
+      }
+      if (!response.ok || !data.ok) throw new Error(data.error || "Business Email is temporarily unavailable.");
+      overview = data;
+      const previouslySelected = domainSelect.value;
+      domainSelect.innerHTML = '<option value="">Choose a registered domain</option>' +
+        (data.domains || []).map(item => '<option value="' + esc(item.domain) + '">' + esc(item.domain) + '</option>').join("");
+      if ((data.domains || []).some(item => item.domain === previouslySelected)) domainSelect.value = previouslySelected;
+      if (!data.domains?.length) {
+        statusEl.textContent = "No eligible registered domains were found. Register a domain through VerifyFlow first, then return here.";
+      } else {
+        statusEl.textContent = "Your registered domains are ready for mailbox setup.";
+      }
+      renderOrders(data.orders || []);
+      updatePrice();
+    } catch (error) {
+      statusEl.textContent = error.message || "Business Email details could not be loaded.";
+      checkoutButton.disabled = true;
+    }
+  }
+
+  const rotateCheckoutKey = () => { activeCheckoutKey = crypto.randomUUID(); };
+  quantitySelect.addEventListener("change", () => { rotateCheckoutKey(); renderMailboxes(); });
+  domainSelect.addEventListener("change", () => { rotateCheckoutKey(); updatePrice(); });
+  mailboxesEl.addEventListener("input", rotateCheckoutKey);
+  document.getElementById("vf-mail-country").addEventListener("input", rotateCheckoutKey);
+  document.getElementById("vf-mail-payment").addEventListener("change", rotateCheckoutKey);
+  renderMailboxes();
+
+  checkoutButton.addEventListener("click", async () => {
+    if (!overview?.priceConfigured || !overview?.checkoutConfigured || !domainSelect.value || checkoutButton.disabled) return;
+    const boxes = [...mailboxesEl.querySelectorAll(".vf-mail-mailbox")].map(row => ({
+      prefix: row.querySelector("[data-prefix]").value.trim(),
+      displayName: row.querySelector("[data-name]").value.trim(),
+      password: row.querySelector("[data-password]").value
+    }));
+    const used = new Set();
+    for (const [index, box] of boxes.entries()) {
+      const prefix = box.prefix.toLowerCase();
+      if (!/^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$/.test(prefix) || prefix.includes("..") || used.has(prefix)) {
+        statusEl.textContent = "Check mailbox " + (index + 1) + ": prefixes must be valid and unique.";
+        return;
+      }
+      used.add(prefix);
+      if (box.displayName.length < 2 || box.displayName.length > 80 ||
+          box.password.length < 12 || box.password.length > 128 || /\s/.test(box.password) ||
+          !/[a-z]/.test(box.password) || !/[A-Z]/.test(box.password) ||
+          !/[0-9]/.test(box.password) || !/[^A-Za-z0-9]/.test(box.password)) {
+        statusEl.textContent = "Check mailbox " + (index + 1) + ": enter a valid display name and a strong password (12+ characters, uppercase, lowercase, number and symbol).";
+        return;
+      }
+    }
+    const country = document.getElementById("vf-mail-country").value.trim();
+    if (country.length < 2 || country.length > 80) {
+      statusEl.textContent = "Enter the country used for your billing address.";
+      return;
+    }
+    checkoutButton.disabled = true;
+    checkoutButton.textContent = "Preparing secure checkout…";
+    statusEl.textContent = "Creating your VerifyFlow order. No mailbox is provisioned until your payment is verified.";
+    try {
+      const response = await fetch("/api/orders/create", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          productType: "business_email",
+          provider: "openprovider",
+          domain: domainSelect.value,
+          mailboxes: boxes,
+          paymentMethod: document.getElementById("vf-mail-payment").value,
+          billingCountry: country,
+          checkoutKey: activeCheckoutKey,
+          expectedPriceCents: Number(priceKey)
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.status === 401) {
+        window.location.assign("/account.html?returnTo=" + encodeURIComponent("/business-email.html"));
+        return;
+      }
+      if (!response.ok || !data.ok) throw new Error(data.error || "Secure checkout could not be prepared.");
+      if (!data.checkoutUrl) throw new Error("The payment provider did not return a checkout link.");
+      statusEl.textContent = "Order " + (data.orderNumber || "") + " created. Continue to the secure payment page.";
+      window.location.assign(data.checkoutUrl);
+    } catch (error) {
+      statusEl.textContent = error.message || "Secure checkout could not be prepared.";
+    } finally {
+      updatePrice();
+      checkoutButton.textContent = "Continue to secure checkout";
+    }
+  });
+
+  loadOverview();
+  setInterval(() => {
+    if (document.visibilityState === "visible" && overview) loadOverview();
+  }, 30000);
+})();

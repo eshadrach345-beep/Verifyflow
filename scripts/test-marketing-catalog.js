@@ -37,7 +37,7 @@ async function main() {
   assert.equal(data.items[0].name, "Likes");
   assert.equal(data.items[0].min, 50);
   assert.equal(data.items[0].max, 50000);
-  assert.equal(data.items[0].pricePer1000Minor, 140, "The public catalogue must apply 250% profit when 2,000 units cost less than $1");
+  assert.equal(data.items[0].pricePer1000Minor, 112, "The public catalogue must earn at least ₦1,000 profit per 1,000 units or 80% profit-on-cost, whichever is higher");
   assert.equal(Object.hasOwn(data.items[0], "provider"), false);
   assert.equal(JSON.stringify(data).includes("supplierRate"), false);
   console.log("Public SMM catalogue tests passed (only saved active products and retail prices are returned).");

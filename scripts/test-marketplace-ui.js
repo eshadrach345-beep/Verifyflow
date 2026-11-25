@@ -29,9 +29,9 @@ const fulfilment = fs.readFileSync("lib/fulfilment.js", "utf8");
 const proxyCatalog = fs.readFileSync("api-handlers/catalog.js", "utf8");
 const accountPage = fs.readFileSync("account.html", "utf8");
 
-const categories = ["sms", "rentals", "dedicated", "esim", "hlr", "marketing"];
+const categories = ["sms", "rentals", "dedicated", "esim", "hlr", "webphone", "marketing"];
 assert.ok(dashboard.includes('data-catalog-tab="rdp"'), "Dashboard must expose the Cloudzy RDP category");
-assert.ok(checkout.includes('category === "rdp"') && checkout.includes('data-rdp-region'), "RDP cards must offer Cloudzy region and Windows template selection");
+assert.ok(checkout.includes('category === "rdp"') && checkout.includes('data-rdp-region') && checkout.includes('data-rdp-cycle'), "Cloudzy cards must configure region, OS and billing cycle through the unified server flow");
 assert.ok(accountPage.includes("data-rdp-autorenew") && accountPage.includes("Next renewal"), "RDP orders must expose renewal date and auto-renew controls");
 
 // The homepage category links must land on the live catalogue filter.
@@ -288,16 +288,17 @@ console.log("VerifyFlow marketplace, SMM product manager, supplier order wiring 
 assert.ok(dashboard.includes('active==="marketing"?results:results.slice(0,renderedCount)') && dashboard.includes('loadMore.hidden=active==="marketing"'), "All SMM platforms and services must render together without pagination.");
 assert.ok(dashboard.includes("all platforms shown") && dashboard.includes("renderMarketingHierarchy(visible)"), "All social platforms must be listed with expandable service groups.");
 assert.ok(checkout.includes('class="vf-smm-live-total"') && checkout.includes('Math.ceil(Number(product.price) * quantity / 1000)'), "SMM quantity changes must show the calculated total before checkout.");
-assert.ok(checkout.includes('if (category === "esim") return { type: "esim"') && checkout.includes('if (category === "dedicated") return { type: "dedicated_number"') && checkout.includes('window.location.assign(data.checkoutUrl)'), "eSIM and dedicated-number cards must use the shared secure checkout redirect.");
-assert.ok(dashboard.includes('const categoryKeys=["sms","rentals","dedicated","esim","proxies","hlr","marketing","rdp"]') && dashboard.includes('x.orderingEnabled===false?"ORDERS PAUSED":"DATA PLAN"') && checkout.includes("available: item.orderingEnabled !== false"), "Bitcall eSIM plans must be listed but checkout stays disabled until activation credentials can be delivered securely.");
-assert.ok(dashboard.includes('data-catalog-tab="hlr"') && checkout.includes('type: "hlr_lookup"') && checkout.includes("vf-hlr-numbers"), "HLR lookup cards must collect international phone numbers before checkout.");
+assert.ok(checkout.includes('if (category === "dedicated") return { type: "dedicated_number"') && checkout.includes('window.location.assign(data.checkoutUrl)'), "Dedicated-number cards must use the shared secure checkout redirect.");
+assert.ok(orderCreate.includes('productType || "") === "esim"') && orderCreate.includes("eSIM is coming soon") && orderCreate.includes("HLR lookup is coming soon"), "eSIM and HLR must be blocked from new checkout while Coming soon.");
+assert.ok(dashboard.includes('const categoryKeys=["sms","rentals","dedicated","esim","proxies","hlr","webphone","marketing","rdp"]') && dashboard.includes('if(active==="esim")') && dashboard.includes("eSIM Coming soon") && proxyCatalog.includes('esim: { ok: true, items: esimItems') && proxyCatalog.includes("Coming soon. We are preparing eSIM"), "eSIM must remain visible as Coming soon with no purchasable listings.");
+assert.ok(dashboard.includes('data-catalog-tab="hlr"') && dashboard.includes("HLR · Coming soon") && dashboard.includes('data-catalog-tab="webphone"') && dashboard.includes("WebPhone · Coming soon"), "HLR and WebPhone must be visible as Coming soon categories.");
 assert.ok(orderCreate.includes('checkoutUrl, paymentReference') && !orderCreate.includes('checkoutUrl: provider.checkoutUrl, paymentReference'), "The shared checkout response must use the initialized URL for Squad checkout.");
 assert.ok(orderCreate.includes("providerMessage") && orderCreate.includes("providerStatus"), "Payment failures must preserve safe provider diagnostics.");
 
 const panelTheme = fs.readFileSync("panel-theme.css", "utf8");
 const panelShell = fs.readFileSync("panel-shell.js", "utf8");
-assert.ok(proxyCatalog.includes("const cheapest = new Map()") && proxyCatalog.includes("item.priceCents < previous.priceCents"),
-  "Bitcall OTP catalogue must deduplicate pools server-side and keep the cheapest in-stock pool");
+assert.ok(proxyCatalog.includes("fivesim.getCountries") && proxyCatalog.includes("fivesim.getOtpOffers") && orderCreate.includes("fivesim.quoteOtpProduct") && dashboard.includes("poolLabel"),
+  "FiveSIM OTP catalogue must list available service/operator offers and use FiveSIM for new OTP checkout");
 for (const page of [home, dashboard, accountPage]) {
   assert.ok(page.includes('href="/panel-theme.css"'), "Customer pages must load the shared dark panel theme");
   assert.ok(page.includes('src="/panel-shell.js"'), "Customer pages must load the shared mobile panel navigation");
