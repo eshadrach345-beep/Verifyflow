@@ -9,7 +9,9 @@ function firstPrice(value){
 }
 function normalizeTld(item){
  const tld=String(item?.tld||"").trim().toLowerCase().replace(/^\./,"");
- if(!/^[a-z0-9-]{2,63}$/.test(tld))return null;
+ const labels=tld.split(".");
+ if(!labels.length || labels.some(label=>!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)) ||
+    labels[labels.length-1].length<2 || labels[labels.length-1].length>63)return null;
  const registrationUsd=firstPrice(item.all_years_register_price??item.allYearsRegisterPrice??item.registration_price??item.registrationPrice);
  const renewalUsd=firstPrice(item.all_years_renew_price??item.allYearsRenewPrice??item.renewal_price??item.renewalPrice);
  const transferUsd=firstPrice(item.transfer_price??item.transferPrice);
