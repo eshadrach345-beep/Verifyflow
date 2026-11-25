@@ -258,7 +258,7 @@ async function main() {
       authCode: "EPP-TEST-123",
       checkoutKey: "checkout_transfer_order_0001"
     });
-    assert.equal(transfer.status, 202);
+    assert.equal(transfer.status, 202, JSON.stringify(transfer.body));
     assert.equal(transfer.body.status, "processing");
     assert.equal(transferCalls, 1);
     const transferOrder = await pool.query(
