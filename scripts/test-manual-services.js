@@ -31,12 +31,12 @@ try {
     assert.equal(service.productType, "manual_service");
     assert.equal(service.currency, "USD");
   }
-  assert.equal(getManualService("hosting_starter").priceCents, 839);
-  assert.equal(getManualService("hosting_premium").priceCents, 1079);
-  assert.equal(getManualService("hosting_turbo").priceCents, 1559);
-  assert.equal(getManualService("ssl_positive").priceCents, 1151);
-  assert.equal(getManualService("ssl_essential").priceCents, 1800);
-  assert.equal(getManualService("ssl_extended_validation").priceCents, 11999);
+  assert.equal(getManualService("hosting_starter").retailPriceCents, 839);
+  assert.equal(getManualService("hosting_premium").retailPriceCents, 1079);
+  assert.equal(getManualService("hosting_turbo").retailPriceCents, 1559);
+  assert.equal(getManualService("ssl_positive").retailPriceCents, 1151);
+  assert.equal(getManualService("ssl_essential").retailPriceCents, 1800);
+  assert.equal(getManualService("ssl_extended_validation").retailPriceCents, 11999);
 
   assert.equal(validateServiceDetails("example.com - WordPress hosting"), "example.com - WordPress hosting");
   assert.throws(() => validateServiceDetails(""), error => error.code === "MANUAL_SERVICE_DETAILS_INVALID");
