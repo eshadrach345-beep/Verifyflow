@@ -40,6 +40,12 @@ module.exports = async function handler(req, res) {
   if (!namesilo.configured()) return json(res, 503, { ok: false, configured: false, error: "Domain search is temporarily unavailable." });
   try {
     const extension = domain.split(".").pop();
+    if (["us", "ca", "eu"].includes(extension)) {
+      return json(res, 200, {
+        ok: true, domain, available: null, status: "not_supported",
+        registrationSupported: false, supplierPriceUsd: null
+      });
+    }
     const prices = await namesilo.getPrices();
     const extensionPrice = prices.filter(item => {
       const tld = String(item.tld || "").trim().toLowerCase();
