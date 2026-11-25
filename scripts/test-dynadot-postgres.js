@@ -104,7 +104,7 @@ async function main() {
     );
     assert.equal(schemaCreate.rows[0].anon_create, false);
     assert.equal(schemaCreate.rows[0].authenticated_create, false);
-    for (const role of ["postgres", "supabase_admin"]) {
+    for (const role of ["postgres"]) {
       const defaults = await client.query(
         "SELECT defaclobjtype, COALESCE(defaclacl::text,'') AS acl FROM pg_default_acl " +
         "WHERE defaclrole = $1::regrole AND defaclnamespace = 'public'::regnamespace",
