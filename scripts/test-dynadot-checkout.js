@@ -218,9 +218,9 @@ async function main() {
     const first = await submit(commerce.purchase, {
       domain: "example.com", years: 1, checkoutKey: firstKey, contact
     });
-    assert.equal(first.status, 202);
+    assert.equal(first.status, 200);
     assert.equal(first.body.ok, true);
-    assert.equal(first.body.status, "processing");
+    assert.equal(first.body.status, "completed");
     assert.equal(registrationCalls, 1);
 
     const saved = await pool.query(
@@ -230,7 +230,7 @@ async function main() {
     assert.equal(saved.rows[0].provider, "dynadot");
     assert.equal(saved.rows[0].product_type, "domain_registration");
     assert.equal(saved.rows[0].supplier_order_id, "700001");
-    assert.equal(saved.rows[0].status, "processing");
+    assert.equal(saved.rows[0].status, "completed");
     assert.equal(saved.rows[0].metadata.checkout.supplierInput.registrantContact, undefined,
       "registrant contact PII must not be persisted in checkout metadata");
 
@@ -242,7 +242,7 @@ async function main() {
     });
     assert.equal(duplicate.status, 200);
     assert.equal(duplicate.body.reused, true);
-    assert.equal(registrationCalls, 1, "same in-flight domain must not be submitted twice");
+    assert.equal(registrationCalls, 1, "completed domain must not be submitted twice");
     const afterDuplicate = await pool.query("SELECT balance_minor FROM vf_wallet_accounts WHERE user_id=$1", [userId]);
     assert.equal(Number(afterDuplicate.rows[0].balance_minor), 98800);
 
