@@ -221,6 +221,7 @@ module.exports = async function handler(req, res) {
       const plan = catalog.plans.find(item => item.id === selection.productId);
       const selectedRegion = catalog.regions.find(item => item.id === region);
       const selectedOs = plan?.osTemplates.find(item => item.id === osTemplateId);
+      const selectedCycle = plan?.billingCycles?.find(item => item.billingCycle === billingCycle);
       const renewalMigrations = await getPool().query(
         "SELECT version FROM vf_schema_migrations WHERE version = ANY($1::text[])",
         [["017_cloudzy_rdp", "018_cloudzy_renewal_lifecycle"]]
@@ -228,8 +229,8 @@ module.exports = async function handler(req, res) {
       if (renewalMigrations.rowCount !== 2) {
         return sendJson(res, 503, { ok: false, error: "Cloudzy VPS ordering is not ready yet. Please try again later." });
       }
-      if (!plan || !selectedRegion || !selectedOs || !BILLING_CYCLES.has(billingCycle)) {
-        return sendJson(res, 400, { ok: false, error: "Choose a compatible Cloudzy plan, region, operating system and supported billing cycle." });
+      if (!plan || !selectedRegion || !selectedOs || !BILLING_CYCLES.has(billingCycle) || !selectedCycle || selectedCycle.available !== true) {
+        return sendJson(res, 409, { ok: false, error: "Choose a Cloudzy plan, region, operating system and billing cycle that are currently available." });
       }
       if (plan.inStock === false) return sendJson(res, 409, { ok: false, error: "This Cloudzy plan is currently out of stock. Choose another plan." });
       let application = null;

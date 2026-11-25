@@ -30,6 +30,8 @@ assert.ok(proxyMigration.includes("proxycheap"));
 assert.ok(orderCreate.includes("provider = 'justanotherpanel'"));
 assert.ok(orderCreate.includes('provider: "cloudzy"'));
 assert.ok(orderCreate.includes('String(quote.supplierInput.billingCycle || "monthly").toLowerCase() === "monthly"'));
+assert.ok(orderCreate.includes('selectedCycle.available !== true'));
+assert.ok(read("api-handlers/cloudzy/quote.js").includes("selectedCycle.available!==true"));
 assert.ok(fulfilment.includes("monthlyRenewalEnabled") && fulfilment.includes("const retailPriceCents = monthlyRenewalEnabled ?"));
 assert.ok(fulfilment.includes("fivesim.createOtpActivation"));
 assert.ok(fulfilment.includes("voidmob.createRental"));

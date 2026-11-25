@@ -12,7 +12,9 @@ module.exports=async function handler(req,res){
     const region=String(body.region||"").trim(),osTemplateId=String(body.osTemplateId||"").trim(),billingCycle=String(body.billingCycle||"monthly").trim().toLowerCase();
     if(!BILLING_CYCLES.has(billingCycle))return sendJson(res,400,{ok:false,error:"Choose a supported Cloudzy billing cycle."});
     const catalog=await getRdpCatalog(),plan=catalog.plans.find(x=>x.id===selection.productId),selectedRegion=catalog.regions.find(x=>x.id===region),selectedOs=plan?.osTemplates.find(x=>x.id===osTemplateId);
-    if(!plan||!selectedRegion||!selectedOs||plan.inStock===false)return sendJson(res,409,{ok:false,error:"That Cloudzy configuration is no longer available. Refresh the catalogue."});
+    const selectedCycle=plan?.billingCycles?.find(x=>x.billingCycle===billingCycle);
+    if(!plan||!selectedRegion||!selectedOs||plan.inStock===false||!selectedCycle||selectedCycle.available!==true)
+      return sendJson(res,409,{ok:false,error:"That Cloudzy billing cycle is not available for this plan. Refresh the catalogue and choose another cycle."});
     const name=String(body.applicationName||"").trim();let application=null,applicationDisplayName="";
     if(name){
       application=catalog.apps.find(x=>x.name===name||x.id===name);

@@ -19,7 +19,13 @@ async function main() {
         ],
         prices: [
           { planId: "plan-win", billingCycle: "monthly", regionId: "", monthlyEquivCents: 1200, currency: "USD", inStock: true },
-          { planId: "plan-small", billingCycle: "monthly", regionId: "", monthlyEquivCents: 400, currency: "USD", inStock: true }
+          { planId: "plan-small", billingCycle: "annually", regionId: "", monthlyEquivCents: 350, currency: "USD", inStock: true },
+          { planId: "plan-win", billingCycle: "hourly", regionId: "", monthlyEquivCents: 1300, currency: "USD", inStock: true },
+          { planId: "plan-win", billingCycle: "daily", regionId: "", monthlyEquivCents: 1250, currency: "USD", inStock: true },
+          { planId: "plan-win", billingCycle: "weekly", regionId: "", monthlyEquivCents: 1225, currency: "USD", inStock: true },
+          { planId: "plan-win", billingCycle: "quarterly", regionId: "", monthlyEquivCents: 1200, currency: "USD", inStock: false },
+          { planId: "plan-win", billingCycle: "semi-annually", regionId: "", monthlyEquivCents: 1180, currency: "USD", inStock: true },
+          { planId: "plan-win", billingCycle: "annually", regionId: "", monthlyEquivCents: 1150, currency: "USD", inStock: true }
         ]
       } };
     } else if (String(url).endsWith("/ocas")) {
@@ -68,6 +74,9 @@ async function main() {
     assert.equal(catalog.regions[0].id, "us-east-1");
     assert.equal(catalog.plans.find(plan => plan.id === "plan-win").osTemplates[0].id, "win-2022");
     assert.equal(catalog.plans.find(plan => plan.id === "plan-small").osTemplates[0].id, "ubuntu");
+    assert.equal(catalog.plans.find(plan => plan.id === "plan-small").billingCycles.find(cycle => cycle.billingCycle === "annually").available, true);
+    assert.equal(catalog.plans.find(plan => plan.id === "plan-small").billingCycles.find(cycle => cycle.billingCycle === "monthly").available, false);
+    assert.equal(catalog.plans.find(plan => plan.id === "plan-win").billingCycles.find(cycle => cycle.billingCycle === "quarterly").available, false);
     assert.equal(catalog.apps.length, 1);
     assert.equal(catalog.apps[0].name, "wordpress");
     const app = await cloudzy.getCloudzyApp("wordpress");
@@ -77,6 +86,8 @@ async function main() {
     assert.throws(() => cloudzy.validateCloudzyAppParameters(app, { unknown: "x" }), error => error.code === "CLOUDZY_INVALID_APP_PARAMETER");
 
     const quote = await cloudzy.quotePlan({ planId: "plan-win", region: "us-east-1", billingCycle: "monthly" });
+    const annualQuote = await cloudzy.quotePlan({ planId: "plan-small", region: "us-east-1", billingCycle: "annually" });
+    assert.equal(annualQuote.grandTotalCents, 1500);
     assert.equal(quote.grandTotalCents, 1500);
     assert.deepEqual(quote.availability, { capacityKnown: true, available: true });
     assert.equal(catalog.appCatalogSource, "cloudzy_unified_api");
