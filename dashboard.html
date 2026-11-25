@@ -184,6 +184,9 @@
 @media(max-width:800px){.catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.catalog-section{padding:18px 15px}.dash-heading{align-items:flex-start;flex-direction:column}.dash-heading h1{font-size:34px}.dash-account-link{padding:11px 15px}}
 @media(max-width:600px){.dash-shell{padding:22px 12px 38px}.dash-heading{margin-bottom:17px}.dash-heading h1{font-size:29px}.dash-heading p{font-size:14px}.customer-strip{padding:14px;gap:10px;align-items:flex-start}.customer-strip-mark{width:35px;height:35px;flex-basis:35px}.customer-strip-copy strong{font-size:14px}.customer-strip-copy span{font-size:12px}.customer-strip>a,.customer-signout{font-size:11px;white-space:normal;text-align:right}.catalog-toolbar{align-items:flex-start;flex-direction:column}.catalog-toolbar h2{font-size:23px}.catalog-toolbar p{font-size:13px}.catalog-refresh{align-self:flex-start}.catalog-tab{font-size:12px;padding:9px 12px}.catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.catalog-item-visual{height:105px}.catalog-art-icon{width:51px;height:51px;font-size:24px}.catalog-item-copy{padding:12px!important}.catalog-item-copy h3{font-size:14px}.catalog-item-copy p{font-size:12px}.catalog-item-detail{font-size:11px}.catalog-state-row{align-items:flex-start}.catalog-status{font-size:11px}.catalog-live-indicator{font-size:9px}.orders-panel{padding:15px}.order-row strong{font-size:12px}.order-row small{font-size:10px}.order-status{font-size:9px;padding:6px 8px}.dash-bottom{padding:17px}.dash-bottom h2{font-size:16px}.dash-bottom p{font-size:12px}.dash-bottom a{display:inline-block;margin-top:12px}}
 @media(max-width:365px){.catalog-grid{grid-template-columns:1fr}.catalog-item-visual{height:125px}}
+.catalog-hosting .catalog-item-visual{background:linear-gradient(135deg,#e7f0f6,#f4f8fb)!important}.catalog-hosting .catalog-art-icon{color:#315d76}
+.catalog-hosting .catalog-item-copy h3{overflow-wrap:anywhere}
+@media(max-width:600px){.catalog-hosting .vf-buy-area{gap:11px}.catalog-hosting .vf-buy-area label{font-size:13px}.catalog-hosting .vf-buy-area textarea{min-height:90px}}
 </style>
 <style>
 .catalog-controls{display:grid;grid-template-columns:minmax(175px,240px) minmax(220px,1fr);gap:13px;margin:0 0 18px}
@@ -703,12 +706,53 @@ html,body{background:var(--vfr-bg)!important}
   .catalog-item-detail{font-size:10px;line-height:1.45;min-height:2.9em;max-height:2.9em}
 }
 </style>
+<style id="vf-mobile-catalog-and-cloudzy-picker">
+/* Full-width, searchable Cloudzy app browser */
+.vf-cloudzy-app-label{display:grid;gap:7px}
+.vf-cloudzy-app-list{max-height:340px;overflow-y:auto;overscroll-behavior:contain;border:1px solid #c8d0d2;border-radius:9px;background:#fff;padding:8px;margin:0 0 8px;box-shadow:0 8px 24px rgba(15,17,17,.12)}
+.vf-cloudzy-app-list[hidden]{display:none}
+.vf-cloudzy-app-group{margin:0 0 10px}
+.vf-cloudzy-app-group:last-child{margin-bottom:0}
+.vf-cloudzy-app-group h4{position:sticky;top:-8px;z-index:2;margin:0;padding:9px 8px;background:#eef4f5;color:#334d58;font:800 12px/1.3 Inter,Arial,sans-serif}
+.vf-cloudzy-app-group h4 small{float:right;color:#647882}
+.vf-cloudzy-app-option{display:grid;gap:3px;width:100%;padding:10px 9px;border:0;border-bottom:1px solid #edf0f0;background:#fff;color:#15232b;text-align:left;cursor:pointer}
+.vf-cloudzy-app-option:hover,.vf-cloudzy-app-option:focus{background:#eef7f8;outline:2px solid #007185;outline-offset:-2px}
+.vf-cloudzy-app-option strong{font-size:13px;line-height:1.35}
+.vf-cloudzy-app-option small{font-size:11px;line-height:1.4;color:#66727b}
+.vf-cloudzy-app-empty{padding:16px;color:#66727b;font-size:13px}
+.catalog-hosting .catalog-item-detail{display:block!important;overflow:visible!important;max-height:none!important;min-height:0!important;-webkit-line-clamp:unset!important;line-clamp:unset!important}
+.catalog-hosting .catalog-item-copy{min-height:0!important}
+@media(max-width:700px){
+ .catalog-grid{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+ .catalog-item{width:100%;min-width:0}
+ .catalog-item-visual{height:92px!important;min-height:92px!important}
+ .catalog-item-copy{min-height:0!important;padding:15px!important;overflow:visible!important}
+ .catalog-item-copy h3,.catalog-item-copy p,.catalog-item-detail{
+  display:block!important;overflow:visible!important;max-height:none!important;min-height:0!important;
+  -webkit-line-clamp:unset!important;line-clamp:unset!important;text-overflow:clip!important;
+  overflow-wrap:anywhere!important;word-break:normal!important;
+ }
+ .catalog-item-copy h3{font-size:16px!important;line-height:1.35!important}
+ .catalog-item-copy p{font-size:14px!important;line-height:1.45!important}
+ .catalog-item-detail{font-size:13px!important;line-height:1.5!important}
+ .catalog-price-row{align-items:flex-start!important;flex-direction:row!important;flex-wrap:wrap!important}
+ .catalog-price-row strong{font-size:19px!important}
+ .catalog-price-row small{text-align:left!important;font-size:11px!important}
+ .vf-buy-area,.vf-rdp-buy-area,.vf-proxy-buy-area{width:100%;min-width:0;gap:11px}
+ .vf-buy-area label,.vf-buy-area input,.vf-buy-area select,.vf-buy-area textarea{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+ .vf-buy-area select,.vf-buy-area input{min-height:46px;font-size:15px}
+ .vf-buy-area textarea{min-height:92px;font-size:15px}
+ .vf-buy-button{width:100%;min-height:46px;white-space:normal}
+ .vf-cloudzy-app-list{max-height:280px}
+ .catalog-tabs{overflow-x:auto;flex-wrap:nowrap;white-space:nowrap}
+}
+</style>
 </head><body><header class="vf-store-header"><div class="vf-topbar">
 <a class="brand vf-store-brand" href="/" aria-label="VerifyFlow home"><span class="brand-symbol">V</span><span>verify<span class="brand-light">flow</span></span></a>
 <button class="vf-location" id="vf-category-toggle" type="button" aria-expanded="false" aria-controls="vf-category-menu"><small>Explore</small><strong>All products <span aria-hidden="true">⌄</span></strong></button>
 <form class="vf-search" action="/dashboard.html#catalogue" method="get" role="search"><label class="sr-only" for="vf-dash-search">Search all products</label><input id="vf-dash-search" name="search" type="search" placeholder="Search every product, service or country..." autocomplete="off"><button type="submit" aria-label="Search all products">⌕</button></form>
 <a class="vf-account" href="/account.html"><small>Your space</small><strong>Sign in / Account</strong></a></div>
-<nav class="vf-subnav" aria-label="Product categories"><a href="#catalogue" data-nav-category="all">☰ <b>All products</b></a><a href="#catalogue" data-nav-category="esim">eSIM · Coming soon</a><a href="#catalogue" data-nav-category="sms">OTP verification</a><a href="#catalogue" data-nav-category="hlr">HLR · Coming soon</a><a href="#catalogue" data-nav-category="webphone">WebPhone · Coming soon</a><a href="/account.html#panel-wallet">Top up</a><a href="#catalogue" data-nav-category="marketing">Social Media Boosters</a><a href="/domains.html">Domain Names</a></nav></header><div class="vf-category-backdrop" id="vf-category-backdrop" hidden></div><aside class="vf-category-menu" id="vf-category-menu" role="dialog" aria-modal="true" aria-label="All VerifyFlow services" hidden><div class="vf-category-menu-head"><div><span>VERIFYFLOW MARKETPLACE</span><strong>Explore every service</strong></div><button type="button" id="vf-category-close" aria-label="Close services menu">×</button></div><a href="#catalogue" data-menu-category="all">☰ All products</a><a href="#catalogue" data-menu-category="sms">✉ SMS verification</a><a href="#catalogue" data-menu-category="rentals">◉ Number rentals</a><a href="#catalogue" data-menu-category="dedicated">▣ Dedicated numbers</a><a href="#catalogue" data-menu-category="hlr">⌕ HLR · Coming soon</a><a href="#catalogue" data-menu-category="webphone">☎ WebPhone · Coming soon</a><a href="#catalogue" data-menu-category="esim">⌁ eSIM · Coming soon</a><a href="#catalogue" data-menu-category="proxies">◎ Mobile proxies</a><a href="#catalogue" data-menu-category="marketing">✦ Social Media Boosters</a><a href="#catalogue" data-menu-category="rdp">▣ Cloud Servers &amp; Apps</a><a href="/domains.html">🌐 Domain Names</a></aside><main class="dash-shell">
+<nav class="vf-subnav" aria-label="Product categories"><a href="#catalogue" data-nav-category="all">☰ <b>All products</b></a><a href="#catalogue" data-nav-category="esim">eSIM · Coming soon</a><a href="#catalogue" data-nav-category="sms">OTP verification</a><a href="#catalogue" data-nav-category="hlr">HLR · Coming soon</a><a href="#catalogue" data-nav-category="webphone">WebPhone · Coming soon</a><a href="/account.html#panel-wallet">Top up</a><a href="#catalogue" data-nav-category="marketing">Social Media Boosters</a><a href="#catalogue" data-nav-category="hosting">Hosting &amp; SSL</a><a href="/domains.html">Domain Names</a></nav></header><div class="vf-category-backdrop" id="vf-category-backdrop" hidden></div><aside class="vf-category-menu" id="vf-category-menu" role="dialog" aria-modal="true" aria-label="All VerifyFlow services" hidden><div class="vf-category-menu-head"><div><span>VERIFYFLOW MARKETPLACE</span><strong>Explore every service</strong></div><button type="button" id="vf-category-close" aria-label="Close services menu">×</button></div><a href="#catalogue" data-menu-category="all">☰ All products</a><a href="#catalogue" data-menu-category="sms">✉ SMS verification</a><a href="#catalogue" data-menu-category="rentals">◉ Number rentals</a><a href="#catalogue" data-menu-category="dedicated">▣ Dedicated numbers</a><a href="#catalogue" data-menu-category="hlr">⌕ HLR · Coming soon</a><a href="#catalogue" data-menu-category="webphone">☎ WebPhone · Coming soon</a><a href="#catalogue" data-menu-category="esim">⌁ eSIM · Coming soon</a><a href="#catalogue" data-menu-category="proxies">◎ Mobile proxies</a><a href="#catalogue" data-menu-category="marketing">✦ Social Media Boosters</a><a href="#catalogue" data-menu-category="rdp">▣ Cloud Servers &amp; Apps</a><a href="#catalogue" data-menu-category="hosting">▤ Hosting &amp; SSL</a><a href="/domains.html">🌐 Domain Names</a></aside><main class="dash-shell">
 <div class="dash-wrap">
   <a class="dash-crumb" href="/">← BACK TO HOME</a>
   <div class="dash-heading">
@@ -780,11 +824,12 @@ html,body{background:var(--vfr-bg)!important}
       <button class="catalog-tab" data-catalog-tab="rentals" type="button" aria-selected="false">Number rentals</button>
       <button class="catalog-tab" data-catalog-tab="dedicated" type="button" aria-selected="false">Dedicated numbers</button>
       <button class="catalog-tab" data-catalog-tab="esim" type="button" aria-selected="false">eSIM · Coming soon</button>
-      <button class="catalog-tab" data-catalog-tab="proxies" type="button" aria-selected="false">Proxy-Cheap proxies</button>
+      <button class="catalog-tab" data-catalog-tab="proxies" type="button" aria-selected="false">Mobile proxies</button>
       <button class="catalog-tab" data-catalog-tab="hlr" type="button" aria-selected="false">HLR · Coming soon</button>
       <button class="catalog-tab" data-catalog-tab="webphone" type="button" aria-selected="false">WebPhone · Coming soon</button>
       <button class="catalog-tab" data-catalog-tab="marketing" type="button" aria-selected="false">Social Media Boosters</button>
       <button class="catalog-tab" data-catalog-tab="rdp" type="button" aria-selected="false">Cloud Servers &amp; Apps</button>
+      <button class="catalog-tab" data-catalog-tab="hosting" type="button" aria-selected="false">Hosting &amp; SSL</button>
     </div>
     <div class="catalog-state-row"><div class="catalog-status" id="catalog-status" aria-live="polite">Loading all product categories…</div><span class="catalog-live-indicator"><i></i> Live listings</span></div>
     <div class="catalog-grid" id="catalog-grid"></div>
@@ -829,8 +874,8 @@ html,body{background:var(--vfr-bg)!important}
  const ordersPanel=document.getElementById("customer-orders");
  const ordersList=document.getElementById("orders-list");
  const ordersCount=document.getElementById("orders-count");
- const categoryLabels={all:"All products",sms:"SMS verification",rentals:"Long-term numbers",esim:"eSIM plans",proxies:"Proxy-Cheap proxies",dedicated:"Dedicated numbers",hlr:"HLR lookup",webphone:"WebPhone",marketing:"Social Media Boosters",rdp:"Cloud Servers & Apps"};
- const categoryKeys=["sms","rentals","dedicated","esim","proxies","hlr","webphone","marketing","rdp"];
+ const categoryLabels={all:"All products",sms:"SMS verification",rentals:"Long-term numbers",esim:"eSIM plans",proxies:"Mobile proxies",dedicated:"Dedicated numbers",hlr:"HLR lookup",webphone:"WebPhone",marketing:"Social Media Boosters",rdp:"Cloud Servers & Apps",hosting:"Hosting & SSL"};
+ const categoryKeys=["sms","rentals","dedicated","esim","proxies","hlr","webphone","marketing","rdp","hosting"];
  const params=new URLSearchParams(window.location.search);
  const requestedCategory=params.get("category");
  const requestedSearch=params.get("search")||params.get("q")||"";
@@ -900,6 +945,7 @@ html,body{background:var(--vfr-bg)!important}
    fallback
   };
  };
+ const cleanProxyLabel=value=>String(value??"").replace(/proxy[- ]?cheap/ig,"mobile proxy provider").replace(/supplier +catalogue/ig,"service catalogue").replace(/ {2,}/g," ").trim();
  const money=(cents,currency="USD")=>{
   const amount=Number(cents);
   if(!Number.isSafeInteger(amount)||amount<=0)return "Price unavailable";
@@ -919,7 +965,7 @@ html,body{background:var(--vfr-bg)!important}
   const priceOf=item=>Number(category==="marketing"?item.pricePer1000Minor:item.priceCents)||0;
   for(const [index,item] of items.entries()){
    let identity;
-   if(category==="sms") identity=[clean(item.name||item.title),clean(item.countryCode||item.country||catalogue?.country),String(item.id??item.poolLabel??index)];
+   if(category==="sms") identity=[clean(item.name||item.title),clean(item.countryCode||item.country||catalogue?.country)];
    else if(category==="rentals") identity=[clean(item.name||item.title),clean(item.countryCode||item.country||catalogue?.country)];
    else if(category==="esim") identity=[clean(item.title||item.name),item.unlimited?"unlimited":Number(item.dataGb)||0,Number(item.validityDays)||0,Boolean(item.capabilities?.voice),Boolean(item.capabilities?.sms),(Array.isArray(item.countries)?item.countries:[]).map(clean).sort().join(",")];
    else if(category==="proxies") identity=[clean(item.name),clean(item.type),Number(item.dataGb)||0,Number(item.durationDays)||0,clean(item.period),clean(item.country),clean(item.carrier),clean(item.region)];
@@ -965,6 +1011,12 @@ html,body{background:var(--vfr-bg)!important}
   // are sealed per response, so a second catalogue request may produce a
   // different token and cannot safely be used to look the card up again.
   const productDataAttribute=' data-product-json="'+esc(JSON.stringify(x))+'"';
+  if(category==="hosting"){
+   const specifications=Array.isArray(x.specifications)?x.specifications.join(" · "):"";
+   const description=String(x.description||"Prices include the VerifyFlow retail margin. Payment is followed by manual order fulfilment.");
+   return card("hosting",x.name||"VerifyFlow hosting service",String(x.category||"Hosting")+" · "+String(x.billingLabel||"one-time"),specifications||description,
+    x.priceCents,x.billingLabel||"before applicable tax",x.orderingEnabled===true?"AVAILABLE":"ORDERS PAUSED","USD","",key,productDataAttribute);
+  }
   if(category==="rdp"){
    const specs=[x.cpuCores?x.cpuCores+" vCPU":null,x.memoryMb?Math.round(x.memoryMb/1024*10)/10+" GB RAM":null,x.diskGb?x.diskGb+" GB NVMe":null,x.bandwidthTb?x.bandwidthTb+" TB transfer":null].filter(Boolean).join(" · ");
    const families=Array.isArray(x.osTemplates)?[...new Set(x.osTemplates.map(os=>String(os.family||"").toLowerCase()).filter(Boolean))]:[];
@@ -972,10 +1024,9 @@ html,body{background:var(--vfr-bg)!important}
    return card("rdp",x.title||"Cloudzy Cloud Server",specs||"Cloud server plan",(serverKinds.length?serverKinds.join(" · ")+" · ":"")+"Deploy Linux, Windows or a One-Click App through one Cloudzy server workflow.",x.priceCents,"from · live configuration quote before checkout",x.orderingEnabled?"AVAILABLE":"ORDERS PAUSED",x.currency,"",key,productDataAttribute);
   }
   if(category==="sms"){
-   const pool=String(x.poolLabel||"Supplier offer");
-   const title=(x.name||"SMS verification")+" · "+pool;
-   return card("sms",title,"One-time verification · "+String(catalogue.country||"us").toUpperCase()+" · "+pool,
-    "Receive an SMS code on a temporary number for this service. Availability is shown for this exact Bitcall pool.",
+   const title=x.name||"SMS verification";
+   return card("sms",title,"One-time verification · "+String(catalogue.country||"us").toUpperCase(),
+    "Receive an SMS code on a temporary number for this service. The lowest-priced available offer is shown.",
     x.priceCents,"per activation · before VAT/tax",x.orderingEnabled===false?"ORDERS PAUSED":x.available?"AVAILABLE":"OUT OF STOCK",x.currency,catalogue.country,key,productDataAttribute);
   }
   if(category==="esim"){
@@ -1000,8 +1051,8 @@ html,body{background:var(--vfr-bg)!important}
   if(category==="proxies"){
    if(x.catalogOnly===true){
     const planLabel=x.planName?" · "+x.planName:"";
-    return card("proxies",x.name||"Proxy-Cheap service","Proxy-Cheap catalogue"+planLabel,
-     x.description||"Supplier catalogue entry. A live configuration quote is not yet verified.",
+    return card("proxies",cleanProxyLabel(x.name||"Mobile proxy service"),"Mobile proxy options"+planLabel,
+     cleanProxyLabel(x.description||"Mobile proxy service. Choose a configuration to review its live price."),
      null,"Live price quote pending","ORDERS PAUSED","USD","",key,productDataAttribute);
    }
    const type=String(x.type||"shared").toLowerCase();
@@ -1204,7 +1255,9 @@ html,body{background:var(--vfr-bg)!important}
    // Published social booster services are always shown from the lowest retail
    // price per 1,000 to the highest. This is recalculated on every catalogue load,
    // so newly bulk-imported services automatically land in the right price order.
-   const orderedRows=["sms","rentals"].includes(category)
+   const orderedRows=category==="sms"
+    ? [...rows].sort((a,b)=>Number(a.priceCents||0)-Number(b.priceCents||0)||smsPopularity(a)-smsPopularity(b)||String(a.name||"").localeCompare(String(b.name||"")))
+    : category==="rentals"
     ? [...rows].sort((a,b)=>smsPopularity(a)-smsPopularity(b)||String(a.name||"").localeCompare(String(b.name||"")))
     : category==="rdp"
     ? [...rows].sort((a,b)=>Number(a.priceCents||0)-Number(b.priceCents||0)||String(a.title||a.name||"").localeCompare(String(b.title||b.name||"")))
@@ -1230,7 +1283,7 @@ html,body{background:var(--vfr-bg)!important}
        (!query||JSON.stringify(item).toLowerCase().includes(query)||(categoryLabels[category]||"").toLowerCase().includes(query));
     }).forEach(item=>results.push({category,item}));
   }
-  results.sort((a,b)=>a.category===b.category&&a.category==="sms"?smsPopularity(a.item)-smsPopularity(b.item):0);
+  results.sort((a,b)=>a.category===b.category&&a.category==="sms"?Number(a.item.priceCents||0)-Number(b.item.priceCents||0)||smsPopularity(a.item)-smsPopularity(b.item):0);
   if(!results.length){
    if(active==="esim"){
     empty("eSIM Coming soon","We are preparing eSIM plans for VerifyFlow. Listings and purchases will appear here when the service is ready.");
@@ -1355,14 +1408,14 @@ html,body{background:var(--vfr-bg)!important}
        imported.push({
         id:"proxycheap-catalog:"+serviceId+(planId?":"+planId:""),
         name:rawName+(planName?" · "+planName:""),
-        description:String(service.description||"Proxy-Cheap catalogue listing. Live setup and price quote are not yet verified."),
+        description:String(service.description||"Mobile proxy catalogue listing. Live setup and price quote are not yet verified."),
         type:"catalog_only",catalogOnly:true,serviceId,planId:planId||null,planName:planName||null,
         priceCents:null,available:false,orderingEnabled:false
        });
       }
      }
      data.sections.proxies={...(data.sections.proxies||{}),ok:true,items:[...existing,...imported],
-      message:imported.length?"Proxy-Cheap service families are listed. Purchase is enabled only for offers with verified setup and live pricing.":data.sections.proxies?.message||null};
+      message:imported.length?"Mobile proxy service families are listed. Purchase is enabled only for offers with verified setup and live pricing.":data.sections.proxies?.message||null};
     }
    } catch { /* Preserve the verified mobile-proxy offers if this catalogue request fails. */ }
    catalogue=data;
@@ -1398,7 +1451,7 @@ html,body{background:var(--vfr-bg)!important}
   const serviceLabel=item=>{
    if(category==="sms"||category==="rentals")return String(item.name||item.title||"Service");
    if(category==="esim")return String(item.title||item.name||"eSIM plan");
-   if(category==="proxies")return String(item.name||((String(item.type||"shared").toLowerCase()==="shared")?"Shared mobile proxy":"Dedicated mobile proxy"));
+   if(category==="proxies")return cleanProxyLabel(item.name||((String(item.type||"shared").toLowerCase()==="shared")?"Shared mobile proxy":"Dedicated mobile proxy"));
    return String(item.name||item.country||item.title||"Number");
   };
   const services=[...new Map(items.map(item=>[productKey(category,item),{key:productKey(category,item),label:serviceLabel(item)}])).values()]

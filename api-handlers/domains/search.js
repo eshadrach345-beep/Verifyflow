@@ -39,6 +39,21 @@ module.exports = async function handler(req, res) {
   if (!domain) return json(res, 400, { ok: false, error: "Enter a valid domain name, such as example.com." });
   if (!namesilo.configured()) return json(res, 503, { ok: false, configured: false, error: "Domain search is temporarily unavailable." });
   try {
+    const extension = domain.split(".").pop();
+    const prices = await namesilo.getPrices();
+    const extensionPrice = prices.filter(item => {
+      const tld = String(item.tld || "").trim().toLowerCase();
+      const suffix = tld.startsWith(".") ? tld : "." + tld;
+      return suffix.length > 1 && domain.endsWith(suffix);
+    }).sort((a, b) => String(b.tld || "").length - String(a.tld || "").length)[0];
+    const registrationSupported = !["us", "ca", "eu"].includes(extension) &&
+      Boolean(extensionPrice && Number(extensionPrice.registrationUsd) > 0);
+    if (!registrationSupported) {
+      return json(res, 200, {
+        ok: true, domain, available: null, status: "not_supported",
+        registrationSupported: false, supplierPriceUsd: null
+      });
+    }
     const reply = await namesilo.checkAvailability(domain);
     const availableRows = bucketDomains(reply?.available);
     const unavailableRows = bucketDomains(reply?.unavailable);
@@ -51,6 +66,7 @@ module.exports = async function handler(req, res) {
       ok: true,
       domain,
       available: status === "available" ? true : status === "unavailable" ? false : null,
+      registrationSupported: true,
       status,
       supplierPriceUsd: null
     });

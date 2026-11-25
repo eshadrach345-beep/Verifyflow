@@ -50,7 +50,7 @@ module.exports = async function handler(req, res) {
 
     // Resolve the exact extension price and recheck availability immediately before charging.
     if (["us", "ca", "eu"].includes(domain.split(".").pop())) {
-      return sendJson(res, 400, { ok: false, error: "This extension requires additional registry eligibility information that VerifyFlow does not collect yet. Choose another extension for now." });
+      return sendJson(res, 400, { ok: false, error: "Not yet supported on VerifyFlow. Choose an extension marked Supported in the domain catalogue." });
     }
     const prices = await namesilo.getPrices();
     const price = prices.filter(item => domain.endsWith(item.tld)).sort((a, b) => b.tld.length - a.tld.length)[0];

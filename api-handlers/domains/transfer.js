@@ -47,6 +47,8 @@ module.exports = async function handler(req, res) {
     if (!user) return sendJson(res, 401, { ok: false, error: "Please sign in before transferring a domain." });
     if (!namesilo.configured()) return sendJson(res, 503, { ok: false, error: "NameSilo is not configured." });
     domain = validDomain(body.domain);
+    const extension = domain.split(".").pop();
+    if (["us", "ca", "eu"].includes(extension)) return sendJson(res, 400, { ok: false, error: "This domain extension is not yet supported for VerifyFlow transfers." });
     const authCode = String(body.authCode || "").trim();
     const checkoutKey = String(body.checkoutKey || "");
     if (!domain || !authCode || authCode.length > 256 || /[\r\n]/.test(authCode) ||

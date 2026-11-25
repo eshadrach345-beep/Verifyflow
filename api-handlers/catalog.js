@@ -5,6 +5,7 @@ const { sealCatalogProductToken } = require("../lib/catalog-token");
 const fivesim = require("../lib/fivesim");
 const voidmob = require("../lib/voidmob");
 const proxycheap = require("../lib/proxycheap");
+const { listManualServices } = require("../lib/manual-services");
 
 function json(res, status, body, cacheControl = "private, no-store") {
   res.statusCode = status;
@@ -98,25 +99,43 @@ module.exports = async function handler(req, res) {
     const selectedCountry = countries.find(row => row.code === country);
     if (selectedCountry) {
       const offers = await fivesim.getOtpOffers(selectedCountry.providerCountry);
-      items = offers.map(offer => ({
+      // Collapse equivalent supplier pools into one customer-facing service.
+      // Keep the cheapest in-stock option; retain the supplier operator only
+      // inside the signed product token used by the server at purchase time.
+      const cheapestByService = new Map();
+      for (const offer of offers) {
+        const serviceName = String(offer.name || offer.product || "").trim();
+        const identity = serviceName.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+        if (!identity) continue;
+        const retailPriceCents = otpRetailPriceCents(offer.supplierPriceCents);
+        const availableCount = Math.max(0, Number(offer.availableCount) || 0);
+        const candidate = { offer, serviceName, retailPriceCents, availableCount };
+        const previous = cheapestByService.get(identity);
+        if (!previous ||
+            (availableCount > 0 && previous.availableCount <= 0) ||
+            ((availableCount > 0) === (previous.availableCount > 0) && retailPriceCents < previous.retailPriceCents) ||
+            ((availableCount > 0) === (previous.availableCount > 0) && retailPriceCents === previous.retailPriceCents && availableCount > previous.availableCount)) {
+          cheapestByService.set(identity, candidate);
+        }
+      }
+      items = [...cheapestByService.values()].map(({ offer, serviceName, retailPriceCents, availableCount }) => ({
         id: sealCatalogProductToken({
           provider: "fivesim", productType: "sms_otp",
           productId: offer.product, country,
           providerCountry: selectedCountry.providerCountry,
-          operator: offer.operator, productName: offer.name
+          operator: offer.operator, productName: serviceName
         }),
-        name: offer.name + " · " + offer.operator,
-        poolLabel: offer.operator,
+        name: serviceName,
         countryCode: country.toUpperCase(),
         countryName: selectedCountry.name,
-        available: offer.availableCount > 0,
-        availableCount: offer.availableCount,
-        deliveryRate: offer.deliveryRate,
+        available: availableCount > 0,
+        availableCount,
+        deliveryRate: Number(offer.deliveryRate) || 0,
         orderingEnabled: fivesimReady(),
         supportsVerificationMethods: false,
-        priceCents: otpRetailPriceCents(offer.supplierPriceCents),
+        priceCents: retailPriceCents,
         currency: "USD"
-      }));
+      })).sort((a, b) => a.priceCents - b.priceCents || a.name.localeCompare(b.name));
     } else {
       warnings.push("FiveSIM does not currently list OTP offers for this country.");
     }
@@ -203,6 +222,7 @@ module.exports = async function handler(req, res) {
   }
 
   const lockedMessage = "Offers are listed. Live purchases remain locked until payment and supplier fulfilment launch checks are confirmed.";
+  const manualServices = listManualServices();
   const body = {
     ok: true, country, updatedAt: new Date().toISOString(), currency: "USD",
     countries: countries.map(({ code, name }) => ({ code, name })),
@@ -214,9 +234,10 @@ module.exports = async function handler(req, res) {
       hlr: { ok: true, items: [], message: "Coming soon. HLR, MNP and number-type lookup are being prepared for VerifyFlow." },
       webphone: { ok: true, items: [], message: "Coming soon. The VerifyFlow WebPhone is being prepared." },
       proxies: { ok: true, items: proxyItems, message: proxyItems.length ? (proxyItems.some(item => item.orderingEnabled) ? null : lockedMessage) : "Mobile proxy offers are not currently available." },
-      dedicated: { ok: true, items: dedicatedItems, message: dedicatedItems.length ? "VoidMob monthly dedicated SMS number offers are listed." : "VoidMob has no dedicated SMS numbers listed at this time." }
+      dedicated: { ok: true, items: dedicatedItems, message: dedicatedItems.length ? "VoidMob monthly dedicated SMS number offers are listed." : "VoidMob has no dedicated SMS numbers listed at this time." },
+      hosting: { ok: true, items: manualServices, message: manualServices.length ? (manualServices.some(item => item.orderingEnabled) ? null : "Hosting and SSL prices are listed. Direct checkout will open after manual-fulfilment and live payment are enabled.") : "Hosting and SSL services are temporarily unavailable." }
     },
-    summary: { sms: items.length, rentals: rentalItems.length, esim: 0, proxies: proxyItems.length, dedicated: dedicatedItems.length, hlr: 0, webphone: 0 },
+    summary: { sms: items.length, rentals: rentalItems.length, esim: 0, proxies: proxyItems.length, dedicated: dedicatedItems.length, hosting: manualServices.length, hlr: 0, webphone: 0 },
     warnings
   };
   return json(res, 200, body, "public, s-maxage=30, stale-while-revalidate=120");
