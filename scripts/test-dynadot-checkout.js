@@ -246,6 +246,45 @@ async function main() {
     const afterDuplicate = await pool.query("SELECT balance_minor FROM vf_wallet_accounts WHERE user_id=$1", [userId]);
     assert.equal(Number(afterDuplicate.rows[0].balance_minor), 98800);
 
+    // Seed a previously completed Dynadot domain to authorize a renewal.
+    await pool.query(
+      "INSERT INTO vf_orders (id,user_id,order_number,provider,product_type,product_name,status,currency,subtotal_minor,total_minor,idempotency_key,checkout_key,metadata) " +
+      "VALUES ('00000000-0000-4000-8000-000000000777',$1,'VF-OWNED','dynadot','domain_registration','owned.com','completed','USD',1000,1000,'owned-idem','owned-checkout',$2::jsonb)",
+      [userId, JSON.stringify({ checkout: { productSnapshot: { domain: "owned.com" } } })]
+    );
+
+    const transfer = await submit(commerce.transfer, {
+      domain: "transfer.example.net",
+      authCode: "EPP-TEST-123",
+      checkoutKey: "checkout_transfer_order_0001"
+    });
+    assert.equal(transfer.status, 202);
+    assert.equal(transfer.body.status, "processing");
+    assert.equal(transferCalls, 1);
+    const transferOrder = await pool.query(
+      "SELECT provider,product_type,supplier_order_id,metadata FROM vf_orders WHERE product_name='transfer.example.net'"
+    );
+    assert.equal(transferOrder.rows[0].provider, "dynadot");
+    assert.equal(transferOrder.rows[0].product_type, "domain_transfer");
+    assert.equal(transferOrder.rows[0].supplier_order_id, "700002");
+    assert.equal(transferOrder.rows[0].metadata.checkout.supplierInput.authCode, undefined,
+      "transfer authorization codes must not be stored in order metadata");
+
+    const renewal = await submit(commerce.renew, {
+      domain: "owned.com",
+      years: 1,
+      checkoutKey: "checkout_renewal_order_0001"
+    });
+    assert.equal(renewal.status, 202);
+    assert.equal(renewal.body.status, "processing");
+    assert.equal(renewalCalls, 1);
+    const renewalOrder = await pool.query(
+      "SELECT provider,product_type,supplier_order_id FROM vf_orders WHERE product_name='owned.com' AND provider='dynadot' ORDER BY created_at DESC LIMIT 1"
+    );
+    assert.equal(renewalOrder.rows[0].provider, "dynadot");
+    assert.equal(renewalOrder.rows[0].product_type, "domain_renewal");
+    assert.equal(renewalOrder.rows[0].supplier_order_id, "700003");
+
     const rejected = await submit(commerce.purchase, {
       domain: "reject.example.net", years: 1, checkoutKey: "checkout_rejected_order_0001", contact
     });
