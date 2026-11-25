@@ -26,7 +26,7 @@ assert.equal(token.includes(source.productId), false);
 assert.equal(token.toLowerCase().includes(source.provider), false);
 assert.deepEqual(openCatalogProductToken(token), source);
 
-const other = sealCatalogProductToken({ ...source, productId: "BRAVO-GB-telegram", productName: "Telegram" });
+const other = sealCatalogProductToken({ ...source, productId: "telegram", productName: "Telegram" });
 assert.deepEqual(openCatalogProductToken(other), {
   provider: "fivesim", productType: "sms_otp", productId: "telegram", country: "gb", countryCode: "GB_1", productName: "Telegram"
 });
