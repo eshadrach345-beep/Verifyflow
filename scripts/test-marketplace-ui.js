@@ -34,7 +34,7 @@ const publicProxyQuote = fs.readFileSync("api-handlers/proxies/quote.js", "utf8"
 const accountPage = fs.readFileSync("account.html", "utf8");
 
 const categories = ["sms", "rentals", "dedicated", "esim", "hlr", "webphone", "marketing", "hosting"];
-assert.ok(dashboard.includes('data-catalog-tab="rdp"'), "Dashboard must expose the Cloudzy RDP category");
+assert.ok(!dashboard.includes('data-catalog-tab="rdp"') && !dashboard.includes('data-menu-category="rdp"'), "Unapproved Cloudzy RDP must not be exposed in customer navigation");
 assert.ok(checkout.includes('category === "rdp"') && checkout.includes('data-rdp-region') && checkout.includes('data-rdp-cycle'), "Cloudzy cards must configure region, OS and billing cycle through the unified server flow");
 assert.ok(accountPage.includes("data-rdp-autorenew") && accountPage.includes("Next renewal"), "RDP orders must expose renewal date and auto-renew controls");
 
@@ -354,7 +354,7 @@ assert.ok(dashboard.includes("all platforms shown") && dashboard.includes("rende
 assert.ok(checkout.includes('class="vf-smm-live-total"') && checkout.includes('Math.ceil(Number(product.price) * quantity / 1000)'), "SMM quantity changes must show the calculated total before checkout.");
 assert.ok(checkout.includes('if (category === "dedicated") return { type: "dedicated_number"') && checkout.includes('window.location.assign(data.checkoutUrl)'), "Dedicated-number cards must use the shared secure checkout redirect.");
 assert.ok(orderCreate.includes('productType || "") === "esim"') && orderCreate.includes("eSIM is coming soon") && orderCreate.includes("HLR lookup is coming soon"), "eSIM and HLR must be blocked from new checkout while Coming soon.");
-assert.ok(dashboard.includes('const categoryKeys=["sms","rentals","dedicated","esim","proxies","hlr","webphone","marketing","rdp","hosting"]') && dashboard.includes('if(active==="esim")') && dashboard.includes("eSIM Coming soon") && proxyCatalog.includes('esim: { ok: true, items: esimItems') && proxyCatalog.includes("Coming soon. We are preparing eSIM"), "eSIM must remain visible as Coming soon with no purchasable listings.");
+assert.ok(dashboard.includes('const categoryKeys=["sms","rentals","dedicated","esim","proxies","hlr","webphone","marketing","hosting"]') && dashboard.includes('if(active==="esim")') && dashboard.includes("eSIM Coming soon") && proxyCatalog.includes('esim: { ok: true, items: esimItems') && proxyCatalog.includes("Coming soon. We are preparing eSIM"), "eSIM must remain visible as Coming soon with no purchasable listings.");
 assert.ok(dashboard.includes('data-catalog-tab="hlr"') && dashboard.includes("HLR · Coming soon") && dashboard.includes('data-catalog-tab="webphone"') && dashboard.includes("WebPhone · Coming soon"), "HLR and WebPhone must be visible as Coming soon categories.");
 assert.ok(orderCreate.includes('checkoutUrl, paymentReference') && !orderCreate.includes('checkoutUrl: provider.checkoutUrl, paymentReference'), "The shared checkout response must use the initialized URL for Squad checkout.");
 assert.ok(orderCreate.includes("providerMessage") && orderCreate.includes("providerStatus"), "Payment failures must preserve safe provider diagnostics.");
