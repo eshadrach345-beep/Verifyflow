@@ -121,10 +121,10 @@ assert.ok(dashboard.includes('catalog-icon-no-tile') && dashboard.includes("back
   "Service logos must render without a white tile, frame, padding or shadow");
 assert.ok(dashboard.includes('"whatsapp","telegram","gmail"') &&
   dashboard.includes('const orderedRows=category==="sms"') &&
-  dashboard.includes('Number(a.priceCents||0)-Number(b.priceCents||0)||smsPopularity(a)-smsPopularity(b)') &&
+  dashboard.includes('smsPopularity(a)-smsPopularity(b)||Number(a.priceCents||0)-Number(b.priceCents||0)') &&
   dashboard.includes(': category==="rentals"') &&
   dashboard.includes('[...rows].sort((a,b)=>smsPopularity(a)-smsPopularity(b)'),
-  "OTP must sort by lowest price first with popularity as a tie-breaker; rentals retain popularity ordering");
+  "OTP must prioritize popular apps and use price as the secondary sort; rentals retain popularity ordering");
 assert.ok(checkout.includes("data-rental-selected-price") && dashboard.includes("Choose your rental period"), "Rental product cards must explain period selection");
 assert.ok(checkout.includes("data-rental-selected-price") && checkout.includes("updateRentalPrice"),
   "Rental card price must update immediately when its period is changed");
