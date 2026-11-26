@@ -122,6 +122,9 @@ async function mobileProxyRows() {
         items.push({
           id: token,
           name: customerName,
+          familyName: serviceName,
+          familyId: serviceId,
+          planName,
           description: trafficBased
             ? "Rotating proxy with a supplier-priced traffic allowance. Change the GB amount to see a fresh price."
             : "Static proxy package. The displayed price is a live quote for one IP and one month; quantity and term are configurable.",
