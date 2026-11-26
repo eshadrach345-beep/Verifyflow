@@ -1256,7 +1256,7 @@ html,body{background:var(--vfr-bg)!important}
    // price per 1,000 to the highest. This is recalculated on every catalogue load,
    // so newly bulk-imported services automatically land in the right price order.
    const orderedRows=category==="sms"
-    ? [...rows].sort((a,b)=>Number(a.priceCents||0)-Number(b.priceCents||0)||smsPopularity(a)-smsPopularity(b)||String(a.name||"").localeCompare(String(b.name||"")))
+    ? [...rows].sort((a,b)=>smsPopularity(a)-smsPopularity(b)||Number(a.priceCents||0)-Number(b.priceCents||0)||String(a.name||"").localeCompare(String(b.name||"")))
     : category==="rentals"
     ? [...rows].sort((a,b)=>smsPopularity(a)-smsPopularity(b)||String(a.name||"").localeCompare(String(b.name||"")))
     : category==="rdp"
@@ -1283,7 +1283,7 @@ html,body{background:var(--vfr-bg)!important}
        (!query||JSON.stringify(item).toLowerCase().includes(query)||(categoryLabels[category]||"").toLowerCase().includes(query));
     }).forEach(item=>results.push({category,item}));
   }
-  results.sort((a,b)=>a.category===b.category&&a.category==="sms"?Number(a.item.priceCents||0)-Number(b.item.priceCents||0)||smsPopularity(a.item)-smsPopularity(b.item):0);
+  results.sort((a,b)=>a.category===b.category&&a.category==="sms"?smsPopularity(a.item)-smsPopularity(b.item)||Number(a.item.priceCents||0)-Number(b.item.priceCents||0):0);
   if(!results.length){
    if(active==="esim"){
     empty("eSIM Coming soon","We are preparing eSIM plans for VerifyFlow. Listings and purchases will appear here when the service is ready.");
