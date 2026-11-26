@@ -77,3 +77,11 @@ CREATE INDEX IF NOT EXISTS vf_business_email_mailboxes_order_idx
 -- A mailbox address can belong to only one subscription on the same domain.
 CREATE UNIQUE INDEX IF NOT EXISTS vf_business_email_domain_address_uq
   ON vf_business_email_mailboxes(domain, email_address);
+
+-- Mailbox records contain encrypted customer credentials and must never be
+-- reachable through the Supabase Data API. VerifyFlow accesses these tables
+-- only from its trusted server-side PostgreSQL connection.
+ALTER TABLE public.vf_business_email_subscriptions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.vf_business_email_mailboxes ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.vf_business_email_subscriptions FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.vf_business_email_mailboxes FROM PUBLIC, anon, authenticated;
