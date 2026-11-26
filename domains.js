@@ -1,6 +1,7 @@
 (() => {
   const form = document.getElementById("vf-domain-search");
   const input = document.getElementById("vf-domain-input");
+  const extensionSelect = document.getElementById("vf-domain-extension");
   const submit = document.getElementById("vf-domain-submit");
   const status = document.getElementById("vf-domain-search-status");
   const result = document.getElementById("vf-domain-result");
@@ -71,19 +72,36 @@
       renewGate.textContent = domainOrderingEnabled ? "" : purchaseDisabledMessage;
       renewButton.textContent = domainOrderingEnabled ? "Renew with VerifyFlow wallet" : "Renewals temporarily paused";
       updatePurchaseState();
+      const popularExtensions = [".com", ".net", ".org", ".xyz", ".co", ".io", ".ai", ".app", ".site", ".online", ".store", ".dev"];
+      const extensionRows = data.items.filter(item => item.registrationSupported === true && Number(item.retailRegistrationUsd) > 0);
+      const byTld = new Map(extensionRows.map(item => [String(item.tld).toLowerCase(), item]));
+      const orderedTlds = [...popularExtensions.filter(tld => byTld.has(tld)), ...extensionRows.map(item => String(item.tld).toLowerCase()).filter(tld => !popularExtensions.includes(tld)).sort()];
+      extensionSelect.innerHTML = '<option value="">Suggest popular</option>' + orderedTlds.map(tld => '<option value="' + escapeHtml(tld) + '">' + escapeHtml(tld) + '</option>').join("");
       catalogue.innerHTML = '<div class="vf-domain-table-wrap"><table class="vf-domain-table"><thead><tr><th>Extension</th><th>Registration / year</th><th>Renewal / year</th><th>Transfer</th></tr></thead><tbody>' +
         data.items.map(item => {
+          const tld = String(item.tld || "").toLowerCase();
           const registration = item.registrationSupported === true && Number(item.retailRegistrationUsd) > 0
             ? money(item.retailRegistrationUsd) : "Not yet supported";
           const renewal = Number(item.retailRenewalUsd) > 0 ? money(item.retailRenewalUsd) : "Not yet supported";
           const transfer = item.transferSupported === true && Number(item.retailTransferUsd) > 0 ? money(item.retailTransferUsd) : "Not yet supported";
-          return '<tr><td>' + escapeHtml(item.tld) + '</td><td>' + registration + '</td><td>' + renewal + '</td><td>' + transfer + '</td></tr>';
+          const clickable = item.registrationSupported === true && Number(item.retailRegistrationUsd) > 0;
+          return '<tr><td>' + (clickable ? '<button type="button" class="vf-domain-tld-choice" data-domain-extension="' + escapeHtml(tld) + '">' + escapeHtml(tld) + '</button>' : escapeHtml(tld)) + '</td><td>' + registration + '</td><td>' + renewal + '</td><td>' + transfer + '</td></tr>';
         }).join("") +
-        '</tbody></table></div><p class="vf-domain-muted">Showing ' + data.count + ' extensions. Unsupported registration extensions are marked clearly. Prices refreshed ' + new Date(data.updatedAt).toLocaleString() + '.</p>';
+        '</tbody></table></div><p class="vf-domain-muted">Showing ' + data.count + ' extensions. Tap an extension to select it for your search. Prices refreshed ' + new Date(data.updatedAt).toLocaleString() + '.</p>';
     } catch (error) {
       catalogue.textContent = error.message || "Live domain prices are temporarily unavailable. Please try again later.";
     }
   }
+  catalogue.addEventListener("click", event => {
+    const choice = event.target.closest("[data-domain-extension]");
+    if (!choice) return;
+    const current = String(input.value || "").trim().toLowerCase().replace(/^https?:\/\//, "").split(/[/?#]/)[0];
+    const base = current.includes(".") ? current.slice(0, current.indexOf(".")) : current;
+    input.value = base;
+    extensionSelect.value = choice.dataset.domainExtension || "";
+    input.focus();
+    status.textContent = "Selected " + extensionSelect.value + ". Enter a name and search.";
+  });
   function updateRenewEstimate() {
     const domain = String(renewDomainInput.value || "").trim().toLowerCase();
     const item = domainPrices.filter(row => domain.endsWith(String(row.tld || "").toLowerCase()))
@@ -164,38 +182,60 @@
       transferButton.disabled = true;
     }
   });
+  function renderSearchResults(results) {
+    const rows = Array.isArray(results) ? results : [];
+    if (!rows.length) {
+      result.textContent = "No matching supported extensions could be checked. Choose another extension from the catalogue.";
+      selectedDomain = "";
+      updatePurchaseState();
+      return;
+    }
+    result.innerHTML = '<div class="vf-domain-search-results">' + rows.map(row => {
+      const available = row.status === "available";
+      const label = available ? "Available" : row.status === "unavailable" ? "Already registered" : row.status === "invalid" ? "Invalid" : "Could not verify";
+      const price = Number(row.retailPriceUsd || row.supplierPriceUsd || domainExtensionRow(row.domain)?.retailRegistrationUsd || 0);
+      return '<div class="vf-domain-search-option"><div><strong>' + escapeHtml(row.domain) + '</strong><div class="vf-domain-muted">' + label + (price > 0 ? ' · ' + money(price) + ' / first year' : '') + '</div></div><button type="button" data-select-domain="' + escapeHtml(row.domain) + '"' + (available ? '' : ' disabled') + '>' + (available ? 'Choose domain' : 'Unavailable') + '</button></div>';
+    }).join("") + '</div><p class="vf-domain-muted">Availability and price are rechecked at checkout. A search does not reserve a domain.</p>';
+    selectedDomain = "";
+    updatePurchaseState();
+  }
+  result.addEventListener("click", event => {
+    const choice = event.target.closest("[data-select-domain]");
+    if (!choice || choice.disabled) return;
+    selectedDomain = choice.dataset.selectDomain || "";
+    selectedCheckoutKey = selectedDomain ? crypto.randomUUID() : "";
+    result.querySelectorAll("[data-select-domain]").forEach(button => {
+      if (button === choice) { button.textContent = "Selected"; button.disabled = true; }
+      else if (button.dataset.selectDomain && !button.disabled) button.textContent = "Choose domain";
+    });
+    updatePurchaseState();
+    status.textContent = "Selected " + selectedDomain + ". Complete the registrant details below to continue.";
+    purchasePanel.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   form.addEventListener("submit", async event => {
     event.preventDefault();
-    const domain = input.value.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/$/, "");
+    const raw = input.value.trim().toLowerCase().replace(/^https?:\/\//, "").split(/[/?#]/)[0];
+    const full = raw.includes(".") ? raw : (extensionSelect.value ? raw + extensionSelect.value : "");
+    const requestName = full ? "" : raw;
+    if (!full && !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(requestName)) {
+      status.textContent = "Enter a valid domain name without spaces.";
+      return;
+    }
+    const params = full ? "domain=" + encodeURIComponent(full) : "name=" + encodeURIComponent(requestName);
+    const extensions = full ? [] : extensionSelect.value ? [extensionSelect.value] :
+      [".com", ".net", ".org", ".xyz", ".co", ".io", ".ai", ".app", ".site", ".online", ".store", ".dev"];
     submit.disabled = true;
-    status.textContent = "Checking live availability…";
+    status.textContent = full ? "Checking " + full + "…" : "Checking popular domain extensions…";
     result.textContent = "Checking live availability…";
+    selectedDomain = "";
+    updatePurchaseState();
     try {
-      const response = await fetch("/api/domains/search?domain=" + encodeURIComponent(domain), { cache: "no-store", headers: { Accept: "application/json" } });
+      const query = params + (extensions.length ? "&extensions=" + encodeURIComponent(extensions.join(",")) : "");
+      const response = await fetch("/api/domains/search?" + query, { cache: "no-store", headers: { Accept: "application/json" } });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.ok) throw new Error("Domain availability is temporarily unavailable. Please try again shortly.");
-      const supported = data.status === "available" && data.registrationSupported === true && (domainPrices.length ? registrationSupported(data.domain) : true);
-      const label = data.status === "not_supported" || (data.status === "available" && !supported) ? "Not yet supported" :
-        data.status === "available" ? "Available" : data.status === "unavailable" ? "Already registered / unavailable" :
-        data.status === "invalid" ? "Invalid domain name" : "Could not verify availability";
-      const explanation = data.status === "not_supported" || (data.status === "available" && !supported)
-        ? "VerifyFlow cannot register this extension yet. Please choose an extension marked Supported in the catalogue."
-        : "Confirm the final price and availability at checkout before registering. Search results do not reserve a domain.";
-      const extensionPrice = domainExtensionRow(data.domain);
-      const registrationPrice = Number(data.retailPriceUsd) > 0
-        ? Number(data.retailPriceUsd)
-        : Number(extensionPrice?.retailRegistrationUsd || 0);
-      const priceLine = data.status === "available" && data.registrationSupported === true && registrationPrice > 0
-        ? '<p class="vf-domain-price">VerifyFlow registration price: <strong>' + money(registrationPrice) + ' USD / first year</strong> before applicable VAT.</p>'
-        : "";
-      const checkoutLine = data.status === "available" && supported && !domainOrderingEnabled
-        ? '<p class="vf-domain-muted">The domain may be available at the price shown, but checkout is temporarily paused while payment and registrar launch checks are completed. No payment has been taken.</p>'
-        : "";
-      result.innerHTML = '<div class="vf-domain-result"><strong>' + escapeHtml(data.domain) + '</strong><span class="vf-domain-status">' + label + '</span></div><p class="vf-domain-muted">' + explanation + '</p>' + priceLine + checkoutLine;
-      selectedDomain = supported ? data.domain : "";
-      selectedCheckoutKey = selectedDomain ? crypto.randomUUID() : "";
-      updatePurchaseState();
-      status.textContent = data.status === "unknown" ? "We could not confirm availability. Please retry in a moment." : "Search completed.";
+      if (!response.ok || !data.ok) throw new Error(data.error || "Domain availability is temporarily unavailable. Please try again shortly.");
+      renderSearchResults(data.results || (data.domain ? [data] : []));
+      status.textContent = "Search completed. Choose an available domain to continue.";
     } catch (error) {
       result.textContent = error.message || "Domain availability could not be checked right now. Please try again.";
       status.textContent = "Domain search is temporarily unavailable. Please try again shortly.";
