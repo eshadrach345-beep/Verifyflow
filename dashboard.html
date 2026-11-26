@@ -874,8 +874,8 @@ html,body{background:var(--vfr-bg)!important}
  const ordersPanel=document.getElementById("customer-orders");
  const ordersList=document.getElementById("orders-list");
  const ordersCount=document.getElementById("orders-count");
- const categoryLabels={all:"All products",sms:"SMS verification",rentals:"Long-term numbers",esim:"eSIM plans",proxies:"Mobile proxies",dedicated:"Dedicated numbers",hlr:"HLR lookup",webphone:"WebPhone",marketing:"Social Media Boosters",rdp:"Cloud Servers & Apps",hosting:"Hosting & SSL"};
- const categoryKeys=["sms","rentals","dedicated","esim","proxies","hlr","webphone","marketing","rdp","hosting"];
+ const categoryLabels={all:"All products",sms:"SMS verification",rentals:"Long-term numbers",esim:"eSIM plans",proxies:"Mobile proxies",dedicated:"Dedicated numbers",hlr:"HLR lookup",webphone:"WebPhone",marketing:"Social Media Boosters",hosting:"Hosting & SSL"};
+ const categoryKeys=["sms","rentals","dedicated","esim","proxies","hlr","webphone","marketing","hosting"];
  const params=new URLSearchParams(window.location.search);
  const requestedCategory=params.get("category");
  const requestedSearch=params.get("search")||params.get("q")||"";
@@ -891,7 +891,7 @@ html,body{background:var(--vfr-bg)!important}
  tabs.forEach(tab=>{const selected=tab.dataset.catalogTab===active;tab.classList.toggle("is-active",selected);tab.setAttribute("aria-selected",String(selected));});
 
  const esc=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
- const icons={sms:"✉",rentals:"◉",esim:"⌁",proxies:"◎",dedicated:"▣",hlr:"⌕",webphone:"☎",marketing:"✦",rdp:"▣"};
+ const icons={sms:"✉",rentals:"◉",esim:"⌁",proxies:"◎",dedicated:"▣",hlr:"⌕",webphone:"☎",marketing:"✦"};
  const appBrands=[
   ["whatsapp","whatsapp.com"],["telegram","telegram.org"],["google","google.com"],["gmail","gmail.com"],
   ["instagram","instagram.com"],["facebook","facebook.com"],["tiktok","tiktok.com"],["discord","discord.com"],
