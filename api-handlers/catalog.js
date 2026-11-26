@@ -50,32 +50,53 @@ function proxycheapReady() {
 async function mobileProxyRows() {
   const raw = await proxycheap.getServices();
   const services = proxyServiceRows(raw);
-  const mobile = services.filter(service =>
-    String(service?.id || service?.serviceId || "").toLowerCase() === "rotating-mobile"
-  );
   const items = [];
-  for (const service of mobile) {
-    const serviceId = String(service.id || service.serviceId);
+  const skipped = [];
+  for (const service of services) {
+    const serviceId = String(service?.id || service?.serviceId || "").trim();
+    if (!serviceId) continue;
+    const serviceName = String(service.label || service.name || serviceId)
+      .replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
     const plans = Array.isArray(service.plans) && service.plans.length ? service.plans : [null];
     for (const plan of plans) {
       const planId = plan?.id || plan?.planId || null;
-      await proxycheap.getSetup(serviceId, planId || undefined);
-      const config = proxycheap.buildMobileConfig({ traffic: 1 }, planId || undefined);
-      const priced = await proxycheap.getPrice(serviceId, config);
-      const quote = proxycheap.quotePrice(priced);
-      const customerPlanName = "VerifyFlow Mobile Proxy · Package " + (items.length + 1);
-      items.push({
-        id: sealCatalogProductToken({
+      const planName = plan ? String(plan.label || plan.name || planId || "").trim() : "";
+      const trafficBased = ["rotating-mobile", "rotating-residential"].includes(serviceId.toLowerCase());
+      const configInput = trafficBased ? { traffic: 1 } : { quantity: 1, months: 1 };
+      try {
+        await proxycheap.getSetup(serviceId, planId || undefined);
+        const config = proxycheap.buildProxyConfig(serviceId, configInput, planId || undefined);
+        const rawPrice = await proxycheap.getPrice(serviceId, config);
+        const quote = proxycheap.quotePrice(rawPrice);
+        const customerName = serviceName + (planName ? " · " + planName : "");
+        const token = sealCatalogProductToken({
           provider: "proxycheap", productType: "mobile_proxy", productId: serviceId,
-          planId: planId || undefined, productName: customerPlanName
-        }),
-        name: customerPlanName,
-        type: "shared", dataGb: 1, durationDays: 0, period: "traffic-based",
-        priceCents: quote.salePriceCents, pricePerGbCents: quote.salePriceCents,
-        currency: "USD", available: proxycheapReady(), orderingEnabled: proxycheapReady()
-      });
+          planId: planId || undefined, productName: customerName
+        });
+        items.push({
+          id: token,
+          name: customerName,
+          description: trafficBased
+            ? "Rotating proxy with a supplier-priced traffic allowance. Change the GB amount to see a fresh price."
+            : "Static proxy package. The displayed price is a live quote for one IP and one month; quantity and term are configurable.",
+          type: trafficBased ? "shared" : "dedicated_standard",
+          dataGb: trafficBased ? 1 : null,
+          durationDays: 0,
+          period: trafficBased ? "traffic-based" : "1 month",
+          priceCents: quote.salePriceCents,
+          pricePerGbCents: trafficBased ? quote.salePriceCents : null,
+          proxyConfig: config,
+          currency: "USD",
+          available: true,
+          orderingEnabled: proxycheapReady()
+        });
+      } catch (error) {
+        skipped.push(serviceId + (planId ? ":" + planId : "") + ":" + (error.code || "QUOTE_UNAVAILABLE"));
+        console.warn("[catalog/proxycheap-option]", serviceId, planId || "default", error.code || "QUOTE_UNAVAILABLE");
+      }
     }
   }
+  if (skipped.length) console.warn("[catalog/proxycheap-skipped]", JSON.stringify({ count: skipped.length, options: skipped.slice(0, 12) }));
   return items;
 }
 function validCountry(value) {
@@ -214,10 +235,10 @@ module.exports = async function handler(req, res) {
   if (process.env.PROXYCHEAP_API_KEY && process.env.PROXYCHEAP_API_SECRET) {
     try {
       proxyItems.push(...await mobileProxyRows());
-      if (!proxyItems.length) warnings.push("No supported VerifyFlow mobile proxy package is currently available.");
+      if (!proxyItems.length) warnings.push("Proxy-Cheap did not return any configurations that passed live setup and pricing checks.");
     } catch (error) {
       console.error("[catalog/proxycheap]", JSON.stringify({ code: error.code || "PROXYCHEAP_CATALOGUE_ERROR", status: error.status || null, message: error.providerMessage || null }));
-      warnings.push("Mobile proxy offers are temporarily unavailable.");
+      warnings.push("Proxy-Cheap proxy offers are temporarily unavailable.");
     }
   }
 
