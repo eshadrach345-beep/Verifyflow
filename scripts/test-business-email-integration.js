@@ -159,6 +159,8 @@ function testPersistedIntegrationGuards() {
   const business = read("lib/business-email.js");
   const checkout = read("api-handlers/orders/create.js");
   const migration = read("db/migrations/025_business_email.sql");
+  const readiness = read("lib/launch-readiness.js");
+  const domainIndexMigration = read("db/migrations/033_business_email_domain_order_index.sql");
   const routes = read("api/index.js");
 
   const handoff = fulfilment.indexOf('if (job.provider === "openprovider" && job.product_type === "business_email")');
@@ -176,6 +178,9 @@ function testPersistedIntegrationGuards() {
   assert.ok(fulfilment.includes('mail.verifyflow.us.ci'));
   assert.ok(business.includes("OPENPROVIDER_SEAT_ORDER_RESPONSE_UNCLEAR"));
   assert.ok(migration.includes("vf_business_email_domain_address_uq"));
+  assert.ok(domainIndexMigration.includes("CREATE INDEX IF NOT EXISTS vf_business_email_subscriptions_domain_order_idx"));
+  assert.ok(domainIndexMigration.includes("ON public.vf_business_email_subscriptions (domain_order_id)"));
+  assert.ok(readiness.includes('"033_business_email_domain_order_index"'));
   assert.match(migration, /ALTER TABLE public\.vf_business_email_subscriptions ENABLE ROW LEVEL SECURITY/);
   assert.match(migration, /ALTER TABLE public\.vf_business_email_mailboxes ENABLE ROW LEVEL SECURITY/);
   assert.match(migration, /REVOKE ALL ON TABLE public\.vf_business_email_subscriptions FROM PUBLIC, anon, authenticated/);
