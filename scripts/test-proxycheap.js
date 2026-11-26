@@ -21,6 +21,16 @@ async function main() {
   try {
     delete require.cache[require.resolve("../lib/proxycheap")];
     const pc = require("../lib/proxycheap");
+
+    const checkoutSource = require("node:fs").readFileSync(require("node:path").join(__dirname, "../api-handlers/orders/create.js"), "utf8");
+    const proxyGate = checkoutSource.indexOf('if (process.env.VERCEL_ENV === "production" && (', checkoutSource.indexOf('} else if (productType === "mobile_proxy")'));
+    const proxyQuote = checkoutSource.indexOf("const supplierQuote = await proxycheap.getPrice", proxyGate);
+    const walletOrderCreation = checkoutSource.indexOf("createWalletOrder({", proxyGate);
+    assert.ok(proxyGate >= 0 && proxyQuote > proxyGate && walletOrderCreation > proxyQuote,
+      "Proxy-Cheap readiness gate and live supplier quote must run before wallet payment is taken");
+    assert.ok(checkoutSource.includes('process.env.PROXYCHEAP_FULFILMENT_ENABLED !== "true"'));
+    assert.ok(checkoutSource.includes('process.env.PROXYCHEAP_AUTOBUY_CONFIRMED !== "true"'));
+    assert.ok(checkoutSource.includes("!process.env.PROXYCHEAP_API_KEY || !process.env.PROXYCHEAP_API_SECRET"));
     const services = await pc.getServices();
     assert.equal(services.items[0].id, "rotating-mobile");
     const existingMockFetch = global.fetch;
