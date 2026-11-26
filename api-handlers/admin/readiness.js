@@ -1,6 +1,6 @@
 "use strict";
 
-const { getPool, getSessionUser, sendJson } = require("../../lib/auth");
+const { getPool, getDatabaseUrl, getSessionUser, sendJson } = require("../../lib/auth");
 const { REQUIRED_TABLES, buildLaunchChecks } = require("../../lib/launch-readiness");
 
 function adminEmails() {
@@ -29,7 +29,10 @@ module.exports = async function handler(req, res) {
     }
 
     const database = { connected: false, tables: [], migrations: [] };
-    if (process.env.SUPABASE_DATABASE_URL || process.env.SUPABASE_POSTGRES_URL || process.env.DATABASE_URL) {
+    // Use the same Supabase-first resolver as the application database pool. This
+    // keeps readiness aligned with the actual connection source and prevents a
+    // false "database unavailable" result when only the direct Supabase URL is set.
+    if (getDatabaseUrl()) {
       let client;
       try {
         client = await getPool().connect();
