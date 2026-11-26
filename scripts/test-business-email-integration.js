@@ -9,6 +9,7 @@ const namesilo = require("../lib/namesilo");
 
 const liveEnv = {
   SQUAD_ENVIRONMENT: "LIVE",
+  VERIFYFLOW_BUSINESS_EMAIL_ENABLED: "true",
   VERIFYFLOW_LIVE_ORDERS_ENABLED: "true",
   OPENPROVIDER_API_URL: "https://api.openprovider.eu/v1",
   OPENPROVIDER_USERNAME: "test-user",
@@ -17,7 +18,7 @@ const liveEnv = {
   OPENPROVIDER_MAILBOX_RETAIL_PRICE_MINOR: "700",
   NAMESILO_API_KEY: "test-namesilo-key",
   SUPABASE_JWT_SECRET: "test-supabase-jwt-secret-that-is-long-enough",
-  NEXT_PUBLIC_WEBMAIL_URL: "https://mail.example.test"
+  NEXT_PUBLIC_WEBMAIL_URL: "https://mail.verifyflow.us.ci"
 };
 
 async function testVerifiedPaymentGate() {
@@ -39,11 +40,29 @@ async function testVerifiedPaymentGate() {
 
 function testFulfilmentGate() {
   assert.equal(fulfilmentEnabledForOrder("openprovider", {}, liveEnv, "business_email"), true);
+  assert.equal(fulfilmentEnabledForOrder("openprovider", {}, { ...liveEnv, VERIFYFLOW_BUSINESS_EMAIL_ENABLED: "false" }, "business_email"), false);
+  assert.equal(fulfilmentEnabledForOrder("openprovider", {}, { ...liveEnv, NEXT_PUBLIC_WEBMAIL_URL: "https://verifyflow.us.ci" }, "business_email"), false);
+  assert.equal(fulfilmentEnabledForOrder("openprovider", {}, { ...liveEnv, NEXT_PUBLIC_WEBMAIL_URL: "https://mail.example.test" }, "business_email"), false);
   assert.equal(fulfilmentEnabledForOrder("openprovider", {}, liveEnv, "rdp_server"), false);
   assert.equal(fulfilmentEnabledForOrder("openprovider", { sandboxTest: true }, liveEnv, "business_email"), false);
   assert.equal(fulfilmentEnabledForOrder("openprovider", { noFulfilment: true }, liveEnv, "business_email"), false);
   assert.equal(fulfilmentEnabledForOrder("openprovider", {}, { ...liveEnv, OPENPROVIDER_MAILBOX_RETAIL_PRICE_MINOR: "" }, "business_email"), false);
   assert.equal(fulfilmentEnabledForOrder("openprovider", {}, { ...liveEnv, SQUAD_ENVIRONMENT: "SANDBOX" }, "business_email"), false);
+}
+
+function testBrandedWebmailUrl() {
+  const previous = process.env.NEXT_PUBLIC_WEBMAIL_URL;
+  try {
+    process.env.NEXT_PUBLIC_WEBMAIL_URL = "https://verifyflow.us.ci";
+    assert.equal(businessEmail.webmailUrl(), "", "the storefront URL must not be accepted as webmail");
+    process.env.NEXT_PUBLIC_WEBMAIL_URL = "https://mail.example.test";
+    assert.equal(businessEmail.webmailUrl(), "", "an unapproved hostname must not be accepted");
+    process.env.NEXT_PUBLIC_WEBMAIL_URL = "https://mail.verifyflow.us.ci";
+    assert.equal(businessEmail.webmailUrl(), "https://mail.verifyflow.us.ci");
+  } finally {
+    if (previous === undefined) delete process.env.NEXT_PUBLIC_WEBMAIL_URL;
+    else process.env.NEXT_PUBLIC_WEBMAIL_URL = previous;
+  }
 }
 
 function testDkimNormalization() {
@@ -151,6 +170,9 @@ function testPersistedIntegrationGuards() {
     checkout.includes("'paid', 'wallet', NOW()"));
   assert.ok(business.includes('["autodiscover", "autoconfig"]'));
   assert.ok(business.includes("mail.op-email.eu"));
+  assert.ok(business.includes('process.env.VERIFYFLOW_BUSINESS_EMAIL_ENABLED === "true"'));
+  assert.ok(fulfilment.includes('env.VERIFYFLOW_BUSINESS_EMAIL_ENABLED === "true"'));
+  assert.ok(fulfilment.includes('mail.verifyflow.us.ci'));
   assert.ok(business.includes("OPENPROVIDER_SEAT_ORDER_RESPONSE_UNCLEAR"));
   assert.ok(migration.includes("vf_business_email_domain_address_uq"));
   assert.ok(routes.includes('"business-email/overview"') && routes.includes('"business-email/password"'));
@@ -159,6 +181,7 @@ function testPersistedIntegrationGuards() {
 async function main() {
   await testVerifiedPaymentGate();
   testFulfilmentGate();
+  testBrandedWebmailUrl();
   testDkimNormalization();
   await testOpenproviderQueueIsIdempotent();
   await testNameSiloDnsHelpers();
