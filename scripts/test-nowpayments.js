@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const { createHmac } = require("node:crypto");
 const { verifyIpnSignature } = require("../lib/nowpayments");
 const webhookSource = require("node:fs").readFileSync("api-handlers/payments/nowpayments-webhook.js", "utf8");
+const nowpaymentsSource = require("node:fs").readFileSync("lib/nowpayments.js", "utf8");
 const walletSource = require("node:fs").readFileSync("lib/wallet.js", "utf8");
 const depositSource = require("node:fs").readFileSync("api-handlers/wallet/deposit.js", "utf8");
 const paymentReturnSource = require("node:fs").readFileSync("payment-return.html", "utf8");
@@ -29,6 +30,8 @@ assert.equal(verifyIpnSignature(payload, signature), true);
 assert.equal(verifyIpnSignature(payload, signature.toUpperCase()), true);
 assert.equal(verifyIpnSignature(payload, "0".repeat(128)), false);
 assert.equal(verifyIpnSignature(payload, ""), false);
+assert.ok(nowpaymentsSource.includes("signal: AbortSignal.timeout(15000)"),
+  "NOWPayments invoice creation must time out instead of hanging a wallet checkout");
 assert.ok(webhookSource.includes('type: "reversal"'));
 assert.ok(webhookSource.includes('referenceType: "wallet_topup_reversal"'));
 assert.ok(webhookSource.includes('topup.status === "paid"'));
