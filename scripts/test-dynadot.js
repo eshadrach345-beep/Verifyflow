@@ -6,7 +6,7 @@ const { createHmac } = require("node:crypto");
 async function main() {
   process.env.DYNADOT_API_KEY = "test-api-key";
   process.env.DYNADOT_API_SECRET = "test-api-secret";
-  process.env.DYNADOT_API_BASE_URL = "https://api.dynadot.com";
+  process.env.DYNADOT_API_BASE_URL = "https://api.dynadot.com/unexpected-prefix";
   process.env.DYNADOT_MODE = "production";
   const originalFetch = global.fetch;
   const calls = [];
@@ -103,8 +103,10 @@ async function main() {
     process.env.DYNADOT_MODE = "sandbox";
     process.env.DYNADOT_SANDBOX_API_KEY = "sandbox-api-key";
     process.env.DYNADOT_SANDBOX_API_SECRET = "sandbox-api-secret";
+    process.env.DYNADOT_SANDBOX_API_BASE_URL = "https://api-sandbox.dynadot.com/unexpected-prefix";
     await dynadot.searchDomain("sandbox.example.com");
     assert.equal(calls[8].url.origin, "https://api-sandbox.dynadot.com");
+    assert.equal(calls[8].url.pathname, "/restful/v2/domains/sandbox.example.com/search");
     assert.equal(calls[8].options.headers.Authorization, "Bearer sandbox-api-key");
     process.env.DYNADOT_MODE = "production";
     await dynadot.getDomainRecords("example.com");
