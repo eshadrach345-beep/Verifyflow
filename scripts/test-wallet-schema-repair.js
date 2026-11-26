@@ -41,8 +41,8 @@ assert.ok(account.includes("accountReturnTo") && account.includes("window.locati
 
 assert.ok(refundReversal.includes("balance_minor >= 0"));
 assert.match(walletPaymentProvider, /DROP CONSTRAINT IF EXISTS vf_payments_provider_check/);
-assert.match(walletPaymentProvider, /CHECK \(provider IN \(\x27monnify\x27, \x27squad\x27, \x27nowpayments\x27, \x27wallet\x27\)\)/);
-assert.ok(readiness.includes(\x27"026_wallet_payment_provider"\x27), "wallet payment provider migration must remain launch-required");
+assert.ok(walletPaymentProvider.includes("CHECK (provider IN ('monnify', 'squad', 'nowpayments', 'wallet'))"));
+assert.ok(readiness.includes('"026_wallet_payment_provider"'), "wallet payment provider migration must remain launch-required");
 assert.ok(refundReversal.includes("DROP CONSTRAINT"));
 assert.ok(currentSchema.includes("CREATE TABLE IF NOT EXISTS vf_cloudzy_servers"));
 assert.ok(currentSchema.includes("vf_cloudzy_servers_renewal_due_idx"));
