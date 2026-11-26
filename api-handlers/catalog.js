@@ -86,15 +86,20 @@ function proxyPublicPlanName(planId, index) {
 async function mobileProxyRows() {
   const raw = await proxycheap.getServices();
   const services = proxyServiceRows(raw);
-  const items = [];
-  const skipped = [];
-  for (const service of services) {
+  const choices = services.flatMap(service => {
     const serviceId = String(service?.id || service?.serviceId || "").trim();
-    if (!serviceId) continue;
-    const serviceName = proxyPublicServiceName(serviceId);
+    if (!serviceId) return [];
     const plans = Array.isArray(service.plans) && service.plans.length ? service.plans : [null];
-    for (let planIndex = 0; planIndex < plans.length; planIndex++) {
-      const plan = plans[planIndex];
+    return plans.map((plan, planIndex) => ({ serviceId, serviceName: proxyPublicServiceName(serviceId), plan, planIndex }));
+  });
+  const results = new Array(choices.length);
+  const skipped = [];
+  let nextIndex = 0;
+  async function quoteNext() {
+    while (true) {
+      const index = nextIndex++;
+      if (index >= choices.length) return;
+      const { serviceId, serviceName, plan, planIndex } = choices[index];
       const planId = plan?.id || plan?.planId || null;
       const planName = plan ? proxyPublicPlanName(planId, planIndex) : "";
       const trafficBased = ["rotating-mobile", "rotating-residential"].includes(serviceId.toLowerCase());
@@ -119,7 +124,7 @@ async function mobileProxyRows() {
           provider: "proxycheap", productType: "mobile_proxy", productId: serviceId,
           planId: planId || undefined, productName: customerName
         });
-        items.push({
+        results[index] = {
           id: token,
           name: customerName,
           familyName: serviceName,
@@ -127,7 +132,7 @@ async function mobileProxyRows() {
           planName,
           description: trafficBased
             ? "Rotating proxy with a supplier-priced traffic allowance. Change the GB amount to see a fresh price."
-            : "Static proxy package. The displayed price is a live quote for one IP and one month; quantity and term are configurable.",
+            : "Static proxy package. The displayed price is a live quote for one IP and one month; quantity, term and supported location choices are configurable.",
           type: trafficBased ? "shared" : "dedicated_standard",
           dataGb: trafficBased ? 1 : null,
           durationDays: 0,
@@ -139,15 +144,16 @@ async function mobileProxyRows() {
           currency: "USD",
           available: true,
           orderingEnabled: proxycheapReady()
-        });
+        };
       } catch (error) {
         skipped.push(serviceId + (planId ? ":" + planId : "") + ":" + (error.code || "QUOTE_UNAVAILABLE"));
         console.warn("[catalog/proxycheap-option]", serviceId, planId || "default", error.code || "QUOTE_UNAVAILABLE");
       }
     }
   }
+  await Promise.all(Array.from({ length: Math.min(4, choices.length) }, () => quoteNext()));
   if (skipped.length) console.warn("[catalog/proxycheap-skipped]", JSON.stringify({ count: skipped.length, options: skipped.slice(0, 12) }));
-  return items;
+  return results.filter(Boolean);
 }
 function validCountry(value) {
   const code = String(value || "").trim().toLowerCase();
