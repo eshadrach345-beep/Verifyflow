@@ -166,6 +166,7 @@ function testPersistedIntegrationGuards() {
   assert.ok(handoff >= 0 && genericState > handoff, "Business Email must bypass the generic supplier-state mapper after persisting its own DNS state");
   assert.ok(fulfilment.includes('!row.verified_at || !["squad", "nowpayments", "wallet"].includes(String(row.payment_provider || "").toLowerCase())'));
   assert.ok(checkout.includes('if (productType === "business_email")') &&
+    checkout.includes("if (!businessEmail.fulfilmentConfigured())") &&
     checkout.includes('persistCheckoutSelection(client, { userId: user.id, orderId, quote })') &&
     checkout.includes("'paid', 'wallet', NOW()"));
   assert.ok(business.includes('["autodiscover", "autoconfig"]'));

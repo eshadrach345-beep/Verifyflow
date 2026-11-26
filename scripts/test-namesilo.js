@@ -60,6 +60,31 @@ async function main() {
       error => error.code === "NAMESILO_INVALID_RENEWAL_TERM"
     );
     assert.ok(calls.every(call => call.url.searchParams.get("key") === "namesilo-unit-test-key"));
+
+    global.fetch = async () => new Response(JSON.stringify({
+      reply: { code: 500, detail: "temporary supplier failure" }
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+    await assert.rejects(
+      () => namesilo.transferDomain({ domain: "example.com", authCode: "test-auth-code" }),
+      error => error.code === "NAMESILO_500" && error.providerCode === 500 &&
+        error.outcomeUnknown === true && error.status >= 500 && namesilo.isOutcomeUnknown(error)
+    );
+
+    global.fetch = async () => new Response(JSON.stringify({
+      reply: { code: 400, detail: "invalid request" }
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+    await assert.rejects(
+      () => namesilo.transferDomain({ domain: "example.com", authCode: "test-auth-code" }),
+      error => error.code === "NAMESILO_400" && error.providerCode === 400 &&
+        error.outcomeUnknown === false && error.status === 422 && !namesilo.isOutcomeUnknown(error)
+    );
+
+    global.fetch = async () => new Response("temporary upstream error", { status: 503 });
+    await assert.rejects(
+      () => namesilo.renewDomain({ domain: "example.com", years: 1 }),
+      error => error.code === "NAMESILO_HTTP_503" && error.httpStatus === 503 &&
+        error.outcomeUnknown === true && namesilo.isOutcomeUnknown(error)
+    );
     console.log("NameSilo API tests passed (transfer availability, base64 EPP handling, transfer status, domain info and renewal term validation).");
   } finally {
     global.fetch = originalFetch;
