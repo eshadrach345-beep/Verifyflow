@@ -11,6 +11,8 @@ const routes = {
   "proxies/quote": require("../api-handlers/proxies/quote"),
   "webhooks/proxycheap": require("../api-handlers/webhooks/proxycheap"),
   "admin/proxycheap-probe": require("../api-handlers/admin/proxycheap-probe"),
+  "admin/openprovider-probe": require("../api-handlers/admin/openprovider-probe"),
+  "admin/telegram-test": require("../api-handlers/admin/telegram-test"),
   "admin/webcall-config": async function webcallConfig(req, res) {
     const { getSessionUser, sendJson } = require("../lib/auth");
     if (req.method !== "GET") {
