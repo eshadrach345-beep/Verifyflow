@@ -23,6 +23,13 @@ async function main() {
     const pc = require("../lib/proxycheap");
 
     const checkoutSource = require("node:fs").readFileSync(require("node:path").join(__dirname, "../api-handlers/orders/create.js"), "utf8");
+    const probeSource = require("node:fs").readFileSync(require("node:path").join(__dirname, "../api-handlers/admin/proxycheap-probe.js"), "utf8");
+    assert.ok(probeSource.includes("const raw = await pc.getServices();"),
+      "The admin probe must verify the authenticated Proxy-Cheap REST catalogue.");
+    assert.ok(probeSource.includes("catch (balanceError)") && probeSource.includes("balanceErrorCode"),
+      "An optional balance endpoint failure must not hide a successful supplier API authentication.");
+    assert.ok(!probeSource.includes("Promise.all([pc.getServices(), pc.getBalance()])"),
+      "The optional balance lookup must not be able to fail the primary connectivity check.");
     const proxyGate = checkoutSource.indexOf('if (process.env.VERCEL_ENV === "production" && (', checkoutSource.indexOf('} else if (productType === "mobile_proxy")'));
     const proxyQuote = checkoutSource.indexOf("const supplierQuote = await proxycheap.getPrice", proxyGate);
     const walletOrderCreation = checkoutSource.indexOf("createWalletOrder({", proxyGate);

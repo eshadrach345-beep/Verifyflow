@@ -26,14 +26,26 @@ module.exports = async function handler(req, res) {
     const user = await getSessionUser(req);
     if (!user) return sendJson(res, 401, { ok: false, error: "Please sign in." });
     if (!isAdmin(user)) return sendJson(res, 403, { ok: false, error: "Not authorized." });
-    const [raw, account] = await Promise.all([pc.getServices(), pc.getBalance()]);
+    // The authenticated services request is the primary connectivity check.
+    // Balance is an additional diagnostic; a balance-endpoint error must not
+    // falsely mark valid API credentials as disconnected.
+    const raw = await pc.getServices();
+    let account = null;
+    let balanceErrorCode = null;
+    try {
+      account = await pc.getBalance();
+    } catch (balanceError) {
+      balanceErrorCode = String(balanceError?.code || "PROXYCHEAP_BALANCE_UNAVAILABLE").slice(0, 80);
+    }
     const balance = Number(account?.balance);
     return sendJson(res, 200, {
-      ok: true, configured: true, serviceCount: serviceRows(raw).length,
+      ok: true, configured: true, authenticated: true,
+      serviceCount: serviceRows(raw).length,
       balance: Number.isFinite(balance) ? balance : null,
       balanceAvailable: Number.isFinite(balance),
+      ...(balanceErrorCode ? { balanceErrorCode } : {}),
       currency: null,
-      note: "Balance is returned in the supplier account's native unit; the API response does not identify a currency."
+      note: "The authenticated catalogue request succeeded. Balance is optional and is shown only when its endpoint returns a numeric value."
     });
   } catch (error) {
     console.error("[admin/proxycheap-probe]", error.code || "PROXYCHEAP_PROBE_FAILED");

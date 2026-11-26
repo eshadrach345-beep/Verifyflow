@@ -30,6 +30,9 @@ const client = require("../lib/openprovider");
   });
   assert.equal(calls.length, 2, "first authenticated API request should log in once");
   assert.equal(calls[0].url, "https://api.openprovider.eu/v1/auth/login");
+  assert.deepEqual(JSON.parse(calls[0].options.body), {
+    username: "unit-test-user", password: "unit-test-password", ip: "0.0.0.0"
+  }, "Openprovider login must include the documented client IP field.");
   assert.equal(calls[1].url, "https://api.openprovider.eu/v1/mailcow/domains");
   assert.equal(calls[1].options.headers.Authorization, "Bearer test-bearer-token");
 
