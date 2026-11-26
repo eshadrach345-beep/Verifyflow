@@ -9,6 +9,7 @@ function makeEnv(overrides = {}) {
     SQUAD_API_BASE_URL: "https://sandbox-api-d.squadco.com",
     SQUAD_WEBHOOK_URL: "https://verifyflow.us.ci/api/payments/squad-webhook",
     VERIFYFLOW_LIVE_ORDERS_ENABLED: "true",
+    NAMESILO_API_KEY: "namesilo-key-present",
     PROXYCHEAP_API_KEY: "proxy-key-present",
     PROXYCHEAP_API_SECRET: "proxy-secret-present",
     PROXYCHEAP_WEBHOOK_SECRET: "proxy-webhook-secret-present",
@@ -51,6 +52,11 @@ assert.ok(REQUIRED_MIGRATIONS.includes("022_proxycheap_webhook_events"));
 assert.ok(REQUIRED_MIGRATIONS.includes("023_restore_current_rdp_wallet_schema"));
 assert.ok(REQUIRED_MIGRATIONS.includes("026_wallet_payment_provider"));
 assert.ok(REQUIRED_MIGRATIONS.includes("026_manual_hosting_ssl_checkout"));
+assert.ok(REQUIRED_MIGRATIONS.includes("025_business_email"));
+assert.ok(REQUIRED_MIGRATIONS.includes("031_prelaunch_index_maintenance"));
+assert.ok(REQUIRED_TABLES.includes("vf_business_email_subscriptions"));
+assert.ok(REQUIRED_TABLES.includes("vf_business_email_mailboxes"));
+assert.equal(get(complete, "namesilo_api").status, "review");
 assert.ok(REQUIRED_TABLES.includes("vf_proxycheap_webhook_events"));
 assert.equal(get(complete, "cloudzy_api"), undefined, "Cloudzy readiness checks are omitted when the service is not approved");
 assert.equal(get(complete, "business_email").status, "optional", "Business Email is optional until branded webmail SSL is approved");
@@ -121,6 +127,7 @@ const incomplete = buildLaunchChecks({}, { connected: false, tables: [], migrati
 assert.equal(get(incomplete, "database").status, "needs_action");
 assert.equal(get(incomplete, "schema").status, "needs_action");
 assert.equal(get(incomplete, "squad_credentials").status, "needs_action");
+assert.equal(get(incomplete, "namesilo_api").status, "needs_action");
 assert.equal(get(incomplete, "proxycheap_api").status, "needs_action");
 assert.equal(get(incomplete, "proxycheap_autobuy").status, "needs_action");
 assert.equal(get(incomplete, "proxycheap_webhook").status, "needs_action");
@@ -137,6 +144,7 @@ assert.equal(noSecretsReturned.includes("jap-key-present"), false);
 assert.equal(noSecretsReturned.includes("proxy-key-present"), false);
 assert.equal(noSecretsReturned.includes("proxy-secret-present"), false);
 assert.equal(noSecretsReturned.includes("proxy-webhook-secret-present"), false);
+assert.equal(noSecretsReturned.includes("namesilo-key-present"), false);
 assert.equal(noSecretsReturned.includes("squad-secret-present"), false);
 assert.equal(configuredNoSecretsReturned.includes("cloudzy-token-present"), false);
 assert.equal(JSON.stringify(configuredOperations).includes("fivesim-key-present"), false);
