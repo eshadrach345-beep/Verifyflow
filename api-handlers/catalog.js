@@ -47,6 +47,42 @@ function proxycheapReady() {
     process.env.PROXYCHEAP_FULFILMENT_ENABLED === "true" &&
     process.env.PROXYCHEAP_AUTOBUY_CONFIRMED === "true";
 }
+function proxyChoiceRows(value) {
+  if (Array.isArray(value)) return value.map(item => {
+    if (typeof item === "string" || typeof item === "number") return { id: String(item), label: String(item) };
+    if (!item || typeof item !== "object") return null;
+    const id = item.id ?? item.code ?? item.value ?? item.name ?? item.label;
+    if (id == null || id === "") return null;
+    return { id: String(id), label: String(item.label ?? item.name ?? item.value ?? id),
+      region: item.region ? String(item.region) : undefined,
+      isps: Array.isArray(item.isps) ? item.isps.map(String) : undefined };
+  }).filter(Boolean);
+  if (value && typeof value === "object") return Object.entries(value).map(([id, item]) => ({
+    id: String(id), label: String(item?.label || item?.name || id),
+    isps: Array.isArray(item?.isps) ? item.isps.map(String) : undefined
+  }));
+  return [];
+}
+function proxyChoiceMap(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value).map(([country, rows]) => [String(country).toUpperCase(), proxyChoiceRows(rows)]));
+}
+function proxyPublicServiceName(serviceId) {
+  const names = {
+    "dedicated-mobile": "Static Mobile Proxy",
+    "rotating-mobile": "Rotating Mobile Proxy",
+    "rotating-residential": "Rotating Residential Proxy",
+    "static-datacenter-ipv4": "Static Datacenter IPv4 Proxy",
+    "static-datacenter-ipv6": "Static Datacenter IPv6 Proxy",
+    "static-residential-ipv4": "Static Residential IPv4 Proxy",
+    "static-residential-ipv6": "Static Residential IPv6 Proxy"
+  };
+  return names[String(serviceId || "").toLowerCase()] || "Proxy Service";
+}
+function proxyPublicPlanName(planId, index) {
+  const names = { basic: "Basic", standard: "Standard", premium: "Premium", dedicated: "Dedicated" };
+  return names[String(planId || "").toLowerCase()] || "Package " + (index + 1);
+}
 async function mobileProxyRows() {
   const raw = await proxycheap.getServices();
   const services = proxyServiceRows(raw);
@@ -55,16 +91,26 @@ async function mobileProxyRows() {
   for (const service of services) {
     const serviceId = String(service?.id || service?.serviceId || "").trim();
     if (!serviceId) continue;
-    const serviceName = String(service.label || service.name || serviceId)
-      .replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
+    const serviceName = proxyPublicServiceName(serviceId);
     const plans = Array.isArray(service.plans) && service.plans.length ? service.plans : [null];
-    for (const plan of plans) {
+    for (let planIndex = 0; planIndex < plans.length; planIndex++) {
+      const plan = plans[planIndex];
       const planId = plan?.id || plan?.planId || null;
-      const planName = plan ? String(plan.label || plan.name || planId || "").trim() : "";
+      const planName = plan ? proxyPublicPlanName(planId, planIndex) : "";
       const trafficBased = ["rotating-mobile", "rotating-residential"].includes(serviceId.toLowerCase());
       const configInput = trafficBased ? { traffic: 1 } : { quantity: 1, months: 1 };
       try {
-        await proxycheap.getSetup(serviceId, planId || undefined);
+        const setup = await proxycheap.getSetup(serviceId, planId || undefined);
+        const proxySetup = {
+          countries: proxyChoiceRows(setup?.countries),
+          regions: proxyChoiceMap(setup?.regions),
+          cities: proxyChoiceMap(setup?.cities),
+          isps: proxyChoiceMap(setup?.isps)
+        };
+        if (!proxySetup.countries.length) {
+          const inferred = [...new Set([...Object.keys(proxySetup.regions), ...Object.keys(proxySetup.cities), ...Object.keys(proxySetup.isps)])];
+          proxySetup.countries = inferred.map(code => ({ id: code, label: code }));
+        }
         const config = proxycheap.buildProxyConfig(serviceId, configInput, planId || undefined);
         const rawPrice = await proxycheap.getPrice(serviceId, config);
         const quote = proxycheap.quotePrice(rawPrice);
@@ -86,6 +132,7 @@ async function mobileProxyRows() {
           priceCents: quote.salePriceCents,
           pricePerGbCents: trafficBased ? quote.salePriceCents : null,
           proxyConfig: config,
+          proxySetup,
           currency: "USD",
           available: true,
           orderingEnabled: proxycheapReady()
