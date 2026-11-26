@@ -17,7 +17,7 @@ const liveEnv = {
   OPENPROVIDER_RESELLER_HANDLE: "TEST-HANDLE",
   OPENPROVIDER_MAILBOX_RETAIL_PRICE_MINOR: "700",
   NAMESILO_API_KEY: "test-namesilo-key",
-  SUPABASE_JWT_SECRET: "test-supabase-jwt-secret-that-is-long-enough",
+  BUSINESS_EMAIL_ENCRYPTION_KEY: "test-business-email-encryption-key-that-is-long-enough",
   NEXT_PUBLIC_WEBMAIL_URL: "https://mail.verifyflow.us.ci"
 };
 
@@ -162,6 +162,7 @@ function testPersistedIntegrationGuards() {
   const readiness = read("lib/launch-readiness.js");
   const domainIndexMigration = read("db/migrations/033_business_email_domain_order_index.sql");
   const routes = read("api/index.js");
+  const customerPage = read("business-email.js");
 
   const handoff = fulfilment.indexOf('if (job.provider === "openprovider" && job.product_type === "business_email")');
   const genericState = fulfilment.indexOf("let supplierData = result.supplierData;", handoff);
@@ -186,6 +187,9 @@ function testPersistedIntegrationGuards() {
   assert.match(migration, /REVOKE ALL ON TABLE public\.vf_business_email_subscriptions FROM PUBLIC, anon, authenticated/);
   assert.match(migration, /REVOKE ALL ON TABLE public\.vf_business_email_mailboxes FROM PUBLIC, anon, authenticated/);
   assert.ok(routes.includes('"business-email/overview"') && routes.includes('"business-email/password"'));
+  assert.ok(customerPage.includes("data-reveal-mailbox") &&
+    customerPage.includes('"/api/business-email/password"'),
+    "customers must be able to securely retrieve their mailbox credentials from their account page");
 }
 
 async function main() {
