@@ -129,7 +129,17 @@ async function main() {
       error => error.code === "DYNADOT_DNS_RECORDS_INVALID");
     await dynadot.getAccountInfo();
     assert.equal(calls[11].url.pathname, "/restful/v2/accounts/info");
-    console.log("Dynadot API client tests passed (HMAC signatures, auth, search, TLD pricing, register, transfer, renewal and DNS read/append request construction).");
+
+    global.fetch = async () => new Response(JSON.stringify({ message: "Unauthorized", code: 401 }), {
+      status: 401, headers: { "Content-Type": "application/json" }
+    });
+    await assert.rejects(
+      dynadot.getAccountInfo(),
+      error => error.status === 401 &&
+        error.code === "DYNADOT_HTTP_401" &&
+        error.rawBody === JSON.stringify({ message: "Unauthorized", code: 401 })
+    );
+    console.log("Dynadot API client tests passed (HMAC signatures, auth, raw provider error capture, search, TLD pricing, register, transfer, renewal and DNS read/append request construction).");
   } finally {
     global.fetch = originalFetch;
   }
