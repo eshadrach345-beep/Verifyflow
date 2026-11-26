@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict");
 const businessEmail = require("../lib/business-email");
 
-process.env.SUPABASE_JWT_SECRET = "business-email-test-secret-with-enough-entropy";
+process.env.BUSINESS_EMAIL_ENCRYPTION_KEY = "business-email-test-secret-with-enough-entropy";
 const encrypted = businessEmail.encryptPassword("Strong!Mailbox2026");
 assert.notEqual(encrypted.ciphertext, "Strong!Mailbox2026");
 assert.equal(businessEmail.decryptPassword({

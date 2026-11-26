@@ -70,7 +70,7 @@ const businessEmailReady = buildLaunchChecks(makeEnv({
   OPENPROVIDER_RESELLER_HANDLE: "RESELLER",
   OPENPROVIDER_MAILBOX_RETAIL_PRICE_MINOR: "700",
   NAMESILO_API_KEY: "namesilo-key",
-  SUPABASE_JWT_SECRET: "supabase-secret-that-is-long-enough",
+  BUSINESS_EMAIL_ENCRYPTION_KEY: "business-email-encryption-key-that-is-long-enough",
   NEXT_PUBLIC_WEBMAIL_URL: "https://mail.verifyflow.us.ci"
 }), readyDatabase());
 assert.equal(get(businessEmailReady, "business_email").status, "review");

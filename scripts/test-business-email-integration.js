@@ -17,7 +17,7 @@ const liveEnv = {
   OPENPROVIDER_RESELLER_HANDLE: "TEST-HANDLE",
   OPENPROVIDER_MAILBOX_RETAIL_PRICE_MINOR: "700",
   NAMESILO_API_KEY: "test-namesilo-key",
-  SUPABASE_JWT_SECRET: "test-supabase-jwt-secret-that-is-long-enough",
+  BUSINESS_EMAIL_ENCRYPTION_KEY: "test-business-email-encryption-key-that-is-long-enough",
   NEXT_PUBLIC_WEBMAIL_URL: "https://mail.verifyflow.us.ci"
 };
 
@@ -162,6 +162,7 @@ function testPersistedIntegrationGuards() {
   const readiness = read("lib/launch-readiness.js");
   const domainIndexMigration = read("db/migrations/033_business_email_domain_order_index.sql");
   const routes = read("api/index.js");
+  const customerPage = read("business-email.js");
 
   const handoff = fulfilment.indexOf('if (job.provider === "openprovider" && job.product_type === "business_email")');
   const genericState = fulfilment.indexOf("let supplierData = result.supplierData;", handoff);
@@ -177,6 +178,8 @@ function testPersistedIntegrationGuards() {
   assert.ok(fulfilment.includes('env.VERIFYFLOW_BUSINESS_EMAIL_ENABLED === "true"'));
   assert.ok(fulfilment.includes('mail.verifyflow.us.ci'));
   assert.ok(business.includes("OPENPROVIDER_SEAT_ORDER_RESPONSE_UNCLEAR"));
+  assert.ok(fulfilment.includes("env.BUSINESS_EMAIL_ENCRYPTION_KEY"), "Openprovider fulfilment must use the dedicated mailbox encryption key");
+  assert.ok(!fulfilment.includes("env.SUPABASE_JWT_SECRET"), "Openprovider fulfilment must not depend on the Supabase JWT signing secret");
   assert.ok(migration.includes("vf_business_email_domain_address_uq"));
   assert.ok(domainIndexMigration.includes("CREATE INDEX IF NOT EXISTS vf_business_email_subscriptions_domain_order_idx"));
   assert.ok(domainIndexMigration.includes("ON public.vf_business_email_subscriptions (domain_order_id)"));
@@ -186,6 +189,9 @@ function testPersistedIntegrationGuards() {
   assert.match(migration, /REVOKE ALL ON TABLE public\.vf_business_email_subscriptions FROM PUBLIC, anon, authenticated/);
   assert.match(migration, /REVOKE ALL ON TABLE public\.vf_business_email_mailboxes FROM PUBLIC, anon, authenticated/);
   assert.ok(routes.includes('"business-email/overview"') && routes.includes('"business-email/password"'));
+  assert.ok(customerPage.includes("data-reveal-mailbox") &&
+    customerPage.includes('"/api/business-email/password"'),
+    "customers must be able to securely retrieve their mailbox credentials from their account page");
 }
 
 async function main() {
