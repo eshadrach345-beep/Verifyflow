@@ -24,7 +24,8 @@ function parseWebhookTimestamp(value) {
   const d = new Date(value); return Number.isNaN(d.getTime()) ? null : d;
 }
 function verifySignature({ key, secret, pathAndQuery, requestId, rawBody, signature }) {
-  if (!key || !secret || !requestId || !signature) return false;
+  // Dynadot explicitly allows X-Request-ID to be absent; sign an empty field in that case.
+  if (!key || !secret || !signature) return false;
   const message = [key, pathAndQuery, requestId, rawBody.toString("utf8")].join("\n");
   const expected = Buffer.from(createHmac("sha256", secret).update(message, "utf8").digest("base64"));
   const received = Buffer.from(String(signature));
