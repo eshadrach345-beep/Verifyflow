@@ -1,151 +1,138 @@
 # VerifyFlow
 
-VerifyFlow is a customer-facing marketplace for SMS verification, long-term number rentals, dedicated numbers, eSIM data and mobile proxies.
+VerifyFlow is a customer-facing digital-services marketplace deployed at **https://verifyflow.us.ci**.
 
-## Customer flow
+This README describes the current implementation. Historical providers and database migrations may still appear in source history; they are not active launch integrations.
 
-1. A customer signs in and chooses a product from the live supplier catalogue.
-2. VerifyFlow re-checks the supplier price on the server. Browser-submitted prices are never trusted.
-3. The server saves an order, a supplier-price snapshot and a payment record, then requests a hosted Monnify checkout in USD.
-4. The Monnify return page and webhook both verify the transaction directly with Monnify. The webhook signature is checked in LIVE mode.
-5. Only a verified, correctly priced and correctly denominated payment can create a durable fulfilment job for the supplier saved with the product.
-6. The supplier request uses a permanent per-order idempotency key. Supplier order ID, status, cost and service details are saved against the order.
-7. Customers see their orders in their account and can refresh a pending supplier status. The admin dashboard shows sales, estimated supplier costs, queue status and jobs requiring attention.
+## Current architecture
 
-The fixed NGN 100 sandbox test page remains a payment integration test only. Its order metadata explicitly prevents service fulfilment.
+- **Runtime:** Node.js 22 on Vercel; one API router at `api/index.js`.
+- **Database:** Supabase PostgreSQL. Neon is not used. The application prefers `SUPABASE_DATABASE_URL`, then `SUPABASE_POSTGRES_URL_NON_POOLING`, followed by legacy PostgreSQL fallbacks. Keep the Production values pointed at the VerifyFlow Supabase project.
+- **Customer orders:** paid from the customer's VerifyFlow USD wallet. Supplier orders are created only after the wallet payment is committed and the supplier-specific purchase gates pass.
+- **Wallet funding:** Squad and NOWPayments. Monnify is retired and is not an active payment provider.
+- **Domain registrar:** NameSilo. Dynadot is retired.
+- **Core service suppliers:** FiveSIM (SMS OTP), VoidMob (long-term and dedicated numbers), Proxy-Cheap (mobile proxies), and JustAnotherPanel (social media services).
+- **Optional Business Email:** Openprovider, with NameSilo DNS support. Checkout remains disabled until the branded mailbox/webmail flow is verified and deliberately enabled.
+- **Manual services:** hosting and SSL orders, where enabled, are routed to the VerifyFlow admin fulfilment queue rather than automatically purchased from an unconfigured supplier.
+- **Retired / disabled integrations:** Bitcall is not used for new products or purchases. Cloudzy RDP is disabled. eSIM and HLR checkout are unavailable. Keep historical migrations for auditability; do not re-enable a retired provider by restoring an old environment variable.
 
-## Database setup
+## Local validation
 
-The application requires PostgreSQL (Neon is supported). Configure `DATABASE_URL` as a server-side environment variable, then run:
+Install dependencies and run the full project validation:
 
-~~~bash
+```bash
 npm install
-npm run db:migrate
 npm run check
-~~~
+```
 
-The migrator applies numbered migrations in order. Migrations 003 and 004 create the supplier fulfilment queue and per-customer checkout idempotency index. Migration 005 adds database-backed authentication rate limits that work across serverless instances. Apply all numbered migrations before enabling customer checkout or payment flows. Never put database credentials in browser code or send them in chat.
+The production migration command is run by the Vercel install hook only when `VERCEL_ENV=production`. To apply migrations manually against the intended Supabase database:
 
-Authentication attempts are throttled in PostgreSQL by hashed IP/email buckets: sign-in allows up to 8 attempts per email in 15 minutes, and registration allows up to 3 attempts per email per hour. The request IP has a separate, higher limit. Raw email addresses and IPs are not stored in the rate-limit table. Set an optional random `VERIFYFLOW_RATE_LIMIT_PEPPER` on VerifyFlow to make the bucket hashes unique to this deployment.
+```bash
+npm run db:migrate
+```
 
-## Monnify setup
+Migrations are tracked in `vf_schema_migrations` and applied transactionally. Do not point the migrator at Neon or another database. Preview deployments intentionally skip production database migrations.
 
-Set these server-side Vercel environment variables for customer account email:
+## Payments and webhooks
 
-- `RESEND_API_KEY`
-- `VERIFYFLOW_EMAIL_FROM` (for example, `VerifyFlow <accounts@your-verified-domain.com>`)
-- `PUBLIC_APP_URL` (your final HTTPS domain)
+Wallet top-ups are initiated through the selected payment provider:
 
-Set these server-side Vercel environment variables for Monnify:
+- **Squad webhook:** `https://verifyflow.us.ci/api/payments/squad-webhook`
+- **NOWPayments IPN:** `https://verifyflow.us.ci/api/webhooks/nowpayments`
 
-- `MONNIFY_API_KEY`
-- `MONNIFY_SECRET_KEY`
-- `MONNIFY_CONTRACT_CODE`
-- `MONNIFY_ENVIRONMENT=SANDBOX` for testing
+Squad webhook requests are verified using the `x-squad-encrypted-body` signature header. NOWPayments IPNs are verified using `x-nowpayments-sig` and the configured IPN secret. The handlers check the payment reference, currency and amount against the saved transaction before crediting a wallet or marking an order paid. Duplicate events are protected by database uniqueness/idempotency controls.
 
-Configure Monnify's Transaction Completion webhook URL as:
+Orders themselves are wallet-only; customers must fund their wallet before checkout. Do not configure Monnify callbacks or treat Monnify credentials as part of the active payment path.
 
-~~~text
-https://verifyflow-five.vercel.app/api/payments/webhook
-~~~
+## Supplier integrations
 
-The existing NGN 100 sandbox page uses a dedicated test order and never submits a supplier purchase.
+All supplier credentials must remain server-side in Vercel environment variables. Never place them in browser assets, commit them to source control, or send them in chat.
 
-### USD / international checkout
+### NameSilo
 
-Supplier catalogue prices are in USD, so retail checkout requests a USD card transaction. Monnify must enable USD international payments on this particular merchant account before `MONNIFY_INTERNATIONAL_ENABLED=true` is set. This capability is not assumed to be enabled. Monnify's current documentation says international USD checkout is available to customers in 150+ countries, but supports Mastercard only and requires activation under Settings > Contract Setup. The international USD settlement documentation states T+3 settlement and a 15% rolling reserve held for 90 days. Monnify's current pricing help lists a 4% international-card collection fee; verify the applicable fee and reserve terms in your own merchant contract. These costs are not included in VerifyFlow's displayed gross-margin estimate.
+NameSilo is the only active domain registrar. The app uses `NAMESILO_API_KEY` for the domain catalogue, availability lookup, registration, transfer, renewal and DNS operations that are enabled in the relevant flow. Catalogue and availability have been exercised as read-only checks; a paid domain transaction has not been used as a deployment test.
 
-Do not switch `MONNIFY_ENVIRONMENT` to LIVE until Monnify has approved VerifyFlow's actual business model and product categories in writing, live credentials are installed, the webhook is configured, and payment/fulfilment/refund tests have passed. Live payments are also guarded by `MONNIFY_LIVE_ENABLED=true` and `MONNIFY_PRODUCT_APPROVAL_CONFIRMED=true`. Retail order creation in LIVE additionally requires `VERIFYFLOW_LIVE_ORDERS_ENABLED=true`.
+### Proxy-Cheap
 
-Sandbox webhook notifications may omit the production signature; every referenced transaction is still verified server-to-server. LIVE webhook requests require HMAC-SHA512 signature validation.
+The Proxy-Cheap REST client uses `PROXYCHEAP_API_KEY` and `PROXYCHEAP_API_SECRET` in the documented `X-Api-Key` and `X-Api-Secret` request headers. It loads services and plans, retrieves setup fields, obtains a fresh price, and submits an order only after the Production purchase gate passes.
 
-## VoidMob supplier setup
+The Production purchase flags are `PROXYCHEAP_FULFILMENT_ENABLED` and `PROXYCHEAP_AUTOBUY_CONFIRMED`. Both must remain deliberately enabled for this supplier; the global `VERIFYFLOW_LIVE_ORDERS_ENABLED` gate and `SQUAD_ENVIRONMENT=LIVE` are also required. The checkout handler obtains a fresh supplier quote before debiting a customer's wallet.
 
-Set `VOIDMOB_API_KEY` as a server-side Vercel environment variable. The key must have the required Buy permission for the products VerifyFlow intends to supply. Set a conservative per-order spend cap and rolling daily spend cap in the VoidMob key/account settings. Never expose the key in browser code, logs, source files or chat.
+Proxy-Cheap status can be refreshed by the customer through the supplier REST API. Signed webhooks at `https://verifyflow.us.ci/api/webhooks/proxycheap` are an optional push-update enhancement for maintenance, status and bandwidth events; they are not required for the basic customer status-refresh path. When enabled, configure `PROXYCHEAP_WEBHOOK_SECRET` and the supported events. The webhook handler validates the event name, event ID, raw-body signature and duplicate event ID before updating stored proxy status.
 
-The catalogue endpoint only reads product prices and stock. Actual purchases are separate POST requests and debit the prepaid VoidMob balance. VerifyFlow supports these legitimate connectivity services:
+### Other active service suppliers
 
-- SMS verification (VoidMob currently supplies US numbers for this category)
-- Long-term number rentals (US numbers, supported terms only)
-- Dedicated numbers (countries shown as in stock by VoidMob)
-- eSIM plans
-- Mobile proxy plans
+- **FiveSIM:** `FIVESIM_API_KEY`; automatic fulfilment uses `FIVESIM_FULFILMENT_ENABLED=true` and `FIVESIM_AUTOBUY_CONFIRMED=true` after the provider account, pricing, funding and OTP lifecycle are checked.
+- **VoidMob:** `VOIDMOB_API_KEY`; automatic fulfilment uses `VOIDMOB_FULFILMENT_ENABLED=true` and `VOIDMOB_AUTOBUY_CONFIRMED=true` for supported long-term and dedicated number products.
+- **JustAnotherPanel:** `JUSTANOTHERPANEL_API_KEY`; product listings are managed from the protected Admin product manager. Auto-fulfilment uses its two supplier-specific fulfilment confirmation flags.
 
-Supplier auto-purchasing is disabled unless both of these server-side Vercel variables are explicitly set after the owner has configured the VoidMob Buy permission and spending limits:
+Supplier balances must be funded and monitored separately from customer wallet balances. Do not send a second purchase when the supplier result is unknown; reconcile the original request first.
 
-- `VOIDMOB_FULFILMENT_ENABLED=true`
-- `VOIDMOB_AUTOBUY_CONFIRMED=true`
+## Openprovider Business Email
 
-Do not set these flags just to test the website. Tests use mocked supplier responses and do not debit the VoidMob balance. When these flags are off, verified customer orders can be queued for admin review but no supplier purchase is sent.
+The Openprovider API client uses the v1 base URL `https://api.openprovider.eu/v1`, obtains a short-lived bearer token through `POST /auth/login`, and uses that token for Mailcow API requests. The login request includes the documented `username`, `password` and `ip` fields.
 
-For launch, set `MONNIFY_INTERNATIONAL_ENABLED=true` only after the merchant account has actually been enabled for the relevant USD checkout route. Keep the application in SANDBOX while testing; the supplier auto-buy flags are independent of Monnify's environment.
+Required server-side configuration includes:
 
-## Social marketing supplier connections
+- `OPENPROVIDER_API_URL`
+- `OPENPROVIDER_USERNAME`
+- `OPENPROVIDER_PASSWORD`
+- `OPENPROVIDER_RESELLER_HANDLE`
+- `BUSINESS_EMAIL_ENCRYPTION_KEY`
+- `NEXT_PUBLIC_WEBMAIL_URL` set to the branded HTTPS webmail hostname
+- `NAMESILO_API_KEY` for domain DNS work
+- `OPENPROVIDER_MAILBOX_RETAIL_PRICE_MINOR`
 
-Peakerr and JustAnotherPanel are connected through their standard SMM API v2 endpoints. Set these server-side Vercel environment variables:
+The branded webmail hostname is `https://mail.verifyflow.us.ci`. The HTTPS certificate has been checked separately. The authenticated read-only admin probe is `GET /api/admin/openprovider-probe`; it checks the API login and mailbox-domain inventory without creating domains or mailboxes.
 
-- `PEAKERR_API_KEY`
-- `JUSTANOTHERPANEL_API_KEY`
+Business Email checkout is controlled by `VERIFYFLOW_BUSINESS_EMAIL_ENABLED` and must remain disabled until the API probe, actual mailbox creation/assignment, customer login, password delivery, and send/receive tests are complete. Quantity-based checkout supports separate mailbox prefixes for each purchased mailbox; do not re-use one address for multiple seats.
 
-The supplier keys remain on the server. The protected Admin page at `/admin.html` includes **Social Media Boosters — Product Manager**. It loads the supplier service catalogues, lets the owner select the exact supplier and service ID, set a storefront product name/platform/description, and set a USD retail price per 1,000. Saving a product stores it in PostgreSQL and publishes it through `/api/marketing-catalog`; only saved active products appear on the public website. The customer enters the destination URL and quantity, and the server recalculates the total from the saved retail price and checks the supplier's minimum/maximum quantity before creating checkout.
+## Operations and admin probes
 
-The supplier service rate and wallet currency are retained as reported account data for reference; they do not set the customer-facing retail price. Keep the retail price and service selection under owner control. The server sends the saved supplier service ID, target link and quantity to the selected provider after verified payment. Provider API errors and uncertain outcomes are recorded in the fulfilment queue; an uncertain request must be checked in the supplier dashboard before another purchase is attempted.
+The protected admin readiness report is `GET /api/admin/readiness`. It checks the database connection, required migration versions and tables, admin allowlist, required environment-variable presence and owner confirmation flags. It does not return secret values and cannot independently prove external account permissions, wallet funding, a completed provider transaction, legal compliance or tax status.
 
-The customer-facing SMM catalogue is sourced from the saved product table, not directly from supplier API credentials or raw service responses. The admin catalogue endpoint requires an active session and the `VERIFYFLOW_ADMIN_EMAILS` allowlist.
+Additional admin-only checks:
 
-## Fulfilment and exceptions
+- `GET /api/admin/proxycheap-probe`: authenticated Proxy-Cheap catalogue/API check; a balance lookup is best-effort.
+- `GET /api/admin/openprovider-probe`: authenticated, read-only Openprovider API and Mailcow inventory check.
+- `POST /api/admin/telegram-test`: sends a fixed diagnostic Telegram message to the configured admin chat.
 
-**Final purchase safety gate:** supplier purchases are blocked unless Monnify is in LIVE mode, `VERIFYFLOW_LIVE_ORDERS_ENABLED=true`, and both fulfilment confirmation flags for the selected supplier are enabled. Orders created while Monnify is in SANDBOX are permanently marked as test/no-fulfilment orders, so changing environment variables later cannot turn an old sandbox order into a supplier purchase. Keep all live flags off during testing.
+The production health and catalogue routes include `/api/health`, `/api/domains/catalog`, and `/api/proxies/catalog`.
 
-Supplier order requests use provider-specific safeguards. VoidMob supports the saved per-order idempotency key. The SMM API add-order actions do not provide the same idempotency guarantee in this integration; if a Peakerr or JustAnotherPanel request times out or its result is unclear, the job is marked `unknown` and automatic retry is disabled. Check the supplier dashboard first to avoid a duplicate charge.
+## Fulfilment, exceptions and refunds
 
-Supplier services such as eSIMs and mobile proxies can take time to provision. Customers can refresh their supplier status from the account page. The current implementation does not run a background polling worker.
+A supplier order is created only after a verified wallet payment, eligible order state, and supplier-specific purchase flags. The global final switch is `VERIFYFLOW_LIVE_ORDERS_ENABLED=true`; it is intentionally kept false during pre-deployment checks.
 
-A definitive supplier rejection after a customer payment is flagged as a failed order and visible in the admin queue. Automated Monnify refunds are not implemented yet; the merchant must review the failed payment and issue any required refund from the Monnify dashboard. Do not advertise automatic refunds until this has been built and tested. Unknown outcomes must be reconciled before any refund or repeat purchase decision.
+Supplier timeouts, network errors or unclear create responses are marked as **unknown** and held for reconciliation. Do not automatically retry an unknown supplier order: inspect the supplier dashboard first to avoid duplicate purchases. Terminal supplier failures can be credited back to the customer's VerifyFlow wallet through the order-linked ledger. This is a wallet credit, not an automatic refund to the original bank/card/crypto source. Orders with ambiguous supplier or payment outcomes require admin review.
 
-VoidMob supplier deposits are not automated. The admin dashboard separates customer sales from saved supplier-cost estimates/charges; the owner must fund the supplier wallet separately and monitor the balance.
+Manual hosting and SSL fulfilment is admin-queued where the product flow is enabled. Keep the admin queue monitored and publish realistic service delivery times before accepting those orders.
 
-## Admin dashboard
+## Customer account email and support
 
-The protected operations dashboard is available at `/admin.html`. Set `VERIFYFLOW_ADMIN_EMAILS` as a server-side comma-separated list of the exact authorized VerifyFlow account email addresses. Admin access requires an active signed-in session and an email allowlist match. The Social Media Boosters product manager saves storefront listings and supplier mappings to the database; migration `006_smm_product_manager` must be applied before products can be saved.
+Transactional account email uses Resend with `RESEND_API_KEY` and `VERIFYFLOW_EMAIL_FROM` on a verified sending domain. `PUBLIC_APP_URL` should be `https://verifyflow.us.ci`. Delivery is not proven by the presence of environment variables; a test message must reach an inbox.
 
-The admin dashboard shows recent orders, customer sale totals, supplier cost estimates/charges, fulfilment status and error details. The fulfilment queue allows an admin to submit a queued paid order after the supplier auto-buy safeguards are enabled. An unknown outcome has a separate same-key reconciliation action. Never create a new supplier purchase to resolve an uncertain outcome.
+Admin access uses `VERIFYFLOW_ADMIN_EMAILS`, containing the exact allowlisted VerifyFlow account email address or addresses. Customer support messages are handled through the protected admin support inbox.
 
-Vercel currently reports the connected OmniPulse team on the Hobby plan. Its current plan terms describe Hobby as for personal, non-commercial use. Verify the plan is appropriate for a commercial storefront and upgrade before taking live customer orders if required by Vercel's terms.
+## Launch checklist
 
-## Admin launch-readiness report
+Before enabling live orders:
 
-The protected admin dashboard includes a live configuration report at `/api/admin/readiness`. It checks the PostgreSQL connection, required schema migrations and tables, admin allowlist, required server-side environment-variable presence, and owner confirmation flags. The report never returns secret values.
+1. Deploy the current reviewed `main` commit to Production and confirm the build and Production migrations complete.
+2. Confirm Supabase connectivity, all required schema versions, customer registration/login and transactional email delivery.
+3. Run the read-only NameSilo, Proxy-Cheap, Openprovider (if Business Email will be sold), Squad, NOWPayments and Telegram checks.
+4. Verify the payment webhooks in the provider dashboards and run controlled payment tests that do not place paid supplier orders.
+5. Confirm supplier balances, order pricing, customer credential delivery, failure handling, unknown-outcome reconciliation and wallet-credit refund handling.
+6. Complete the actual business identity, support, legal/policy and tax/invoicing review for the markets in which VerifyFlow will sell.
+7. Only after the above, enable the global live-order switch and the individual supplier fulfilment gates for the products that have passed their tests.
 
-New registrations remain pending until customers verify their email. Verification links expire in 24 hours; password-reset links expire in 1 hour. Resend and reset request responses do not reveal whether an email address has an account. Password reset revokes all sessions and signs the customer into the current browser.
+Do not set owner-confirmation flags to true just to make the readiness screen green. The flags record completed business checks; they are not a substitute for those checks.
 
-Transactional email uses the Resend API. Configure `RESEND_API_KEY` and `VERIFYFLOW_EMAIL_FROM` on the VerifyFlow Vercel project using a sender address on a domain you control and have verified with the provider. Keep `PUBLIC_APP_URL` set to the final HTTPS customer-facing domain. Email delivery is not proven until a real message reaches an inbox; the admin readiness panel marks configured email as needing manual verification.
+## Hosting plan and deployment limits
 
-The report distinguishes configured variables from manual verification. In particular, it cannot prove that Monnify approved the business, that USD card processing is enabled on the merchant account, that supplier permissions and balances are adequate, or that legal/tax obligations have been satisfied. Peakerr and JustAnotherPanel auto-fulfilment each have their own disabled-by-default switches and must be tested and explicitly approved before live supplier purchases.
+VerifyFlow is a commercial storefront. **Vercel's current Hobby terms permit personal or non-commercial use only.** Vercel's Terms of Service (last updated October 19, 2026) reserve the right to disable Hobby deployments; Vercel's Fair Use Guidelines say commercial use requires Pro or Enterprise. Do not accept paid VerifyFlow orders on Hobby in violation of those terms. Confirm the hosting plan is permitted for the business before launch.
 
-Before live launch, configure and verify the following on the **VerifyFlow** Vercel project:
-
-- `VERIFYFLOW_LEGAL_BUSINESS_NAME`, `VERIFYFLOW_BUSINESS_ADDRESS`, and `VERIFYFLOW_SUPPORT_EMAIL` using real, monitored business details.
-- `VERIFYFLOW_MONNIFY_WEBHOOK_CONFIRMED=true` only after the production webhook URL has been configured and successfully tested.
-- `VERIFYFLOW_POLICIES_REVIEWED=true` only after the Terms, Privacy and Acceptable Use pages have been completed and reviewed.
-- `VERIFYFLOW_TAX_SETUP_CONFIRMED=true` only after tax registration, collection and invoicing requirements have been checked for intended markets.
-- `VERIFYFLOW_REFUND_PROCESS_CONFIRMED=true` only after a manual refund and customer-notification process has been documented. Automated refunds are not implemented.
-- The existing live payment and VoidMob fulfilment flags only after Monnify and supplier approvals, safe spending limits, sandbox tests and reconciliation tests are complete.
-
-A green configuration item is not a guarantee of launch approval. Keep live orders disabled until every external provider, legal, operational and deployment check has been completed.
-
-## Tax and launch readiness
-
-The current storefront shows USD supplier/retail prices but does not calculate, collect or remit VAT/sales tax. The displayed amount is not a tax-compliant global landed price. Before selling in a country, obtain advice on the seller's registration, invoicing, VAT/sales tax, consumer cancellation/refund rights, privacy and acceptable-use obligations, and configure tax collection for the relevant markets.
-
-Policy pages are draft templates. Replace them with reviewed terms, your actual business identity, monitored contact details and jurisdiction-specific policies before launch.
+Vercel currently limits Hobby to 100 deployments created per day. A quota rejection is a platform limit, not a code/build failure. Do not attempt to bypass the limit with alternate deployment identities or temporary deployments.
 
 ## Validation and deployment
 
-Run:
-
-~~~bash
-npm run check
-~~~
-
-Git pushes to the production branch trigger the GitHub validation workflow and the connected Vercel deployment. A successful GitHub check does not by itself mean the Vercel deployment or database migrations have completed. Confirm both before using the live domain.
+The GitHub check workflow runs `npm run check`. A passing GitHub validation does not mean a Vercel Production deployment has completed. After merge, verify the Production deployment, build logs, migrations and live health/catalogue endpoints before switching on customer ordering.
