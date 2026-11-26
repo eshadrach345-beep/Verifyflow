@@ -54,6 +54,7 @@ assert.ok(REQUIRED_MIGRATIONS.includes("026_wallet_payment_provider"));
 assert.ok(REQUIRED_MIGRATIONS.includes("026_manual_hosting_ssl_checkout"));
 assert.ok(REQUIRED_MIGRATIONS.includes("025_business_email"));
 assert.ok(REQUIRED_MIGRATIONS.includes("031_prelaunch_index_maintenance"));
+assert.ok(REQUIRED_MIGRATIONS.includes("034_revoke_public_internal_data_grants"));
 assert.ok(REQUIRED_TABLES.includes("vf_business_email_subscriptions"));
 assert.ok(REQUIRED_TABLES.includes("vf_business_email_mailboxes"));
 assert.equal(get(complete, "namesilo_api").status, "review");
