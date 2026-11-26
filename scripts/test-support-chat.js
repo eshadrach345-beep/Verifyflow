@@ -22,6 +22,9 @@ assert.match(buildAssistantReply("Where will my OTP code appear?"), /verificatio
 assert.match(buildAssistantReply("My TikTok booster is not starting"), /target URL/i);
 assert.match(buildAssistantReply("How do I reset my password?"), /Forgot password/i);
 assert.match(buildAssistantReply("What is the weather?"), /Talk to customer support/i);
+assert.match(buildAssistantReply("How do I fund my wallet?"), /Squad or Crypto \(NOWPayments\)/i);
+assert.match(buildAssistantReply("Can I buy an eSIM?"), /coming soon.*cannot place or pay/i);
+assert.ok(!api.toLowerCase().includes("monnify"), "Support guidance must match the active Squad and NOWPayments wallet flow");
 assert.ok(widget.includes("/api/support/chat"));
 assert.ok(widget.includes("human.addEventListener"), "Customer can explicitly hand off to human support");
 assert.ok(widget.includes("setInterval"));
