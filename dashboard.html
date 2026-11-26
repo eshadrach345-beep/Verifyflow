@@ -1104,6 +1104,7 @@ html,body{background:var(--vfr-bg)!important}
    priceCents:price,pricePerGbCents:rate,
    pricePerDayCents:!dataGb&&days>0&&price>0?Math.ceil(price/days):null,
    proxyConfig:plan.proxyConfig&&typeof plan.proxyConfig==="object"?{...plan.proxyConfig}:{},
+   proxySetup:plan.proxySetup&&typeof plan.proxySetup==="object"?plan.proxySetup:{},
    planName:String(plan.planName||""),available:plan.available!==false,discountPercent:0};
  }
  function groupProxyPlanRows(sourceRows){
