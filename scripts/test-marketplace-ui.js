@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 
 const home = fs.readFileSync("index.html", "utf8");
+const domainsHtml = fs.readFileSync("domains.html", "utf8");
 const dashboard = fs.readFileSync("dashboard.html", "utf8");
 const checkout = fs.readFileSync("dashboard-checkout.js", "utf8");
 const styles = fs.readFileSync("styles.css", "utf8");
@@ -131,12 +132,13 @@ assert.ok(checkout.includes("data-rental-selected-price") && checkout.includes("
 assert.ok(dashboard.includes("Receive an SMS code on a temporary number") &&
   dashboard.includes("Digital mobile data for an unlocked, eSIM-compatible device") &&
   proxyCatalog.includes("Rotating Mobile Proxy") && proxyCatalog.includes("Rotating Residential Proxy") &&
+  dashboard.indexOf('<option value="ng" selected>Nigeria</option>') < dashboard.indexOf('<option value="us">United States</option>') &&
   dashboard.includes("Private number for ongoing SMS and verification") &&
   dashboard.includes("Keep the same number for a selected period") &&
   dashboard.includes("Order this service for a public profile or post"),
   "All catalogue product families must have concise, useful customer-facing descriptions");
 assert.ok(dashboard.includes("Static proxy · ") && dashboard.includes("proxyConfig:plan.proxyConfig") &&
-  dashboard.includes('period:"1 month"') && checkout.includes("data-proxy-quantity") &&
+  proxyCatalog.includes('period: trafficBased ? "traffic-based" : "1 month"') && checkout.includes("data-proxy-quantity") &&
   checkout.includes("data-proxy-months"),
   "Static proxy families must expose quantity and monthly term choices rather than a fixed mobile-only control");
 assert.ok(dashboard.includes("groupProxyPlanRows") && dashboard.includes("pricePerGbCents") && dashboard.includes("durationOptions"), "Shared mobile proxy cards must show per-GB pricing and actual supplier duration tiers");
@@ -314,8 +316,8 @@ assert.ok(dashboard.includes("Not yet supported") === false, "Unsupported domain
 const domainsPage = fs.readFileSync("domains.js", "utf8");
 const domainCatalog = fs.readFileSync("api-handlers/domains/catalog.js", "utf8");
 const domainSearch = fs.readFileSync("api-handlers/domains/search.js", "utf8");
-assert.ok(domainsPage.includes("VerifyFlow registration price:") && domainsPage.includes("checkout is temporarily paused") &&
-  domainsPage.includes("data.retailPriceUsd"),
+assert.ok(domainsPage.includes("VerifyFlow registration price:") && domainsPage.includes("A search does not reserve a domain.") &&
+  domainsPage.includes("retailRegistrationUsd"),
   "Domain search must show the VerifyFlow retail registration price and clearly explain when checkout is paused.");
 assert.ok(domainsPage.includes('id="vf-domain-extension"') &&
   domainsPage.includes('data-domain-extension') && domainsPage.includes("extensions.join(",")") &&
