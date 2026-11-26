@@ -421,9 +421,26 @@ document.body.insertAdjacentHTML("beforeend", `
         if (proxyOptions.length > 0) {
           const shared = product.planType === "shared";
           const firstConfig = proxyOptions[0].proxyConfig || {};
+          const setupOptions = proxyOptions[0].proxySetup || {};
+          const countryRows = Array.isArray(setupOptions.countries) ? setupOptions.countries : [];
+          const regionMap = setupOptions.regions && typeof setupOptions.regions === "object" ? setupOptions.regions : {};
+          const cityMap = setupOptions.cities && typeof setupOptions.cities === "object" ? setupOptions.cities : {};
+          const ispMap = setupOptions.isps && typeof setupOptions.isps === "object" ? setupOptions.isps : {};
+          const regionRows = Object.values(regionMap).some(rows => Array.isArray(rows) && rows.length);
+          const cityRows = Object.values(cityMap).some(rows => Array.isArray(rows) && rows.length);
+          const ispRows = Object.values(ispMap).some(rows => Array.isArray(rows) && rows.length);
+          const locationControls = !shared && countryRows.length
+            ? '<div data-proxy-location class="vf-proxy-location-controls">' +
+              '<label>Country / location<select data-proxy-country><option value="">Any available location</option>' +
+              countryRows.map(row => '<option value="' + esc(row.id) + '">' + esc(row.label) + '</option>').join("") + '</select></label>' +
+              (regionRows ? '<label>Region (optional)<select data-proxy-region><option value="">Any region</option></select></label>' : '') +
+              (cityRows ? '<label>City (optional)<select data-proxy-city><option value="">Any city</option></select></label>' : '') +
+              (ispRows ? '<label>Internet provider (optional)<select data-proxy-isp><option value="">Any provider</option></select></label>' : '') +
+              '<small>Location is optional. Choosing a country, region, city or provider may change the live price.</small></div>'
+            : "";
           const configControls = shared
             ? '<label>Traffic allowance (GB)<input type="number" min="1" max="1000" step="1" value="' + esc(firstConfig.traffic || 1) + '" data-proxy-traffic required></label>'
-            : '<label>Number of IPs<input type="number" min="1" max="100" step="1" value="' + esc(firstConfig.quantity || 1) + '" data-proxy-quantity required></label><label>Rental period (months)<input type="number" min="1" max="12" step="1" value="' + esc(firstConfig.period?.value || 1) + '" data-proxy-months required></label>';
+            : '<label>Number of IPs<input type="number" min="1" max="100" step="1" value="' + esc(firstConfig.quantity || 1) + '" data-proxy-quantity required></label><label>Rental period (months)<input type="number" min="1" max="12" step="1" value="' + esc(firstConfig.period?.value || 1) + '" data-proxy-months required></label>' + locationControls;
           const area = document.createElement("div");
           area.className = "vf-buy-area vf-proxy-buy-area";
           area.innerHTML = '<label class="vf-rental-price">' + (shared ? 'Choose data package' : 'Choose plan') +
@@ -444,6 +461,50 @@ document.body.insertAdjacentHTML("beforeend", `
           const buy = area.querySelector("[data-vf-buy]");
           const rateLabel = card.querySelector(".catalog-price-row strong");
           const priceNote = card.querySelector(".catalog-price-row small");
+          if (!shared && locationControls) {
+            const countrySelect = area.querySelector("[data-proxy-country]");
+            const regionSelect = area.querySelector("[data-proxy-region]");
+            const citySelect = area.querySelector("[data-proxy-city]");
+            const ispSelect = area.querySelector("[data-proxy-isp]");
+            const fillChoices = (control, rows, placeholder) => {
+              if (!control) return [];
+              const previous = control.value;
+              const options = Array.isArray(rows) ? rows : [];
+              control.innerHTML = '<option value="">' + esc(placeholder) + '</option>' +
+                options.map(row => '<option value="' + esc(row.id) + '">' + esc(row.label) + '</option>').join("");
+              if (options.some(row => String(row.id) === previous)) control.value = previous;
+              return options;
+            };
+            const refreshProxyLocationChoices = () => {
+              const country = String(countrySelect?.value || "").toUpperCase();
+              const regions = fillChoices(regionSelect, regionMap[country] || [], "Any region");
+              const region = regions.find(row => row.id === regionSelect?.value);
+              const allCities = Array.isArray(cityMap[country]) ? cityMap[country] : [];
+              const cities = region ? allCities.filter(row => !row.region || row.region === region.id) : allCities;
+              fillChoices(citySelect, cities, "Any city");
+              const city = cities.find(row => row.id === citySelect?.value);
+              const allowedIsps = city?.isps || region?.isps || null;
+              const allIsps = Array.isArray(ispMap[country]) ? ispMap[country] : [];
+              const isps = allowedIsps ? allIsps.filter(row => allowedIsps.includes(row.id)) : allIsps;
+              fillChoices(ispSelect, isps, "Any provider");
+            };
+            countrySelect?.addEventListener("change", () => {
+              if (regionSelect) regionSelect.value = "";
+              if (citySelect) citySelect.value = "";
+              if (ispSelect) ispSelect.value = "";
+              refreshProxyLocationChoices();
+            });
+            regionSelect?.addEventListener("change", () => {
+              if (citySelect) citySelect.value = "";
+              if (ispSelect) ispSelect.value = "";
+              refreshProxyLocationChoices();
+            });
+            citySelect?.addEventListener("change", () => {
+              if (ispSelect) ispSelect.value = "";
+              refreshProxyLocationChoices();
+            });
+            refreshProxyLocationChoices();
+          }
           const applyProxyTerm = () => {
             const option = proxyOptions[Number(select.value)] || proxyOptions[0];
             if (!option) return;
@@ -743,6 +804,15 @@ document.body.insertAdjacentHTML("beforeend", `
           else {
             config.quantity = Number(card?.querySelector("[data-proxy-quantity]")?.value || config.quantity || 1);
             config.period = { unit: "months", value: Number(card?.querySelector("[data-proxy-months]")?.value || config.period?.value || 1) };
+            const country = String(card?.querySelector("[data-proxy-country]")?.value || "").trim();
+            const region = String(card?.querySelector("[data-proxy-region]")?.value || "").trim();
+            const city = String(card?.querySelector("[data-proxy-city]")?.value || "").trim();
+            const ispId = String(card?.querySelector("[data-proxy-isp]")?.value || "").trim();
+            if (country) config.country = country;
+            else { delete config.country; delete config.region; delete config.city; delete config.ispId; }
+            if (region) config.region = region; else delete config.region;
+            if (city) config.city = city; else delete config.city;
+            if (ispId) config.ispId = ispId; else delete config.ispId;
           }
           return config;
         })()
