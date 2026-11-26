@@ -1,7 +1,5 @@
 "use strict";
 
-const dynadotCommerce = require("../api-handlers/domains/dynadot-commerce");
-
 // One Vercel function handles every API path. vercel.json rewrites /api/*
 // to /api?path=... so nested endpoints do not depend on platform catch-all routing.
 const routes = {
@@ -12,7 +10,6 @@ const routes = {
   "proxies/catalog": require("../api-handlers/proxies/catalog"),
   "proxies/quote": require("../api-handlers/proxies/quote"),
   "webhooks/proxycheap": require("../api-handlers/webhooks/proxycheap"),
-  "webhooks/dynadot": require("../api-handlers/webhooks/dynadot"),
   "admin/proxycheap-probe": require("../api-handlers/admin/proxycheap-probe"),
   "admin/webcall-config": async function webcallConfig(req, res) {
     const { getSessionUser, sendJson } = require("../lib/auth");
@@ -68,10 +65,9 @@ const routes = {
   "cloudzy/quote": require("../api-handlers/cloudzy/quote"),
   "domains/catalog": require("../api-handlers/domains/catalog"),
   "domains/search": require("../api-handlers/domains/search"),
-  "domains/auth-diagnostic": require("../api-handlers/domains/auth-diagnostic"),
-  "domains/purchase": dynadotCommerce.purchase,
-  "domains/transfer": dynadotCommerce.transfer,
-  "domains/renew": dynadotCommerce.renew,
+  "domains/purchase": require("../api-handlers/domains/purchase"),
+  "domains/transfer": require("../api-handlers/domains/transfer"),
+  "domains/renew": require("../api-handlers/domains/renew"),
   "marketing-catalog": require("../api-handlers/marketing-catalog"),
   "db-status": require("../api-handlers/db-status"),
   "health": require("../api-handlers/health"),
