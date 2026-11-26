@@ -1,5 +1,8 @@
 "use strict";
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { getDatabaseUrl } = require("../lib/auth");
 const { REQUIRED_MIGRATIONS, REQUIRED_TABLES, buildLaunchChecks } = require("../lib/launch-readiness");
 
 function makeEnv(overrides = {}) {
@@ -161,4 +164,24 @@ assert.equal(noSecretsReturned.includes("telegram-bot-token-present"), false);
 assert.equal(noSecretsReturned.includes("telegram-chat-id-present"), false);
 assert.equal(configuredNoSecretsReturned.includes("cloudzy-token-present"), false);
 assert.equal(JSON.stringify(configuredOperations).includes("fivesim-key-present"), false);
+const readinessSource = fs.readFileSync(path.join(__dirname, "../api-handlers/admin/readiness.js"), "utf8");
+assert.match(readinessSource, /getDatabaseUrl\\(\\)/,
+  "Admin readiness must use the same database URL resolver as the API pool.");
+assert.equal(
+  getDatabaseUrl({
+    SUPABASE_POSTGRES_URL_NON_POOLING: "postgresql://supabase.example/postgres",
+    DATABASE_URL: "postgresql://legacy.example/postgres"
+  }),
+  "postgresql://supabase.example/postgres",
+  "A Supabase connection must take precedence over a stale legacy DATABASE_URL."
+);
+assert.equal(
+  getDatabaseUrl({
+    SUPABASE_DATABASE_URL: "postgresql://supabase-db.example/postgres",
+    SUPABASE_POSTGRES_URL_NON_POOLING: "postgresql://supabase-direct.example/postgres"
+  }),
+  "postgresql://supabase-db.example/postgres",
+  "The explicit Supabase database URL must take precedence."
+);
+
 console.log("Launch readiness checks passed (database, migrations, active supplier gates and secret redaction).");
