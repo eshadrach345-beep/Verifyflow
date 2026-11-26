@@ -127,7 +127,7 @@
     const value = Number(item?.retailTransferUsd);
     transferEstimate.textContent = Number.isFinite(value) && value > 0
       ? "Estimated transfer price: " + money(value) + " USD before any applicable VAT. The server rechecks the final supplier price before charging."
-      : "No transfer price is available for this extension yet. The transfer cannot proceed until NameSilo returns a verified price.";
+      : "No transfer price is available for this extension yet. The transfer cannot proceed until Dynadot returns a verified price.";
   }
   transferDomainInput.addEventListener("input", updateTransferEstimate);
   transferForm.addEventListener("submit", async event => {
