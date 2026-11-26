@@ -142,7 +142,9 @@ assert.equal(get(incomplete, "telegram_notifications").status, "needs_action");
 assert.equal(get(incomplete, "namesilo_api").status, "needs_action");
 assert.equal(get(incomplete, "proxycheap_api").status, "needs_action");
 assert.equal(get(incomplete, "proxycheap_autobuy").status, "needs_action");
-assert.equal(get(incomplete, "proxycheap_webhook").status, "needs_action");
+assert.equal(get(incomplete, "proxycheap_webhook").status, "optional");
+assert.equal(get(incomplete, "proxycheap_webhook").required, false,
+  "Proxy-Cheap order refresh polls the supplier REST API, so webhooks are an optional push-update enhancement.");
 assert.equal(get(incomplete, "justanotherpanel_autobuy").status, "optional");
 
 const safeDefaults = buildLaunchChecks(makeEnv({
