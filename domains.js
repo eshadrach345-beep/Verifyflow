@@ -193,7 +193,7 @@
     result.innerHTML = '<div class="vf-domain-search-results">' + rows.map(row => {
       const available = row.status === "available";
       const label = available ? "Available" : row.status === "unavailable" ? "Already registered" : row.status === "invalid" ? "Invalid" : "Could not verify";
-      const price = Number(row.retailPriceUsd || row.supplierPriceUsd || domainExtensionRow(row.domain)?.retailRegistrationUsd || 0);
+      const price = Number(row.retailPriceUsd || domainExtensionRow(row.domain)?.retailRegistrationUsd || row.supplierPriceUsd || 0);
       return '<div class="vf-domain-search-option"><div><strong>' + escapeHtml(row.domain) + '</strong><div class="vf-domain-muted">' + label + (price > 0 ? ' · ' + money(price) + ' / first year' : '') + '</div></div><button type="button" data-select-domain="' + escapeHtml(row.domain) + '"' + (available ? '' : ' disabled') + '>' + (available ? 'Choose domain' : 'Unavailable') + '</button></div>';
     }).join("") + '</div><p class="vf-domain-muted">Availability and price are rechecked at checkout. A search does not reserve a domain.</p>';
     selectedDomain = "";
