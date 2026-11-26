@@ -586,7 +586,7 @@ document.body.insertAdjacentHTML("beforeend", `
       const data = await response.json();
       if (!response.ok || !data.sections) throw new Error("Catalogue unavailable");
       catalogue = data;
-      await Promise.all([loadMarketingCatalogue(), loadCloudzyCatalogue()]);
+      await loadMarketingCatalogue();
       renderButtons();
     } catch {
       catalogue = null;
