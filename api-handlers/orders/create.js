@@ -150,6 +150,9 @@ module.exports = async function handler(req, res) {
   try { body = await readJson(req); }
   catch { return sendJson(res, 400, { ok: false, error: "Please submit a valid order." }); }
 
+  if (String(body.productType || "") === "rdp_server" && process.env.VERIFYFLOW_CLOUDZY_ENABLED !== "true") {
+    return sendJson(res, 410, { ok: false, error: "Cloud server and RDP services are not currently offered." });
+  }
   if (String(body.productType || "") === "esim") {
     return sendJson(res, 410, { ok: false, error: "eSIM is coming soon. This product cannot be purchased yet." });
   }
