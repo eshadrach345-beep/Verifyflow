@@ -1104,7 +1104,6 @@ html,body{background:var(--vfr-bg)!important}
    priceCents:price,pricePerGbCents:rate,
    pricePerDayCents:!dataGb&&days>0&&price>0?Math.ceil(price/days):null,
    proxyConfig:plan.proxyConfig&&typeof plan.proxyConfig==="object"?{...plan.proxyConfig}:{},
-   proxySetup:plan.proxySetup&&typeof plan.proxySetup==="object"?plan.proxySetup:{},
    planName:String(plan.planName||""),available:plan.available!==false,discountPercent:0};
  }
  function groupProxyPlanRows(sourceRows){
@@ -1123,7 +1122,7 @@ html,body{background:var(--vfr-bg)!important}
     .replace(/\b\d+(?:\.\d+)?\s*(?:gb|gigabytes?)\b/g," ")
     .replace(/\b\d+(?:\.\d+)?\s*(?:days?|d|weeks?|w|months?|mo)\b/g," ")
     .replace(/\b(?:daily|weekly|monthly)\b/g," ").replace(/[()]/g," ").replace(/\s+/g," ").trim();
-   const family=[name,type==="shared"?"shared":"dedicated",String(plan.country||""),String(plan.carrier||""),String(plan.region||"")].join("|");
+   const family=[String(plan.familyId||name),type==="shared"?"shared":"dedicated",String(plan.country||""),String(plan.carrier||""),String(plan.region||"")].join("|");
    if(!groups.has(family))groups.set(family,[]);
    groups.get(family).push(plan);
   }
@@ -1172,7 +1171,7 @@ html,body{background:var(--vfr-bg)!important}
       ?Math.round((1-rate/comparisonRate)*100):0;
     return option;
    });
-   separate.push({...sorted[0],durationOptions:options});
+   separate.push({...sorted[0],name:sorted[0].familyName||sorted[0].name,proxySetup:sorted[0].proxySetup||{},durationOptions:options});
   }
   return separate;
  }
