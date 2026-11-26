@@ -27,6 +27,12 @@ function voidmobReady() {
     process.env.VOIDMOB_FULFILMENT_ENABLED === "true" &&
     process.env.VOIDMOB_AUTOBUY_CONFIRMED === "true";
 }
+function otpPopularity(value) {
+  const name = String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const popular = ["whatsapp", "telegram", "gmail", "google", "instagram", "facebook", "tiktok", "discord", "microsoft", "outlook", "amazon", "apple", "snapchat", "uber", "binance", "paypal", "steam", "x com", "twitter", "yahoo", "twitch", "reddit", "linkedin", "openai"];
+  const index = popular.findIndex(app => name === app || name.startsWith(app + " ") || name.includes(" " + app + " ") || name.endsWith(" " + app));
+  return index < 0 ? popular.length : index;
+}
 function unavailable(message) { return { ok: false, items: [], message }; }
 function proxyServiceRows(payload) {
   if (Array.isArray(payload)) return payload;
@@ -129,7 +135,7 @@ module.exports = async function handler(req, res) {
         supportsVerificationMethods: false,
         priceCents: retailPriceCents,
         currency: "USD"
-      })).sort((a, b) => a.priceCents - b.priceCents || a.name.localeCompare(b.name));
+      })).sort((a, b) => otpPopularity(a.name) - otpPopularity(b.name) || a.priceCents - b.priceCents || a.name.localeCompare(b.name));
     } else {
       warnings.push("FiveSIM does not currently list OTP offers for this country.");
     }
