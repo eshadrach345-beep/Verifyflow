@@ -36,10 +36,7 @@
           (provider.supportsFundingSettings ? minimumDepositControl(provider.provider, data.minimumDeposits?.[provider.provider]) : "") +
           '</article>';
       }).join("");
-      const cloudzy = data.cloudzy || {};
-      const cloudzyStatus = cloudzy.connected ? "Connected" : cloudzy.configured ? "Connection failed" : "Not configured";
-      host.insertAdjacentHTML("beforeend", '<article class="admin-card supplier-card"><div class="supplier-card-head"><strong>Cloudzy · Windows RDP</strong><span class="status ' + (cloudzy.connected ? 'completed' : 'failed') + '">' + esc(cloudzyStatus) + '</span></div><div class="supplier-balance-label">Live Windows RDP catalogue</div><div class="big">' + esc(cloudzy.totalServices ?? "—") + ' plans</div><small>Regions: <b>' + esc(cloudzy.regionsCount ?? 0) + '</b> · Windows OS templates: <b>' + esc(cloudzy.osTemplatesCount ?? 0) + '</b></small><small>' + esc(cloudzy.message || "Cloudzy API connection has not been verified.") + '</small><small>Supplier wallet balance is not shown because its balance endpoint has not been verified.</small></article>');
-      host.insertAdjacentHTML("beforeend", '<p class="admin-foot">Balances are fetched from supplier APIs when this panel loads. A missing balance is never treated as zero. Minimum deposit guidance is available only for approved funding suppliers; saving it does not transfer money or place an order. Cloudzy catalogue connectivity is checked live; its wallet balance is not shown because that endpoint is not verified.</p>');
+      host.insertAdjacentHTML("beforeend", '<p class="admin-foot">Balances are fetched from approved supplier APIs when this panel loads. A missing balance is never treated as zero. Minimum deposit guidance is available only for approved funding suppliers; saving it does not transfer money or place an order.</p>');
       if (!host.dataset.minimumDepositHandler) { host.dataset.minimumDepositHandler = "true"; host.addEventListener("click", async event => {
         const button = event.target.closest("[data-save-minimum]");
         if (!button) return;
