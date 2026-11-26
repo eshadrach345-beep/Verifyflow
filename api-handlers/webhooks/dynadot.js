@@ -3,6 +3,7 @@ const { createHmac, timingSafeEqual } = require("node:crypto");
 const { getPool, sendJson } = require("../../lib/auth");
 const MAX_BODY_BYTES = 256 * 1024;
 const WEBHOOK_PATH = "/api/webhooks/dynadot";
+const { processDynadotEvent } = require("../../lib/dynadot-webhooks");
 async function readRawBody(req) {
   if (Buffer.isBuffer(req.body)) return req.body;
   if (typeof req.body === "string") return Buffer.from(req.body);
@@ -44,7 +45,9 @@ module.exports = async function dynadotWebhook(req, res) {
     if (!rawBody.length) return sendJson(res, 400, { ok: false, error: "Webhook body is empty." });
     const requestId = String(req.headers["x-request-id"] || "");
     const signature = String(req.headers["x-signature"] || "");
-    if (!verifySignature({ key, secret, pathAndQuery: WEBHOOK_PATH, requestId, rawBody, signature })) return sendJson(res, 401, { ok: false, error: "Invalid webhook signature." });
+    const pathAndQuery = String(req.url || WEBHOOK_PATH).split("#", 1)[0];
+    if (!pathAndQuery.startsWith(WEBHOOK_PATH)) return sendJson(res, 400, { ok: false, error: "Invalid webhook path." });
+    if (!verifySignature({ key, secret, pathAndQuery, requestId, rawBody, signature })) return sendJson(res, 401, { ok: false, error: "Invalid webhook signature." });
     let payload;
     try { payload = JSON.parse(rawBody.toString("utf8")); } catch { return sendJson(res, 400, { ok: false, error: "Invalid JSON webhook payload." }); }
     const event = String(payload?.event ?? payload?.Event ?? "").trim().toLowerCase();
@@ -55,11 +58,13 @@ module.exports = async function dynadotWebhook(req, res) {
         !timestamp || !data || typeof data !== "object" || Array.isArray(data)) {
       return sendJson(res, 400, { ok: false, error: "Webhook event is missing required fields." });
     }
-    const inserted = await getPool().query(
+    const pool = getPool();
+    const inserted = await pool.query(
       "INSERT INTO vf_dynadot_webhook_events (event_id,event_type,event_timestamp,payload) VALUES ($1,$2,$3,$4::jsonb) ON CONFLICT (event_id) DO NOTHING RETURNING event_id",
       [eventId, event, timestamp, JSON.stringify(payload)]
     );
-    return sendJson(res, 200, { ok: true, received: true, duplicate: inserted.rowCount === 0 });
+    const processing = await processDynadotEvent(pool, eventId);
+    return sendJson(res, 200, { ok: true, received: true, duplicate: inserted.rowCount === 0, processing });
   } catch (error) {
     const status = Number(error.status) || 500;
     if (status >= 500) console.error("[webhooks/dynadot]", error.code || error.message);
