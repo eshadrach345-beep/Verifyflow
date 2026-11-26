@@ -45,8 +45,9 @@ module.exports = async function dynadotWebhook(req, res) {
     if (!rawBody.length) return sendJson(res, 400, { ok: false, error: "Webhook body is empty." });
     const requestId = String(req.headers["x-request-id"] || "");
     const signature = String(req.headers["x-signature"] || "");
-    const pathAndQuery = String(req.url || WEBHOOK_PATH).split("#", 1)[0];
-    if (!pathAndQuery.startsWith(WEBHOOK_PATH)) return sendJson(res, 400, { ok: false, error: "Invalid webhook path." });
+    // Vercel rewrites /api/webhooks/dynadot to /api?path=webhooks/dynadot internally.
+    // Dynadot signs the public callback URL path, not Vercel's rewritten function URL.
+    const pathAndQuery = WEBHOOK_PATH;
     if (!verifySignature({ key, secret, pathAndQuery, requestId, rawBody, signature })) return sendJson(res, 401, { ok: false, error: "Invalid webhook signature." });
     let payload;
     try { payload = JSON.parse(rawBody.toString("utf8")); } catch { return sendJson(res, 400, { ok: false, error: "Invalid JSON webhook payload." }); }
