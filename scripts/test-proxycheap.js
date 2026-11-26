@@ -69,6 +69,17 @@ async function main() {
     assert.deepEqual(pc.buildMobileConfig({ traffic: 5, planId: "basic" }), { traffic: 5, planId: "basic" });
     assert.throws(() => pc.buildMobileConfig({ traffic: 0 }), e => e.code === "PROXYCHEAP_INVALID_INPUT");
     assert.throws(() => pc.buildMobileConfig({ traffic: 1.5 }), e => e.code === "PROXYCHEAP_INVALID_INPUT");
+    assert.deepEqual(pc.buildProxyConfig("rotating-mobile", { traffic: 5 }, "basic"), { planId: "basic", traffic: 5 });
+    assert.deepEqual(pc.buildProxyConfig("static-datacenter-ipv4", { quantity: 2, months: 3 }, "premium"),
+      { planId: "premium", quantity: 2, period: { unit: "months", value: 3 } });
+    assert.deepEqual(pc.buildProxyConfig("static-residential-ipv4", {
+      quantity: 1, months: 1, country: "US", region: "New York", city: "New York City", ispId: "isp-123"
+    }, "basic"), {
+      planId: "basic", quantity: 1, period: { unit: "months", value: 1 },
+      country: "US", region: "New York", city: "New York City", ispId: "isp-123"
+    });
+    assert.throws(() => pc.buildProxyConfig("static-datacenter-ipv4", { quantity: 101 }), e => e.code === "PROXYCHEAP_INVALID_INPUT");
+    assert.throws(() => pc.buildProxyConfig("static-residential-ipv4", { quantity: 1, region: "New York" }), e => e.code === "PROXYCHEAP_INVALID_INPUT");
     assert.equal(pc.extractOrderId(order), "order-123");
     const summary = pc.summarizeProxies({ status: "ACTIVE" }, proxies);
     assert.equal(summary.status, "active");
