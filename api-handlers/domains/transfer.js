@@ -25,10 +25,6 @@ function bucketDomains(value) {
 function findPrice(prices, domain) {
   return prices.filter(item => domain.endsWith(item.tld)).sort((a, b) => b.tld.length - a.tld.length)[0] || null;
 }
-function uncertain(error) {
-  return ["NAMESILO_TIMEOUT", "NAMESILO_BAD_RESPONSE", "NAMESILO_NETWORK_ERROR"].includes(error.code) ||
-    /^NAMESILO_HTTP_5/.test(String(error.code || ""));
-}
 
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") { res.setHeader("Allow", "POST"); return sendJson(res, 405, { ok: false, error: "Method not allowed." }); }
@@ -114,7 +110,7 @@ module.exports = async function handler(req, res) {
         [orderId,user.id,orderNumber,domain,salePriceCents,paymentMinor,"vf-order-"+orderId.replace(/-/g,""),checkoutKey,JSON.stringify(metadata)]
       );
       await client.query(
-        "INSERT INTO vf_payments (order_id,payment_reference,currency,amount_minor,status,provider) VALUES ($1,$2,'USD',$3,'paid','wallet')",
+        "INSERT INTO vf_payments (order_id,payment_reference,currency,amount_minor,status,provider,verified_at) VALUES ($1,$2,'USD',$3,'paid','wallet',NOW())",
         [orderId,walletReference,paymentMinor]
       );
       await postWalletTransaction(client, {
@@ -163,7 +159,7 @@ module.exports = async function handler(req, res) {
           ? "NameSilo accepted the transfer. The supplier amount differs from the quote and is being reviewed; the transfer status will be updated in your orders."
           : "NameSilo accepted the transfer request. It is not complete yet; follow the transfer instructions and refresh the order status for updates."});
     } catch (error) {
-      if (transferAccepted || uncertain(error)) {
+      if (transferAccepted || namesilo.isOutcomeUnknown(error)) {
         await pool.query(
           "UPDATE vf_orders SET status='processing',metadata=jsonb_set(COALESCE(metadata,'{}'::jsonb),'{fulfilment}',$2::jsonb,true),updated_at=NOW() WHERE id=$1",
           [orderId,JSON.stringify({status:"unknown",supplierStatus:"outcome_unknown",serviceData:{domain,status:"unknown",transferStatus:"Awaiting NameSilo reconciliation"}})]
