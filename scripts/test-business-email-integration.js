@@ -175,6 +175,10 @@ function testPersistedIntegrationGuards() {
   assert.ok(fulfilment.includes('mail.verifyflow.us.ci'));
   assert.ok(business.includes("OPENPROVIDER_SEAT_ORDER_RESPONSE_UNCLEAR"));
   assert.ok(migration.includes("vf_business_email_domain_address_uq"));
+  assert.match(migration, /ALTER TABLE public\.vf_business_email_subscriptions ENABLE ROW LEVEL SECURITY/);
+  assert.match(migration, /ALTER TABLE public\.vf_business_email_mailboxes ENABLE ROW LEVEL SECURITY/);
+  assert.match(migration, /REVOKE ALL ON TABLE public\.vf_business_email_subscriptions FROM PUBLIC, anon, authenticated/);
+  assert.match(migration, /REVOKE ALL ON TABLE public\.vf_business_email_mailboxes FROM PUBLIC, anon, authenticated/);
   assert.ok(routes.includes('"business-email/overview"') && routes.includes('"business-email/password"'));
 }
 
