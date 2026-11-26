@@ -1,0 +1,62 @@
+name: Dynadot isolated checkout tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "lib/dynadot.js"
+      - "lib/dynadot-webhooks.js"
+      - "lib/wallet.js"
+      - "api-handlers/domains/**"
+      - "api-handlers/webhooks/dynadot.js"
+      - "api-handlers/orders/refresh.js"
+      - "db/migrations/027_dynadot_webhook_events.sql"
+      - "db/migrations/028_dynadot_order_reconciliation.sql"
+      - "db/migrations/029_dynadot_domain_product_types.sql"
+      - "scripts/test-dynadot-checkout.js"
+      - ".github/workflows/dynadot-checkout.yml"
+  push:
+    branches: [main, "release/**"]
+    paths:
+      - "lib/dynadot.js"
+      - "lib/dynadot-webhooks.js"
+      - "lib/wallet.js"
+      - "api-handlers/domains/**"
+      - "api-handlers/webhooks/dynadot.js"
+      - "api-handlers/orders/refresh.js"
+      - "db/migrations/027_dynadot_webhook_events.sql"
+      - "db/migrations/028_dynadot_order_reconciliation.sql"
+      - "db/migrations/029_dynadot_domain_product_types.sql"
+      - "scripts/test-dynadot-checkout.js"
+      - ".github/workflows/dynadot-checkout.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-postgres-checkout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: verifyflow
+          POSTGRES_PASSWORD: verifyflow-test-only
+          POSTGRES_DB: verifyflow_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U verifyflow -d verifyflow_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DYNADOT_TEST_DATABASE_URL: postgres://verifyflow:verifyflow-test-only@localhost:5432/verifyflow_test
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - run: npm install --ignore-scripts
+      - run: node scripts/test-dynadot-checkout.js
