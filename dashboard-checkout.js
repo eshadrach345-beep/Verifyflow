@@ -420,24 +420,24 @@ document.body.insertAdjacentHTML("beforeend", `
         try { proxyOptions = JSON.parse(card.dataset.proxyOptions || "[]"); } catch { proxyOptions = []; }
         if (proxyOptions.length > 0) {
           const shared = product.planType === "shared";
+          const firstConfig = proxyOptions[0].proxyConfig || {};
+          const configControls = shared
+            ? '<label>Traffic allowance (GB)<input type="number" min="1" max="1000" step="1" value="' + esc(firstConfig.traffic || 1) + '" data-proxy-traffic required></label>'
+            : '<label>Number of IPs<input type="number" min="1" max="100" step="1" value="' + esc(firstConfig.quantity || 1) + '" data-proxy-quantity required></label><label>Rental period (months)<input type="number" min="1" max="12" step="1" value="' + esc(firstConfig.period?.value || 1) + '" data-proxy-months required></label>';
           const area = document.createElement("div");
           area.className = "vf-buy-area vf-proxy-buy-area";
-          area.innerHTML = '<label class="vf-rental-price">' + (shared ? 'Choose data package' : 'Choose rental period') +
+          area.innerHTML = '<label class="vf-rental-price">' + (shared ? 'Choose data package' : 'Choose plan') +
             '<select data-proxy-duration>' +
             proxyOptions.map((option,index) => {
               const size = Number(option.dataGb) > 0 ? option.dataGb + ' GB' : '';
               const days = Number(option.durationDays) || 0;
               const term = days ? days + ' days' : (option.period || 'Plan term');
-              const label = shared ? size + (term ? ' · ' + term + ' validity' : '') : term;
-              return '<option value="' + index + '">' + esc(label) +
-                (Number(option.discountPercent)>0 ? ' · Save ' + esc(option.discountPercent) + (shared ? '% per GB' : '% per day') +
-                  ' vs ' + esc(option.discountBasis || (shared ? 'entry-level package' : 'daily term')) : '') +
-                '</option>';
+              const label = shared ? size + (term ? ' · ' + term : '') : (option.planName || term);
+              return '<option value="' + index + '">' + esc(label) + '</option>';
             }).join("") +
-            '</select><small data-proxy-price-summary></small></label>' +
-            '<label>Traffic allowance (GB)<input type="number" min="1" max="1000" step="1" value="1" data-proxy-traffic required></label>' +
-            '<button class="vf-buy-button" type="button" data-vf-buy="true" data-product-type="mobile_proxy" data-product-id="' +
-            esc(proxyOptions[0].id) + '" data-product-name="' + esc(item.name || "Mobile proxy") +
+            '</select><small data-proxy-price-summary></small></label>' + configControls +
+            '<button class="vf-buy-button" type="button" data-vf-buy="true" data-proxy-mode="' + (shared ? "traffic" : "static") + '" data-product-type="mobile_proxy" data-product-id="' +
+            esc(proxyOptions[0].id) + '" data-product-name="' + esc(item.name || "Proxy service") +
             '" data-product-price="' + esc(proxyOptions[0].priceCents) + '">Continue to checkout →</button>';
           card.querySelector(".catalog-item-copy")?.appendChild(area);
           const select = area.querySelector("[data-proxy-duration]");
@@ -451,28 +451,19 @@ document.body.insertAdjacentHTML("beforeend", `
             const durationLabel = days ? days + " days" : (option.period || "Selected term");
             const dataGb = Number(option.dataGb) || 0;
             const perGb = Number(option.pricePerGbCents || 0);
-            const perDay = Number(option.pricePerDayCents || 0);
             const total = Number(option.priceCents || 0);
-            const discount = Number(option.discountPercent || 0);
-            const unitRate = shared ? perGb : perDay;
             buy.dataset.productId = option.id;
             buy.dataset.productPrice = String(total);
-            buy.dataset.productName = shared
-              ? "Shared Mobile Proxy · " + dataGb + " GB"
-              : "Dedicated Mobile Proxy · " + durationLabel;
+            buy.dataset.proxyConfig = JSON.stringify(option.proxyConfig || {});
+            buy.dataset.productName = item.name || (shared ? "Rotating proxy" : "Static proxy");
             if (rateLabel) rateLabel.textContent = money(shared && perGb > 0 ? perGb : total);
             if (priceNote) priceNote.textContent = shared
-              ? "PER GB · " + dataGb + " GB package · " + durationLabel + " validity · total " + money(total) +
-                (discount > 0 ? " · Save " + discount + "% per GB vs " + (option.discountBasis || "entry-level package") : "") + " · before VAT/tax"
-              : "UNLIMITED TRAFFIC · total " + money(total) + " for " + durationLabel +
-                (perDay > 0 ? " · effective " + money(perDay) + " per day" : "") +
-                (discount > 0 ? " · Save " + discount + "% per day vs " + (option.discountBasis || "daily term") : "") + " · before VAT/tax";
+              ? "PER GB · " + dataGb + " GB starting allowance · live quote · before VAT/tax"
+              : "1 IP · " + durationLabel + " · live supplier quote · before VAT/tax";
             const summary = area.querySelector("[data-proxy-price-summary]");
             if (summary) summary.textContent = shared
-              ? money(perGb) + " per GB · " + dataGb + " GB total package: " + money(total) +
-                (discount > 0 ? " · " + discount + "% lower per GB vs " + (option.discountBasis || "entry-level package") : "")
-              : money(total) + " total · " + money(unitRate) + " per day equivalent · " + durationLabel +
-                (discount > 0 ? " · " + discount + "% lower per day than the daily term" : "");
+              ? money(perGb) + " per GB starting allowance. Change the GB amount for a fresh quote."
+              : money(total) + " for 1 IP / " + durationLabel + ". Change quantity or term for a fresh quote.";
           };
           select.addEventListener("change",applyProxyTerm);
           applyProxyTerm();
@@ -745,7 +736,16 @@ document.body.insertAdjacentHTML("beforeend", `
         applicationDisplayName: cloudzyAppSelection.applicationDisplayName
       } : {}),
       ...(productType === "mobile_proxy" ? {
-        proxyConfig: { traffic: Number(card?.querySelector("[data-proxy-traffic]")?.value || 1) }
+        proxyConfig: (() => {
+          let config = {};
+          try { config = JSON.parse(button.dataset.proxyConfig || "{}"); } catch { config = {}; }
+          if (button.dataset.proxyMode === "traffic") config.traffic = Number(card?.querySelector("[data-proxy-traffic]")?.value || config.traffic || 1);
+          else {
+            config.quantity = Number(card?.querySelector("[data-proxy-quantity]")?.value || config.quantity || 1);
+            config.period = { unit: "months", value: Number(card?.querySelector("[data-proxy-months]")?.value || config.period?.value || 1) };
+          }
+          return config;
+        })()
       } : {})
     };
     if (productType === "smm_service") selected.productName += " · " + smmQuantity.toLocaleString() + " units";
@@ -828,12 +828,19 @@ document.body.insertAdjacentHTML("beforeend", `
       }
     }
     if (selected.productType === "mobile_proxy") {
+      const trafficBased = selected.proxyConfig && selected.proxyConfig.traffic != null;
       const traffic = Number(selected.proxyConfig?.traffic);
-      if (!Number.isSafeInteger(traffic) || traffic < 1 || traffic > 1000) {
+      const quantity = Number(selected.proxyConfig?.quantity);
+      const months = Number(selected.proxyConfig?.period?.value);
+      if (trafficBased && (!Number.isSafeInteger(traffic) || traffic < 1 || traffic > 1000)) {
         message.textContent = "Choose a whole-number traffic allowance from 1 to 1,000 GB.";
         return;
       }
-      selected.proxyConfig.traffic = traffic;
+      if (!trafficBased && (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100 ||
+          !Number.isSafeInteger(months) || months < 1 || months > 12)) {
+        message.textContent = "Choose a quantity from 1 to 100 and a rental period from 1 to 12 months.";
+        return;
+      }
       submit.disabled = true;
       submit.textContent = "Checking live proxy price…";
       try {
@@ -844,15 +851,15 @@ document.body.insertAdjacentHTML("beforeend", `
         });
         const quote = await response.json().catch(() => ({}));
         if (!response.ok || !quote.ok || !Number.isSafeInteger(Number(quote.priceCents))) {
-          throw new Error(quote.error || "The mobile proxy price could not be confirmed.");
+          throw new Error(quote.error || "The proxy price could not be confirmed.");
         }
         selected.expectedPriceCents = Number(quote.priceCents);
         selected.estimate = selected.expectedPriceCents;
-        selected.productName = "Rotating Mobile Proxy · " + selected.proxyConfig.traffic + " GB";
+        selected.productName = quote.productName || selected.productName;
         document.getElementById("vf-checkout-product").textContent = selected.productName;
         renderEstimate(selected.estimate);
       } catch (error) {
-        message.textContent = error.message || "The mobile proxy quote failed. No payment has been started.";
+        message.textContent = error.message || "The proxy quote failed. No payment has been started.";
         submit.disabled = false;
         submit.textContent = "Continue to secure payment ↗";
         return;
