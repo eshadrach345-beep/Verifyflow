@@ -77,6 +77,7 @@ async function main() {
     assert.equal(call.url.pathname, "/restful/v2/domains/example.com/search");
     assert.equal(call.url.searchParams.get("show_price"), "true");
     assert.equal(call.options.headers.Authorization, "Bearer test-api-key");
+    assert.equal(call.options.headers["Content-Type"], "application/json");
     const expected = createHmac("sha256", "test-api-secret")
       .update(["test-api-key", call.url.pathname + call.url.search, call.options.headers["X-Request-ID"], ""].join("\n"))
       .digest("base64");
