@@ -1072,7 +1072,7 @@ html,body{background:var(--vfr-bg)!important}
     : "1 IP · "+duration+" · live supplier quote · before VAT/tax";
    const proxyOptionsAttribute=' data-proxy-options="'+esc(JSON.stringify(options))+'"'+(shared?' data-proxy-metered="true"':"");
    const productTitle=String(x.name|| (shared?"Rotating Proxy":"Static Proxy"));
-   return card("proxies",productTitle,(shared?"Pay per GB · ":"Mobile IP · ")+volume+" · "+duration,
+   return card("proxies",productTitle,(shared?"Pay per GB · ":"Static proxy · ")+volume+" · "+duration,
     detail,shared&&rate>0?rate:selected.priceCents,priceNote,
     x.orderingEnabled===true?(x.available?"AVAILABLE":"OUT OF STOCK"):"ORDERS PAUSED",x.currency,x.country||"",key,proxyOptionsAttribute+productDataAttribute);
   }
@@ -1103,7 +1103,8 @@ html,body{background:var(--vfr-bg)!important}
   return {id:String(plan.id||""),dataGb:dataGb>0?dataGb:null,durationDays:days,period:String(plan.period||""),
    priceCents:price,pricePerGbCents:rate,
    pricePerDayCents:!dataGb&&days>0&&price>0?Math.ceil(price/days):null,
-   available:plan.available!==false,discountPercent:0};
+   proxyConfig:plan.proxyConfig&&typeof plan.proxyConfig==="object"?{...plan.proxyConfig}:{},
+   planName:String(plan.planName||""),available:plan.available!==false,discountPercent:0};
  }
  function groupProxyPlanRows(sourceRows){
   const groups=new Map(),separate=[];
@@ -1131,8 +1132,8 @@ html,body{background:var(--vfr-bg)!important}
    // Keep each real (GB, duration) combination selectable instead of dropping
    // the whole family when the same GB amount appears more than once.
    const selector=shared
-    ?plan=>String(Number(plan.dataGb))+"|"+String(Number(plan.durationDays))
-    :plan=>String(Number(plan.durationDays));
+    ?plan=>String(Number(plan.dataGb))+"|"+String(Number(plan.durationDays))+"|"+String(plan.period||"")
+    :plan=>String(Number(plan.durationDays))+"|"+String(plan.period||"");
    const values=variants.map(selector);
    if(new Set(values).size!==values.length){separate.push(...variants);continue;}
    const sorted=[...variants].sort((a,b)=>shared
