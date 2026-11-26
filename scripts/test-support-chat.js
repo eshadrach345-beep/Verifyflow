@@ -23,6 +23,7 @@ assert.match(buildAssistantReply("My TikTok booster is not starting"), /target U
 assert.match(buildAssistantReply("How do I reset my password?"), /Forgot password/i);
 assert.match(buildAssistantReply("What is the weather?"), /Talk to customer support/i);
 assert.match(buildAssistantReply("How do I fund my wallet?"), /Squad or Crypto \(NOWPayments\)/i);
+assert.match(buildAssistantReply("How do I pay for Business Email?"), /direct Squad or NOWPayments checkout, not wallet payment/i);
 assert.match(buildAssistantReply("Can I buy an eSIM?"), /coming soon.*cannot place or pay/i);
 assert.ok(!api.toLowerCase().includes("monnify"), "Support guidance must match the active Squad and NOWPayments wallet flow");
 assert.ok(widget.includes("/api/support/chat"));
