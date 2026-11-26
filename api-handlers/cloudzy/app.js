@@ -8,6 +8,9 @@ module.exports = async function handler(req, res) {
     res.setHeader("Allow", "GET");
     return sendJson(res, 405, { ok: false, error: "Method not allowed." });
   }
+  if (process.env.VERIFYFLOW_CLOUDZY_ENABLED !== "true") {
+    return sendJson(res, 410, { ok: false, error: "Cloud server and RDP services are not currently offered." });
+  }
   const name = String(req.query?.name || "").trim();
   if (!name || name.length > 180 || /[\r\n]/.test(name)) {
     return sendJson(res, 400, { ok: false, error: "Choose a valid Cloudzy application." });
