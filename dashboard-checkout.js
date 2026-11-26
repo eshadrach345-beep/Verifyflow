@@ -421,7 +421,7 @@ document.body.insertAdjacentHTML("beforeend", `
         if (proxyOptions.length > 0) {
           const shared = product.planType === "shared";
           const firstConfig = proxyOptions[0].proxyConfig || {};
-          const setupOptions = proxyOptions[0].proxySetup || {};
+          const setupOptions = item.proxySetup || proxyOptions[0].proxySetup || {};
           const countryRows = Array.isArray(setupOptions.countries) ? setupOptions.countries : [];
           const regionMap = setupOptions.regions && typeof setupOptions.regions === "object" ? setupOptions.regions : {};
           const cityMap = setupOptions.cities && typeof setupOptions.cities === "object" ? setupOptions.cities : {};
