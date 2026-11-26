@@ -53,6 +53,32 @@ assert.ok(REQUIRED_MIGRATIONS.includes("026_wallet_payment_provider"));
 assert.ok(REQUIRED_MIGRATIONS.includes("026_manual_hosting_ssl_checkout"));
 assert.ok(REQUIRED_TABLES.includes("vf_proxycheap_webhook_events"));
 assert.equal(get(complete, "cloudzy_api"), undefined, "Cloudzy readiness checks are omitted when the service is not approved");
+assert.equal(get(complete, "business_email").status, "optional", "Business Email is optional until branded webmail SSL is approved");
+assert.equal(get(complete, "business_email").required, false);
+const businessEmailReady = buildLaunchChecks(makeEnv({
+  VERIFYFLOW_BUSINESS_EMAIL_ENABLED: "true",
+  OPENPROVIDER_API_URL: "https://api.openprovider.eu/v1",
+  OPENPROVIDER_USERNAME: "provider-user",
+  OPENPROVIDER_PASSWORD: "provider-password",
+  OPENPROVIDER_RESELLER_HANDLE: "RESELLER",
+  OPENPROVIDER_MAILBOX_RETAIL_PRICE_MINOR: "700",
+  NAMESILO_API_KEY: "namesilo-key",
+  SUPABASE_JWT_SECRET: "supabase-secret-that-is-long-enough",
+  NEXT_PUBLIC_WEBMAIL_URL: "https://mail.verifyflow.us.ci"
+}), readyDatabase());
+assert.equal(get(businessEmailReady, "business_email").status, "review");
+const businessEmailWrongHost = buildLaunchChecks(makeEnv({
+  VERIFYFLOW_BUSINESS_EMAIL_ENABLED: "true",
+  OPENPROVIDER_API_URL: "https://api.openprovider.eu/v1",
+  OPENPROVIDER_USERNAME: "provider-user",
+  OPENPROVIDER_PASSWORD: "provider-password",
+  OPENPROVIDER_RESELLER_HANDLE: "RESELLER",
+  OPENPROVIDER_MAILBOX_RETAIL_PRICE_MINOR: "700",
+  NAMESILO_API_KEY: "namesilo-key",
+  SUPABASE_JWT_SECRET: "supabase-secret-that-is-long-enough",
+  NEXT_PUBLIC_WEBMAIL_URL: "https://verifyflow.us.ci"
+}), readyDatabase());
+assert.equal(get(businessEmailWrongHost, "business_email").status, "needs_action");
 assert.equal(get(complete, "ngn_exchange_rate").status, "needs_action");
 
 assert.equal(get(complete, "fivesim_api").status, "needs_action");
