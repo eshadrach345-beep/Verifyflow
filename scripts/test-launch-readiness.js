@@ -8,6 +8,10 @@ function makeEnv(overrides = {}) {
     SQUAD_SECRET_KEY: "squad-secret-present",
     SQUAD_API_BASE_URL: "https://sandbox-api-d.squadco.com",
     SQUAD_WEBHOOK_URL: "https://verifyflow.us.ci/api/payments/squad-webhook",
+    NOWPAYMENTS_API_KEY: "nowpayments-key-present",
+    NOWPAYMENTS_IPN_SECRET: "nowpayments-ipn-secret-present",
+    TELEGRAM_BOT_TOKEN: "telegram-bot-token-present",
+    TELEGRAM_ADMIN_CHAT_ID: "telegram-chat-id-present",
     VERIFYFLOW_LIVE_ORDERS_ENABLED: "true",
     NAMESILO_API_KEY: "namesilo-key-present",
     PROXYCHEAP_API_KEY: "proxy-key-present",
@@ -42,6 +46,8 @@ const keyOnlySquad = buildLaunchChecks(makeEnv({ SQUAD_API_BASE_URL: undefined }
 assert.equal(get(keyOnlySquad, "squad_credentials").status, "review", "a configured Squad secret must not be reported missing when its endpoint check is separate");
 assert.equal(get(keyOnlySquad, "squad_api_endpoint").status, "needs_action");
 assert.equal(get(complete, "squad_webhook").status, "review");
+assert.equal(get(complete, "nowpayments_credentials").status, "review");
+assert.equal(get(complete, "telegram_notifications").status, "review");
 assert.equal(get(complete, "schema").status, "ready");
 assert.ok(REQUIRED_MIGRATIONS.includes("010_smm_categories"));
 assert.ok(REQUIRED_MIGRATIONS.includes("011_squad_payment_provider"));
@@ -128,6 +134,8 @@ const incomplete = buildLaunchChecks({}, { connected: false, tables: [], migrati
 assert.equal(get(incomplete, "database").status, "needs_action");
 assert.equal(get(incomplete, "schema").status, "needs_action");
 assert.equal(get(incomplete, "squad_credentials").status, "needs_action");
+assert.equal(get(incomplete, "nowpayments_credentials").status, "needs_action");
+assert.equal(get(incomplete, "telegram_notifications").status, "needs_action");
 assert.equal(get(incomplete, "namesilo_api").status, "needs_action");
 assert.equal(get(incomplete, "proxycheap_api").status, "needs_action");
 assert.equal(get(incomplete, "proxycheap_autobuy").status, "needs_action");
@@ -147,6 +155,10 @@ assert.equal(noSecretsReturned.includes("proxy-secret-present"), false);
 assert.equal(noSecretsReturned.includes("proxy-webhook-secret-present"), false);
 assert.equal(noSecretsReturned.includes("namesilo-key-present"), false);
 assert.equal(noSecretsReturned.includes("squad-secret-present"), false);
+assert.equal(noSecretsReturned.includes("nowpayments-key-present"), false);
+assert.equal(noSecretsReturned.includes("nowpayments-ipn-secret-present"), false);
+assert.equal(noSecretsReturned.includes("telegram-bot-token-present"), false);
+assert.equal(noSecretsReturned.includes("telegram-chat-id-present"), false);
 assert.equal(configuredNoSecretsReturned.includes("cloudzy-token-present"), false);
 assert.equal(JSON.stringify(configuredOperations).includes("fivesim-key-present"), false);
 console.log("Launch readiness checks passed (database, migrations, active supplier gates and secret redaction).");
