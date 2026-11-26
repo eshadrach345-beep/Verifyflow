@@ -126,6 +126,8 @@ async function main() {
     assert.ok(calls[10].options.headers["X-Signature"]);
     assert.throws(() => dynadot.addDomainRecords("example.com", { dns_main_list: [], dns_sub_list: [] }),
       error => error.code === "DYNADOT_DNS_RECORDS_INVALID");
+    await dynadot.getAccountInfo();
+    assert.equal(calls[11].url.pathname, "/restful/v2/accounts/info");
     console.log("Dynadot API client tests passed (HMAC signatures, auth, search, TLD pricing, register, transfer, renewal and DNS read/append request construction).");
   } finally {
     global.fetch = originalFetch;
