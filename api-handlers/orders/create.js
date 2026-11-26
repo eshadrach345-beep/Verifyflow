@@ -228,6 +228,9 @@ module.exports = async function handler(req, res) {
         }
       };
     } else if (productType === "business_email") {
+      if (!businessEmail.fulfilmentConfigured()) {
+        return sendJson(res, 503, { ok: false, error: "Business Email checkout is temporarily unavailable until Openprovider and branded webmail readiness are confirmed." });
+      }
       quote = await businessEmail.quoteBusinessEmail({
         userId: user.id,
         domain: body.domain,
@@ -321,6 +324,14 @@ module.exports = async function handler(req, res) {
         }
       };
     } else if (productType === "mobile_proxy") {
+      if (process.env.VERCEL_ENV === "production" && (
+        process.env.SQUAD_ENVIRONMENT !== "LIVE" ||
+        process.env.PROXYCHEAP_FULFILMENT_ENABLED !== "true" ||
+        process.env.PROXYCHEAP_AUTOBUY_CONFIRMED !== "true" ||
+        !process.env.PROXYCHEAP_API_KEY || !process.env.PROXYCHEAP_API_SECRET
+      )) {
+        return sendJson(res, 503, { ok: false, error: "Mobile proxy checkout is temporarily unavailable until live Proxy-Cheap fulfilment is fully configured." });
+      }
       const selection = openCatalogProductToken(String(body.productId || ""));
       if (selection.provider !== "proxycheap" || selection.productType !== "mobile_proxy") {
         return sendJson(res, 400, { ok: false, error: "Choose a valid Proxy-Cheap mobile proxy plan." });
