@@ -167,7 +167,7 @@ assert.equal(noSecretsReturned.includes("telegram-chat-id-present"), false);
 assert.equal(configuredNoSecretsReturned.includes("cloudzy-token-present"), false);
 assert.equal(JSON.stringify(configuredOperations).includes("fivesim-key-present"), false);
 const readinessSource = fs.readFileSync(path.join(__dirname, "../api-handlers/admin/readiness.js"), "utf8");
-assert.match(readinessSource, /getDatabaseUrl\\(\\)/,
+assert.match(readinessSource, /getDatabaseUrl\(\)/,
   "Admin readiness must use the same database URL resolver as the API pool.");
 assert.equal(
   getDatabaseUrl({
