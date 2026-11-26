@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const migration = fs.readFileSync("db/migrations/009_wallet_smm_schema_repair.sql", "utf8");
 const currentSchema = fs.readFileSync("db/migrations/023_restore_current_rdp_wallet_schema.sql", "utf8");
 const refundReversal = fs.readFileSync("db/migrations/024_allow_wallet_refund_reversals.sql", "utf8");
+const walletPaymentProvider = fs.readFileSync("db/migrations/026_wallet_payment_provider.sql", "utf8");
 const readiness = fs.readFileSync("lib/launch-readiness.js", "utf8");
 const wallet = fs.readFileSync("lib/wallet.js", "utf8");
 const walletApi = fs.readFileSync("api-handlers/wallet/index.js", "utf8");
@@ -39,6 +40,9 @@ assert.ok(checkout.includes("selectProduct") && checkout.includes("tryOpenReques
 assert.ok(account.includes("accountReturnTo") && account.includes("window.location.replace(accountReturnTo)"));
 
 assert.ok(refundReversal.includes("balance_minor >= 0"));
+assert.match(walletPaymentProvider, /DROP CONSTRAINT IF EXISTS vf_payments_provider_check/);
+assert.match(walletPaymentProvider, /CHECK \(provider IN \(\x27monnify\x27, \x27squad\x27, \x27nowpayments\x27, \x27wallet\x27\)\)/);
+assert.ok(readiness.includes(\x27"026_wallet_payment_provider"\x27), "wallet payment provider migration must remain launch-required");
 assert.ok(refundReversal.includes("DROP CONSTRAINT"));
 assert.ok(currentSchema.includes("CREATE TABLE IF NOT EXISTS vf_cloudzy_servers"));
 assert.ok(currentSchema.includes("vf_cloudzy_servers_renewal_due_idx"));
