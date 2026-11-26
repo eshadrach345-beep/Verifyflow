@@ -105,7 +105,7 @@ module.exports = async function handler(req, res) {
         [orderId,user.id,orderNumber,domain,salePriceCents,tax.totalUsdMinor,"vf-order-"+orderId.replace(/-/g,""),checkoutKey,JSON.stringify(metadata)]
       );
       await client.query(
-        "INSERT INTO vf_payments (order_id,payment_reference,currency,amount_minor,status,provider) VALUES ($1,$2,'USD',$3,'paid','wallet')",
+        "INSERT INTO vf_payments (order_id,payment_reference,currency,amount_minor,status,provider,verified_at) VALUES ($1,$2,'USD',$3,'paid','wallet',NOW())",
         [orderId,paymentRef,tax.totalUsdMinor]
       );
       await postWalletTransaction(client, {
@@ -159,7 +159,7 @@ module.exports = async function handler(req, res) {
           nameserverFallback ? "The domain is registered. NameSilo used its default nameservers; review your DNS settings." :
           outcome.needsReview ? "The domain is registered. Supplier price reconciliation is pending support review." : "Domain registration completed."});
     } catch (error) {
-      const uncertain = ["NAMESILO_TIMEOUT","NAMESILO_BAD_RESPONSE","NAMESILO_NETWORK_ERROR"].includes(error.code) || Number(error.status||0)>=500;
+      const uncertain = namesilo.isOutcomeUnknown(error);
       if (uncertain) {
         await pool.query(
           "UPDATE vf_orders SET status='processing',metadata=jsonb_set(COALESCE(metadata,'{}'::jsonb),'{fulfilment}',$2::jsonb,true),updated_at=NOW() WHERE id=$1",
