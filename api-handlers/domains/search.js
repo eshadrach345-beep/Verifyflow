@@ -51,8 +51,10 @@ module.exports = async function handler(req, res) {
     const tldPrices = new Map(prices.map(item => [String(item.tld || "").toLowerCase().startsWith(".") ? String(item.tld).toLowerCase() : "." + String(item.tld || "").toLowerCase(), item]));
     let candidates;
     if (exactDomain) {
-      const tld = "." + exactDomain.split(".").pop();
-      candidates = [{ domain: exactDomain, tld, price: tldPrices.get(tld) }];
+      const matchedPrice = prices.filter(item => exactDomain.endsWith(String(item.tld || "").toLowerCase()))
+        .sort((a, b) => String(b.tld || "").length - String(a.tld || "").length)[0] || null;
+      const tld = matchedPrice?.tld || "." + exactDomain.split(".").pop();
+      candidates = [{ domain: exactDomain, tld, price: matchedPrice || tldPrices.get(tld) }];
     } else {
       candidates = requestedTlds.slice(0, 12).map(value => {
         const tld = value.startsWith(".") ? value : "." + value;
