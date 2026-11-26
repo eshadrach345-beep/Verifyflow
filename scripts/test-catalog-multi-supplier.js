@@ -53,13 +53,23 @@ async function main(){
       ]}),{status:200});
     }
     if(url.hostname==="api.proxy-cheap.com"&&url.pathname==="/v2/order"){
-      return new Response(JSON.stringify({items:[{id:"rotating-mobile",name:"Rotating Mobile",plans:[{id:"basic",name:"Basic"}]}]}),{status:200});
+      assert.equal(arguments.length, 0);
+      return new Response(JSON.stringify({items:[
+        {id:"rotating-mobile",name:"Rotating Mobile",plans:[{id:"basic",name:"Basic"}]},
+        {id:"static-datacenter-ipv4",name:"Static Datacenter",plans:[{id:"standard",name:"Standard"}]}
+      ]}),{status:200});
     }
     if(url.hostname==="api.proxy-cheap.com"&&url.pathname==="/v2/order/rotating-mobile"){
       return new Response(JSON.stringify({serviceId:"rotating-mobile"}),{status:200});
     }
     if(url.hostname==="api.proxy-cheap.com"&&url.pathname==="/v2/order/rotating-mobile/price"){
       return new Response(JSON.stringify({finalPrice:2,currency:"USD"}),{status:200});
+    }
+    if(url.hostname==="api.proxy-cheap.com"&&url.pathname==="/v2/order/static-datacenter-ipv4"){
+      return new Response(JSON.stringify({countries:["US","GB"]}),{status:200});
+    }
+    if(url.hostname==="api.proxy-cheap.com"&&url.pathname==="/v2/order/static-datacenter-ipv4/price"){
+      return new Response(JSON.stringify({finalPrice:5,currency:"USD"}),{status:200});
     }
     throw new Error("Unexpected supplier endpoint "+url.hostname+url.pathname);
   };
@@ -106,7 +116,7 @@ async function main(){
     assert.equal(body.summary.esim,0);
     assert.equal(JSON.stringify(body).includes("fivesim-test-key"),false);
     assert.equal(JSON.stringify(body).includes("voidmob-test-key"),false);
-    console.log("VerifyFlow multi-supplier catalogue tests passed (deduplicated FiveSIM OTP, VoidMob rentals/dedicated numbers, eSIM/HLR Coming soon and mobile proxies).");
+    console.log("VerifyFlow multi-supplier catalogue tests passed (deduplicated FiveSIM OTP, VoidMob rentals/dedicated numbers, eSIM/HLR Coming soon, and live-priced rotating/static proxy families).");
   }finally{
     global.fetch=oldFetch;
     for(const name of names){if(saved[name]===undefined)delete process.env[name];else process.env[name]=saved[name];}
