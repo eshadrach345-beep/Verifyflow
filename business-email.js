@@ -69,12 +69,58 @@
         String(order.status || "Pending").replace(/_/g, " ");
       const webmail = overview?.webmailUrl ? '<a href="' + esc(overview.webmailUrl) + '" target="_blank" rel="noopener noreferrer">Open webmail ↗</a>' : "";
       const addresses = (order.mailboxes || []).map(item =>
-        '<div><strong>' + esc(item.emailAddress) + '</strong><small>' +
-        (item.quotaMb ? esc(item.quotaMb) + ' MB · ' : '') + esc(item.status || 'Pending') + '</small></div>'
+        '<div class="vf-mailbox-item"><strong>' + esc(item.emailAddress) + '</strong><small>' +
+        (item.quotaMb ? esc(item.quotaMb) + ' MB · ' : '') + esc(item.status || 'Pending') + '</small>' +
+        (item.status === "active"
+          ? '<button type="button" data-reveal-mailbox="' + esc(item.id) + '">Show password</button>' +
+            '<code data-password-for="' + esc(item.id) + '" hidden></code>'
+          : '') + '</div>'
       ).join("");
       return '<article class="vf-mail-order"><strong>' + esc(order.domain) + '</strong><small>Order ' + esc(order.orderNumber || "") + ' · ' + esc(state) + '</small>' + addresses + webmail + '</article>';
     }).join("");
   }
+
+  ordersEl.addEventListener("click", async event => {
+    const button = event.target instanceof Element ? event.target.closest("[data-reveal-mailbox]") : null;
+    if (!button || button.disabled) return;
+    const mailboxId = button.getAttribute("data-reveal-mailbox") || "";
+    const output = [...ordersEl.querySelectorAll("[data-password-for]")]
+      .find(element => element.getAttribute("data-password-for") === mailboxId);
+    if (!output) return;
+    if (!output.hidden) {
+      output.textContent = "";
+      output.hidden = true;
+      button.textContent = "Show password";
+      return;
+    }
+    button.disabled = true;
+    button.textContent = "Loading…";
+    try {
+      const response = await fetch("/api/business-email/password", {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ mailboxId })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.status === 401) {
+        window.location.assign("/account.html?returnTo=" + encodeURIComponent("/business-email.html"));
+        return;
+      }
+      if (!response.ok || !data.ok || typeof data.password !== "string") {
+        throw new Error(data.error || "Mailbox password could not be retrieved.");
+      }
+      output.textContent = data.password;
+      output.hidden = false;
+      button.textContent = "Hide password";
+    } catch (error) {
+      statusEl.textContent = error.message || "Mailbox password could not be retrieved.";
+      button.textContent = "Show password";
+    } finally {
+      button.disabled = false;
+    }
+  });
 
   async function loadOverview() {
     statusEl.textContent = "Loading domains and mailbox details…";
