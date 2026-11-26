@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const {
-  hashPassword, verifyPassword, readCookie, hashToken, sameOrigin, secureDatabaseOptions
+  hashPassword, verifyPassword, readCookie, hashToken, sameOrigin, secureDatabaseOptions, getDatabaseUrl
 } = require("../lib/auth");
 
 async function main() {
@@ -16,6 +16,16 @@ async function main() {
   assert.equal(readCookie({ headers: { cookie: "vf_session=not-a-token" } }, "vf_session"), null);
   assert.equal(hashToken(token).length, 64);
   assert.equal(hashToken(token), hashToken(token));
+
+  assert.equal(getDatabaseUrl({
+    SUPABASE_POSTGRES_URL_NON_POOLING: "postgresql://postgres:pass@db.example.supabase.co:5432/postgres",
+    DATABASE_URL: "postgresql://legacy:pass@legacy.example.neon.tech:5432/old"
+  }), "postgresql://postgres:pass@db.example.supabase.co:5432/postgres");
+  assert.equal(getDatabaseUrl({
+    SUPABASE_DATABASE_URL: "postgresql://postgres:pass@primary.example.supabase.co:5432/postgres",
+    SUPABASE_POSTGRES_URL_NON_POOLING: "postgresql://postgres:pass@db.example.supabase.co:5432/postgres"
+  }), "postgresql://postgres:pass@primary.example.supabase.co:5432/postgres");
+  assert.equal(getDatabaseUrl({ DATABASE_URL: "postgresql://app:pass@pooler.example:5432/postgres" }), "postgresql://app:pass@pooler.example:5432/postgres");
 
   const supabaseConfig = secureDatabaseOptions("postgresql://user:pass@db.example.supabase.co:5432/postgres?sslmode=require&channel_binding=require");
   assert.equal(new URL(supabaseConfig.connectionString).searchParams.has("sslmode"), false);
