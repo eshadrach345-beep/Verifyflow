@@ -45,6 +45,6 @@ module.exports=async function handler(req,res){
   const orderingEnabled = process.env.VERCEL_ENV !== "preview" && process.env.DYNADOT_COMMERCE_ENABLED === "true" && process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED === "true";
   return json(res,200,{ok:true,currency:"USD",markupPercent:markup,updatedAt:new Date().toISOString(),count:priced.length,items:priced,
    orderingEnabled,purchaseMessage:orderingEnabled?"Dynadot registration, transfer and renewal checkout is enabled.":"Domain checkout is paused until Dynadot sandbox and wallet-order reconciliation checks are complete."},"public, s-maxage=300, stale-while-revalidate=600");
- }catch(error){const cfg=dynadot.config();console.error("[domains/catalog]",error.code||"DYNADOT_ERROR",{status:error.status||null,providerMessage:String(error.message||"").slice(0,180),mode:cfg.mode,apiHost:new URL(cfg.baseUrl).hostname,credentialsConfigured:Boolean(cfg.apiKey&&cfg.apiSecret)});return json(res,502,{ok:false,error:"Dynadot domain prices could not be loaded."});}
+ }catch(error){const mode=String(process.env.DYNADOT_MODE||"production").trim().toLowerCase();const apiHost=mode==="sandbox"?"api-sandbox.dynadot.com":"api.dynadot.com";console.error("[domains/catalog]",error.code||"DYNADOT_ERROR",{status:error.status||null,providerMessage:String(error.message||"").slice(0,180),mode,apiHost,credentialsConfigured:dynadot.configured()});return json(res,502,{ok:false,error:"Dynadot domain prices could not be loaded."});}
 };
 module.exports.normalizeTld = normalizeTld;
