@@ -68,6 +68,7 @@ const routes = {
   "cloudzy/quote": require("../api-handlers/cloudzy/quote"),
   "domains/catalog": require("../api-handlers/domains/catalog"),
   "domains/search": require("../api-handlers/domains/search"),
+  "domains/auth-diagnostic": require("../api-handlers/domains/auth-diagnostic"),
   "domains/purchase": dynadotCommerce.purchase,
   "domains/transfer": dynadotCommerce.transfer,
   "domains/renew": dynadotCommerce.renew,
