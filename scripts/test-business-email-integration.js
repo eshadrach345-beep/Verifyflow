@@ -178,6 +178,8 @@ function testPersistedIntegrationGuards() {
   assert.ok(fulfilment.includes('env.VERIFYFLOW_BUSINESS_EMAIL_ENABLED === "true"'));
   assert.ok(fulfilment.includes('mail.verifyflow.us.ci'));
   assert.ok(business.includes("OPENPROVIDER_SEAT_ORDER_RESPONSE_UNCLEAR"));
+  assert.ok(fulfilment.includes("env.BUSINESS_EMAIL_ENCRYPTION_KEY"), "Openprovider fulfilment must use the dedicated mailbox encryption key");
+  assert.ok(!fulfilment.includes("env.SUPABASE_JWT_SECRET"), "Openprovider fulfilment must not depend on the Supabase JWT signing secret");
   assert.ok(migration.includes("vf_business_email_domain_address_uq"));
   assert.ok(domainIndexMigration.includes("CREATE INDEX IF NOT EXISTS vf_business_email_subscriptions_domain_order_idx"));
   assert.ok(domainIndexMigration.includes("ON public.vf_business_email_subscriptions (domain_order_id)"));
