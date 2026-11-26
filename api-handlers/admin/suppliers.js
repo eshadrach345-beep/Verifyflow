@@ -3,7 +3,6 @@
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
 const { readProvider } = require("../../lib/smm-catalog");
 const proxycheap = require("../../lib/proxycheap");
-const { getRdpCatalog } = require("../../lib/cloudzy");
 const SUPPLIERS = new Set(["justanotherpanel"]);
 
 function adminEmails() {
@@ -17,35 +16,6 @@ async function requireAdmin(req, res) {
   if (!allowed.includes(String(user.email || "").toLowerCase())) { sendJson(res, 403, { ok: false, error: "You do not have admin access." }); return false; }
   return true;
 }
-async function readCloudzy() {
-  if (!String(process.env.CLOUDZY_TOKEN || "").trim()) {
-    return { provider: "cloudzy", label: "Cloudzy", configured: false, connected: false,
-      eligibleCount: 0, totalServices: null, regionsCount: 0, osTemplatesCount: 0,
-      message: "Cloudzy API token is not configured in this deployment." };
-  }
-  try {
-    const catalog = await getRdpCatalog();
-    const plans = Array.isArray(catalog.plans) ? catalog.plans : [];
-    const regions = Array.isArray(catalog.regions) ? catalog.regions : [];
-    const osTemplates = Array.isArray(catalog.osTemplates) ? catalog.osTemplates : [];
-    return { provider: "cloudzy", label: "Cloudzy", configured: true, connected: true,
-      eligibleCount: plans.length, totalServices: plans.length,
-      regionsCount: regions.length, osTemplatesCount: osTemplates.length,
-      message: "Cloudzy authenticated successfully. Live RDP catalogue checked." };
-  } catch (error) {
-    const status = Number(error.status || 0);
-    const message = status === 401 ? "Cloudzy rejected the configured API token." :
-      status === 403 ? "Cloudzy authenticated the request but denied this API scope." :
-      status === 404 ? "Cloudzy API route was not found. Check the configured API base URL." :
-      status >= 500 ? "Cloudzy returned a server error while loading the RDP catalogue." :
-      error.code === "CLOUDZY_NETWORK_ERROR" ? "Could not reach the Cloudzy API from this deployment." :
-      "Cloudzy API connection could not be verified.";
-    return { provider: "cloudzy", label: "Cloudzy", configured: true, connected: false,
-      eligibleCount: 0, totalServices: null, regionsCount: 0, osTemplatesCount: 0,
-      status: status || null, errorCode: error.code || null, message };
-  }
-}
-
 async function readProxyCheap() {
   if (!process.env.PROXYCHEAP_API_KEY || !process.env.PROXYCHEAP_API_SECRET) {
     return { provider: "proxycheap", label: "Proxy-Cheap", connected: false, supportsFundingSettings: false,
@@ -92,10 +62,9 @@ module.exports = async function handler(req, res) {
       );
       return sendJson(res, 200, { ok: true, provider, minimumDepositMinor: minor });
     }
-    const [jap, proxycheapProvider, cloudzyStatus, settings] = await Promise.all([
+    const [jap, proxycheapProvider, settings] = await Promise.all([
       readProvider("justanotherpanel"),
       readProxyCheap(),
-      readCloudzy(),
       pool.query(
         "SELECT provider, minimum_deposit_minor FROM vf_supplier_funding_settings WHERE provider = ANY($1::text[])",
         [["justanotherpanel"]]
@@ -110,7 +79,7 @@ module.exports = async function handler(req, res) {
     const minimumDeposits = Object.fromEntries(settings.rows.map(row => [
       row.provider, row.minimum_deposit_minor == null ? null : Number(row.minimum_deposit_minor)
     ]));
-    return sendJson(res, 200, { ok: true, updatedAt: new Date().toISOString(), providers, minimumDeposits, cloudzy: cloudzyStatus });
+    return sendJson(res, 200, { ok: true, updatedAt: new Date().toISOString(), providers, minimumDeposits });
   } catch (error) {
     console.error("[admin/suppliers]", error.code || error.message);
     return sendJson(res, 503, { ok: false, error: "Supplier report is temporarily unavailable." });
