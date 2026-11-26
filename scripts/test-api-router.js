@@ -56,6 +56,18 @@ async function main() {
   assert.equal(support.body.ok, true);
   assert.equal(support.body.guest, true, "Guests can use the instant site-help assistant without signing in");
 
+  const openproviderProbe = await request("admin/openprovider-probe");
+  assert.equal(openproviderProbe.status, 401);
+  assert.equal(openproviderProbe.body.ok, false);
+  const openproviderProbeWrongMethod = await request("admin/openprovider-probe", "POST");
+  assert.equal(openproviderProbeWrongMethod.status, 405);
+
+  const telegramTest = await request("admin/telegram-test", "POST");
+  assert.equal(telegramTest.status, 401);
+  assert.equal(telegramTest.body.ok, false);
+  const telegramTestWrongMethod = await request("admin/telegram-test", "GET");
+  assert.equal(telegramTestWrongMethod.status, 405);
+
   const adminPayments = await request("admin/payments");
   assert.equal(adminPayments.status, 401);
   assert.equal(adminPayments.body.ok, false);
