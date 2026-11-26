@@ -8,6 +8,7 @@ function json(res,status,body){
 }
 module.exports=async function handler(req,res){
   if(req.method!=="GET"){res.setHeader("Allow","GET");return json(res,405,{ok:false,items:[],message:"Method not allowed."});}
+  if(process.env.VERIFYFLOW_CLOUDZY_ENABLED!=="true")return json(res,200,{ok:true,items:[],regions:[],osTemplates:[],apps:[],appCatalogAvailable:false,appCatalogSource:"disabled",message:"Cloud server and RDP services are not currently offered."});
   if(!process.env.CLOUDZY_TOKEN)return json(res,200,{ok:true,items:[],regions:[],osTemplates:[],apps:[],appCatalogAvailable:false,appCatalogSource:"cloudzy_unified_api",message:"Cloudzy catalogue is being configured. Add CLOUDZY_TOKEN in Vercel."});
   try{
     const catalog=await getCloudzyCatalog();

@@ -13,7 +13,7 @@ module.exports = async function handler(req, res) {
   if (!secret || authorization !== "Bearer " + secret) {
     return sendJson(res, 401, { ok: false, error: "Unauthorized." });
   }
-  if (process.env.CLOUDZY_RENEWAL_MANAGEMENT_CONFIRMED !== "true") {
+  if (process.env.VERIFYFLOW_CLOUDZY_ENABLED !== "true" || process.env.CLOUDZY_RENEWAL_MANAGEMENT_CONFIRMED !== "true") {
     return sendJson(res, 503, { ok: false, error: "Cloudzy renewal management is not enabled." });
   }
   try {

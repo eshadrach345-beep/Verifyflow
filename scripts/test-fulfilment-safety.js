@@ -16,8 +16,10 @@ assert.equal(fulfilmentEnabledForOrder("bitcall",{},approved,"sms_otp"),false,"r
 assert.equal(fulfilmentEnabledForOrder("justanotherpanel",{},approved),true);
 assert.equal(fulfilmentEnabledForOrder("justanotherpanel",{}, {...approved,JUSTANOTHERPANEL_FULFILMENT_ENABLED:"false"}),false);
 const cloudzy={...approved,CLOUDZY_FULFILMENT_ENABLED:"true",CLOUDZY_AUTOBUY_CONFIRMED:"true",CLOUDZY_RENEWAL_MANAGEMENT_CONFIRMED:"true",CRON_SECRET:"cron-secret"};
-assert.equal(fulfilmentEnabledForOrder("cloudzy",{},cloudzy,"rdp_server"),true);
-assert.equal(fulfilmentEnabledForOrder("cloudzy",{}, {...cloudzy,CRON_SECRET:""},"rdp_server"),false);
+assert.equal(fulfilmentEnabledForOrder("cloudzy",{},cloudzy,"rdp_server"),false,"Cloudzy is disabled unless explicitly approved");
+const cloudzyApproved={...cloudzy,VERIFYFLOW_CLOUDZY_ENABLED:"true"};
+assert.equal(fulfilmentEnabledForOrder("cloudzy",{},cloudzyApproved,"rdp_server"),true);
+assert.equal(fulfilmentEnabledForOrder("cloudzy",{}, {...cloudzyApproved,CRON_SECRET:""},"rdp_server"),false);
 assert.equal(fulfilmentEnabledForOrder("fivesim",{sandboxTest:true},approved,"sms_otp"),false);
 assert.equal(fulfilmentEnabledForOrder("fivesim",{}, {...approved,SQUAD_ENVIRONMENT:"SANDBOX"},"sms_otp"),false);
 

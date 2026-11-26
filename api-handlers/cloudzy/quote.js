@@ -4,6 +4,7 @@ const {openCatalogProductToken}=require("../../lib/catalog-token");
 const {sameOrigin,readJson,sendJson}=require("../../lib/auth");
 module.exports=async function handler(req,res){
   if(req.method!=="POST"){res.setHeader("Allow","POST");return sendJson(res,405,{ok:false,error:"Method not allowed."});}
+  if(process.env.VERIFYFLOW_CLOUDZY_ENABLED!=="true")return sendJson(res,410,{ok:false,error:"Cloud server and RDP services are not currently offered."});
   if(!sameOrigin(req))return sendJson(res,403,{ok:false,error:"Request could not be verified."});
   let body;try{body=await readJson(req);}catch{return sendJson(res,400,{ok:false,error:"Submit a valid Cloudzy server configuration."});}
   try{

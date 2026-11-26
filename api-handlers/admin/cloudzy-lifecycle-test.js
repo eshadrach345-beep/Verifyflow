@@ -28,7 +28,7 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 405, { ok: false, error: "Method not allowed." });
   }
   if (!sameOrigin(req)) return sendJson(res, 403, { ok: false, error: "Request could not be verified." });
-  if (process.env.CLOUDZY_LIFECYCLE_TEST_ENABLED !== "true") {
+  if (process.env.VERIFYFLOW_CLOUDZY_ENABLED !== "true" || process.env.CLOUDZY_LIFECYCLE_TEST_ENABLED !== "true") {
     return sendJson(res, 404, { ok: false, error: "Cloudzy lifecycle testing is disabled." });
   }
 
