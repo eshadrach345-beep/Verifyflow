@@ -10,6 +10,7 @@ const routes = {
   "proxies/catalog": require("../api-handlers/proxies/catalog"),
   "proxies/quote": require("../api-handlers/proxies/quote"),
   "webhooks/proxycheap": require("../api-handlers/webhooks/proxycheap"),
+  "webhooks/dynadot": require("../api-handlers/webhooks/dynadot"),
   "admin/proxycheap-probe": require("../api-handlers/admin/proxycheap-probe"),
   "admin/webcall-config": async function webcallConfig(req, res) {
     const { getSessionUser, sendJson } = require("../lib/auth");
