@@ -82,12 +82,14 @@ module.exports = async function handler(req, res) {
       readyForCustomerMailboxTest: webmail.reachable,
       automaticProvisioningAttemptEnabled: businessEmail.fulfilmentConfigured(),
       readyForAutomaticProvisioning: businessEmail.fulfilmentConfigured() && webmail.reachable,
+      nameSiloDnsAutomationConfigured: businessEmail.dnsAutomationConfigured(),
+      manualDnsStepMayBeRequired: !businessEmail.dnsAutomationConfigured(),
       liveMailboxAndSendReceiveTestConfirmed: liveTestConfirmed,
       readyForCustomerCheckout: businessEmail.manualCheckoutConfigured(),
       manualFulfilmentFallbackAvailable: businessEmail.manualCheckoutConfigured(),
       mailboxProvisioningTested: false,
       sendReceiveTested: false,
-      note: "Read-only Openprovider authentication, Mailcow inventory and branded webmail HTTPS probe. Automatic provisioning is attempted first when supplier, DNS and webmail configuration is ready. Paid orders remain available in the admin manual-fulfilment queue if automatic setup cannot complete. The live mailbox and send/receive test is still unconfirmed. No supplier purchase, mailbox creation, order, or DNS changes were made by this probe."
+      note: "Read-only Openprovider authentication, Mailcow inventory, NameSilo DNS-automation configuration and branded webmail HTTPS probe. Automatic Openprovider mailbox provisioning is attempted first when supplier and webmail configuration is ready. If NameSilo DNS automation is not configured or a DNS conflict occurs, the paid order remains available in the admin manual-fulfilment queue with the required DNS records. The live mailbox and send/receive test is still unconfirmed. No supplier purchase, mailbox creation, order, or DNS changes were made by this probe."
     });
   } catch (error) {
     console.error("[admin/openprovider-probe]", error.code || "OPENPROVIDER_PROBE_FAILED");

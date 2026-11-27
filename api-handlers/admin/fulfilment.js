@@ -160,7 +160,8 @@ module.exports = async function handler(req, res) {
             row.payment_status !== "paid" || !row.verified_at ||
             !["squad", "nowpayments", "wallet"].includes(String(row.payment_provider || "").toLowerCase()) ||
             !["paid", "processing"].includes(row.order_status) ||
-            row.fulfilment_status === "completed" || row.subscription_status === "active") {
+            ["completed", "submitting"].includes(row.fulfilment_status) ||
+            ["active", "provisioning", "dns_pending"].includes(row.subscription_status)) {
           await client.query("ROLLBACK");
           return sendJson(res, 409, { ok: false, error: "Only an uncompleted, verified paid Business Email order can be manually completed." });
         }
