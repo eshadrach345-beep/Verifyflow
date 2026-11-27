@@ -522,8 +522,11 @@ document.body.insertAdjacentHTML("beforeend", `
               ? "PER GB · " + dataGb + " GB starting allowance · live quote · before VAT/tax"
               : "1 IP · " + durationLabel + " · live supplier quote · before VAT/tax";
             const summary = area.querySelector("[data-proxy-price-summary]");
+            const discountNote = Number(option.discountPercent) > 0
+              ? " · Save " + Number(option.discountPercent) + "% vs " + String(option.discountBasis || "the comparison package")
+              : "";
             if (summary) summary.textContent = shared
-              ? money(perGb) + " per GB starting allowance. Change the GB amount for a fresh quote."
+              ? money(perGb) + " per GB starting allowance" + discountNote + ". Change the GB amount for a fresh quote."
               : money(total) + " for 1 IP / " + durationLabel + ". Change quantity or term for a fresh quote.";
           };
           select.addEventListener("change",applyProxyTerm);
