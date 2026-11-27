@@ -110,7 +110,7 @@
 
   async function loadPrices() {
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 12000);
+    const timeout = window.setTimeout(() => controller.abort(), 8000);
     try {
       const response = await fetch("/api/domains/catalog", {
         cache: "default",
