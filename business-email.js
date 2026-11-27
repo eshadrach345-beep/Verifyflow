@@ -91,8 +91,8 @@
     ordersEl.innerHTML = orders.map(order => {
       const state = order.dnsStatus === "active" ? "Active" :
         order.status === "manual_pending" ? "Payment received — setup queued with VerifyFlow" :
-        order.status === "manual_review" ? "Needs review" :
-        order.dnsStatus === "propagating" ? "Connecting DNS — usually takes 5–15 minutes" :
+        order.dnsStatus === "manual_review" ? "Mailboxes created — DNS setup required" :
+        order.dnsStatus === "propagating" ? "Connecting DNS — checking for records" :
         String(order.status || "Pending").replace(/_/g, " ");
       const webmail = overview?.webmailUrl ? '<a href="' + esc(overview.webmailUrl) + '" target="_blank" rel="noopener noreferrer">Open webmail ↗</a>' : "";
       const addresses = (order.mailboxes || []).map(item =>
@@ -103,10 +103,22 @@
             '<code data-password-for="' + esc(item.id) + '" hidden></code>'
           : '') + '</div>'
       ).join("");
-      return '<article class="vf-mail-order"><strong>' + esc(order.domain) + '</strong><small>Order ' + esc(order.orderNumber || "") + ' · ' + esc(state) + '</small>' + addresses + webmail + '</article>';
+      const dnsRows = order.dnsStatus === "active" ? "" :
+        (order.dnsRecords || []).map(record =>
+          '<div class="vf-mail-order"><strong>' + esc(record.host || "@") + ' · ' + esc(record.type) +
+          (record.priority ? ' · Priority ' + esc(record.priority) : '') + '</strong><code>' +
+          esc(record.value) + '</code>' + (record.note ? '<small>' + esc(record.note) + '</small>' : '') + '</div>'
+        ).join("");
+      const dnsNotice = order.dnsStatus === "manual_review"
+        ? '<p class="vf-mail-muted">Add these email DNS records at your domain provider. Existing mail routing and SPF records should be reviewed before changing them. VerifyFlow will keep checking for the required records when you open this page.</p>'
+        : order.dnsStatus === "propagating"
+          ? '<p class="vf-mail-muted">DNS records were submitted with your permission. VerifyFlow is checking propagation.</p>' : "";
+      return '<article class="vf-mail-order"><strong>' + esc(order.domain) + '</strong><small>Order ' +
+        esc(order.orderNumber || "") + ' · ' + esc(state) + ' · ' +
+        (order.domainSource === "external" ? "Existing domain" : "VerifyFlow domain") +
+        '</small>' + addresses + dnsNotice + dnsRows + webmail + '</article>';
     }).join("");
   }
-
   ordersEl.addEventListener("click", async event => {
     const button = event.target instanceof Element ? event.target.closest("[data-reveal-mailbox]") : null;
     if (!button || button.disabled) return;
