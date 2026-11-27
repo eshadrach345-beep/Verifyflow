@@ -1284,14 +1284,19 @@ html,body{background:var(--vfr-bg)!important}
   loading=true;refresh.disabled=true;refresh.textContent="↻ Refreshing…";
   if(!cached)status.textContent="Updating live prices and availability…";
   try{
-   const response=await fetch("/api/catalog?country="+encodeURIComponent(country),{headers:{Accept:"application/json"},cache:"default"});
+   const [catalogueResponse,rdpResult]=await Promise.allSettled([
+    fetch("/api/catalog?country="+encodeURIComponent(country),{headers:{Accept:"application/json"},cache:"default"}),
+    fetch("/api/cloudzy/catalog",{headers:{Accept:"application/json"},cache:"default"})
+   ]);
+   if(catalogueResponse.status!=="fulfilled")throw new Error("Please refresh again shortly.");
+   const response=catalogueResponse.value;
    const data=await response.json();
    if(!response.ok||!data.sections)throw new Error("Please refresh again shortly.");
-   try {
-    const rdpResponse=await fetch("/api/cloudzy/catalog",{headers:{Accept:"application/json"},cache:"no-store"});
-    const rdpData=await rdpResponse.json();
+   if(rdpResult.status==="fulfilled"){
+    const rdpResponse=rdpResult.value;
+    const rdpData=await rdpResponse.json().catch(()=>({}));
     data.sections.rdp={ok:Boolean(rdpResponse.ok&&rdpData.ok),items:Array.isArray(rdpData.items)?rdpData.items:[],message:rdpData.message||null};
-   } catch { data.sections.rdp={ok:false,items:[],message:"Cloudzy RDP catalogue is temporarily unavailable."}; }
+   }else data.sections.rdp={ok:false,items:[],message:"Cloudzy VPS catalogue is temporarily unavailable."};
    catalogue=data;
    writeCatalogueCache(country,data);
    populateCountryOptions(data.countries);
