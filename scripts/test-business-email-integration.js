@@ -82,14 +82,15 @@ function testBusinessEmailCheckoutGate() {
     process.env.VERIFYFLOW_BUSINESS_EMAIL_LIVE_TEST_CONFIRMED = "false";
     assert.equal(businessEmail.fulfilmentConfigured(), true, "an old false live-test flag must not disable the requested automatic attempt");
     assert.equal(businessEmail.manualCheckoutConfigured(), true, "manual fallback checkout must not depend on supplier live-test confirmation");
-    delete process.env.OPENPROVIDER_API_URL;
-    delete process.env.OPENPROVIDER_USERNAME;
-    delete process.env.OPENPROVIDER_PASSWORD;
-    delete process.env.OPENPROVIDER_RESELLER_HANDLE;
     delete process.env.NAMESILO_API_KEY;
     assert.equal(businessEmail.fulfilmentConfigured(), true, "automatic Openprovider provisioning must still be attempted before the manual DNS fallback when NameSilo API credentials are absent");
     assert.equal(businessEmail.dnsAutomationConfigured(), false, "the admin must be told that DNS automation is unavailable");
     assert.equal(businessEmail.manualCheckoutConfigured(), true, "manual checkout must not depend on supplier or DNS credentials");
+    delete process.env.OPENPROVIDER_API_URL;
+    delete process.env.OPENPROVIDER_USERNAME;
+    delete process.env.OPENPROVIDER_PASSWORD;
+    delete process.env.OPENPROVIDER_RESELLER_HANDLE;
+    assert.equal(businessEmail.fulfilmentConfigured(), false, "automatic provisioning must remain unavailable when Openprovider itself is not configured");
   } finally {
     for (const key of keys) {
       const value = previous.get(key);
