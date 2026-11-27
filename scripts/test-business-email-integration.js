@@ -400,7 +400,7 @@ function testPersistedIntegrationGuards() {
     adminFulfilment.includes('["active", "provisioning", "dns_pending"].includes(row.subscription_status)') &&
     adminFulfilment.includes("The owner confirmed that all Business Email mailboxes and domain mail DNS were configured and tested."),
     "Paid fallback orders must be visible and securely markable as complete only after the owner confirms mailbox and DNS tests.");
-  const inventoryPreflightIndex = business.indexOf("const inventory = await openprovider.listDomains(parts);");
+  const inventoryPreflightIndex = business.indexOf("const inventory = await openprovider.listDomains({ limit: 1000, maxPages: 100 });");
   const seatPurchaseIndex = business.indexOf("openprovider.createMailboxSeats(");
   const domainCreateIndex = business.indexOf("openprovider.addDomain({ domain: parts");
   assert.ok(inventoryPreflightIndex >= 0 && seatPurchaseIndex > inventoryPreflightIndex &&
