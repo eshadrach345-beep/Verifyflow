@@ -2,7 +2,8 @@
 
 const assert = require("node:assert/strict");
 const {
-  listManualServices, getManualService, validateServiceDetails, MARGIN_MULTIPLIER
+  listManualServices, getManualService, validateServiceDetails, validateManualServerOptions,
+  MARGIN_MULTIPLIER, SERVER_MARGIN_MULTIPLIER
 } = require("../lib/manual-services");
 const { fulfilmentEnabledForOrder } = require("../lib/fulfilment");
 
@@ -22,12 +23,13 @@ try {
 
   process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED = "true";
   const services = listManualServices();
-  assert.equal(services.length, 6, "Three hosting and three SSL products should be published.");
+  assert.equal(services.length, 12, "Three shared hosting, three SSL, three Linux VPS and three Windows RDP plans should be published.");
   for (const service of services) {
     const full = getManualService(service.id);
     assert.equal(service.orderingEnabled, true);
-    assert.ok(service.priceCents >= Math.ceil(full.supplierPriceCents * MARGIN_MULTIPLIER - 1e-9),
-      service.id + " must include at least the configured 20% VerifyFlow margin.");
+    const multiplier = full.serverFamily ? SERVER_MARGIN_MULTIPLIER : MARGIN_MULTIPLIER;
+    assert.ok(service.priceCents >= Math.ceil(full.supplierPriceCents * multiplier - 1e-9),
+      service.id + " must include its configured VerifyFlow markup.");
     assert.equal(service.productType, "manual_service");
     assert.equal(service.currency, "USD");
   }
@@ -38,14 +40,61 @@ try {
   assert.equal(getManualService("ssl_essential").retailPriceCents, 1800);
   assert.equal(getManualService("ssl_extended_validation").retailPriceCents, 11999);
 
+  const linuxS = getManualService("linux_vps_s");
+  const linuxM = getManualService("linux_vps_m");
+  const linuxL = getManualService("linux_vps_l");
+  assert.equal(linuxS.retailPriceCents, 4800);
+  assert.equal(linuxM.retailPriceCents, 9600);
+  assert.equal(linuxL.retailPriceCents, 19200);
+  for (const plan of [linuxS, linuxM, linuxL]) {
+    assert.equal(plan.retailPriceCents, plan.supplierPriceCents * 2,
+      plan.id + " must retail at exactly 2x its comparison benchmark.");
+    assert.ok(plan.osChoices.some(choice => choice.id === "centos-stream-10"),
+      "Linux plans must offer CentOS Stream, not unsupported end-of-life CentOS Linux.");
+    assert.ok(plan.softwareChoices.some(choice => choice.id === "docker"));
+  }
+
+  const windowsS = getManualService("windows_rdp_s");
+  const windowsM = getManualService("windows_rdp_m");
+  const windowsL = getManualService("windows_rdp_l");
+  assert.equal(windowsS.retailPriceCents, 7598);
+  assert.equal(windowsM.retailPriceCents, 11198);
+  assert.equal(windowsL.retailPriceCents, 18398);
+  for (const plan of [windowsS, windowsM, windowsL]) {
+    assert.equal(plan.retailPriceCents, plan.supplierPriceCents * 2,
+      plan.id + " must retail at exactly 2x its comparison benchmark.");
+    assert.ok(plan.osChoices.some(choice => choice.id === "windows-server-2022"));
+    assert.ok(plan.softwareChoices.some(choice => choice.id === "iis"));
+  }
+
+  const selection = validateManualServerOptions(linuxS, {
+    osId: "centos-stream-10",
+    softwareIds: ["docker", "nginx", "docker"],
+    preferredRegion: "Europe",
+    notes: "Deploy a small Node.js API"
+  });
+  assert.equal(selection.selection.operatingSystem, "CentOS Stream 10");
+  assert.deepEqual(selection.selection.software.map(item => item.id), ["docker", "nginx"],
+    "Server application selections must be unique and validated against the plan.");
+  assert.match(selection.summary, /CentOS Stream 10/);
+  assert.match(selection.summary, /Docker & Docker Compose, Nginx/);
+  assert.throws(() => validateManualServerOptions(linuxS, { osId: "centos-linux-7" }),
+    error => error.code === "MANUAL_SERVER_OS_INVALID");
+  assert.throws(() => validateManualServerOptions(windowsS, { osId: "ubuntu-24.04-lts" }),
+    error => error.code === "MANUAL_SERVER_OS_INVALID");
+  assert.throws(() => validateManualServerOptions(linuxS, { osId: "ubuntu-24.04-lts", softwareIds: ["unknown-app"] }),
+    error => error.code === "MANUAL_SERVER_SOFTWARE_INVALID");
+  assert.throws(() => validateManualServerOptions(linuxS, { osId: "ubuntu-24.04-lts", softwareIds: Array(9).fill("docker") }),
+    error => error.code === "MANUAL_SERVER_SOFTWARE_INVALID");
+
   assert.equal(validateServiceDetails("example.com - WordPress hosting"), "example.com - WordPress hosting");
   assert.throws(() => validateServiceDetails(""), error => error.code === "MANUAL_SERVICE_DETAILS_INVALID");
   assert.throws(() => getManualService("unknown"), error => error.code === "MANUAL_SERVICE_NOT_FOUND");
 
   process.env.SQUAD_ENVIRONMENT = "LIVE";
   assert.equal(fulfilmentEnabledForOrder("manual", {}, process.env, "manual_service"), false,
-    "Manual products must never be passed to automated supplier auto-buy.");
-  console.log("VerifyFlow manual hosting and SSL product pricing and fulfilment-gate tests passed.");
+    "VerifyFlow manual products must never be passed to automated supplier auto-buy.");
+  console.log("VerifyFlow manual hosting, SSL, Linux VPS, Windows RDP, 2x pricing and server-option validation tests passed.");
 } finally {
   for (const [key, value] of Object.entries(envBefore)) {
     if (value === undefined) delete process.env[key];
