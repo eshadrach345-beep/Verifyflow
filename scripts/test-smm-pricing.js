@@ -12,7 +12,7 @@ assert.equal(calculateSmmRetailRateMinorPer1000({supplierRate:2,supplierCurrency
 assert.equal(calculateSmmRetailRateMinorPer1000({supplierRate:2.01,supplierCurrency:"USD"}),362);
 assert.equal(calculateSmmRetailRateMinorPer1000({supplierRate:2.20,supplierCurrency:"USD"}),396);
 assert.equal(calculateSmmRetailRateMinorPer1000({supplierRate:2.251,supplierCurrency:"USD"}),406);
-assert.equal(calculateSmmRetailRateMinorPer1000({supplierRate:0.40,supplierCurrency:"NGN",usdNgnRate:1400}),100);
+assert.equal(calculateSmmRetailRateMinorPer1000({supplierRate:560,supplierCurrency:"NGN",usdNgnRate:1400}),100);
 assert.equal(calculateSmmRetailRateMinorPer1000({supplierRate:560,supplierCurrency:"NGN"}),null);
 assert.equal(calculateSmmRetailRateMinorPer1000({supplierRate:1,supplierCurrency:"EUR"}),null);
 assert.deepEqual(calculateSmmOrderPrice({supplierRate:0.40,supplierCurrency:"USD",quantity:1000}),{supplierPriceCents:40,salePriceCents:100,retailRateMinorPer1000:100});
