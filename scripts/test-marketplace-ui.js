@@ -40,6 +40,8 @@ const accountPage = fs.readFileSync("account.html", "utf8");
 const categories = ["sms", "rentals", "dedicated", "esim", "hlr", "webphone", "marketing", "hosting"];
 assert.ok(!dashboard.includes('data-catalog-tab="rdp"') && !dashboard.includes('data-menu-category="rdp"'), "Retired Cloudzy RDP must not be exposed as a supplier category in customer navigation");
 assert.ok(checkout.includes("item.serverFamily") && checkout.includes("data-manual-os") && checkout.includes("data-manual-software") && checkout.includes("payload.serverOptions"), "VerifyFlow-managed VPS and RDP checkout must expose validated OS and software selectors without Cloudzy.");
+assert.ok(checkout.includes("Live supplier quotes are refreshed where required; VPS and RDP plans are manually fulfilled by VerifyFlow after payment."),
+  "Checkout must not imply VerifyFlow-managed VPS/RDP plans require a supplier quote API.");
 assert.ok(accountPage.includes("data-rdp-autorenew") && accountPage.includes("Next renewal"), "RDP orders must expose renewal date and auto-renew controls");
 
 // The homepage category links must land on the live catalogue filter.
