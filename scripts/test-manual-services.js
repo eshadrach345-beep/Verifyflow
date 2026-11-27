@@ -64,7 +64,8 @@ try {
   for (const plan of [windowsS, windowsM, windowsL]) {
     assert.equal(plan.retailPriceCents, plan.supplierPriceCents * 2,
       plan.id + " must retail at exactly 2x its comparison benchmark.");
-    assert.ok(plan.osChoices.some(choice => choice.id === "windows-server-2022"));\n    assert.match(plan.specifications.join(" "), /RDP user licen[cs]es? must be confirmed/);
+    assert.ok(plan.osChoices.some(choice => choice.id === "windows-server-2022"));
+    assert.match(plan.specifications.join(" "), /RDP user licen[cs]es? must be confirmed/);
     assert.ok(plan.softwareChoices.some(choice => choice.id === "iis"));
   }
 
