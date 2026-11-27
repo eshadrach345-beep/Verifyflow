@@ -493,6 +493,7 @@ document.body.insertAdjacentHTML("beforeend", `
               if (citySelect) citySelect.value = "";
               if (ispSelect) ispSelect.value = "";
               refreshProxyLocationChoices();
+              scheduleProxyQuote();
             });
             regionSelect?.addEventListener("change", () => {
               if (citySelect) citySelect.value = "";
@@ -529,8 +530,74 @@ document.body.insertAdjacentHTML("beforeend", `
               ? money(perGb) + " per GB starting allowance" + discountNote + ". Change the GB amount for a fresh quote."
               : money(total) + " for 1 IP / " + durationLabel + ". Change quantity or term for a fresh quote.";
           };
-          select.addEventListener("change",applyProxyTerm);
+          let proxyQuoteTimer=null,proxyQuoteSequence=0;
+          async function refreshProxyQuote(){
+            const option=proxyOptions[Number(select.value)]||proxyOptions[0];
+            if(!option)return;
+            const config={...(option.proxyConfig||{})};
+            if(shared){
+              const traffic=Number(area.querySelector("[data-proxy-traffic]")?.value);
+              if(!Number.isSafeInteger(traffic)||traffic<1||traffic>1000)return;
+              config.traffic=traffic;
+            }else{
+              const quantity=Number(area.querySelector("[data-proxy-quantity]")?.value||1);
+              const months=Number(area.querySelector("[data-proxy-months]")?.value||1);
+              if(!Number.isSafeInteger(quantity)||quantity<1||quantity>100||!Number.isSafeInteger(months)||months<1||months>12)return;
+              config.quantity=quantity;config.period={unit:"months",value:months};
+            }
+            const country=area.querySelector("[data-proxy-country]")?.value||"";
+            const region=area.querySelector("[data-proxy-region]")?.value||"";
+            const city=area.querySelector("[data-proxy-city]")?.value||"";
+            const ispId=area.querySelector("[data-proxy-isp]")?.value||"";
+            if(country)config.country=country;else delete config.country;
+            if(region)config.region=region;else delete config.region;
+            if(city)config.city=city;else delete config.city;
+            if(ispId)config.ispId=ispId;else delete config.ispId;
+            const sequence=++proxyQuoteSequence;
+            buy.disabled=true;
+            if(rateLabel)rateLabel.textContent="Updating…";
+            if(priceNote)priceNote.textContent="Requesting a live supplier quote";
+            const summary=area.querySelector("[data-proxy-price-summary]");
+            if(summary)summary.textContent="Updating the price for your selected configuration…";
+            try{
+              const response=await fetch("/api/proxies/quote",{
+                method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},
+                body:JSON.stringify({productId:option.id,proxyConfig:config})
+              });
+              const quote=await response.json().catch(()=>({}));
+              if(sequence!==proxyQuoteSequence)return;
+              if(!response.ok||!quote.ok||!Number.isSafeInteger(Number(quote.priceCents))||Number(quote.priceCents)<=0)
+                throw new Error(quote.error||"A live proxy price could not be confirmed.");
+              const total=Number(quote.priceCents);
+              buy.dataset.productId=option.id;
+              buy.dataset.productPrice=String(total);
+              buy.dataset.proxyConfig=JSON.stringify(config);
+              buy.dataset.productName=(item.name||"Mobile proxy")+(shared?" · "+config.traffic+" GB":"");
+              if(rateLabel)rateLabel.textContent=money(total);
+              if(priceNote)priceNote.textContent=shared
+                ? "TOTAL · "+config.traffic+" GB · live supplier quote · before VAT/tax"
+                : "TOTAL · "+config.quantity+" IP · "+config.period.value+" month(s) · live quote";
+              if(summary)summary.textContent=money(total)+" total for this configuration. Price confirmed by Proxy-Cheap.";
+              buy.disabled=false;
+            }catch(error){
+              if(sequence!==proxyQuoteSequence)return;
+              if(rateLabel)rateLabel.textContent="Price unavailable";
+              if(priceNote)priceNote.textContent="A fresh quote is required before checkout";
+              if(summary)summary.textContent=error.message||"Could not refresh the proxy price.";
+              buy.disabled=true;
+            }
+          }
+          function scheduleProxyQuote(){
+            if(proxyQuoteTimer)window.clearTimeout(proxyQuoteTimer);
+            proxyQuoteTimer=window.setTimeout(refreshProxyQuote,350);
+          }
+          select.addEventListener("change",()=>{applyProxyTerm();scheduleProxyQuote();});
+          area.querySelectorAll("[data-proxy-traffic],[data-proxy-quantity],[data-proxy-months],[data-proxy-country],[data-proxy-region],[data-proxy-city],[data-proxy-isp]").forEach(control=>{
+            control.addEventListener("input",scheduleProxyQuote);
+            control.addEventListener("change",scheduleProxyQuote);
+          });
           applyProxyTerm();
+          scheduleProxyQuote();
           return;
         }
       }
