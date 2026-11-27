@@ -99,6 +99,23 @@
     else { control = document.createElement("input"); control.type = "text"; control.value = value || ""; }
     control.dataset.field = key; wrap.append(control); return wrap;
   }
+  function deleteSection() {
+    const pg = page();
+    const selected = section();
+    if (!pg || !selected) return;
+    if (pg.sections.length <= 1) {
+      notice("Keep at least one section on each page. Add another section before deleting this one.", "info");
+      return;
+    }
+    if (!confirm("Delete this section from your website draft? You can add a new section later.")) return;
+    const index = pg.sections.findIndex(item => item.id === selected.id);
+    if (index < 0) return;
+    pg.sections.splice(index, 1);
+    state.sectionId = pg.sections[Math.min(index, pg.sections.length - 1)]?.id || null;
+    drawEditor();
+    notice("Section deleted from the draft. Save your changes when you're ready.", "success");
+  }
+
   function drawInspector() {
     const root = $("wb-inspector-fields"); root.replaceChildren();
     const s = section();
