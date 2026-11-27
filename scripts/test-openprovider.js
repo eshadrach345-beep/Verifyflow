@@ -78,6 +78,73 @@ const client = require("../lib/openprovider");
     subscription_period: "1"
   });
 
+
+  // SSL APIs are a separate permission surface from Mailcow and must use the same v1 bearer client.
+  const sampleSslProduct = {
+    id: 31,
+    name: "PositiveSSL",
+    brand_name: "Sectigo",
+    category: "domain",
+    validation_method: "domain",
+    prices: [{
+      period: 1,
+      price: { reseller: { price: "9.59", currency: "USD" } }
+    }]
+  };
+  assert.deepEqual(client.normalizeSslProductListPage({ results: [sampleSslProduct], total: 1 }), {
+    results: [sampleSslProduct], total: 1
+  });
+  assert.deepEqual(client.normalizeSslProductListPage([sampleSslProduct]), {
+    results: [sampleSslProduct], total: null
+  });
+  assert.throws(() => client.normalizeSslProductListPage({ unexpected: true }),
+    error => error.code === "OPENPROVIDER_SSL_PRODUCT_LIST_UNCLEAR");
+  await assert.rejects(() => client.listSslProducts({ limit: 1001 }),
+    error => error.code === "OPENPROVIDER_SSL_PRODUCT_LIST_OPTIONS_INVALID");
+  await assert.rejects(() => client.listSslApproverEmails({ productId: "x", domain: "example.com" }),
+    error => error.code === "OPENPROVIDER_SSL_PRODUCT_ID_INVALID");
+  await assert.rejects(() => client.listSslApproverEmails({ productId: 31, domain: "not-a-domain" }),
+    error => error.code === "OPENPROVIDER_INVALID_DOMAIN");
+
+  client.clearTokenCache();
+  const sslCalls = [];
+  global.fetch = async (url, options = {}) => {
+    sslCalls.push({ url: String(url), options });
+    if (String(url).endsWith("/auth/login")) {
+      return new Response(JSON.stringify({ code: 0, desc: "", data: { token: "test-ssl-token" } }), {
+        status: 200, headers: { "Content-Type": "application/json" }
+      });
+    }
+    if (String(url).includes("/ssl/products?")) {
+      return new Response(JSON.stringify({ code: 0, desc: "", data: { results: [sampleSslProduct], total: 1 } }), {
+        status: 200, headers: { "Content-Type": "application/json" }
+      });
+    }
+    if (String(url).includes("/ssl/orders?")) {
+      return new Response(JSON.stringify({ code: 0, desc: "", data: { results: [{ id: 123, status: "PAI", product_id: 31, product_name: "PositiveSSL" }], total: 1 } }), {
+        status: 200, headers: { "Content-Type": "application/json" }
+      });
+    }
+    if (String(url).includes("/ssl/approver-emails?")) {
+      return new Response(JSON.stringify({ code: 0, desc: "", data: { results: ["admin@example.com", "postmaster@example.com"] } }), {
+        status: 200, headers: { "Content-Type": "application/json" }
+      });
+    }
+    throw new Error("Unexpected Openprovider test URL: " + String(url));
+  };
+  const products = await client.listSslProducts({ limit: 1000, offset: 0, withPrice: true });
+  assert.equal(products.results[0].id, 31);
+  assert.equal(sslCalls[1].url, "https://api.openprovider.eu/v1/ssl/products?limit=1000&offset=0&with_price=true&with_supported_software=true&with_description=true");
+  assert.equal(sslCalls[1].options.method, "GET");
+  assert.equal(sslCalls[1].options.headers.Authorization, "Bearer test-ssl-token");
+  const sslOrders = await client.listSslOrders({ limit: 1, offset: 0 });
+  assert.equal(sslOrders.results[0].status, "PAI");
+  assert.equal(sslCalls[2].url, "https://api.openprovider.eu/v1/ssl/orders?limit=1&offset=0");
+  const approvers = await client.listSslApproverEmails({ productId: 31, domain: "example.com" });
+  assert.deepEqual(approvers.emails, ["admin@example.com", "postmaster@example.com"]);
+  assert.equal(sslCalls[3].url, "https://api.openprovider.eu/v1/ssl/approver-emails?product_id=31&domain=example.com");
+  assert.equal(sslCalls[3].options.headers.Authorization, "Bearer test-ssl-token");
+
   client.clearTokenCache();
   global.fetch = async () => new Response(JSON.stringify({ code: 401, desc: "Invalid credentials", data: {} }), {
     status: 401, headers: { "Content-Type": "application/json" }
