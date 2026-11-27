@@ -133,6 +133,54 @@ async function main() {
       namesilo.getPrices = savedNamesiloMethods.getPrices;
       namesilo.checkAvailability = savedNamesiloMethods.checkAvailability;
     }
+    // Domain price snapshots are cached, and a short upstream outage must
+    // serve the last verified prices while keeping checkout disabled.
+    const savedEnv = {
+      VERCEL_ENV: process.env.VERCEL_ENV,
+      VERIFYFLOW_LIVE_ORDERS_ENABLED: process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED,
+      NAMESILO_RETAIL_MARKUP_PERCENT: process.env.NAMESILO_RETAIL_MARKUP_PERCENT
+    };
+    try {
+      process.env.VERCEL_ENV = "production";
+      process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED = "true";
+      process.env.NAMESILO_RETAIL_MARKUP_PERCENT = "20";
+      global.fetch = async () => new Response(JSON.stringify({
+        reply: { code: 300, prices: { com: { registration: 10, renew: 12, transfer: 8 } } }
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+      const freshPrices = await namesilo.getPrices({ forceRefresh: true });
+      assert.equal(freshPrices.length, 1);
+      assert.equal(freshPrices[0].tld, ".com");
+      const freshInfo = namesilo.getPriceCacheInfo();
+      assert.equal(freshInfo.stale, false);
+      assert.equal(freshInfo.count, 1);
+
+      global.fetch = async () => new Response("NameSilo temporarily unavailable", { status: 503 });
+      const stalePrices = await namesilo.getPrices({ forceRefresh: true });
+      assert.deepEqual(stalePrices, freshPrices, "last verified catalogue must survive a temporary NameSilo outage");
+      const staleInfo = namesilo.getPriceCacheInfo();
+      assert.equal(staleInfo.stale, true);
+      assert.equal(staleInfo.updatedAt, freshInfo.updatedAt);
+
+      const catalogHandler = require("../api-handlers/domains/catalog");
+      const catalogResponse = {
+        statusCode: 200, headers: {},
+        setHeader(name, value) { this.headers[name] = value; },
+        end(body) { this.body = String(body || ""); }
+      };
+      await catalogHandler({ method: "GET" }, catalogResponse);
+      const catalogBody = JSON.parse(catalogResponse.body);
+      assert.equal(catalogResponse.statusCode, 200);
+      assert.equal(catalogBody.ok, true);
+      assert.equal(catalogBody.priceDataStale, true);
+      assert.equal(catalogBody.orderingEnabled, false, "stale domain prices must never allow checkout");
+      assert.equal(catalogBody.updatedAt, freshInfo.updatedAt);
+      assert.match(catalogResponse.headers["Cache-Control"], /s-maxage=300/);
+    } finally {
+      for (const [key, value] of Object.entries(savedEnv)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
     console.log("NameSilo API and domain-search tests passed (transfer, renewal, bare-name batch suggestions and multi-label TLD handling).");
   } finally {
     global.fetch = originalFetch;

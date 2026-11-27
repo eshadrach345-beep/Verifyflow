@@ -22,6 +22,7 @@ module.exports = async function handler(req, res) {
     if (!Number.isFinite(markup) || markup < 0 || markup > 200) {
       return json(res, 503, { ok: false, error: "Domain pricing is temporarily unavailable." });
     }
+    const cacheInfo = typeof namesilo.getPriceCacheInfo === "function" ? namesilo.getPriceCacheInfo() : { updatedAt: null, stale: false };
     const items = prices.map(item => {
       const extension = String(item.tld || "").toLowerCase().replace(".", "");
       const extensionEligible = !["us", "ca", "eu"].includes(extension);
@@ -39,7 +40,7 @@ module.exports = async function handler(req, res) {
       };
     });
     const orderingEnabled = process.env.VERCEL_ENV === "production" && process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED === "true";
-    return json(res, 200, { ok: true, supplier: "namesilo", currency: "USD", markupPercent: markup, updatedAt: new Date().toISOString(), count: items.length, items, orderingEnabled, purchaseMessage: orderingEnabled ? null : "Domain registration is temporarily paused while VerifyFlow completes live payment and registrar launch checks." }, "public, s-maxage=300, stale-while-revalidate=600");
+    return json(res, 200, { ok: true, supplier: "namesilo", currency: "USD", markupPercent: markup, updatedAt: cacheInfo.updatedAt || new Date().toISOString(), priceDataStale: cacheInfo.stale === true, count: items.length, items, orderingEnabled: orderingEnabled && cacheInfo.stale !== true, purchaseMessage: orderingEnabled ? null : "Domain registration is temporarily paused while VerifyFlow completes live payment and registrar launch checks." }, "public, s-maxage=300, stale-while-revalidate=3600");
   } catch (error) {
     console.error("[domains/catalog]", error.code || "NAMESILO_ERROR");
     return json(res, 502, { ok: false, error: "NameSilo domain prices could not be loaded." });

@@ -41,6 +41,10 @@ function readyDatabase() {
 function get(checks, id) { return checks.find(item => item.id === id); }
 
 const complete = buildLaunchChecks(makeEnv(), readyDatabase());
+const squadUsdFlagOff = buildLaunchChecks(makeEnv({ SQUAD_INTERNATIONAL_ENABLED: "false" }), readyDatabase());
+assert.equal(get(squadUsdFlagOff, "usd_checkout").required, false);
+assert.match(get(squadUsdFlagOff, "usd_checkout").message, /USD.*every billing country/i);
+
 assert.equal(complete.some(item => item.required && item.status === "needs_action"), true);
 assert.equal(get(complete, "database").status, "ready");
 assert.equal(get(complete, "squad_credentials").status, "review");
@@ -96,6 +100,11 @@ const businessEmailWrongHost = buildLaunchChecks(makeEnv({
 }), readyDatabase());
 assert.equal(get(businessEmailWrongHost, "business_email").status, "needs_action");
 assert.equal(get(complete, "ngn_exchange_rate").status, "needs_action");
+assert.equal(get(complete, "usd_checkout").required, false,
+  "USD-only customer checkout must not be gated by SQUAD_INTERNATIONAL_ENABLED");
+assert.match(get(complete, "usd_checkout").message, /every billing country.*USD/i);
+assert.match(get(complete, "ngn_exchange_rate").label, /supplier-pricing reference/i);
+assert.match(get(complete, "ngn_exchange_rate").message, /customer checkout remains USD/i);
 
 assert.equal(get(complete, "fivesim_api").status, "needs_action");
 assert.equal(get(complete, "fivesim_autobuy").status, "needs_action");

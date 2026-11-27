@@ -49,37 +49,100 @@
       notice.textContent = purchaseDisabledMessage;
     } else if (notice) notice.remove();
   }
-  async function loadPrices() {
+  const DOMAIN_PRICE_CACHE_KEY = "verifyflow.domain-price-catalogue.v1";
+  const MAX_SAVED_PRICE_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+  function readSavedPriceCatalogue() {
     try {
-      const response = await fetch("/api/domains/catalog", { cache: "default", headers: { Accept: "application/json" } });
+      const saved = JSON.parse(localStorage.getItem(DOMAIN_PRICE_CACHE_KEY) || "null");
+      if (!saved || !Array.isArray(saved.items) || !saved.items.length ||
+          !Number.isFinite(Number(saved.savedAt)) ||
+          Date.now() - Number(saved.savedAt) > MAX_SAVED_PRICE_AGE_MS) return null;
+      return saved;
+    } catch { return null; }
+  }
+
+  function renderPriceCatalogue(data, stale = false) {
+    const items = Array.isArray(data?.items) ? data.items : [];
+    if (!items.length) throw new Error("The saved domain price catalogue is empty.");
+    const usingSavedPrices = stale || data.priceDataStale === true;
+    domainOrderingEnabled = !usingSavedPrices && data.orderingEnabled === true;
+    purchaseDisabledMessage = usingSavedPrices
+      ? "The saved domain price list is being refreshed. VerifyFlow must confirm live prices before checkout."
+      : String(data.purchaseMessage || purchaseDisabledMessage);
+    domainPrices = items;
+    transferButton.disabled = !domainOrderingEnabled;
+    transferGate.hidden = domainOrderingEnabled;
+    transferGate.textContent = domainOrderingEnabled ? "" : purchaseDisabledMessage;
+    transferButton.textContent = domainOrderingEnabled ? "Transfer with VerifyFlow wallet" : "Transfers temporarily paused";
+    updatePurchaseState();
+
+    const popularExtensions = [".com", ".net", ".org", ".xyz", ".co", ".io", ".ai", ".app", ".site", ".online", ".store", ".dev"];
+    const extensionRows = items.filter(item => item.registrationSupported === true && Number(item.retailRegistrationUsd) > 0);
+    const byTld = new Map(extensionRows.map(item => [String(item.tld).toLowerCase(), item]));
+    const orderedTlds = [...popularExtensions.filter(tld => byTld.has(tld)), ...extensionRows.map(item => String(item.tld).toLowerCase()).filter(tld => !popularExtensions.includes(tld)).sort()];
+    extensionSelect.innerHTML = '<option value="">Suggest popular</option>' + orderedTlds.map(tld => '<option value="' + escapeHtml(tld) + '">' + escapeHtml(tld) + '</option>').join("");
+    const updatedAt = new Date(data.updatedAt || data.savedAt || Date.now());
+    const updatedLabel = Number.isNaN(updatedAt.getTime()) ? "unknown date" : updatedAt.toLocaleString();
+    catalogue.innerHTML = '<div class="vf-domain-table-wrap"><table class="vf-domain-table"><thead><tr><th>Extension</th><th>Registration / year</th><th>Renewal / year</th><th>Transfer</th></tr></thead><tbody>' +
+      items.map(item => {
+        const tld = String(item.tld || "").toLowerCase();
+        const registration = item.registrationSupported === true && Number(item.retailRegistrationUsd) > 0
+          ? money(item.retailRegistrationUsd) : "Not yet supported";
+        const renewal = Number(item.retailRenewalUsd) > 0 ? money(item.retailRenewalUsd) : "Not yet supported";
+        const transfer = item.transferSupported === true && Number(item.retailTransferUsd) > 0 ? money(item.retailTransferUsd) : "Not yet supported";
+        const clickable = item.registrationSupported === true && Number(item.retailRegistrationUsd) > 0;
+        return '<tr><td>' + (clickable ? '<button type="button" class="vf-domain-tld-choice" data-domain-extension="' + escapeHtml(tld) + '">' + escapeHtml(tld) + '</button>' : escapeHtml(tld)) + '</td><td>' + registration + '</td><td>' + renewal + '</td><td>' + transfer + '</td></tr>';
+      }).join("") +
+      '</tbody></table></div><p class="vf-domain-muted" data-domain-catalogue-note>' +
+      (usingSavedPrices
+        ? 'Showing saved prices from ' + escapeHtml(updatedLabel) + '. Live prices are being refreshed; checkout stays paused until they are confirmed.'
+        : 'Showing ' + Number(data.count || items.length) + ' extensions. Tap an extension to select it for your search. Prices refreshed ' + escapeHtml(updatedLabel) + '.') +
+      '</p>';
+  }
+
+  function loadSavedPriceCatalogue() {
+    const saved = readSavedPriceCatalogue();
+    if (!saved) return false;
+    try { renderPriceCatalogue(saved, true); return true; }
+    catch { return false; }
+  }
+
+  async function loadPrices() {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 12000);
+    try {
+      const response = await fetch("/api/domains/catalog", {
+        cache: "default",
+        headers: { Accept: "application/json" },
+        signal: controller.signal
+      });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.ok || !Array.isArray(data.items)) throw new Error("Live domain prices are temporarily unavailable. Please try again later.");
-      domainOrderingEnabled = data.orderingEnabled === true;
-      purchaseDisabledMessage = String(data.purchaseMessage || purchaseDisabledMessage);
-      domainPrices = data.items;
-      transferButton.disabled = !domainOrderingEnabled;
-      transferGate.hidden = domainOrderingEnabled;
-      transferGate.textContent = domainOrderingEnabled ? "" : purchaseDisabledMessage;
-      transferButton.textContent = domainOrderingEnabled ? "Transfer with VerifyFlow wallet" : "Transfers temporarily paused";
-      updatePurchaseState();
-      const popularExtensions = [".com", ".net", ".org", ".xyz", ".co", ".io", ".ai", ".app", ".site", ".online", ".store", ".dev"];
-      const extensionRows = data.items.filter(item => item.registrationSupported === true && Number(item.retailRegistrationUsd) > 0);
-      const byTld = new Map(extensionRows.map(item => [String(item.tld).toLowerCase(), item]));
-      const orderedTlds = [...popularExtensions.filter(tld => byTld.has(tld)), ...extensionRows.map(item => String(item.tld).toLowerCase()).filter(tld => !popularExtensions.includes(tld)).sort()];
-      extensionSelect.innerHTML = '<option value="">Suggest popular</option>' + orderedTlds.map(tld => '<option value="' + escapeHtml(tld) + '">' + escapeHtml(tld) + '</option>').join("");
-      catalogue.innerHTML = '<div class="vf-domain-table-wrap"><table class="vf-domain-table"><thead><tr><th>Extension</th><th>Registration / year</th><th>Renewal / year</th><th>Transfer</th></tr></thead><tbody>' +
-        data.items.map(item => {
-          const tld = String(item.tld || "").toLowerCase();
-          const registration = item.registrationSupported === true && Number(item.retailRegistrationUsd) > 0
-            ? money(item.retailRegistrationUsd) : "Not yet supported";
-          const renewal = Number(item.retailRenewalUsd) > 0 ? money(item.retailRenewalUsd) : "Not yet supported";
-          const transfer = item.transferSupported === true && Number(item.retailTransferUsd) > 0 ? money(item.retailTransferUsd) : "Not yet supported";
-          const clickable = item.registrationSupported === true && Number(item.retailRegistrationUsd) > 0;
-          return '<tr><td>' + (clickable ? '<button type="button" class="vf-domain-tld-choice" data-domain-extension="' + escapeHtml(tld) + '">' + escapeHtml(tld) + '</button>' : escapeHtml(tld)) + '</td><td>' + registration + '</td><td>' + renewal + '</td><td>' + transfer + '</td></tr>';
-        }).join("") +
-        '</tbody></table></div><p class="vf-domain-muted">Showing ' + data.count + ' extensions. Tap an extension to select it for your search. Prices refreshed ' + new Date(data.updatedAt).toLocaleString() + '.</p>';
+      if (!response.ok || !data.ok || !Array.isArray(data.items)) {
+        throw new Error(data.error || "Live domain prices are temporarily unavailable.");
+      }
+      renderPriceCatalogue(data, data.priceDataStale === true);
+      if (data.priceDataStale !== true) {
+        try {
+          localStorage.setItem(DOMAIN_PRICE_CACHE_KEY, JSON.stringify({
+            ...data,
+            savedAt: Date.now()
+          }));
+        } catch { /* Private browsing or full storage must not block the live catalogue. */ }
+      }
     } catch (error) {
-      catalogue.textContent = error.message || "Live domain prices are temporarily unavailable. Please try again later.";
+      if (!domainPrices.length) {
+        if (!loadSavedPriceCatalogue()) {
+          catalogue.textContent = error.name === "AbortError"
+            ? "NameSilo is taking longer than expected. Please retry; domain prices were not changed."
+            : error.message || "Live domain prices are temporarily unavailable. Please try again later.";
+        }
+      } else {
+        const note = catalogue.querySelector("[data-domain-catalogue-note]");
+        if (note) note.textContent = "The live price refresh did not complete. Showing the last saved catalogue; live prices must be confirmed before checkout.";
+      }
+    } finally {
+      window.clearTimeout(timeout);
     }
   }
   catalogue.addEventListener("click", event => {
@@ -236,6 +299,7 @@
   });
   updateTransferEstimate();
   updateRenewEstimate();
+  loadSavedPriceCatalogue();
   loadPrices();
 })();
 

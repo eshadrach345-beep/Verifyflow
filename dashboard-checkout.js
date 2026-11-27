@@ -577,7 +577,7 @@ document.body.insertAdjacentHTML("beforeend", `
               if(priceNote)priceNote.textContent=shared
                 ? "TOTAL · "+config.traffic+" GB · live supplier quote · before VAT/tax"
                 : "TOTAL · "+config.quantity+" IP · "+config.period.value+" month(s) · live quote";
-              if(summary)summary.textContent=money(total)+" total for this configuration. Price confirmed by Proxy-Cheap.";
+              if(summary)summary.textContent=money(total)+" total for this configuration. Price confirmed by VerifyFlow.";
               buy.disabled=item.orderingEnabled!==true;
             }catch(error){
               if(sequence!==proxyQuoteSequence)return;
