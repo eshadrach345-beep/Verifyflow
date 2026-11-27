@@ -233,9 +233,9 @@ module.exports = async function websiteBuilderHandler(req, res) {
     const slug = String(req.query.site || "");
     if (!/^[a-z0-9][a-z0-9-]{1,80}$/.test(slug)) return sendJson(res, 400, { ok: false, error: "Invalid website link." });
     try {
-      const q = await getPool().query("SELECT name,site_data FROM vf_website_builder_projects WHERE publish_slug=$1 AND published_at IS NOT NULL LIMIT 1", [slug]);
+      const q = await getPool().query("SELECT name,published_site_data FROM vf_website_builder_projects WHERE publish_slug=$1 AND published_at IS NOT NULL AND published_site_data IS NOT NULL LIMIT 1", [slug]);
       if (!q.rowCount) return sendJson(res, 404, { ok: false, error: "This website is not published." });
-      return sendJson(res, 200, { ok: true, name: q.rows[0].name, siteData: normalizeSite(q.rows[0].site_data, { maxPages: 100 }) });
+      return sendJson(res, 200, { ok: true, name: q.rows[0].name, siteData: normalizeSite(q.rows[0].published_site_data, { maxPages: 100 }) });
     } catch (e) { return sendJson(res, 503, { ok: false, error: "This published website is unavailable." }); }
   }
   if (!sameOrigin(req)) return sendJson(res, 403, { ok: false, error: "Request could not be verified." });
@@ -297,7 +297,7 @@ module.exports = async function websiteBuilderHandler(req, res) {
       const q = await getPool().query("SELECT name FROM vf_website_builder_projects WHERE id=$1 AND user_id=$2", [id, user.id]);
       if (!q.rowCount) return sendJson(res, 404, { ok: false, error: "Website project not found." });
       const slug = slugify(q.rows[0].name) + "-" + randomUUID().slice(0, 8);
-      const saved = await getPool().query("UPDATE vf_website_builder_projects SET publish_slug=COALESCE(publish_slug,$3),published_at=NOW(),updated_at=NOW() WHERE id=$1 AND user_id=$2 RETURNING publish_slug", [id, user.id, slug]);
+      const saved = await getPool().query("UPDATE vf_website_builder_projects SET publish_slug=COALESCE(publish_slug,$3),published_site_data=site_data,published_at=NOW(),updated_at=NOW() WHERE id=$1 AND user_id=$2 RETURNING publish_slug", [id, user.id, slug]);
       return sendJson(res, 200, { ok: true, publishSlug: saved.rows[0].publish_slug, url: "/site.html?site=" + encodeURIComponent(saved.rows[0].publish_slug), message: "Your website is published on its VerifyFlow link." });
     }
     return sendJson(res, 400, { ok: false, error: "Choose a valid Website Builder action." });
