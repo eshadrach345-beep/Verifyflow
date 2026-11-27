@@ -82,10 +82,12 @@
         const retailMinor = job.retail_price_minor == null ? null : Number(job.retail_price_minor);
         const markupPercent = costBasisMinor != null && costBasisMinor > 0 && Number.isFinite(retailMinor)
           ? ((retailMinor - costBasisMinor) / costBasisMinor * 100) : null;
+        const actualCostRecorded = job.supplier_cost_minor != null;
         const grossProfit = costBasisMinor == null || !Number.isFinite(retailMinor)
-          ? "" : " · gross " + money(retailMinor - costBasisMinor, "USD");
+          ? "" : (actualCostRecorded ? " · gross " : " · projected gross ") + money(retailMinor - costBasisMinor, "USD");
+        const markupLabel = actualCostRecorded ? "actual markup" : "reference markup";
         const retailLabel = retailMinor == null ? "" : " · retail " + money(retailMinor, "USD") +
-          grossProfit + (markupPercent == null ? "" : " · " + markupPercent.toFixed(1) + "% markup");
+          grossProfit + (markupPercent == null ? "" : " · " + markupPercent.toFixed(1) + "% " + markupLabel);
         return '<tr><td><b>' + esc(job.order_number) + '</b></td>' +
           '<td>' + esc(job.product_name) + '<br><span class="muted">' + esc(job.product_type) + ' · ' + esc(job.supplier === "manual" ? "VerifyFlow manual" : job.supplier || "supplier") + '</span>' + (job.service_details ? '<br><small class="muted">Customer setup: ' + esc(job.service_details) + '</small>' : '') + '</td>' +
           '<td><span class="status ' + esc(job.fulfilment_status) + '">' + esc(job.fulfilment_status) + '</span></td>' +
