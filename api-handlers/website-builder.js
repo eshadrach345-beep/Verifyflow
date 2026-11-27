@@ -316,6 +316,13 @@ async function rewriteSection(user, body, res) {
 async function subscribe(user, body, res) {
   const plan = PLANS[String(body.planCode || "").toLowerCase()];
   if (!plan || plan.code === "free") return sendJson(res, 400, { ok: false, error: "Choose a paid plan." });
+  try { aiConfig(); }
+  catch {
+    return sendJson(res, 503, {
+      ok: false, code: "AI_NOT_CONFIGURED",
+      error: "Premium upgrades are temporarily unavailable until VerifyFlow connects its AI website service. Your wallet will not be charged."
+    });
+  }
   if (process.env.VERCEL_ENV === "preview") return sendJson(res, 503, { ok: false, error: "Plan purchases are available on the live website only." });
   const db = await getPool().connect();
   try {
