@@ -24,7 +24,7 @@ try {
 
   process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED = "true";
   const services = listManualServices();
-  assert.equal(services.length, 17, "Three shared hosting, three SSL, five Linux VPS and six Windows RDP plans including budget RDP should be published.");
+  assert.equal(services.length, 18, "Three shared hosting, three SSL, six Linux VPS and six Windows RDP plans including budget RDP should be published.");
   for (const service of services) {
     const full = getManualService(service.id);
     assert.equal(service.orderingEnabled, true);
@@ -41,23 +41,38 @@ try {
   assert.equal(getManualService("ssl_essential").retailPriceCents, 1800);
   assert.equal(getManualService("ssl_extended_validation").retailPriceCents, 11999);
 
+  const linuxBudget = getManualService("linux_vps_budget");
+  assert.equal(linuxBudget.retailPriceCents, 800);
+  assert.equal(linuxBudget.supplierPriceCents, 400);
+  assert.equal(linuxBudget.serverFamily, "linux");
+  assert.deepEqual(linuxBudget.specifications.filter(item => /vCPU|RAM|SSD storage|transfer allowance/.test(item)), [
+    "1 vCPU core", "1 GB RAM", "25 GB SSD storage", "1 TB monthly transfer allowance"
+  ]);
+  assert.match(linuxBudget.specifications.join(" "), /Manual VerifyFlow provisioning/);
+  assert.ok(linuxBudget.osChoices.some(choice => choice.id === "ubuntu-24.04-lts"));
+  assert.ok(linuxBudget.softwareChoices.some(choice => choice.id === "docker"));
+
   const linuxS = getManualService("linux_vps_s");
   const linuxM = getManualService("linux_vps_m");
   const linux45 = getManualService("linux_vps_45");
   const linuxL = getManualService("linux_vps_l");
   const linux75 = getManualService("linux_vps_75");
-  const linuxPlans = [linuxS, linuxM, linux45, linuxL, linux75];
-  assert.deepEqual(linuxPlans.map(plan => plan.retailPriceCents), [2000, 3500, 4500, 6000, 7500]);
-  assert.deepEqual(linuxPlans.map(plan => plan.supplierPriceCents), [1000, 1750, 2250, 3000, 3750]);
+  const linuxPlans = [linuxBudget, linuxS, linuxM, linux45, linuxL, linux75];
+  assert.deepEqual(linuxPlans.map(plan => plan.retailPriceCents), [800, 2000, 3500, 4500, 6000, 7500]);
+  assert.deepEqual(linuxPlans.map(plan => plan.supplierPriceCents), [400, 1000, 1750, 2250, 3000, 3750]);
   assert.deepEqual(linuxPlans.map(plan => plan.specifications.find(item => /vCPU/.test(item))), [
-    "2 vCPU cores", "4 vCPU cores", "6 vCPU cores", "8 vCPU cores", "8 vCPU cores"
+    "1 vCPU core", "2 vCPU cores", "4 vCPU cores", "6 vCPU cores", "8 vCPU cores", "8 vCPU cores"
   ]);
   assert.deepEqual(linuxPlans.map(plan => plan.specifications.find(item => /RAM/.test(item))), [
-    "4 GB RAM", "8 GB RAM", "16 GB RAM", "16 GB RAM", "32 GB RAM"
+    "1 GB RAM", "4 GB RAM", "8 GB RAM", "16 GB RAM", "16 GB RAM", "32 GB RAM"
   ]);
   assert.deepEqual(linuxPlans.map(plan => plan.specifications.find(item => /transfer allowance/.test(item))), [
-    "4 TB monthly transfer allowance", "8 TB monthly transfer allowance", "12 TB monthly transfer allowance",
-    "16 TB monthly transfer allowance", "20 TB monthly transfer allowance"
+    "1 TB monthly transfer allowance", "4 TB monthly transfer allowance", "8 TB monthly transfer allowance",
+    "12 TB monthly transfer allowance", "16 TB monthly transfer allowance", "20 TB monthly transfer allowance"
+  ]);
+  assert.deepEqual(linuxPlans.map(plan => plan.specifications.find(item => item.includes("SSD storage"))), [
+    "25 GB SSD storage", "80 GB SSD storage", "160 GB SSD storage", "240 GB NVMe SSD storage",
+    "320 GB SSD storage", "480 GB NVMe SSD storage"
   ]);
   for (const plan of linuxPlans) {
     assert.equal(plan.retailPriceCents, plan.supplierPriceCents * 2, plan.id + " keeps 2x benchmark pricing.");
