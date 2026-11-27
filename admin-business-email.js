@@ -41,6 +41,8 @@
           ' · DNS: ' + escapeHtml(order.dnsStatus || "pending") + '</div>' +
         failure +
         '<div class="vf-business-email-mailboxes">' + mailboxes + '</div>' +
+        '<div class="vf-business-email-actions"><button class="admin-btn" type="button" data-complete-business-email="' + escapeHtml(order.orderId) + '">Mark manually fulfilled</button>' +
+        '<small>Only mark complete after every mailbox works and the domain mail DNS has been tested.</small></div>' +
         '</article>';
     }).join("");
   }
@@ -68,6 +70,27 @@
   }
 
   container.addEventListener("click", async event => {
+    const completeButton = event.target instanceof Element ? event.target.closest("[data-complete-business-email]") : null;
+    if (completeButton) {
+      const orderId = String(completeButton.dataset.completeBusinessEmail || "");
+      if (!orderId || !window.confirm("Confirm that every mailbox has been created, the domain mail DNS has been configured, and sending/receiving has been tested. Mark this paid order complete?")) return;
+      completeButton.disabled = true;
+      try {
+        const response = await fetch("/api/admin/fulfilment", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ orderId, action: "complete_business_email_manual", confirmed: true })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.ok) throw new Error(data.error || "The Business Email order could not be marked complete.");
+        await loadQueue();
+      } catch (error) {
+        status.textContent = error.message || "Manual fulfilment confirmation failed.";
+        completeButton.disabled = false;
+      }
+      return;
+    }
     const button = event.target instanceof Element ? event.target.closest("[data-reveal-password]") : null;
     if (!button) return;
     const [orderIndex, mailboxIndex] = String(button.dataset.revealPassword || "").split(":").map(Number);
