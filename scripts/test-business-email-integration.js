@@ -163,6 +163,7 @@ function testPersistedIntegrationGuards() {
   const domainIndexMigration = read("db/migrations/033_business_email_domain_order_index.sql");
   const routes = read("api/index.js");
   const customerPage = read("business-email.js");
+  const openproviderProbe = read("api-handlers/admin/openprovider-probe.js");
 
   const handoff = fulfilment.indexOf('if (job.provider === "openprovider" && job.product_type === "business_email")');
   const genericState = fulfilment.indexOf("let supplierData = result.supplierData;", handoff);
@@ -192,6 +193,12 @@ function testPersistedIntegrationGuards() {
   assert.ok(customerPage.includes("data-reveal-mailbox") &&
     customerPage.includes('"/api/business-email/password"'),
     "customers must be able to securely retrieve their mailbox credentials from their account page");
+  assert.ok(openproviderProbe.includes("probeBrandedWebmail") &&
+    openproviderProbe.includes("webmailHttpsReachable") &&
+    openproviderProbe.includes("readyForCustomerMailboxTest") &&
+    openproviderProbe.includes("mailboxProvisioningTested: false") &&
+    openproviderProbe.includes("sendReceiveTested: false"),
+    "The admin Openprovider probe must check branded HTTPS readiness without creating a mailbox or claiming send/receive proof.");
 }
 
 async function main() {
