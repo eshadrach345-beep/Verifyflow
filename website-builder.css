@@ -91,7 +91,7 @@
 .wb-ai-card-title strong{font-size:11px}
 .wb-ai-card-title small{font-size:8px;color:#bdc8d8;margin-top:4px}
 .wb-ai-card p{font-size:9px;line-height:1.6;color:#c2ccda}
-.wb-ai-card .wb-button{width:100%;background:#d8f77f;color:#18243a}
+.wb-ai-card .wb-button{width:100%;background:#d8f77f;color:#18243a}.wb-ai-card .wb-button-refine{margin-top:8px;background:#fff;color:#26364d}
 .wb-ai-card>small{display:block;font-size:8px;line-height:1.5;color:#c2ccda;margin-top:9px}
 .wb-inspector-heading{font-size:9px;letter-spacing:1px;font-weight:900;color:#8996a8;margin:16px 0 9px}
 .wb-section-list{display:grid;gap:6px}
