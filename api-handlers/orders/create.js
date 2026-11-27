@@ -16,7 +16,7 @@ const { openCatalogProductToken } = require("../../lib/catalog-token");
 const { getRdpCatalog, getCloudzyApp, validateCloudzyAppParameters, quotePlan: quoteCloudzyPlan, BILLING_CYCLES } = require("../../lib/cloudzy");
 const proxycheap = require("../../lib/proxycheap");
 const businessEmail = require("../../lib/business-email");
-const { getManualService, validateServiceDetails } = require("../../lib/manual-services");
+const { getManualService, validateServiceDetails, validateManualServerOptions } = require("../../lib/manual-services");
 
 function validCheckoutKey(value) {
   return typeof value === "string" && /^[A-Za-z0-9_-]{20,80}$/.test(value);
@@ -199,10 +199,15 @@ module.exports = async function handler(req, res) {
     if (productType === "manual_service") {
       const service = getManualService(String(body.productId || ""));
       if (service.orderingEnabled !== true) {
-        return sendJson(res, 503, { ok: false, error: "Direct hosting and SSL checkout is not enabled yet. Please try again after VerifyFlow confirms live payment and manual fulfilment readiness." });
+        return sendJson(res, 503, { ok: false, error: "VerifyFlow-managed hosting, VPS and RDP checkout is not enabled. Please try again after manual fulfilment readiness is confirmed." });
       }
-      const serviceDetails = validateServiceDetails(body.serviceDetails);
+      const serverOptions = service.serverFamily ? validateManualServerOptions(service, body.serverOptions) : null;
+      const serviceDetails = serverOptions
+        ? validateServiceDetails(serverOptions.summary)
+        : validateServiceDetails(body.serviceDetails);
       selectedProvider = "manual";
+      const serverPlatform = service.serverFamily === "linux" ? "VerifyFlow Linux VPS" :
+        service.serverFamily === "windows" ? "VerifyFlow Windows RDP" : "VerifyFlow Hosting & SSL";
       quote = {
         provider: "manual",
         productName: service.name,
@@ -214,17 +219,19 @@ module.exports = async function handler(req, res) {
           serviceName: service.name,
           category: service.category,
           billingPeriod: service.billingPeriod,
-          serviceDetails
+          serviceDetails,
+          ...(serverOptions ? { serverOptions: serverOptions.selection } : {})
         },
         productSnapshot: {
-          platform: "VerifyFlow Hosting & SSL",
+          platform: serverPlatform,
           serviceId: service.id,
           serviceName: service.name,
           category: service.category,
           billingPeriod: service.billingPeriod,
           billingLabel: service.billingLabel,
           supplierPriceCents: service.supplierPriceCents,
-          retailPriceCents: service.retailPriceCents
+          retailPriceCents: service.retailPriceCents,
+          ...(serverOptions ? { serverOptions: serverOptions.selection } : {})
         }
       };
     } else if (productType === "business_email") {
