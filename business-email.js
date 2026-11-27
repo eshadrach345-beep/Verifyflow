@@ -217,9 +217,9 @@
       if (!response.ok || !data.ok) throw new Error(data.error || "Secure checkout could not be prepared.");
       if (data.walletPaid === true) {
         rotateCheckoutKey();
+        await loadOverview();
         statusEl.textContent = "Order " + (data.orderNumber || "") +
           " created and paid from your VerifyFlow wallet. Open My Account to track automatic setup or manual fulfilment.";
-        await loadOverview();
         return;
       }
       if (!data.checkoutUrl) throw new Error("The payment provider did not return a checkout link.");
