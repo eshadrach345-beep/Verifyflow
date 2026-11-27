@@ -52,7 +52,6 @@ module.exports = async function handler(req,res) {
       const billingCountry=countryCode==="NG"?"Nigeria":countryCode;
       checkout=getCheckoutAmount(walletAmountMinor,billingCountry);
     }
-    if(paymentMethod==="squad" && checkout.currency!=="NGN") return sendJson(res,503,{ok:false,error:"Squad wallet deposits currently require NGN checkout conversion."});
     const paymentReference="VFWALLET_"+randomBytes(12).toString("hex").toUpperCase();
     const base=(process.env.PUBLIC_APP_URL||"https://verifyflow.us.ci").replace(/\/+$/,"");
     const callbackUrl=base+"/payment-return.html?paymentReference="+encodeURIComponent(paymentReference);
@@ -75,7 +74,7 @@ module.exports = async function handler(req,res) {
       const checkoutUrl=initialized.invoiceUrl||initialized.checkoutUrl;
       await pool.query("UPDATE vf_wallet_topups SET checkout_url=$2,status='pending',transaction_reference=$3,provider_response=$4::jsonb,updated_at=NOW() WHERE payment_reference=$1",
         [paymentReference,checkoutUrl,paymentMethod==="nowpayments"?initialized.invoiceId:null,JSON.stringify({provider:paymentMethod,environment:process.env.SQUAD_ENVIRONMENT||"sandbox"})]);
-      return sendJson(res,200,{ok:true,checkoutUrl,paymentReference,walletAmountMinor,paymentAmountMinor:checkout.amountMinor,currency:checkout.currency,usdNgnRate:checkout.usdNgnRate,provider:paymentMethod,note:"Wallet funds are credited only after the provider payment is verified."});
+      return sendJson(res,200,{ok:true,checkoutUrl,paymentReference,walletAmountMinor,paymentAmountMinor:checkout.amountMinor,currency:checkout.currency,provider:paymentMethod,note:"Wallet funds are credited only after the provider payment is verified."});
     }catch(error){
       await pool.query("UPDATE vf_wallet_topups SET status='failed',provider_status='INITIALIZATION_FAILED',updated_at=NOW() WHERE payment_reference=$1",[paymentReference]).catch(()=>{});
       console.error("[wallet/deposit/"+paymentMethod+"]", { code:error.code||"PAYMENT_INITIATION_FAILED", status:error.status||null, providerCode:error.providerCode||null, providerMessage:error.providerMessage||"No provider response details" });
@@ -85,10 +84,7 @@ module.exports = async function handler(req,res) {
     console.error("[wallet/deposit]",error.code||error.message);
     const messages={
       CHECKOUT_BILLING_COUNTRY_REQUIRED:"Choose the country you are paying from in the wallet funding form.",
-      CHECKOUT_INTERNATIONAL_CURRENCY_DISABLED:"Squad international USD checkout is not enabled for this merchant account yet. Choose Crypto or contact support.",
-      CHECKOUT_EXCHANGE_RATE_MISSING:"Local NGN wallet funding is not configured yet. Please contact support.",
-      CHECKOUT_EXCHANGE_RATE_INVALID:"The local checkout exchange rate is invalid. Please contact support.",
-      SQUAD_CONFIG_MISSING:"Squad sandbox credentials are not configured in Vercel yet."
+      SQUAD_CONFIG_MISSING:"Squad payment credentials are not configured in Vercel."
     };
     return sendJson(res,503,{ok:false,error:messages[error.code]||"Wallet funding is temporarily unavailable."});
   }
