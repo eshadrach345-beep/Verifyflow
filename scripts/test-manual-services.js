@@ -79,10 +79,18 @@ try {
   assert.deepEqual(windowsPlans.map(plan => plan.retailPriceCents), [2000, 3500, 4500, 6000, 7500]);
   assert.deepEqual(windowsPlans.map(plan => plan.supplierPriceCents), [1000, 1750, 2250, 3000, 3750]);
   assert.deepEqual(windowsPlans.map(plan => plan.specifications.find(item => /vCPU/.test(item))), [
-    "1 vCPU core", "2 vCPU cores", "4 vCPU cores", "6 vCPU cores", "8 vCPU cores"
+    "1 vCPU core", "3 vCPU cores", "4 vCPU cores", "6 vCPU cores", "8 vCPU cores"
   ]);
   assert.deepEqual(windowsPlans.map(plan => plan.specifications.find(item => /RAM/.test(item))), [
-    "2 GB RAM", "4 GB RAM", "8 GB RAM", "16 GB RAM", "32 GB RAM"
+    "2 GB RAM", "6 GB RAM", "8 GB RAM", "16 GB RAM", "32 GB RAM"
+  ]);
+  assert.deepEqual(windowsPlans.map(plan => plan.specifications.find(item => item.includes("SSD storage"))), [
+    "45 GB SSD storage", "100 GB NVMe SSD storage", "160 GB NVMe SSD storage",
+    "320 GB NVMe SSD storage", "480 GB NVMe SSD storage"
+  ]);
+  assert.deepEqual(windowsPlans.map(plan => plan.specifications.find(item => item.includes("transfer allowance"))), [
+    "500 GB monthly transfer allowance", "2 TB monthly transfer allowance", "4 TB monthly transfer allowance",
+    "5 TB monthly transfer allowance", "10 TB monthly transfer allowance"
   ]);
   for (const plan of windowsPlans) {
     assert.equal(plan.retailPriceCents, plan.supplierPriceCents * 2, plan.id + " keeps 2x benchmark pricing.");
