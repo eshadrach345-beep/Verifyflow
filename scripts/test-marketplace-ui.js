@@ -351,7 +351,8 @@ assert.ok(manualServicesSource.includes("SERVER_MARGIN_MULTIPLIER = 2.00") &&
   manualServicesSource.includes("validateManualServerOptions") &&
   orderCreate.includes("validateManualServerOptions") &&
   adminFulfilmentApi.includes("actualCostMinor") &&
-  adminFulfilmentUi.includes("reference") && adminFulfilmentUi.includes("markupPercent"),
+  adminFulfilmentUi.includes("reference") && adminFulfilmentUi.includes("markupPercent") &&
+  adminFulfilmentUi.includes("projected gross") && adminFulfilmentUi.includes("reference markup"),
   "Manual VPS/RDP plans must apply 100% markup, validate OS/software server-side and show actual fulfilment profit.");
 assert.ok(dashboard.includes("grid-template-columns:minmax(0,1fr)!important") &&
   dashboard.includes("catalog-item-detail{") && dashboard.includes("max-height:none!important"),
