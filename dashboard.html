@@ -765,6 +765,28 @@ html,body{background:var(--vfr-bg)!important}
     <div class="customer-strip-copy"><strong>Finish setting up your account</strong><span>Add your name and country. It only takes a minute.</span></div>
     <a href="/account.html?panel=profile#panel-profile">Finish setup <b>→</b></a>
   </section>
+<section class="orders-panel vf-dashboard-domain-renew" id="vf-dashboard-domain-renew" hidden>
+  <div class="orders-heading"><div><span class="catalog-eyebrow">DOMAIN MANAGEMENT</span><h2>Renew your domain</h2></div></div>
+  <p class="vf-dashboard-domain-renew-copy">Renew a domain registered or transferred through your VerifyFlow account. We verify registrar ownership, active status and expiry before accepting a renewal.</p>
+  <form id="vf-dashboard-domain-renew-form">
+    <label for="vf-dashboard-renew-domain">Domain name</label>
+    <input id="vf-dashboard-renew-domain" name="domain" type="text" autocomplete="url" placeholder="yourdomain.com" required maxlength="253">
+    <label for="vf-dashboard-renew-years">Renewal term</label>
+    <select id="vf-dashboard-renew-years" name="years"><option value="1" selected>1 year</option></select>
+    <p id="vf-dashboard-renew-estimate" class="vf-dashboard-domain-renew-copy">Enter your domain to check its renewal price.</p>
+    <button id="vf-dashboard-renew-submit" type="submit" disabled>Renew with VerifyFlow wallet</button>
+    <p id="vf-dashboard-renew-status" role="status" aria-live="polite"></p>
+  </form>
+</section>
+<style>
+.vf-dashboard-domain-renew{margin:0 0 24px}
+.vf-dashboard-domain-renew-copy{font-size:13px;line-height:1.65;color:#66727b}
+#vf-dashboard-domain-renew-form{display:grid;gap:9px;max-width:560px}
+#vf-dashboard-domain-renew-form label{font-size:13px;font-weight:700;color:#35434a}
+#vf-dashboard-domain-renew-form input,#vf-dashboard-domain-renew-form select{width:100%;box-sizing:border-box;border:1px solid #c8d0d2;border-radius:8px;padding:13px;font:14px Inter,Arial;background:#fff}
+#vf-dashboard-domain-renew-form button{justify-self:start;border:0;border-radius:22px;padding:13px 20px;background:#007185;color:#fff;font:700 13px Inter,Arial;cursor:pointer}
+#vf-dashboard-domain-renew-form button:disabled{opacity:.55;cursor:not-allowed}
+</style>
 <section class="vf-reference-quick-grid" aria-label="Quick service overview">
   <a class="vf-reference-quick-card" href="/dashboard.html?category=sms#catalogue"><span class="vf-quick-icon">✉</span><span><b>OTP Verification</b><small>Browse available numbers</small></span><span class="vf-quick-arrow">↗</span></a>
   <a class="vf-reference-quick-card" href="/dashboard.html?category=esim#catalogue"><span class="vf-quick-icon vf-quick-esim">⌁</span><span><b>eSIM Plans</b><small>Explore data coverage</small></span><span class="vf-quick-arrow">↗</span></a>
@@ -1677,6 +1699,7 @@ html,body{background:var(--vfr-bg)!important}
  }catch(error){/* Keep the normal sign-in link if session status cannot be checked. */}
 })();
 </script>
+<script src="/domain-renewal-dashboard.js" defer></script>
 <script src="/dashboard-checkout.js" defer></script>
 <aside id="vf-support-widget" class="vf-support-widget" aria-label="VerifyFlow customer support">
 <button class="vf-support-toggle" type="button" aria-expanded="false" aria-controls="vf-support-panel"><span aria-hidden="true">✦</span> Help & support</button>
