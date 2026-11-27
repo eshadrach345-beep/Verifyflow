@@ -21,7 +21,7 @@ module.exports = async function handler(req, res) {
     if (!isAdmin(user)) return sendJson(res, 403, { ok: false, error: "Not authorized." });
 
     const result = await getPool().query(
-      "SELECT s.id AS subscription_id,s.order_id,s.domain,s.mailbox_quantity,s.status AS subscription_status," +
+      "SELECT s.id AS subscription_id,s.order_id,s.domain,s.mailbox_quantity,s.status AS subscription_status,s.dkim_records," +
       "s.domain_status,s.seats_status,s.dns_status,s.last_error_code AS subscription_error_code,s.last_error_message AS subscription_error_message," +
       "o.order_number,o.status AS order_status,o.total_minor,o.currency,o.created_at,u.email AS customer_email," +
       "p.provider AS payment_provider,p.status AS payment_status,p.verified_at," +
@@ -59,6 +59,17 @@ module.exports = async function handler(req, res) {
         dnsStatus: row.dns_status,
         lastErrorCode: row.subscription_error_code || row.fulfilment_error_code || null,
         lastErrorMessage: String(row.subscription_error_message || row.fulfilment_error_message || "").slice(0, 500),
+        dnsRecords: [
+          { host: "@", type: "MX", value: "mail.op-email.eu", priority: 10 },
+          { host: "autodiscover", type: "CNAME", value: "mail.op-email.eu" },
+          { host: "autoconfig", type: "CNAME", value: "mail.op-email.eu" },
+          { host: "@", type: "TXT", value: "v=spf1 mx a -all" },
+          ...(Array.isArray(row.dkim_records) ? row.dkim_records : []).map(record => ({
+            host: String(record.host || "@"),
+            type: String(record.type || "TXT").toUpperCase(),
+            value: String(record.value || "")
+          })).filter(record => record.value && ["TXT", "CNAME"].includes(record.type))
+        ],
         mailboxes: mailboxRows.rows.map(mailbox => ({
           emailAddress: mailbox.email_address,
           displayName: mailbox.display_name,
