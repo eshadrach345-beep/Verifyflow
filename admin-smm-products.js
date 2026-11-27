@@ -291,7 +291,7 @@
     const total = supplier?.services?.length || 0;
     if (!productsTableReady) { message.textContent = "Apply the required SMM database migration before publishing products."; return; }
     if (!supplier?.connected || !total) { message.textContent = "The JAP supplier catalogue is not connected or contains no services."; return; }
-    if (!window.confirm("Publish all " + total.toLocaleString() + " JAP services? VerifyFlow calculates retail prices from supplier cost, with a $4.00 rate below $2 per 1,000 and at least 100% markup above that.")) return;
+    if (!window.confirm("Publish all " + total.toLocaleString() + " JAP services? Retail pricing is $1.90 for exactly $1 supplier cost, 150% profit below $2, and 80% profit at $2 and above.")) return;
     publishAllButton.disabled = true; publishAllButton.textContent = "Publishing full catalogue…";
     try {
       const response = await fetch("/api/admin/smm-products", {
