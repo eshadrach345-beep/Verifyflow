@@ -234,7 +234,8 @@
     updatePurchaseState();
     try {
       const requestSearch = async (tlds) => {
-        const query = params + (tlds.length ? "&extensions=" + encodeURIComponent(tlds.join(",")) : "");
+        const extensionList = tlds === extensions ? extensions.join(",") : tlds.join(",");
+        const query = params + (tlds.length ? "&extensions=" + encodeURIComponent(extensionList) : "");
         const response = await fetch("/api/domains/search?" + query, { cache: "no-store", headers: { Accept: "application/json" } });
         const data = await response.json().catch(() => ({}));
         if (!response.ok || !data.ok) throw new Error(data.error || "NameSilo could not verify this search.");
