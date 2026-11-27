@@ -54,10 +54,35 @@
 <h2>Web hosting plans</h2><p>Fixed VerifyFlow retail prices include a 20% margin. After payment, VerifyFlow aims to fulfil most hosting orders within about 10 minutes, subject to supplier availability.</p>
 <div class="vf-hosting-grid">
 <article class="vf-hosting-card"><span class="tag">1 WEBSITE</span><h3>Starter</h3><div class="vf-hosting-price">$12.00 <small>/ month</small></div><p>For a first website, blog or small business presence.</p><ul><li>20 GB storage</li><li>1 website</li><li>100 GB bandwidth</li><li>2 CPU cores</li><li>cPanel and WordPress</li><li>Website builder and email</li></ul><a class="vf-request-btn" href="/dashboard.html?category=hosting">Checkout on VerifyFlow</a></article>
-<article class="vf-hosting-card"><span class="tag">3 WEBSITES</span><h3>Premium</h3><div class="vf-hosting-price">$10.79 <small>/ month</small></div><p>For freelancers and small businesses managing multiple websites.</p><ul><li>20 GB storage</li><li>3 websites</li><li>300 GB bandwidth</li><li>4 CPU cores</li><li>cPanel and WordPress</li><li>Website builder and email</li></ul><a class="vf-request-btn" href="/dashboard.html?category=hosting">Checkout on VerifyFlow</a></article>
-<article class="vf-hosting-card"><span class="tag">10 WEBSITES</span><h3>Turbo</h3><div class="vf-hosting-price">$15.59 <small>/ month</small></div><p>For busier websites and growing online businesses.</p><ul><li>60 GB storage</li><li>10 websites</li><li>1,000 GB bandwidth</li><li>6 CPU cores</li><li>cPanel and WordPress</li><li>Website builder, email and free SSL</li></ul><a class="vf-request-btn" href="/dashboard.html?category=hosting">Checkout on VerifyFlow</a></article>
+<article class="vf-hosting-card"><span class="tag">3 WEBSITES</span><h3>Premium</h3><div class="vf-hosting-price">$18.00 <small>/ month</small></div><p>For freelancers and small businesses managing multiple websites.</p><ul><li>20 GB storage</li><li>3 websites</li><li>300 GB bandwidth</li><li>4 CPU cores</li><li>cPanel and WordPress</li><li>Website builder and email</li></ul><a class="vf-request-btn" href="/dashboard.html?category=hosting">Checkout on VerifyFlow</a></article>
+<article class="vf-hosting-card"><span class="tag">10 WEBSITES</span><h3>Turbo</h3><div class="vf-hosting-price">$30.00 <small>/ month</small></div><p>For busier websites and growing online businesses.</p><ul><li>60 GB storage</li><li>10 websites</li><li>1,000 GB bandwidth</li><li>6 CPU cores</li><li>cPanel and WordPress</li><li>Website builder, email and free SSL</li></ul><a class="vf-request-btn" href="/dashboard.html?category=hosting">Checkout on VerifyFlow</a></article>
 </div>
 </section>
+<section class="vf-hosting-section" id="vf-vps-section">
+<h2>VPS &amp; cloud servers</h2>
+<p>Choose a virtual private server with a live provider price, server resources, region and operating-system options. Prices are loaded from the connected server provider and shown before checkout.</p>
+<div id="vf-vps-catalogue" class="vf-hosting-grid"><article class="vf-hosting-card"><h3>Loading VPS plans…</h3><p>Checking current server plans and prices.</p></article></div>
+<p id="vf-vps-catalogue-status" class="vf-hosting-foot" role="status" aria-live="polite"></p>
+</section>
+<script>
+(async function(){
+ const root=document.getElementById("vf-vps-catalogue"),status=document.getElementById("vf-vps-catalogue-status");
+ if(!root||!status)return;
+ try{
+  const response=await fetch("/api/cloudzy/catalog",{cache:"no-store",headers:{Accept:"application/json"}});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.ok)throw new Error(data.message||"VPS catalogue is temporarily unavailable.");
+  const items=Array.isArray(data.items)?data.items:[];
+  if(!items.length){root.innerHTML='<article class="vf-hosting-card"><h3>VPS plans are being prepared</h3><p>Live server plans and verified prices are not available yet. We will display them here once the provider catalogue and fulfilment checks are complete.</p></article>';status.textContent=data.message||"VPS ordering is not currently available.";return;}
+  root.innerHTML=items.map(item=>{
+   const price=(Number(item.priceCents)/100).toLocaleString("en-US",{style:"currency",currency:item.currency||"USD"});
+   const specs=[item.cpuCores?item.cpuCores+" vCPU":null,item.memoryMb?Math.round(item.memoryMb/1024)+" GB RAM":null,item.diskGb?item.diskGb+" GB SSD":null,item.bandwidthTb?item.bandwidthTb+" TB bandwidth":null].filter(Boolean);
+   return '<article class="vf-hosting-card"><span class="tag">VPS · '+String(item.instanceType||"CLOUD SERVER").replace(/[<>&"]/g,"")+'</span><h3>'+String(item.title||"Cloud VPS").replace(/[<>&"]/g,"")+'</h3><div class="vf-hosting-price">'+price+' <small>/ month from</small></div><p>Live provider price. Final price depends on region, billing cycle and selected options.</p><ul>'+specs.map(x=>'<li>'+x+'</li>').join("")+'</ul><p class="vf-hosting-foot">'+(item.orderingEnabled?"Available for checkout":"Catalogue only — checkout is not enabled yet")+'</p></article>';
+  }).join("");
+  status.textContent=data.message||"Live VPS plans and prices loaded.";
+ }catch(error){root.innerHTML='<article class="vf-hosting-card"><h3>VPS catalogue unavailable</h3><p>We could not retrieve verified server plans and prices right now.</p></article>';status.textContent=error.message||"Please try again later.";}
+})();
+</script>
 <section class="vf-hosting-section">
 <h2>SSL certificates</h2><p>Fixed VerifyFlow retail prices include a 20% margin. SSL issuance and validation can take longer than hosting; Extended Validation may take up to 10 days.</p>
 <div class="vf-hosting-grid">
