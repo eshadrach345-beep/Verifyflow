@@ -171,7 +171,7 @@ assert.ok(admin.includes('id="smm-select-all-top"') && adminSmm.includes('select
 assert.ok(checkout.includes("activateServiceCard"), "Full service-card clicks must open the configured product options");
 assert.ok(checkout.includes("selectProduct") && checkout.includes("returnUrl.searchParams.set(\"selectProduct\""), "Signed-out product selection must be preserved through login");
 assert.ok(checkout.includes("tryOpenRequestedProduct") && accountPage.includes("accountReturnTo") && accountPage.includes("window.location.replace(accountReturnTo)"), "Successful sign-in must return to the selected product and reopen checkout");
-assert.ok(dashboard.includes("Pay per GB. Choose your data allowance") && dashboard.includes("Keep the same number for a selected period") && dashboard.includes("Order this service for a public profile or post"), "Storefront product descriptions must be concise");
+assert.ok(dashboard.includes("Traffic-based rotating proxy. Change the traffic allowance") && dashboard.includes("Keep the same number for a selected period") && dashboard.includes("Order this service for a public profile or post"), "Storefront product descriptions must be concise");
 assert.ok(checkout.includes("window.location.assign(data.checkoutUrl)"), "Successful Squad checkout preparation must redirect to the hosted payment page");
 
 assert.ok(checkout.includes("selectProduct") && checkout.includes("returnUrl.searchParams.set(\"selectProduct\""),
