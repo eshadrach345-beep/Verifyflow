@@ -81,7 +81,10 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 200, {
       ok: true,
       orders,
-      note: "Paid Business Email orders that need owner attention after the automatic Openprovider attempt is unavailable or incomplete. Initial mailbox passwords are confidential."
+      dnsAutomationConfigured: businessEmail.dnsAutomationConfigured(),
+      note: businessEmail.dnsAutomationConfigured()
+        ? "Paid Business Email orders that need owner attention after the automatic Openprovider attempt is unavailable or incomplete. Initial mailbox passwords are confidential."
+        : "Openprovider mailbox provisioning is attempted automatically. NameSilo DNS automation is not configured; apply the DNS records shown on each fallback order manually. Initial mailbox passwords are confidential."
     });
   } catch (error) {
     console.error("[admin/business-email-queue]", error.code || "BUSINESS_EMAIL_QUEUE_FAILED");
