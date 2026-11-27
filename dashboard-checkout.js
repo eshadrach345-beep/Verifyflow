@@ -429,7 +429,7 @@ document.body.insertAdjacentHTML("beforeend", `
           const regionRows = Object.values(regionMap).some(rows => Array.isArray(rows) && rows.length);
           const cityRows = Object.values(cityMap).some(rows => Array.isArray(rows) && rows.length);
           const ispRows = Object.values(ispMap).some(rows => Array.isArray(rows) && rows.length);
-          const locationControls = !shared && countryRows.length
+          const locationControls = countryRows.length
             ? '<div data-proxy-location class="vf-proxy-location-controls">' +
               '<label>Country / location<select data-proxy-country><option value="">Any available location</option>' +
               countryRows.map(row => '<option value="' + esc(row.id) + '">' + esc(row.label) + '</option>').join("") + '</select></label>' +
@@ -439,7 +439,7 @@ document.body.insertAdjacentHTML("beforeend", `
               '<small>Location is optional. Choosing a country, region, city or provider may change the live price.</small></div>'
             : "";
           const configControls = shared
-            ? '<label>Traffic allowance (GB)<input type="number" min="1" max="1000" step="1" value="' + esc(firstConfig.traffic || 1) + '" data-proxy-traffic required></label>'
+            ? '<label>Traffic allowance (GB)<input type="number" min="1" max="1000" step="1" value="' + esc(firstConfig.traffic || 1) + '" data-proxy-traffic required></label>' + locationControls
             : '<label>Number of IPs<input type="number" min="1" max="100" step="1" value="' + esc(firstConfig.quantity || 1) + '" data-proxy-quantity required></label><label>Rental period (months)<input type="number" min="1" max="12" step="1" value="' + esc(firstConfig.period?.value || 1) + '" data-proxy-months required></label>' + locationControls;
           const area = document.createElement("div");
           area.className = "vf-buy-area vf-proxy-buy-area";
@@ -461,7 +461,7 @@ document.body.insertAdjacentHTML("beforeend", `
           const buy = area.querySelector("[data-vf-buy]");
           const rateLabel = card.querySelector(".catalog-price-row strong");
           const priceNote = card.querySelector(".catalog-price-row small");
-          if (!shared && locationControls) {
+          if (locationControls) {
             const countrySelect = area.querySelector("[data-proxy-country]");
             const regionSelect = area.querySelector("[data-proxy-region]");
             const citySelect = area.querySelector("[data-proxy-city]");
@@ -804,16 +804,16 @@ document.body.insertAdjacentHTML("beforeend", `
           else {
             config.quantity = Number(card?.querySelector("[data-proxy-quantity]")?.value || config.quantity || 1);
             config.period = { unit: "months", value: Number(card?.querySelector("[data-proxy-months]")?.value || config.period?.value || 1) };
-            const country = String(card?.querySelector("[data-proxy-country]")?.value || "").trim();
-            const region = String(card?.querySelector("[data-proxy-region]")?.value || "").trim();
-            const city = String(card?.querySelector("[data-proxy-city]")?.value || "").trim();
-            const ispId = String(card?.querySelector("[data-proxy-isp]")?.value || "").trim();
-            if (country) config.country = country;
-            else { delete config.country; delete config.region; delete config.city; delete config.ispId; }
-            if (region) config.region = region; else delete config.region;
-            if (city) config.city = city; else delete config.city;
-            if (ispId) config.ispId = ispId; else delete config.ispId;
           }
+          const country = String(card?.querySelector("[data-proxy-country]")?.value || "").trim();
+          const region = String(card?.querySelector("[data-proxy-region]")?.value || "").trim();
+          const city = String(card?.querySelector("[data-proxy-city]")?.value || "").trim();
+          const ispId = String(card?.querySelector("[data-proxy-isp]")?.value || "").trim();
+          if (country) config.country = country;
+          else { delete config.country; delete config.region; delete config.city; delete config.ispId; }
+          if (region) config.region = region; else delete config.region;
+          if (city) config.city = city; else delete config.city;
+          if (ispId) config.ispId = ispId; else delete config.ispId;
           return config;
         })()
       } : {})
