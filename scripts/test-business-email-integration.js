@@ -255,8 +255,11 @@ function testPersistedIntegrationGuards() {
   assert.ok(!fulfilment.includes("env.NAMESILO_API_KEY") && !business.includes("namesilo.configured() &&"),
     "NameSilo DNS credentials must not block the initial Openprovider mailbox provisioning attempt.");
   assert.ok(business.includes("dnsAutomationConfigured") && openproviderProbe.includes("nameSiloDnsAutomationConfigured") &&
-    manualQueue.includes('"dnsRecords"'),
-    "When DNS automation is unavailable, the owner must receive the exact DNS records needed for manual fallback.");
+    manualQueue.includes('"dnsRecords"') &&
+    manualQueue.includes("businessEmail.dnsAutomationConfigured()") &&
+    read("admin-business-email.js").includes("DNS records to verify or add at NameSilo") &&
+    read("admin-business-email.js").includes("Automatic Openprovider setup is still in progress."),
+    "When DNS automation is unavailable, the owner must receive the exact DNS records needed for manual fallback and cannot complete an in-flight order.");
   assert.ok(fulfilment.includes('mail.verifyflow.us.ci'));
   assert.ok(business.includes("OPENPROVIDER_SEAT_ORDER_RESPONSE_UNCLEAR") &&
     business.includes("normalizeSeatOrderResponse") &&
