@@ -382,9 +382,11 @@ for (const page of [home, dashboard, accountPage]) {
 }
 assert.ok(panelTheme.includes("--panel-bg:#272941") && panelTheme.includes("--panel-teal:#00b99a"),
   "The customer panel theme must match the supplied dark navy and teal reference");
-assert.ok(panelShell.includes("Home") && panelShell.includes("eSIM") && panelShell.includes("OTP") &&
+assert.ok(panelShell.includes("Home") && panelShell.includes("Domains") && panelShell.includes("OTP") &&
   panelShell.includes("Top up") && panelShell.includes("More services & account"),
-  "The mobile panel must provide the five reference navigation destinations");
+  "The mobile panel must provide Home, Domains, OTP, Top up and More navigation");
+assert.ok(panelShell.includes("Number rentals") && panelShell.includes("Dedicated numbers") && panelShell.includes("Web hosting") && panelShell.includes("VPS servers"),
+  "The More menu must expose number rentals, dedicated numbers, web hosting and VPS servers");
 assert.ok(dashboard.includes('data-catalog-tab="proxies"') && dashboard.includes('const categoryKeys=["sms","rentals","dedicated","esim","proxies"'),
   "Mobile proxy products must be reachable from the customer catalogue category");
 assert.ok(panelShell.includes('/dashboard.html?category=proxies#catalogue'),
@@ -394,5 +396,5 @@ assert.ok(proxyCatalog.includes('proxies: { ok: true, items: proxyItems'),
 
 assert.ok(panelTheme.includes("Bitcall mobile dashboard reference"), "Mobile dashboard must include the Bitcall reference layout");
 assert.ok(panelTheme.includes(".account-page{min-height:calc(100dvh - 74px)"), "Account and wallet screens must use the same mobile panel theme");
-assert.ok(panelShell.includes('href: "/dashboard.html"') && panelShell.includes('category === "esim"'), "Mobile bottom navigation must route to dashboard, eSIM and OTP sections");
+assert.ok(panelShell.includes('href: "/dashboard.html"') && panelShell.includes('path.endsWith("domains.html")') && panelShell.includes('category === "sms"'), "Mobile bottom navigation must route to dashboard, domains and OTP sections");
 assert.ok(home.includes('id="catalogue"') && home.includes('href="/panel-theme.css"'), "The main domain must render the Bitcall-style dashboard directly");
