@@ -47,6 +47,9 @@ try {
   assert.equal(linuxS.retailPriceCents, 4800);
   assert.equal(linuxM.retailPriceCents, 9600);
   assert.equal(linuxL.retailPriceCents, 19200);
+  assert.match(linuxS.specifications.join(" "), /4 TB monthly transfer/);
+  assert.match(linuxM.specifications.join(" "), /5 TB monthly transfer/);
+  assert.match(linuxL.specifications.join(" "), /6 TB monthly transfer/);
   for (const plan of [linuxS, linuxM, linuxL]) {
     assert.equal(plan.retailPriceCents, plan.supplierPriceCents * 2,
       plan.id + " must retail at exactly 2x its comparison benchmark.");
