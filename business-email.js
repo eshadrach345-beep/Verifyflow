@@ -103,7 +103,7 @@
             '<code data-password-for="' + esc(item.id) + '" hidden></code>'
           : '') + '</div>'
       ).join("");
-      const dnsRows = order.dnsStatus === "active" ? "" :
+      const dnsRows = order.dnsStatus !== "manual_review" ? "" :
         (order.dnsRecords || []).map(record =>
           '<div class="vf-mail-order"><strong>' + esc(record.host || "@") + ' · ' + esc(record.type) +
           (record.priority ? ' · Priority ' + esc(record.priority) : '') + '</strong><code>' +
