@@ -626,7 +626,21 @@ document.body.insertAdjacentHTML("beforeend", `
         ? '<label class="vf-rental-price">Rental period<select aria-label="Choose rental period" data-rental-days>' + durations.map(option => '<option value="' + esc(option.days) + '"' + (option.days === cheapestDuration.days ? " selected" : "") + '>' + esc(option.days) + ' days</option>').join("") + '</select><small data-rental-selected-price>Selected period: ' + esc(money(cheapestDuration.price)) + ' for ' + esc(cheapestDuration.days) + ' days</small></label>'
         : "";
       const manualDetails = category === "hosting"
-        ? '<label>Domain name and setup details<textarea data-manual-service-details minlength="4" maxlength="2000" required rows="3" placeholder="Enter the domain name and the hosting or SSL setup you need. Do not include passwords."></textarea></label><small>VerifyFlow aims to fulfil most paid hosting orders within about 10 minutes, subject to supplier availability. SSL issuance and validation can take longer; Extended Validation may take up to 10 days.</small>'
+        ? (item.serverFamily && Array.isArray(item.osChoices) && Array.isArray(item.softwareChoices)
+          ? '<div class="vf-manual-server-config" data-manual-server-config>' +
+            '<label>Operating system<select data-manual-os required><option value="" selected disabled>Choose an operating system</option>' +
+            item.osChoices.map(option => '<option value="' + esc(option.id) + '">' + esc(option.label) + '</option>').join("") +
+            '</select></label>' +
+            '<fieldset class="vf-manual-software"><legend>Applications &amp; software to install (optional)</legend>' +
+            '<small>Choose up to eight free/open-source applications. Installation requests are checked during manual fulfilment.</small>' +
+            '<div class="vf-manual-software-grid">' +
+            item.softwareChoices.map(option => '<label><input type="checkbox" data-manual-software value="' + esc(option.id) + '"><span>' + esc(option.label) + '</span></label>').join("") +
+            '</div></fieldset>' +
+            '<label>Preferred server location (optional)<input type="text" data-manual-region maxlength="80" placeholder="e.g. Europe, United States, or no preference"></label>' +
+            '<label>Additional setup notes (optional)<textarea data-manual-server-notes maxlength="500" rows="2" placeholder="Describe any extra setup requirements. Do not enter passwords or private keys."></textarea></label>' +
+            '<small>VerifyFlow manually provisions these servers. Your OS and software choices are recorded with the order and checked against availability. Paid software or commercial control-panel licences are not included.</small>' +
+            '</div>'
+          : '<label>Domain name and setup details<textarea data-manual-service-details minlength="4" maxlength="2000" required rows="3" placeholder="Enter the domain name and the hosting or SSL setup you need. Do not include passwords."></textarea></label><small>VerifyFlow manually handles hosting and SSL fulfilment. SSL issuance and validation can take longer; Extended Validation may take up to 10 days.</small>')
         : "";
       const button = '<button class="vf-buy-button" type="button" data-vf-buy="true" ' +
         'data-product-type="' + esc(product.type) + '" data-product-id="' + esc(product.id) + '" ' +
@@ -799,7 +813,7 @@ document.body.insertAdjacentHTML("beforeend", `
     }
     const card = button.closest(".catalog-item");
     const productType = button.dataset.productType;
-    let smmTargetUrl = "", smmQuantity = 0, manualServiceDetails = "";
+    let smmTargetUrl = "", smmQuantity = 0, manualServiceDetails = "", manualServerOptions = null;
     if (productType === "smm_service") {
       const linkInput = card?.querySelector("[data-smm-link]");
       const quantityInput = card?.querySelector("[data-smm-quantity]");
@@ -823,9 +837,27 @@ document.body.insertAdjacentHTML("beforeend", `
       }
     }
     if (productType === "manual_service") {
-      const detailsInput = card?.querySelector("[data-manual-service-details]");
-      if (!detailsInput?.reportValidity()) return;
-      manualServiceDetails = String(detailsInput.value || "").trim();
+      const serverConfig = card?.querySelector("[data-manual-server-config]");
+      if (serverConfig) {
+        const osInput = serverConfig.querySelector("[data-manual-os]");
+        if (!osInput?.reportValidity()) return;
+        const softwareIds = [...serverConfig.querySelectorAll("[data-manual-software]:checked")]
+          .map(input => String(input.value || ""));
+        if (softwareIds.length > 8) {
+          message.textContent = "Choose no more than eight applications.";
+          return;
+        }
+        manualServerOptions = {
+          osId: String(osInput.value || ""),
+          softwareIds,
+          preferredRegion: String(serverConfig.querySelector("[data-manual-region]")?.value || "").trim(),
+          notes: String(serverConfig.querySelector("[data-manual-server-notes]")?.value || "").trim()
+        };
+      } else {
+        const detailsInput = card?.querySelector("[data-manual-service-details]");
+        if (!detailsInput?.reportValidity()) return;
+        manualServiceDetails = String(detailsInput.value || "").trim();
+      }
     }
     let cloudzyAppSelection = { applicationName: "", applicationParams: {}, applicationDisplayName: "" };
     if (productType === "rdp_server") {
@@ -854,7 +886,7 @@ document.body.insertAdjacentHTML("beforeend", `
       quantity: smmQuantity,
       durationPrices: JSON.parse(button.dataset.durationPrices || "[]"),
       checkoutKey: key(),
-      serviceDetails: manualServiceDetails,
+      serviceDetails: manualServiceDetails,\n      manualServerOptions,
       durationDays: Number(card?.querySelector("[data-rental-days]")?.value || 0),
       supportsVerificationMethods: button.dataset.herosmsMethods === "true",
       verificationType: "sms",
@@ -1121,7 +1153,7 @@ document.body.insertAdjacentHTML("beforeend", `
       payload.quantity = selected.quantity;
     }
     if (selected.productType === "hlr_lookup") payload.phoneNumbers = selected.phoneNumbers;
-    if (selected.productType === "manual_service") payload.serviceDetails = selected.serviceDetails;
+    if (selected.productType === "manual_service") {\n      if (selected.manualServerOptions) payload.serverOptions = selected.manualServerOptions;\n      else payload.serviceDetails = selected.serviceDetails;\n    }
     if (selected.productType === "rdp_server") {
       payload.region = selected.region;
       payload.osTemplateId = selected.osTemplateId;
