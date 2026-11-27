@@ -29,9 +29,32 @@ function voidmobReady() {
 }
 function otpPopularity(value) {
   const name = String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  const popular = ["whatsapp", "telegram", "gmail", "google", "instagram", "facebook", "tiktok", "discord", "microsoft", "outlook", "amazon", "apple", "snapchat", "uber", "binance", "paypal", "steam", "x com", "twitter", "yahoo", "twitch", "reddit", "linkedin", "openai"];
-  const index = popular.findIndex(app => name === app || name.startsWith(app + " ") || name.includes(" " + app + " ") || name.endsWith(" " + app));
-  return index < 0 ? popular.length : index;
+  const aliases = [
+    ["whatsapp", ["whatsapp", "wa", "whats app"]],
+    ["telegram", ["telegram", "tg"]],
+    ["gmail", ["gmail", "google mail", "google"]],
+    ["instagram", ["instagram", "insta"]],
+    ["facebook", ["facebook", "fb"]],
+    ["tiktok", ["tiktok", "tik tok"]],
+    ["discord", ["discord"]], ["microsoft", ["microsoft"]],
+    ["outlook", ["outlook"]], ["amazon", ["amazon"]],
+    ["apple", ["apple", "icloud"]], ["snapchat", ["snapchat"]],
+    ["uber", ["uber"]], ["binance", ["binance"]],
+    ["paypal", ["paypal"]], ["steam", ["steam"]],
+    ["x com", ["x com", "twitter"]], ["yahoo", ["yahoo"]],
+    ["twitch", ["twitch"]], ["reddit", ["reddit"]],
+    ["linkedin", ["linkedin"]], ["openai", ["openai", "chatgpt"]]
+  ];
+  const index = aliases.findIndex(([, names]) => names.some(app =>
+    name === app || name.startsWith(app + " ") || name.includes(" " + app + " ") || name.endsWith(" " + app)
+  ));
+  return index < 0 ? aliases.length : index;
+}
+function otpDisplayName(value) {
+  const raw = String(value || "").trim();
+  const key = raw.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const aliases = { wa: "WhatsApp", "whats app": "WhatsApp", tg: "Telegram", insta: "Instagram", fb: "Facebook", "tik tok": "TikTok", "google mail": "Gmail", icloud: "Apple" };
+  return aliases[key] || raw;
 }
 function unavailable(message) { return { ok: false, items: [], message }; }
 function proxyServiceRows(payload) {
@@ -181,7 +204,7 @@ module.exports = async function handler(req, res) {
       // inside the signed product token used by the server at purchase time.
       const cheapestByService = new Map();
       for (const offer of offers) {
-        const serviceName = String(offer.name || offer.product || "").trim();
+        const serviceName = otpDisplayName(offer.name || offer.product || "");
         const identity = serviceName.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
         if (!identity) continue;
         const retailPriceCents = otpRetailPriceCents(offer.supplierPriceCents);
