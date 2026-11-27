@@ -1,6 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict");
-const {otpRetailPriceCents}=require("../lib/otp-pricing");
+const {otpRetailPriceCents}=require("../lib/fivesim-otp-pricing");
 assert.equal(otpRetailPriceCents(1),101);
 assert.equal(otpRetailPriceCents(10),110);
 assert.equal(otpRetailPriceCents(50),150);
