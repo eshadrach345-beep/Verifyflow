@@ -25,9 +25,8 @@ module.exports = async function handler(req, res) {
     const rawPrice = await proxycheap.getPrice(serviceId, config);
     const quote = proxycheap.quotePrice(rawPrice);
     return sendJson(res, 200, {
-      ok: true, provider: "proxycheap", productType: "mobile_proxy",
-      productName: selection.productName || "Proxy-Cheap proxy",
-      priceCents: quote.salePriceCents, supplierPriceCents: quote.supplierPriceCents,
+      ok: true, productType: "mobile_proxy",
+      priceCents: quote.salePriceCents,
       currency: "USD", trafficGb: config.traffic || null, quantity: config.quantity || null, period: config.period || null, expiresInSeconds: 90
     });
   } catch (error) {
