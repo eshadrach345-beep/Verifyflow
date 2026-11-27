@@ -294,7 +294,13 @@
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || "Domain registration failed.");
-      purchaseStatus.textContent = data.status === "completed" ? "Domain registered successfully. Order " + data.orderNumber + "." : "Payment received. Registrar confirmation is pending. Order " + data.orderNumber + ". Do not submit again.";
+      if (data.status === "completed") {
+        const registeredDomain = String(data.domain || selectedDomain);
+        purchaseStatus.innerHTML = "Domain registered successfully. Order " + escapeHtml(data.orderNumber || "") +
+          '. <a href="/business-email.html?domain=' + encodeURIComponent(registeredDomain) + '">Set up Business Email for this domain ↗</a>';
+      } else {
+        purchaseStatus.textContent = "Payment received. Registrar confirmation is pending. Order " + data.orderNumber + ". Do not submit again.";
+      }
       purchaseButton.disabled = true;
     } catch (error) { purchaseStatus.textContent = error.message || "Domain registration could not be completed."; purchaseButton.disabled = false; }
   });
