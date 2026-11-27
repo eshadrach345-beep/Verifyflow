@@ -60,6 +60,10 @@
 <label class="wide">Street address<input name="address" autocomplete="street-address" required maxlength="180"></label><label>City<input name="city" required maxlength="80"></label><label>State / region<input name="state" required maxlength="80"></label><label>Postal code<input name="postalCode" required maxlength="24"></label><label>Country<input name="country" required maxlength="64"></label><label>Email<input name="email" type="email" required maxlength="254"></label><label>Phone (include country code)<input name="phone" type="tel" required maxlength="32" placeholder="+234…"></label>
 <label>Registration term<select name="years"><option value="1">1 year</option><option value="2">2 years</option><option value="3">3 years</option><option value="5">5 years</option><option value="10">10 years</option></select></label></div>
 <p class="vf-domain-muted">Verify spelling and contact details before paying. Domain registrations are generally not reversible after successful registration.</p><button type="submit" id="vf-domain-buy-submit">Register with wallet</button><div id="vf-domain-purchase-status" role="status" aria-live="polite"></div></form></section>
+<section class="vf-domain-panel">
+<h2>Domain extension catalogue</h2><p class="vf-domain-muted">Tap any extension to select it, or scroll through the complete live catalogue. Prices are shown in USD.</p>
+<div id="vf-domain-catalogue" class="vf-domain-muted">Loading current domain prices…</div>
+</section>
 <section class="vf-domain-panel" id="vf-domain-transfer-panel">
 <h2>Transfer a domain to VerifyFlow</h2>
 <p class="vf-domain-muted">Move a domain from another registrar into your VerifyFlow account. Before starting, unlock the domain, confirm it is eligible for transfer, and obtain its current EPP / authorization code. The transfer may remain pending while the current registrar, registry and registrant email approval are processed. The registrar will use the contact profile configured for your VerifyFlow account for the transferred domain unless you separately configure a contact profile there.</p>
@@ -73,10 +77,7 @@
 <button type="submit" id="vf-domain-transfer-submit" disabled>Transfer with VerifyFlow wallet</button>
 <div id="vf-domain-transfer-status" role="status" aria-live="polite"></div>
 </form></section>
-<section class="vf-domain-panel">
-<h2>Domain extension catalogue</h2><p class="vf-domain-muted">Tap any extension to select it, or scroll through the complete live catalogue. Prices are shown in USD.</p>
-<div id="vf-domain-catalogue" class="vf-domain-muted">Loading current domain prices…</div>
-</section>
+
 <div class="vf-domain-alert">Availability is not reserved by a search. Final registration is confirmed by the registrar; uncertain responses are reconciled before another purchase can be made.</div>
 </main></div>
 <script src="/domains.js" defer></script>
