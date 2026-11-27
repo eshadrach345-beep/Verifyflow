@@ -30,7 +30,7 @@
     $("wb-credit-meter").style.width = Math.min(100, Number(c.totalRemaining) / Math.max(25, state.plan?.monthlyCredits || 25) * 100) + "%";
     $("wb-credit-note").textContent = c.totalRemaining <= 0
       ? "Your AI credits are used up. Your website remains saved; you can keep editing, saving and publishing manually, or upgrade to continue AI generation."
-      : Number(c.freeRemaining) + " free + " + Number(c.paidRemaining) + " plan credits. A complete AI website build uses 20 credits.";
+      : Number(c.freeRemaining) + " free + " + Number(c.paidRemaining) + " plan credits. A full AI build uses 20 credits; a section improvement uses 3.";
     $("wb-current-plan").textContent = state.plan?.name || "Free";
     const end = state.subscription?.endsAt ? new Date(state.subscription.endsAt) : null;
     $("wb-plan-expiry").textContent = state.subscription?.status === "active" && end
