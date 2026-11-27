@@ -31,8 +31,9 @@ module.exports = async function handler(req, res) {
       ],
       currency: "USD",
       webmailConfigured: Boolean(businessEmail.webmailUrl()),
-      checkoutConfigured: businessEmail.fulfilmentConfigured(),
-      checkoutBlockedReason: businessEmail.liveTestConfirmed() ? "" : "Live mailbox provisioning and real email send/receive tests have not yet been confirmed. No payment will be collected.",
+      checkoutConfigured: businessEmail.manualCheckoutConfigured(),
+      manualFulfilment: true,
+      checkoutBlockedReason: businessEmail.manualCheckoutConfigured() ? "" : "Business Email checkout is not configured. Please try again later.",
       webmailUrl: businessEmail.webmailUrl()
     });
   } catch (error) {

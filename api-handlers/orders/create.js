@@ -235,15 +235,18 @@ module.exports = async function handler(req, res) {
         }
       };
     } else if (productType === "business_email") {
-      if (!businessEmail.fulfilmentConfigured()) {
-        return sendJson(res, 503, { ok: false, error: "Business Email checkout is temporarily unavailable until Openprovider and branded webmail readiness are confirmed." });
+      if (!businessEmail.manualCheckoutConfigured()) {
+        return sendJson(res, 503, { ok: false, error: "Business Email checkout is temporarily unavailable because secure mailbox setup or pricing is not configured." });
       }
       quote = await businessEmail.quoteBusinessEmail({
         userId: user.id,
         domain: body.domain,
         mailboxes: body.mailboxes
       });
-      selectedProvider = "openprovider";
+      // This is a paid manual-fulfilment order. Do not let the fulfilment worker
+      // attempt an unverified Openprovider purchase or change customer DNS.
+      selectedProvider = "manual";
+      quote.provider = "manual";
       const expectedPriceCents = Number(body.expectedPriceCents);
       if (!Number.isSafeInteger(expectedPriceCents) || expectedPriceCents !== quote.salePriceCents) {
         return sendJson(res, 409, { ok: false, error: "The Business Email price has changed. Refresh the page and review the updated total." });

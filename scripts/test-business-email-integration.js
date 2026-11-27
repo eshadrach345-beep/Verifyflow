@@ -58,11 +58,19 @@ function testBusinessEmailCheckoutGate() {
   const previous = new Map(keys.map(key => [key, process.env[key]]));
   try {
     for (const [key, value] of Object.entries(liveEnv)) process.env[key] = value;
-    assert.equal(businessEmail.fulfilmentConfigured(), true, "complete configuration and explicit live-test confirmation should unlock checkout");
+    assert.equal(businessEmail.fulfilmentConfigured(), true, "complete configuration and explicit live-test confirmation should unlock automatic provisioning");
     delete process.env.VERIFYFLOW_BUSINESS_EMAIL_LIVE_TEST_CONFIRMED;
-    assert.equal(businessEmail.fulfilmentConfigured(), false, "checkout must stay blocked until the live mailbox test is confirmed");
+    assert.equal(businessEmail.fulfilmentConfigured(), false, "automatic provisioning must stay blocked until the live mailbox test is confirmed");
+    assert.equal(businessEmail.manualCheckoutConfigured(), true, "secure paid checkout should remain available for owner-managed manual fulfilment");
     process.env.VERIFYFLOW_BUSINESS_EMAIL_LIVE_TEST_CONFIRMED = "false";
-    assert.equal(businessEmail.fulfilmentConfigured(), false, "an explicit false live-test confirmation must block checkout");
+    assert.equal(businessEmail.fulfilmentConfigured(), false, "an explicit false live-test confirmation must block automatic provisioning");
+    assert.equal(businessEmail.manualCheckoutConfigured(), true, "manual checkout must not depend on supplier live-test confirmation");
+    delete process.env.OPENPROVIDER_API_URL;
+    delete process.env.OPENPROVIDER_USERNAME;
+    delete process.env.OPENPROVIDER_PASSWORD;
+    delete process.env.OPENPROVIDER_RESELLER_HANDLE;
+    delete process.env.NAMESILO_API_KEY;
+    assert.equal(businessEmail.manualCheckoutConfigured(), true, "manual checkout must not depend on supplier or DNS credentials");
   } finally {
     for (const key of keys) {
       const value = previous.get(key);
@@ -186,13 +194,16 @@ function testPersistedIntegrationGuards() {
   const routes = read("api/index.js");
   const customerPage = read("business-email.js");
   const openproviderProbe = read("api-handlers/admin/openprovider-probe.js");
+  const manualQueue = read("api-handlers/admin/business-email-queue.js");
 
   const handoff = fulfilment.indexOf('if (job.provider === "openprovider" && job.product_type === "business_email")');
   const genericState = fulfilment.indexOf("let supplierData = result.supplierData;", handoff);
   assert.ok(handoff >= 0 && genericState > handoff, "Business Email must bypass the generic supplier-state mapper after persisting its own DNS state");
   assert.ok(fulfilment.includes('!row.verified_at || !["squad", "nowpayments", "wallet"].includes(String(row.payment_provider || "").toLowerCase())'));
   assert.ok(checkout.includes('if (productType === "business_email")') &&
-    checkout.includes("if (!businessEmail.fulfilmentConfigured())") &&
+    checkout.includes("if (!businessEmail.manualCheckoutConfigured())") &&
+    checkout.includes('selectedProvider = "manual"') &&
+    checkout.includes('quote.provider = "manual"') &&
     checkout.includes('persistCheckoutSelection(client, { userId: user.id, orderId, quote })') &&
     checkout.includes("'paid', 'wallet', NOW()"));
   assert.ok(business.includes('["autodiscover", "autoconfig"]'));
@@ -214,6 +225,14 @@ function testPersistedIntegrationGuards() {
   assert.match(migration, /REVOKE ALL ON TABLE public\.vf_business_email_subscriptions FROM PUBLIC, anon, authenticated/);
   assert.match(migration, /REVOKE ALL ON TABLE public\.vf_business_email_mailboxes FROM PUBLIC, anon, authenticated/);
   assert.ok(routes.includes('"business-email/overview"') && routes.includes('"business-email/password"'));
+  assert.ok(routes.includes('"admin/business-email-queue"') &&
+    manualQueue.includes("businessEmail.decryptPassword") &&
+    manualQueue.includes("p.status='paid'") &&
+    manualQueue.includes("p.verified_at IS NOT NULL"),
+    "only authenticated admins may retrieve decrypted mailbox credentials for verified paid manual orders");
+  assert.ok(business.includes('row.status === "pending" && row.order_status === "paid" ? "manual_pending" : row.status') &&
+    customerPage.includes("Payment received — awaiting manual mailbox setup"),
+    "customers must see a clear paid/manual-fulfilment status while mailbox setup is pending");
   assert.ok(customerPage.includes("data-reveal-mailbox") &&
     customerPage.includes('"/api/business-email/password"'),
     "customers must be able to securely retrieve their mailbox credentials from their account page");

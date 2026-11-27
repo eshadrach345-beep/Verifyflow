@@ -53,7 +53,7 @@
     priceEl.textContent = money(total);
     priceNote.textContent = money(discountedUnit) + " per mailbox" +
       (discountPercent ? " · " + discountPercent + "% quantity discount (saved " + money((unit - discountedUnit) * count) + ")" : "") +
-      " · before applicable VAT";
+      " · before applicable VAT · Fulfilled manually by VerifyFlow";
     checkoutButton.disabled = !domainSelect.value;
   }
 
@@ -64,6 +64,7 @@
     }
     ordersEl.innerHTML = orders.map(order => {
       const state = order.dnsStatus === "active" ? "Active" :
+        order.status === "manual_pending" ? "Payment received — awaiting manual mailbox setup" :
         order.status === "manual_review" ? "Needs review" :
         order.dnsStatus === "propagating" ? "Connecting DNS — usually takes 5–15 minutes" :
         String(order.status || "Pending").replace(/_/g, " ");
@@ -192,7 +193,7 @@
     }
     checkoutButton.disabled = true;
     checkoutButton.textContent = "Preparing secure checkout…";
-    statusEl.textContent = "Creating your VerifyFlow order. No mailbox is provisioned until your payment is verified.";
+    statusEl.textContent = "Creating your order. After payment, VerifyFlow will manually set up your mailbox and send your login details.";
     try {
       const response = await fetch("/api/orders/create", {
         method: "POST", credentials: "same-origin",
