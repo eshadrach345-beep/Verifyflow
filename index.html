@@ -975,7 +975,7 @@ html,body{background:var(--vfr-bg)!important}
    const family=String(x.familyName||x.name||"Proxy service");
    const config=x.proxyConfig||{};
    const options=Array.isArray(x.durationOptions)&&x.durationOptions.length?x.durationOptions:[{
-    id:x.id,dataGb:Number(x.dataGb)||null,durationDays:Number(x.durationDays)||0,period:x.period||"",
+    id:x.id,planName:x.planName||"",dataGb:Number(x.dataGb)||null,durationDays:Number(x.durationDays)||0,period:x.period||"",
     priceCents:x.priceCents,pricePerGbCents:x.pricePerGbCents,pricePerDayCents:null,
     available:x.available!==false,discountPercent:0,proxyConfig:config
    }];
