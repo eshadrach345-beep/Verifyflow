@@ -364,6 +364,7 @@ function testPersistedIntegrationGuards() {
   const domainIndexMigration = read("db/migrations/033_business_email_domain_order_index.sql");
   const routes = read("api/index.js");
   const customerPage = read("business-email.js");
+  const customerHtml = read("business-email.html");
   const openproviderProbe = read("api-handlers/admin/openprovider-probe.js");
   const manualQueue = read("api-handlers/admin/business-email-queue.js");
   const domainTools = read("lib/business-email-domain.js");
@@ -379,9 +380,9 @@ function testPersistedIntegrationGuards() {
     checkout.includes("businessEmailManualFallback") &&
     checkout.includes('persistCheckoutSelection(client, { userId: user.id, orderId, quote })') &&
     checkout.includes("'paid', 'wallet', NOW()"));
-  assert.ok(customerPage.includes('id="vf-mail-domain-type"') &&
-    customerPage.includes('id="vf-mail-issue-verification"') &&
-    customerPage.includes('id="vf-mail-authorize-dns"') &&
+  assert.ok(customerHtml.includes('id="vf-mail-domain-type"') &&
+    customerHtml.includes('id="vf-mail-issue-verification"') &&
+    customerHtml.includes('id="vf-mail-authorize-dns"') &&
     customerPage.includes('domainVerificationToken: domainTypeSelect.value === "external"'),
     "customers must be able to verify an existing domain and explicitly opt into NameSilo DNS automation.");
   assert.ok(customerPage.includes('paymentMethod: "wallet"') &&
