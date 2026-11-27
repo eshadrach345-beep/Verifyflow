@@ -28,6 +28,24 @@ async function ensureCredits(db, userId) {
     [userId, FREE_CREDITS]
   );
 }
+async function recoverStaleUsage(db, userId) {
+  const stale = await db.query(
+    "SELECT id,free_credits_used,paid_credits_used FROM vf_website_builder_usage WHERE user_id=$1 AND status='processing' AND created_at < NOW()-INTERVAL '2 minutes' FOR UPDATE",
+    [userId]
+  );
+  if (!stale.rowCount) return 0;
+  const freeToRestore = stale.rows.reduce((sum, row) => sum + Number(row.free_credits_used || 0), 0);
+  const paidToRestore = stale.rows.reduce((sum, row) => sum + Number(row.paid_credits_used || 0), 0);
+  await db.query(
+    "UPDATE vf_website_builder_credit_accounts SET free_credits_remaining=free_credits_remaining+$2,paid_credits_remaining=paid_credits_remaining+$3,updated_at=NOW() WHERE user_id=$1",
+    [userId, freeToRestore, paidToRestore]
+  );
+  await db.query(
+    "UPDATE vf_website_builder_usage SET status='failed',error_code='REQUEST_TIMEOUT',completed_at=NOW() WHERE user_id=$1 AND id=ANY($2::uuid[]) AND status='processing'",
+    [userId, stale.rows.map(row => row.id)]
+  );
+  return stale.rowCount;
+}
 async function expirePlan(db, userId) {
   const expired = await db.query(
     "UPDATE vf_website_builder_subscriptions SET status='expired',updated_at=NOW() WHERE user_id=$1 AND status='active' AND ends_at<=NOW() RETURNING id",
@@ -72,6 +90,7 @@ async function snapshot(userId) {
   try {
     await db.query("BEGIN");
     await ensureCredits(db, userId);
+    await recoverStaleUsage(db, userId);
     await expirePlan(db, userId);
     const [credits, subs, projects, usage] = await Promise.all([
       db.query("SELECT free_credits_remaining,paid_credits_remaining,paid_credits_expires_at FROM vf_website_builder_credit_accounts WHERE user_id=$1", [userId]),
@@ -166,6 +185,7 @@ async function reserve(userId, projectId, idempotencyKey, action = "generate_web
   try {
     await db.query("BEGIN");
     await ensureCredits(db, userId);
+    await recoverStaleUsage(db, userId);
     await expirePlan(db, userId);
     const project = await db.query(
       "SELECT id,business_name,business_type,business_description,design_style,site_data FROM vf_website_builder_projects WHERE id=$1 AND user_id=$2 FOR UPDATE",
@@ -402,6 +422,7 @@ async function subscribe(user, body, res) {
     await db.query("BEGIN");
     await ensureWalletAccount(db, user.id);
     await ensureCredits(db, user.id);
+    await recoverStaleUsage(db, user.id);
     await expirePlan(db, user.id);
     const active = await db.query("SELECT id FROM vf_website_builder_subscriptions WHERE user_id=$1 AND status='active' AND ends_at>NOW() FOR UPDATE", [user.id]);
     if (active.rowCount) { await db.query("ROLLBACK"); return sendJson(res, 409, { ok: false, error: "You already have an active plan. Renew after it expires." }); }
