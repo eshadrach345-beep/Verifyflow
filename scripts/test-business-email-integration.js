@@ -53,6 +53,25 @@ function testFulfilmentGate() {
   assert.equal(fulfilmentEnabledForOrder("openprovider", {}, { ...liveEnv, SQUAD_ENVIRONMENT: "SANDBOX" }, "business_email"), false);
 }
 
+function testBusinessEmailCheckoutGate() {
+  const keys = Object.keys(liveEnv);
+  const previous = new Map(keys.map(key => [key, process.env[key]]));
+  try {
+    for (const [key, value] of Object.entries(liveEnv)) process.env[key] = value;
+    assert.equal(businessEmail.fulfilmentConfigured(), true, "complete configuration and explicit live-test confirmation should unlock checkout");
+    delete process.env.VERIFYFLOW_BUSINESS_EMAIL_LIVE_TEST_CONFIRMED;
+    assert.equal(businessEmail.fulfilmentConfigured(), false, "checkout must stay blocked until the live mailbox test is confirmed");
+    process.env.VERIFYFLOW_BUSINESS_EMAIL_LIVE_TEST_CONFIRMED = "false";
+    assert.equal(businessEmail.fulfilmentConfigured(), false, "an explicit false live-test confirmation must block checkout");
+  } finally {
+    for (const key of keys) {
+      const value = previous.get(key);
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+}
+
 function testBrandedWebmailUrl() {
   const previous = process.env.NEXT_PUBLIC_WEBMAIL_URL;
   try {
@@ -212,6 +231,7 @@ function testPersistedIntegrationGuards() {
 async function main() {
   await testVerifiedPaymentGate();
   testFulfilmentGate();
+  testBusinessEmailCheckoutGate();
   testBrandedWebmailUrl();
   testDkimNormalization();
   await testOpenproviderQueueIsIdempotent();
