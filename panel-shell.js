@@ -5,7 +5,7 @@
     { key: "home", label: "Home", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>', href: "/dashboard.html" },
     { key: "domains", label: "Domains", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>', href: "/domains.html" },
     { key: "otp", label: "OTP", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 12h.01M12 12h.01M17 12h.01"/></svg>', href: "/dashboard.html?category=sms#catalogue" },
-    { key: "topup", label: "Top up", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M7 15h4"/></svg>', href: "/account.html#panel-wallet" }
+    { key: "topup", label: "Top up", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M7 15h4"/></svg>', href: "/account.html?panel=wallet#panel-wallet" }
   ];
   const path = location.pathname;
   const category = new URLSearchParams(location.search).get("category") || "";
@@ -44,7 +44,7 @@
     '<a href="/hosting.html#vf-web-hosting-section"><span>▤</span>Web hosting</a>' +
     '<a href="/hosting.html#vf-vps-section"><span>▣</span>VPS &amp; RDP</a>' +
     '<a href="/account.html"><span>◉</span>My account & orders</a>' +
-    '<a href="/account.html#panel-wallet"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M7 15h4"/></svg></span>Wallet activity</a>' +
+    '<a href="/account.html?panel=wallet#panel-wallet"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M7 15h4"/></svg></span>Wallet activity</a>' +
     '<a href="/faq.html"><span>?</span>Help & support</a>';
   document.body.append(backdrop, more, nav);
 
@@ -81,7 +81,7 @@
   if (topbar && accountLink) {
     const balanceLink = document.createElement("a");
     balanceLink.className = "vf-panel-balance";
-    balanceLink.href = "/account.html#panel-wallet";
+    balanceLink.href = "/account.html?panel=wallet#panel-wallet";
     balanceLink.innerHTML = '<small>Wallet balance</small><strong id="vf-panel-balance-value">Sign in</strong>';
     const appsButton = document.createElement("button");
     appsButton.type = "button";
