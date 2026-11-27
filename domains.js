@@ -51,7 +51,7 @@
   }
   async function loadPrices() {
     try {
-      const response = await fetch("/api/domains/catalog", { cache: "no-store", headers: { Accept: "application/json" } });
+      const response = await fetch("/api/domains/catalog", { cache: "default", headers: { Accept: "application/json" } });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok || !Array.isArray(data.items)) throw new Error("Live domain prices are temporarily unavailable. Please try again later.");
       domainOrderingEnabled = data.orderingEnabled === true;
