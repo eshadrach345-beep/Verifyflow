@@ -159,6 +159,7 @@ assert.ok(checkout.includes("data-proxy-duration") && checkout.includes("data-pr
   checkout.includes("data-proxy-isp"),
   "Proxy checkout must support traffic, IP quantity, rental period, supplier location choices and live repricing");
 assert.ok(dashboard.includes('plan=>String(Number(plan.dataGb))+"|"+String(Number(plan.durationDays))+"|"+String(plan.period||"")') &&
+  dashboard.includes(':plan=>String(Number(plan.durationDays))+"|"+String(plan.period||"")+"|"+String(plan.planName||plan.id||"")') &&
   dashboard.includes("shortest term for this data allowance") &&
   checkout.includes("option.discountBasis"),
   "Shared proxy options must retain every real GB-and-duration combination and explain the correct discount comparison");
@@ -319,7 +320,7 @@ const domainSearch = fs.readFileSync("api-handlers/domains/search.js", "utf8");
 assert.ok(domainsPage.includes("VerifyFlow registration price:") && domainsPage.includes("A search does not reserve a domain.") &&
   domainsPage.includes("retailRegistrationUsd"),
   "Domain search must show the VerifyFlow retail registration price and clearly explain when checkout is paused.");
-assert.ok(domainsPage.includes('id="vf-domain-extension"') &&
+assert.ok(domainsHtml.includes('id="vf-domain-extension"') &&
   domainsPage.includes('data-domain-extension') && domainsPage.includes('extensions.join(",")') &&
   domainsPage.includes("Suggest popular") && domainsPage.includes("Choose an available domain") &&
   domainSearch.includes("validName") && domainSearch.includes('namesilo.checkAvailability(candidates.map(item => item.domain).join(","))') &&
