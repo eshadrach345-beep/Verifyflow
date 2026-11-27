@@ -29,6 +29,13 @@
       const failure = order.lastErrorMessage
         ? '<div class="vf-business-email-error"><strong>' + escapeHtml(order.lastErrorCode || "Needs attention") +
           '</strong><br>' + escapeHtml(order.lastErrorMessage) + '</div>' : "";
+      const dnsRows = (order.dnsRecords || []).map(record =>
+        '<div class="vf-business-email-dns-row"><strong>' + escapeHtml(record.host) + '</strong><span>' +
+        escapeHtml(record.type) + (record.priority ? ' · priority ' + Number(record.priority) : '') +
+        '</span><code>' + escapeHtml(record.value) + '</code></div>'
+      ).join("");
+      const automaticInFlight = order.fulfilmentStatus === "submitting" ||
+        ["provisioning", "dns_pending"].includes(order.status);
       return '<article class="vf-business-email-card">' +
         '<div class="vf-business-email-card-head"><strong>' + escapeHtml(order.domain) + ' · ' +
           escapeHtml(order.orderNumber) + '</strong><span class="status">' + escapeHtml(order.status || "pending") + '</span></div>' +
@@ -40,9 +47,15 @@
           ' · Mailbox seats: ' + escapeHtml(order.seatsStatus || "pending") +
           ' · DNS: ' + escapeHtml(order.dnsStatus || "pending") + '</div>' +
         failure +
+        '<div class="vf-business-email-dns"><strong>DNS records to verify or add at NameSilo</strong>' +
+        (dnsRows || '<small>Openprovider has not returned DKIM records yet. Refresh this queue after the supplier response is available.</small>') +
+        '</div>' +
         '<div class="vf-business-email-mailboxes">' + mailboxes + '</div>' +
-        '<div class="vf-business-email-actions"><button class="admin-btn" type="button" data-complete-business-email="' + escapeHtml(order.orderId) + '">Mark manually fulfilled</button>' +
-        '<small>Only mark complete after every mailbox works and the domain mail DNS has been tested.</small></div>' +
+        '<div class="vf-business-email-actions"><button class="admin-btn" type="button" data-complete-business-email="' + escapeHtml(order.orderId) + '"' +
+        (automaticInFlight ? ' disabled' : '') + '>Mark manually fulfilled</button>' +
+        '<small>' + (automaticInFlight
+          ? 'Automatic Openprovider setup is still in progress. Manual completion is locked until that attempt stops.'
+          : 'Only mark complete after every mailbox works and the domain mail DNS has been tested.') + '</small></div>' +
         '</article>';
     }).join("");
   }
@@ -72,6 +85,7 @@
   container.addEventListener("click", async event => {
     const completeButton = event.target instanceof Element ? event.target.closest("[data-complete-business-email]") : null;
     if (completeButton) {
+      if (completeButton.disabled) return;
       const orderId = String(completeButton.dataset.completeBusinessEmail || "");
       if (!orderId || !window.confirm("Confirm that every mailbox has been created, the domain mail DNS has been configured, and sending/receiving has been tested. Mark this paid order complete?")) return;
       completeButton.disabled = true;
@@ -110,6 +124,5 @@
     button.textContent = "Hide initial password";
   });
 
-  document.getElementById("refresh")?.addEventListener("click", loadQueue);
   loadQueue();
 })();
