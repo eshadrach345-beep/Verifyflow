@@ -69,16 +69,18 @@
  const root=document.getElementById("vf-vps-catalogue"),status=document.getElementById("vf-vps-catalogue-status");
  if(!root||!status)return;
  try{
-  const response=await fetch("/api/cloudzy/catalog",{cache:"no-store",headers:{Accept:"application/json"}});
+  const response=await fetch("/api/cloudzy/catalog",{cache:"default",headers:{Accept:"application/json"}});
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.ok)throw new Error(data.message||"VPS catalogue is temporarily unavailable.");
   const items=Array.isArray(data.items)?data.items:[];
-  if(!items.length){root.innerHTML='<article class="vf-hosting-card"><h3>VPS plans are being prepared</h3><p>Live server plans and verified prices are not available yet. We will display them here once the provider catalogue and fulfilment checks are complete.</p></article>';status.textContent=data.message||"VPS ordering is not currently available.";return;}
+  if(!items.length){root.innerHTML='<article class="vf-hosting-card"><span class="tag">WINDOWS RDP &amp; LINUX VPS</span><h3>VPS and RDP catalogue</h3><p>'+String(data.message||"The live VPS catalogue is not connected yet.").replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[ch]))+'</p><ul><li>Windows Remote Desktop servers</li><li>Linux virtual private servers</li><li>Live plans and prices appear when the Cloudzy catalogue connection is restored</li></ul></article>';status.textContent=data.message||"VPS and RDP catalogue is not currently connected.";return;}
   root.innerHTML=items.map(item=>{
    const esc=value=>String(value??"").replace(/[&<>"\']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","\\'":"&#39;"}[ch]));
    const price=(Number(item.priceCents)/100).toLocaleString("en-US",{style:"currency",currency:item.currency||"USD"});
    const specs=[item.cpuCores?item.cpuCores+" vCPU":null,item.memoryMb?Math.round(item.memoryMb/1024)+" GB RAM":null,item.diskGb?item.diskGb+" GB SSD":null,item.bandwidthTb?item.bandwidthTb+" TB bandwidth":null].filter(Boolean);
-   return '<article class="vf-hosting-card"><span class="tag">VPS · '+String(item.instanceType||"CLOUD SERVER").replace(/[<>&"]/g,"")+'</span><h3>'+String(item.title||"Cloud VPS").replace(/[<>&"]/g,"")+'</h3><div class="vf-hosting-price">'+price+' <small>/ month from</small></div><p>Live provider price. Final price depends on region, billing cycle and selected options.</p><ul>'+specs.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul><p class="vf-hosting-foot">'+(item.orderingEnabled?"Available for checkout":"Catalogue only — checkout is not enabled yet")+'</p></article>';
+   const platform=String(item.instanceType||"VPS").toLowerCase();
+   const description=(platform.includes("windows")?"Windows RDP server":platform.includes("linux")?"Linux VPS server":"Virtual private server")+" configured with "+(specs.length?specs.join(", "):"the listed provider resources")+". Choose a region and operating system at checkout.";
+   return '<article class="vf-hosting-card"><span class="tag">VPS · '+String(item.instanceType||"CLOUD SERVER").replace(/[<>&"]/g,"")+'</span><h3>'+String(item.title||"Cloud VPS").replace(/[<>&"]/g,"")+'</h3><div class="vf-hosting-price">'+price+' <small>/ month from</small></div><p>'+esc(description)+'</p><ul>'+specs.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul><p class="vf-hosting-foot">'+(item.orderingEnabled?"Available for checkout":"Catalogue only — checkout is not enabled yet")+'</p></article>';
   }).join("");
   status.textContent=data.message||"Live VPS plans and prices loaded.";
  }catch(error){root.innerHTML='<article class="vf-hosting-card"><h3>VPS catalogue unavailable</h3><p>We could not retrieve verified server plans and prices right now.</p></article>';status.textContent=error.message||"Please try again later.";}
