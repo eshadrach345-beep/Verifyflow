@@ -22,11 +22,14 @@ module.exports = async function handler(req, res) {
 
     const result = await getPool().query(
       "SELECT s.id AS subscription_id,s.order_id,s.domain,s.mailbox_quantity,s.status AS subscription_status," +
+      "s.domain_status,s.seats_status,s.dns_status,s.last_error_code AS subscription_error_code,s.last_error_message AS subscription_error_message," +
       "o.order_number,o.status AS order_status,o.total_minor,o.currency,o.created_at,u.email AS customer_email," +
-      "p.provider AS payment_provider,p.status AS payment_status,p.verified_at " +
+      "p.provider AS payment_provider,p.status AS payment_status,p.verified_at," +
+      "j.status AS fulfilment_status,j.last_error_code AS fulfilment_error_code,j.last_error_message AS fulfilment_error_message " +
       "FROM vf_business_email_subscriptions s " +
       "JOIN vf_orders o ON o.id=s.order_id JOIN vf_users u ON u.id=o.user_id " +
       "JOIN LATERAL (SELECT provider,status,verified_at FROM vf_payments WHERE order_id=o.id ORDER BY created_at DESC LIMIT 1) p ON TRUE " +
+      "LEFT JOIN vf_fulfilment_jobs j ON j.order_id=s.order_id " +
       "WHERE o.product_type='business_email' AND p.status='paid' AND p.verified_at IS NOT NULL " +
       "AND o.status NOT IN ('completed','failed','refunded') " +
       "ORDER BY o.created_at ASC LIMIT 100"
@@ -49,6 +52,13 @@ module.exports = async function handler(req, res) {
         currency: String(row.currency || "USD").toUpperCase(),
         createdAt: row.created_at,
         status: row.subscription_status,
+        orderStatus: row.order_status,
+        fulfilmentStatus: row.fulfilment_status || null,
+        domainStatus: row.domain_status,
+        seatsStatus: row.seats_status,
+        dnsStatus: row.dns_status,
+        lastErrorCode: row.subscription_error_code || row.fulfilment_error_code || null,
+        lastErrorMessage: String(row.subscription_error_message || row.fulfilment_error_message || "").slice(0, 500),
         mailboxes: mailboxRows.rows.map(mailbox => ({
           emailAddress: mailbox.email_address,
           displayName: mailbox.display_name,
@@ -60,7 +70,7 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 200, {
       ok: true,
       orders,
-      note: "Paid Business Email orders awaiting manual setup. Treat initial mailbox passwords as confidential and do not share this response."
+      note: "Paid Business Email orders that need owner attention after the automatic Openprovider attempt is unavailable or incomplete. Initial mailbox passwords are confidential."
     });
   } catch (error) {
     console.error("[admin/business-email-queue]", error.code || "BUSINESS_EMAIL_QUEUE_FAILED");
