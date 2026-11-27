@@ -1,0 +1,309 @@
+"use strict";
+
+const { randomUUID } = require("node:crypto");
+const { getPool, getSessionUser, sendJson, sameOrigin } = require("../lib/auth");
+const { ensureWalletAccount, postWalletTransaction } = require("../lib/wallet");
+const { PLANS, FREE_CREDITS, WEBSITE_GENERATION_COST, slugify, cleanText, normalizeSite, publicPlan } = require("../lib/website-builder");
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const IDEM_RE = /^[A-Za-z0-9_-]{16,100}$/;
+
+async function readJson(req) {
+  if (req.body && typeof req.body === "object") return req.body;
+  let raw = "";
+  for await (const part of req) {
+    raw += part.toString();
+    if (raw.length > 256 * 1024) throw new Error("Website draft is too large.");
+  }
+  return raw ? JSON.parse(raw) : {};
+}
+function currentPlan(row) {
+  if (!row || row.status !== "active" || new Date(row.ends_at).getTime() <= Date.now()) return PLANS.free;
+  return PLANS[row.plan_code] || PLANS.free;
+}
+async function ensureCredits(db, userId) {
+  await db.query(
+    "INSERT INTO vf_website_builder_credit_accounts (user_id,free_credits_remaining) VALUES ($1,$2) ON CONFLICT (user_id) DO NOTHING",
+    [userId, FREE_CREDITS]
+  );
+}
+async function expirePlan(db, userId) {
+  const expired = await db.query(
+    "UPDATE vf_website_builder_subscriptions SET status='expired',updated_at=NOW() WHERE user_id=$1 AND status='active' AND ends_at<=NOW() RETURNING id",
+    [userId]
+  );
+  if (expired.rowCount) await db.query(
+    "UPDATE vf_website_builder_credit_accounts SET paid_credits_remaining=0,paid_credits_expires_at=NULL,updated_at=NOW() WHERE user_id=$1",
+    [userId]
+  );
+}
+async function snapshot(userId) {
+  const db = await getPool().connect();
+  try {
+    await db.query("BEGIN");
+    await ensureCredits(db, userId);
+    await expirePlan(db, userId);
+    const [credits, subs, projects, usage] = await Promise.all([
+      db.query("SELECT free_credits_remaining,paid_credits_remaining,paid_credits_expires_at FROM vf_website_builder_credit_accounts WHERE user_id=$1", [userId]),
+      db.query("SELECT plan_code,status,starts_at,ends_at,auto_renew,price_minor FROM vf_website_builder_subscriptions WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1", [userId]),
+      db.query("SELECT id,name,business_name,business_type,publish_slug,published_at,created_at,updated_at,site_data FROM vf_website_builder_projects WHERE user_id=$1 ORDER BY updated_at DESC LIMIT 30", [userId]),
+      db.query("SELECT action,credits_used,status,created_at FROM vf_website_builder_usage WHERE user_id=$1 ORDER BY created_at DESC LIMIT 12", [userId])
+    ]);
+    await db.query("COMMIT");
+    const c = credits.rows[0] || { free_credits_remaining: FREE_CREDITS, paid_credits_remaining: 0 };
+    const sub = subs.rows[0] || null;
+    const plan = currentPlan(sub);
+    return {
+      plan: publicPlan(plan),
+      subscription: sub ? {
+        planCode: sub.plan_code, status: plan === PLANS.free ? "expired" : sub.status,
+        startsAt: sub.starts_at, endsAt: sub.ends_at, autoRenew: false, priceMinor: Number(sub.price_minor)
+      } : null,
+      credits: {
+        freeRemaining: Number(c.free_credits_remaining), paidRemaining: Number(c.paid_credits_remaining),
+        totalRemaining: Number(c.free_credits_remaining) + Number(c.paid_credits_remaining),
+        freeInitialGrant: FREE_CREDITS, websiteGenerationCost: WEBSITE_GENERATION_COST,
+        paidCreditsExpireAt: c.paid_credits_expires_at || null
+      },
+      aiReady: Boolean(String(process.env.WEBSITE_BUILDER_AI_API_KEY || "").trim()),
+      projects: projects.rows.map(p => ({
+        id: p.id, name: p.name, businessName: p.business_name, businessType: p.business_type,
+        publishSlug: p.publish_slug, publishedAt: p.published_at, createdAt: p.created_at,
+        updatedAt: p.updated_at, siteData: normalizeSite(p.site_data || {}, { maxPages: 100 })
+      })),
+      usage: usage.rows.map(x => ({ action: x.action, creditsUsed: Number(x.credits_used), status: x.status, createdAt: x.created_at })),
+      plans: Object.values(PLANS).map(publicPlan)
+    };
+  } catch (error) {
+    await db.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally { db.release(); }
+}
+function aiConfig() {
+  const key = String(process.env.WEBSITE_BUILDER_AI_API_KEY || "").trim();
+  if (!key) {
+    const e = new Error("Automatic website generation is not connected yet. Your draft remains safe; AI generation will be available once VerifyFlow configures its provider.");
+    e.code = "AI_NOT_CONFIGURED"; throw e;
+  }
+  const base = String(process.env.WEBSITE_BUILDER_AI_BASE_URL || "https://api.openai.com/v1").trim().replace(/\/+$/, "");
+  if (!/^https:\/\//i.test(base)) throw new Error("The AI provider endpoint must use HTTPS.");
+  return { key, endpoint: base + "/chat/completions", model: cleanText(process.env.WEBSITE_BUILDER_AI_MODEL || "gpt-4.1-mini", 100) };
+}
+function parseAiJson(value) {
+  let text = String(value || "").trim().replace(/^\x60{3}(?:json)?\s*/i, "").replace(/\s*\x60{3}$/i, "");
+  try { return JSON.parse(text); } catch {}
+  const start = text.indexOf("{"), end = text.lastIndexOf("}");
+  if (start >= 0 && end > start) return JSON.parse(text.slice(start, end + 1));
+  throw new Error("The AI provider returned an invalid website draft.");
+}
+async function generateWithAi(config, project, plan) {
+  const prompt = [
+    "Design a polished small-business website. Return valid JSON only, no HTML or code.",
+    "Business: " + project.business_name + " (" + project.business_type + ").",
+    "Description: " + (project.business_description || "Not supplied; use editable placeholders."),
+    "Style: " + project.design_style + ". Page limit: " + plan.maxPages + ".",
+    "Return {siteName,tagline,brand:{primary,accent,background,text},pages:[{slug,title,sections:[{id,type,eyebrow,heading,body,buttonLabel,buttonUrl,items:[{title,body}]}]}]}.",
+    "Create Home, About, Services or Products, and Contact pages where page limits permit. Use section types hero,features,services,about,testimonial,contact,cta,faq,gallery.",
+    "Use specific, persuasive, editable copy and accessible colours. Never invent reviews, awards, certificates, customer counts, street addresses, prices or guarantees. Use obvious placeholders for facts not provided."
+  ].join("\n");
+  const response = await fetch(config.endpoint, {
+    method: "POST",
+    headers: { Authorization: "Bearer " + config.key, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: config.model, temperature: 0.6, response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: "You are VerifyFlow's website designer. Return a complete structured website as JSON. Never return executable code." },
+        { role: "user", content: prompt }
+      ]
+    }),
+    signal: AbortSignal.timeout(45000)
+  });
+  if (!response.ok) { const e = new Error("The AI website service is temporarily unavailable."); e.status = response.status; throw e; }
+  const data = await response.json();
+  return parseAiJson(data?.choices?.[0]?.message?.content);
+}
+async function reserve(userId, projectId, idempotencyKey) {
+  const db = await getPool().connect();
+  try {
+    await db.query("BEGIN");
+    await ensureCredits(db, userId);
+    await expirePlan(db, userId);
+    const project = await db.query(
+      "SELECT id,business_name,business_type,business_description,design_style FROM vf_website_builder_projects WHERE id=$1 AND user_id=$2 FOR UPDATE",
+      [projectId, userId]
+    );
+    if (!project.rowCount) { await db.query("ROLLBACK"); return { error: "NOT_FOUND" }; }
+    const prior = await db.query("SELECT status,result_json FROM vf_website_builder_usage WHERE user_id=$1 AND idempotency_key=$2 FOR UPDATE", [userId, idempotencyKey]);
+    if (prior.rowCount) {
+      await db.query("COMMIT");
+      return prior.rows[0].status === "completed" ? { duplicate: true, result: prior.rows[0].result_json } : { error: "PROCESSING" };
+    }
+    const q = await db.query("SELECT free_credits_remaining,paid_credits_remaining,paid_credits_expires_at FROM vf_website_builder_credit_accounts WHERE user_id=$1 FOR UPDATE", [userId]);
+    const row = q.rows[0], free = Number(row.free_credits_remaining || 0);
+    const paid = row.paid_credits_expires_at && new Date(row.paid_credits_expires_at).getTime() > Date.now() ? Number(row.paid_credits_remaining || 0) : 0;
+    const source = free >= WEBSITE_GENERATION_COST ? "free" : paid >= WEBSITE_GENERATION_COST ? "paid" : "";
+    if (!source) { await db.query("ROLLBACK"); return { error: "NO_CREDITS", available: free + paid }; }
+    const col = source === "free" ? "free_credits_remaining" : "paid_credits_remaining";
+    await db.query("UPDATE vf_website_builder_credit_accounts SET " + col + "=" + col + "-$2,updated_at=NOW() WHERE user_id=$1", [userId, WEBSITE_GENERATION_COST]);
+    const usage = await db.query(
+      "INSERT INTO vf_website_builder_usage (user_id,project_id,idempotency_key,action,credits_used,credit_source,status,model) VALUES ($1,$2,$3,'generate_website',$4,$5,'processing',$6) RETURNING id",
+      [userId, projectId, idempotencyKey, WEBSITE_GENERATION_COST, source, cleanText(process.env.WEBSITE_BUILDER_AI_MODEL || "gpt-4.1-mini", 100)]
+    );
+    await db.query("COMMIT");
+    return { usageId: usage.rows[0].id, project: project.rows[0] };
+  } catch (error) { await db.query("ROLLBACK").catch(() => {}); throw error; }
+  finally { db.release(); }
+}
+async function refund(userId, usageId, reason) {
+  const db = await getPool().connect();
+  try {
+    await db.query("BEGIN");
+    const q = await db.query("SELECT credits_used,credit_source FROM vf_website_builder_usage WHERE id=$1 AND user_id=$2 AND status='processing' FOR UPDATE", [usageId, userId]);
+    if (q.rowCount) {
+      const col = q.rows[0].credit_source === "paid" ? "paid_credits_remaining" : "free_credits_remaining";
+      await db.query("UPDATE vf_website_builder_credit_accounts SET " + col + "=" + col + "+$2,updated_at=NOW() WHERE user_id=$1", [userId, Number(q.rows[0].credits_used)]);
+      await db.query("UPDATE vf_website_builder_usage SET status='failed',error_code=$2,completed_at=NOW() WHERE id=$1", [usageId, cleanText(reason || "GENERATION_FAILED", 80)]);
+    }
+    await db.query("COMMIT");
+  } catch (e) { await db.query("ROLLBACK").catch(() => {}); throw e; }
+  finally { db.release(); }
+}
+async function generate(user, body, res) {
+  const projectId = String(body.projectId || ""), key = String(body.idempotencyKey || "");
+  if (!UUID_RE.test(projectId) || !IDEM_RE.test(key)) return sendJson(res, 400, { ok: false, error: "Refresh the builder and try again." });
+  let config;
+  try { config = aiConfig(); } catch (e) { return sendJson(res, 503, { ok: false, code: e.code || "AI_CONFIG_INVALID", error: e.message }); }
+  const reservation = await reserve(user.id, projectId, key);
+  if (reservation.error === "NOT_FOUND") return sendJson(res, 404, { ok: false, error: "Website project not found." });
+  if (reservation.error === "PROCESSING") return sendJson(res, 409, { ok: false, error: "This AI request is already processing. Refresh your project." });
+  if (reservation.error === "NO_CREDITS") return sendJson(res, 402, { ok: false, code: "INSUFFICIENT_CREDITS", requiredCredits: WEBSITE_GENERATION_COST, availableCredits: reservation.available, error: "You need 20 AI credits for a full website build. Your draft is safe and manual editing remains available; upgrade to continue AI generation." });
+  if (reservation.duplicate) return sendJson(res, 200, { ok: true, reused: true, siteData: reservation.result });
+  try {
+    const s = await getPool().query("SELECT plan_code,status,ends_at FROM vf_website_builder_subscriptions WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1", [user.id]);
+    const data = normalizeSite(await generateWithAi(config, reservation.project, currentPlan(s.rows[0])), { maxPages: currentPlan(s.rows[0]).maxPages });
+    await getPool().query("UPDATE vf_website_builder_projects SET site_data=$3::jsonb,name=$4,updated_at=NOW() WHERE id=$1 AND user_id=$2", [projectId, user.id, JSON.stringify(data), data.siteName]);
+    await getPool().query("UPDATE vf_website_builder_usage SET status='completed',result_json=$3::jsonb,completed_at=NOW() WHERE id=$1 AND user_id=$2", [reservation.usageId, user.id, JSON.stringify(data)]);
+    const c = await getPool().query("SELECT free_credits_remaining,paid_credits_remaining FROM vf_website_builder_credit_accounts WHERE user_id=$1", [user.id]);
+    return sendJson(res, 200, { ok: true, siteData: data, cost: WEBSITE_GENERATION_COST, credits: { freeRemaining: Number(c.rows[0].free_credits_remaining), paidRemaining: Number(c.rows[0].paid_credits_remaining), totalRemaining: Number(c.rows[0].free_credits_remaining) + Number(c.rows[0].paid_credits_remaining) } });
+  } catch (e) {
+    await refund(user.id, reservation.usageId, e.code || "AI_FAILED").catch(() => {});
+    console.error("[website-builder/generate]", e.code || e.message);
+    return sendJson(res, e.status === 429 ? 503 : 502, { ok: false, error: "Website generation failed. Any reserved credits have been returned; please try again.", code: "AI_GENERATION_FAILED" });
+  }
+}
+async function subscribe(user, body, res) {
+  const plan = PLANS[String(body.planCode || "").toLowerCase()];
+  if (!plan || plan.code === "free") return sendJson(res, 400, { ok: false, error: "Choose a paid plan." });
+  if (process.env.VERCEL_ENV === "preview") return sendJson(res, 503, { ok: false, error: "Plan purchases are available on the live website only." });
+  const db = await getPool().connect();
+  try {
+    await db.query("BEGIN");
+    await ensureWalletAccount(db, user.id);
+    await ensureCredits(db, user.id);
+    await expirePlan(db, user.id);
+    const active = await db.query("SELECT id FROM vf_website_builder_subscriptions WHERE user_id=$1 AND status='active' AND ends_at>NOW() FOR UPDATE", [user.id]);
+    if (active.rowCount) { await db.query("ROLLBACK"); return sendJson(res, 409, { ok: false, error: "You already have an active plan. Renew after it expires." }); }
+    const w = await db.query("SELECT balance_minor FROM vf_wallet_accounts WHERE user_id=$1 FOR UPDATE", [user.id]);
+    const balance = Number(w.rows[0]?.balance_minor || 0);
+    if (balance < plan.priceMinor) { await db.query("ROLLBACK"); return sendJson(res, 402, { ok: false, code: "WALLET_INSUFFICIENT_FUNDS", balanceMinor: balance, requiredMinor: plan.priceMinor, error: "Your wallet needs $" + (plan.priceMinor / 100).toFixed(2) + " for this plan. Top up your wallet and try again." }); }
+    const id = randomUUID(), reference = "VFWB_" + id.replace(/-/g, "").toUpperCase();
+    const inserted = await db.query(
+      "INSERT INTO vf_website_builder_subscriptions (id,user_id,plan_code,status,price_minor,starts_at,ends_at,auto_renew,payment_reference) VALUES ($1,$2,$3,'active',$4,NOW(),NOW()+($5 * INTERVAL '1 day'),FALSE,$6) RETURNING starts_at,ends_at",
+      [id, user.id, plan.code, plan.priceMinor, 30, reference]
+    );
+    const debit = await postWalletTransaction(db, {
+      userId: user.id, amountMinor: -plan.priceMinor, type: "purchase",
+      referenceType: "website_builder_subscription", referenceId: id,
+      description: "Website Builder " + plan.name + " plan (30 days)",
+      metadata: { planCode: plan.code, subscriptionId: id, paymentReference: reference, currency: "USD" }
+    });
+    if (!debit.applied) throw new Error("Duplicate Website Builder wallet transaction.");
+    await db.query("UPDATE vf_website_builder_credit_accounts SET paid_credits_remaining=$2,paid_credits_expires_at=$3,updated_at=NOW() WHERE user_id=$1", [user.id, plan.monthlyCredits, inserted.rows[0].ends_at]);
+    await db.query("COMMIT");
+    return sendJson(res, 200, { ok: true, message: plan.name + " is active for 30 days.", subscription: { planCode: plan.code, status: "active", startsAt: inserted.rows[0].starts_at, endsAt: inserted.rows[0].ends_at, autoRenew: false }, plan: publicPlan(plan), walletBalanceMinor: balance - plan.priceMinor });
+  } catch (e) {
+    await db.query("ROLLBACK").catch(() => {});
+    console.error("[website-builder/subscribe]", e.code || e.message);
+    return sendJson(res, 503, { ok: false, error: "The plan could not be activated. Your wallet was not charged; please try again." });
+  } finally { db.release(); }
+}
+module.exports = async function websiteBuilderHandler(req, res) {
+  res.setHeader("Cache-Control", "no-store, private");
+  if (req.method === "GET" && req.query?.site) {
+    const slug = String(req.query.site || "");
+    if (!/^[a-z0-9][a-z0-9-]{1,80}$/.test(slug)) return sendJson(res, 400, { ok: false, error: "Invalid website link." });
+    try {
+      const q = await getPool().query("SELECT name,site_data FROM vf_website_builder_projects WHERE publish_slug=$1 AND published_at IS NOT NULL LIMIT 1", [slug]);
+      if (!q.rowCount) return sendJson(res, 404, { ok: false, error: "This website is not published." });
+      return sendJson(res, 200, { ok: true, name: q.rows[0].name, siteData: normalizeSite(q.rows[0].site_data, { maxPages: 100 }) });
+    } catch (e) { return sendJson(res, 503, { ok: false, error: "This published website is unavailable." }); }
+  }
+  if (!sameOrigin(req)) return sendJson(res, 403, { ok: false, error: "Request could not be verified." });
+  try {
+    const user = await getSessionUser(req);
+    if (!user) return sendJson(res, 401, { ok: false, error: "Please sign in to use Website Builder." });
+    if (req.method === "GET") return sendJson(res, 200, { ok: true, ...await snapshot(user.id) });
+    if (req.method !== "POST") { res.setHeader("Allow", "GET, POST"); return sendJson(res, 405, { ok: false, error: "Method not allowed." }); }
+    const body = await readJson(req), action = String(body.action || "");
+    if (action === "generate") return await generate(user, body, res);
+    if (action === "subscribe") return await subscribe(user, body, res);
+    if (action === "create") {
+      const name = cleanText(body.businessName, 100), type = cleanText(body.businessType, 80), description = cleanText(body.description, 2000);
+      const style = ["modern","minimal","bold","elegant","playful","professional"].includes(body.style) ? body.style : "modern";
+      if (name.length < 2 || type.length < 2) return sendJson(res, 400, { ok: false, error: "Enter your business name and business type." });
+      const db = await getPool().connect();
+      try {
+        await db.query("BEGIN");
+        await db.query("SELECT id FROM vf_users WHERE id=$1 FOR UPDATE", [user.id]);
+        const q = await db.query("SELECT plan_code,status,ends_at FROM vf_website_builder_subscriptions WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1", [user.id]);
+        const plan = currentPlan(q.rows[0]);
+        const count = await db.query("SELECT COUNT(*)::int AS count FROM vf_website_builder_projects WHERE user_id=$1", [user.id]);
+        if (Number(count.rows[0].count) >= plan.maxWebsites) { await db.query("ROLLBACK"); return sendJson(res, 402, { ok: false, code: "WEBSITE_LIMIT_REACHED", error: "Your " + plan.name + " plan includes " + plan.maxWebsites + " website project(s). Upgrade to create more." }); }
+        const siteData = normalizeSite({
+          siteName: name, tagline: "A clear, confident first impression for your business.", brand: {},
+          pages: [{ slug: "home", title: "Home", sections: [
+            { id: "welcome", type: "hero", eyebrow: type, heading: "Welcome to " + name, body: description || "Tell visitors what makes your business useful and how to get in touch.", buttonLabel: "Contact us", buttonUrl: "#contact" },
+            { id: "about", type: "about", heading: "A little about us", body: "Add your story, experience and what makes your business different." },
+            { id: "contact", type: "contact", heading: "Let's talk", body: "Add your contact details so customers know how to reach you." }
+          ] }]
+        }, { maxPages: plan.maxPages });
+        await db.query("INSERT INTO vf_website_builder_credit_accounts (user_id,free_credits_remaining) VALUES ($1,$2) ON CONFLICT (user_id) DO NOTHING", [user.id, FREE_CREDITS]);
+        const id = randomUUID();
+        const inserted = await db.query(
+          "INSERT INTO vf_website_builder_projects (id,user_id,name,business_name,business_type,business_description,design_style,site_data) VALUES ($1,$2,$3,$3,$4,$5,$6,$7::jsonb) RETURNING created_at,updated_at",
+          [id, user.id, name, type, description, style, JSON.stringify(siteData)]
+        );
+        await db.query("COMMIT");
+        return sendJson(res, 201, { ok: true, project: { id, name, businessName: name, businessType: type, siteData, createdAt: inserted.rows[0].created_at, updatedAt: inserted.rows[0].updated_at } });
+      } catch (e) { await db.query("ROLLBACK").catch(() => {}); throw e; }
+      finally { db.release(); }
+    }
+    if (action === "save") {
+      const id = String(body.projectId || "");
+      if (!UUID_RE.test(id)) return sendJson(res, 400, { ok: false, error: "Select a valid project." });
+      const current = await getPool().query("SELECT site_data FROM vf_website_builder_projects WHERE id=$1 AND user_id=$2", [id, user.id]);
+      if (!current.rowCount) return sendJson(res, 404, { ok: false, error: "Website project not found." });
+      const raw = JSON.stringify(body.siteData || {});
+      if (raw.length > 200000) return sendJson(res, 413, { ok: false, error: "Website draft is too large." });
+      const q = await getPool().query("SELECT plan_code,status,ends_at FROM vf_website_builder_subscriptions WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1", [user.id]);
+      const plan = currentPlan(q.rows[0]), previousPages = Array.isArray(current.rows[0].site_data?.pages) ? current.rows[0].site_data.pages.length : 1;
+      const data = normalizeSite(body.siteData, { maxPages: Math.max(plan.maxPages, previousPages) });
+      const updated = await getPool().query("UPDATE vf_website_builder_projects SET name=$3,site_data=$4::jsonb,updated_at=NOW() WHERE id=$1 AND user_id=$2 RETURNING updated_at,publish_slug,published_at", [id, user.id, data.siteName, JSON.stringify(data)]);
+      return sendJson(res, 200, { ok: true, siteData: data, updatedAt: updated.rows[0].updated_at, publishSlug: updated.rows[0].publish_slug, publishedAt: updated.rows[0].published_at });
+    }
+    if (action === "publish") {
+      const id = String(body.projectId || "");
+      if (!UUID_RE.test(id)) return sendJson(res, 400, { ok: false, error: "Select a valid project." });
+      const q = await getPool().query("SELECT name FROM vf_website_builder_projects WHERE id=$1 AND user_id=$2", [id, user.id]);
+      if (!q.rowCount) return sendJson(res, 404, { ok: false, error: "Website project not found." });
+      const slug = slugify(q.rows[0].name) + "-" + randomUUID().slice(0, 8);
+      const saved = await getPool().query("UPDATE vf_website_builder_projects SET publish_slug=COALESCE(publish_slug,$3),published_at=NOW(),updated_at=NOW() WHERE id=$1 AND user_id=$2 RETURNING publish_slug", [id, user.id, slug]);
+      return sendJson(res, 200, { ok: true, publishSlug: saved.rows[0].publish_slug, url: "/site.html?site=" + encodeURIComponent(saved.rows[0].publish_slug), message: "Your website is published on its VerifyFlow link." });
+    }
+    return sendJson(res, 400, { ok: false, error: "Choose a valid Website Builder action." });
+  } catch (e) {
+    console.error("[website-builder]", e.code || e.message);
+    if (["42P01","42703"].includes(e.code)) return sendJson(res, 503, { ok: false, error: "Website Builder database setup is not deployed yet. Other VerifyFlow services are unaffected." });
+    return sendJson(res, 503, { ok: false, error: "Website Builder is temporarily unavailable." });
+  }
+};
