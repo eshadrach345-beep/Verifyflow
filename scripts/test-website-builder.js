@@ -5,6 +5,8 @@ assert.equal(builder.PLANS.starter.priceMinor, 500);
 assert.equal(builder.PLANS.pro.priceMinor, 1500);
 assert.equal(builder.PLANS.business.priceMinor, 3000);
 assert.equal(builder.PLANS.business.monthlyCredits, 2500);
+assert.equal(builder.PLANS.business.removeBranding, true);
+assert.equal(builder.PLANS.pro.removeBranding, false);
 assert.equal(builder.FREE_CREDITS, 25);
 assert.equal(builder.WEBSITE_GENERATION_COST, 20);
 assert.equal(builder.SECTION_REWRITE_COST, 3);
