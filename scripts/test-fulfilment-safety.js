@@ -1,6 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict");
-const {fulfilmentEnabledForOrder,enqueuePaidOrder}=require("../lib/fulfilment");
+const {fulfilmentEnabledForOrder,enqueuePaidOrder,canManuallyCompleteSmmOrder}=require("../lib/fulfilment");
 const approved={
  SQUAD_ENVIRONMENT:"LIVE",VERIFYFLOW_LIVE_ORDERS_ENABLED:"true",
  FIVESIM_API_KEY:"fivesim-key",FIVESIM_FULFILMENT_ENABLED:"true",FIVESIM_AUTOBUY_CONFIRMED:"true",
@@ -22,6 +22,16 @@ assert.equal(fulfilmentEnabledForOrder("cloudzy",{},cloudzyApproved,"rdp_server"
 assert.equal(fulfilmentEnabledForOrder("cloudzy",{}, {...cloudzyApproved,CRON_SECRET:""},"rdp_server"),false);
 assert.equal(fulfilmentEnabledForOrder("fivesim",{sandboxTest:true},approved,"sms_otp"),false);
 assert.equal(fulfilmentEnabledForOrder("fivesim",{}, {...approved,SQUAD_ENVIRONMENT:"SANDBOX"},"sms_otp"),false);
+const safeSmmFallback={
+ provider:"justanotherpanel",productType:"smm_service",fulfilmentStatus:"unknown",
+ orderStatus:"processing",paymentStatus:"paid",supplierNotCreatedConfirmed:true
+};
+assert.equal(canManuallyCompleteSmmOrder(safeSmmFallback),true,"a paid, unknown JAP SMM order can use fallback only after explicit supplier reconciliation");
+assert.equal(canManuallyCompleteSmmOrder({...safeSmmFallback,supplierNotCreatedConfirmed:false}),false,"never allow fallback without supplier dashboard confirmation");
+assert.equal(canManuallyCompleteSmmOrder({...safeSmmFallback,paymentStatus:"pending"}),false,"never complete an unpaid SMM order");
+assert.equal(canManuallyCompleteSmmOrder({...safeSmmFallback,fulfilmentStatus:"pending"}),false,"normal pending supplier jobs must use automatic fulfilment");
+assert.equal(canManuallyCompleteSmmOrder({...safeSmmFallback,provider:"voidmob"}),false,"manual SMM fallback is restricted to JAP");
+assert.equal(canManuallyCompleteSmmOrder({...safeSmmFallback,productType:"sms_otp"}),false,"manual SMM fallback cannot complete other products");
 
 async function testRetiredBitcallOrderIsNotQueued(){
  const statements=[];
