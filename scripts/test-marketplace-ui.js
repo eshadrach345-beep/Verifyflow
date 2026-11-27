@@ -397,7 +397,7 @@ assert.ok(domainsPage.includes("verifyflow.domain-price-catalogue.v1") &&
   "Domain extension prices must render from a recent saved catalogue immediately and cap a live refresh wait.");
 assert.ok(domainCatalog.includes("getPriceCacheInfo") &&
   domainCatalog.includes("priceDataStale") &&
-  domainCatalog.includes("orderingEnabled && cacheInfo.stale !== true"),
+  domainCatalog.includes("cacheInfo.stale !== true") && domainCatalog.includes('supplier === "namesilo"'),
   "A stale domain price snapshot must be labelled and prevent checkout until refreshed.");
 console.log("VerifyFlow marketplace, SMM product manager, supplier order wiring and SEO checks passed.");
 
