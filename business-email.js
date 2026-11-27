@@ -64,6 +64,7 @@
     }
     ordersEl.innerHTML = orders.map(order => {
       const state = order.dnsStatus === "active" ? "Active" :
+        order.status === "manual_pending" ? "Payment received — awaiting manual mailbox setup" :
         order.status === "manual_review" ? "Needs review" :
         order.dnsStatus === "propagating" ? "Connecting DNS — usually takes 5–15 minutes" :
         String(order.status || "Pending").replace(/_/g, " ");
