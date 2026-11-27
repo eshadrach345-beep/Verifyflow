@@ -100,7 +100,9 @@
     input.value = base;
     extensionSelect.value = choice.dataset.domainExtension || "";
     input.focus();
-    status.textContent = "Selected " + extensionSelect.value + ". Enter a name and search.";
+    status.textContent = "Selected " + extensionSelect.value + ".";
+    if (input.value.trim()) form.requestSubmit();
+    else input.focus();
   });
   function updateRenewEstimate() {
     const domain = String(renewDomainInput.value || "").trim().toLowerCase();
@@ -231,11 +233,27 @@
     selectedDomain = "";
     updatePurchaseState();
     try {
-      const query = params + (extensions.length ? "&extensions=" + encodeURIComponent(extensions.join(",")) : "");
-      const response = await fetch("/api/domains/search?" + query, { cache: "no-store", headers: { Accept: "application/json" } });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.ok) throw new Error(data.error || "Domain availability is temporarily unavailable. Please try again shortly.");
-      renderSearchResults(data.results || (data.domain ? [data] : []));
+      const requestSearch = async (tlds) => {
+        const extensionList = tlds === extensions ? extensions.join(",") : tlds.join(",");
+        const query = params + (tlds.length ? "&extensions=" + encodeURIComponent(extensionList) : "");
+        const response = await fetch("/api/domains/search?" + query, { cache: "no-store", headers: { Accept: "application/json" } });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.ok) throw new Error(data.error || "NameSilo could not verify this search.");
+        return data.results || (data.domain ? [data] : []);
+      };
+      let rows;
+      try {
+        rows = await requestSearch(extensions);
+      } catch (batchError) {
+        // Some registrar responses fail on multi-domain batches. Retry the
+        // popular suggestions individually so a bare-name search still works.
+        if (full || extensions.length < 2) throw batchError;
+        status.textContent = "Checking popular extensions individually…";
+        const settled = await Promise.allSettled(extensions.map(tld => requestSearch([tld])));
+        rows = settled.flatMap(entry => entry.status === "fulfilled" ? entry.value : []);
+        if (!rows.length) throw batchError;
+      }
+      renderSearchResults(rows);
       status.textContent = "Search completed. Choose an available domain to continue.";
     } catch (error) {
       result.textContent = error.message || "Domain availability could not be checked right now. Please try again.";
