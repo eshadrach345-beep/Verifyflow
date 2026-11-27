@@ -1,7 +1,7 @@
 "use strict";
 
 const { retailPriceCents } = require("../lib/retail-pricing");
-const { otpRetailPriceCents } = require("../lib/otp-pricing");
+const { otpRetailPriceCents } = require("../lib/fivesim-otp-pricing");
 const { sealCatalogProductToken } = require("../lib/catalog-token");
 const fivesim = require("../lib/fivesim");
 const voidmob = require("../lib/voidmob");
