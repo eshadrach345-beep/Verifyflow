@@ -209,6 +209,9 @@ assert.ok(walletApi.includes("getSessionUser") && walletApi.includes("vf_wallet_
   "Wallet balance and history must be restricted to the signed-in customer");
 assert.ok(walletDepositApi.includes("getCheckoutAmount") && walletDepositApi.includes("initiateSquadPayment"),
   "Wallet deposits must use configured currency conversion and Squad hosted checkout");
+assert.ok(checkout.includes("Wallet balance could not be loaded. Please refresh your wallet and try again.") &&
+  !checkout.includes("Other payment methods are available."),
+  "Wallet-only checkout must not tell customers that unavailable alternative payment methods exist.");
 assert.ok(walletAccount.includes("/api/wallet/deposit") && walletAccount.includes("amountUsdCents"),
   "Account wallet panel must fund the wallet through the protected deposit API");
 assert.ok(accountPage.includes('id="panel-wallet"') && accountPage.includes('data-panel="wallet"'),

@@ -289,7 +289,7 @@ document.body.insertAdjacentHTML("beforeend", `
       walletBalanceLabel.textContent = "Available: " + money(walletBalanceMinor);
     } catch {
       walletBalanceMinor = null;
-      walletBalanceLabel.textContent = "Wallet balance could not be loaded. Other payment methods are available.";
+      walletBalanceLabel.textContent = "Wallet balance could not be loaded. Please refresh your wallet and try again.";
     }
   }
 
