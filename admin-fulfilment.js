@@ -107,7 +107,7 @@
     if (!button) return;
     let deliveryNote = "";
     let actualCostMinor = null;
-    let confirmSupplierNotCreated = false;
+    let supplierConfirmation = "";
     const action = button.dataset.submitAction || "submit";
     const isManualCompletion = action === "complete_manual" || action === "complete_smm_manually";
     if (action === "complete_smm_manually") {
@@ -117,7 +117,7 @@
         document.getElementById("message").textContent = "Manual fallback cancelled. Check the supplier order history first; an uncertain supplier result must not be purchased again.";
         return;
       }
-      confirmSupplierNotCreated = true;
+      supplierConfirmation = "NO ORDER FOUND";
     }
     if (isManualCompletion) {
       const deliveryPrompt = action === "complete_smm_manually"
@@ -150,7 +150,7 @@
       const response = await fetch("/api/admin/fulfilment", {
         method: "POST", credentials: "same-origin",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ orderId: button.dataset.submitOrder, action, ...(deliveryNote ? { deliveryNote } : {}), ...(actualCostMinor != null ? { actualCostMinor } : {}), ...(confirmSupplierNotCreated ? { confirmSupplierNotCreated: true } : {}) })
+        body: JSON.stringify({ orderId: button.dataset.submitOrder, action, ...(deliveryNote ? { deliveryNote } : {}), ...(actualCostMinor != null ? { actualCostMinor } : {}), ...(supplierConfirmation ? { supplierConfirmation } : {}) })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || "The supplier request could not be submitted.");
