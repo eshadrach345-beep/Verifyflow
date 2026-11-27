@@ -58,13 +58,13 @@ try {
   const windowsS = getManualService("windows_rdp_s");
   const windowsM = getManualService("windows_rdp_m");
   const windowsL = getManualService("windows_rdp_l");
-  assert.equal(windowsS.retailPriceCents, 7598);
-  assert.equal(windowsM.retailPriceCents, 11198);
-  assert.equal(windowsL.retailPriceCents, 18398);
+  assert.equal(windowsS.retailPriceCents, 9198);
+  assert.equal(windowsM.retailPriceCents, 14398);
+  assert.equal(windowsL.retailPriceCents, 26398);
   for (const plan of [windowsS, windowsM, windowsL]) {
     assert.equal(plan.retailPriceCents, plan.supplierPriceCents * 2,
       plan.id + " must retail at exactly 2x its comparison benchmark.");
-    assert.ok(plan.osChoices.some(choice => choice.id === "windows-server-2022"));
+    assert.ok(plan.osChoices.some(choice => choice.id === "windows-server-2022"));\n    assert.match(plan.specifications.join(" "), /RDP user licen[cs]es? must be confirmed/);
     assert.ok(plan.softwareChoices.some(choice => choice.id === "iis"));
   }
 
