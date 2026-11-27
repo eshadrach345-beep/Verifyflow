@@ -49,7 +49,7 @@
       });
       root.append(pageRoot);
     });
-    root.append(el("footer", "vf-site-footer", "Website built with VerifyFlow · " + (site.siteName || data.name)));
+    if (data.branding?.showPoweredBy !== false) root.append(el("footer", "vf-site-footer", "Website built with VerifyFlow · " + (site.siteName || data.name)));
   }
   const slug = new URLSearchParams(location.search).get("site") || "";
   if (!/^[a-z0-9][a-z0-9-]{1,80}$/.test(slug)) {
