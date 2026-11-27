@@ -31,6 +31,13 @@ assert.equal(site.brand.primary, "#123456");
 assert.equal(site.brand.background, "#ffffff");
 assert.equal(site.pages[0].sections[0].buttonUrl, "");
 assert.equal(site.pages[0].sections[0].heading, "Hello <script>");
+const duplicateIds = builder.normalizeSite({
+  pages: [
+    { title: "Home", sections: [{ id: "hero", type: "hero" }] },
+    { title: "About", sections: [{ id: "hero", type: "hero" }] }
+  ]
+});
+assert.notEqual(duplicateIds.pages[0].sections[0].id, duplicateIds.pages[1].sections[0].id);
 assert.throws(() => builder.normalizeSite({ pages: [] }));
 assert.throws(() => builder.normalizeSite({ pages: [{ title: "1" }, { title: "2" }] }, { maxPages: 1 }));
 console.log("Website Builder pricing, URL safety and site schema tests passed.");
