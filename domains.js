@@ -299,6 +299,7 @@
   });
   updateTransferEstimate();
   updateRenewEstimate();
+  loadSavedPriceCatalogue();
   loadPrices();
 })();
 
