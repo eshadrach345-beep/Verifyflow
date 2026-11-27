@@ -1,6 +1,7 @@
 "use strict";
 
-const assert = require("node:assert/strict");\nconst fs = require("node:fs");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const {
   listManualServices, getManualService, validateServiceDetails, validateManualServerOptions,
   MARGIN_MULTIPLIER, SERVER_MARGIN_MULTIPLIER
