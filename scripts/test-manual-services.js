@@ -95,7 +95,7 @@ try {
   for (const plan of windowsPlans) {
     assert.equal(plan.retailPriceCents, plan.supplierPriceCents * 2, plan.id + " keeps 2x benchmark pricing.");
     assert.match(plan.specifications.join(" "), /One remote desktop user only/);
-    assert.match(plan.specifications.join(" "), /licensing must be confirmed before payment/);
+    assert.match(plan.specifications.join(" "), /RDP user licensing must be confirmed for the selected location before payment/);
     assert.match(plan.specifications.join(" "), /Manual VerifyFlow provisioning/);
     assert.ok(plan.osChoices.some(choice => choice.id === "windows-server-2022"));
     assert.ok(plan.softwareChoices.some(choice => choice.id === "iis"));
