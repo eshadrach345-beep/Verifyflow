@@ -41,6 +41,7 @@
     '<a href="/dashboard.html?category=proxies#catalogue"><span>◎</span>Mobile proxies</a>' +
     '<a href="/dashboard.html?category=marketing#catalogue"><span>✦</span>Social Media</a>' +
     '<a href="/domains.html"><span>⌘</span>Domain names</a>' +
+    '<a href="/business-email.html"><span>✉</span>Business Email</a>' +
     '<a href="/hosting.html#vf-web-hosting-section"><span>▤</span>Web hosting</a>' +
     '<a href="/hosting.html#vf-vps-section"><span>▣</span>VPS &amp; RDP</a>' +
     '<a href="/account.html"><span>◉</span>My account & orders</a>' +
