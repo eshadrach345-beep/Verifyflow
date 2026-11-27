@@ -260,7 +260,7 @@ function testPersistedIntegrationGuards() {
     manualQueue.includes("p.verified_at IS NOT NULL"),
     "only authenticated admins may retrieve decrypted mailbox credentials for verified paid manual orders");
   assert.ok(business.includes('row.status === "pending" && row.order_status === "paid" ? "manual_pending" : row.status') &&
-    customerPage.includes("Payment received — awaiting manual mailbox setup"),
+    customerPage.includes("Payment received — setup queued with VerifyFlow"),
     "customers must see a clear paid/manual-fulfilment status while mailbox setup is pending");
   assert.ok(customerPage.includes("data-reveal-mailbox") &&
     customerPage.includes('"/api/business-email/password"'),
