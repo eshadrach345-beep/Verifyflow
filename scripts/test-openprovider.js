@@ -28,6 +28,19 @@ const client = require("../lib/openprovider");
 
   const domain = client.splitDomain("example.com");
   assert.deepEqual(domain, { name: "example", extension: "com" });
+  const sampleDomain = { domain: { name: "example", extension: "com" } };
+  assert.deepEqual(client.normalizeDomainListPage([sampleDomain]), { results: [sampleDomain], total: null },
+    "a bare domain array must be recognized");
+  assert.deepEqual(client.normalizeDomainListPage({ results: [sampleDomain], total: 1 }), { results: [sampleDomain], total: 1 },
+    "the results/total list shape must be recognized");
+  assert.deepEqual(client.normalizeDomainListPage({ domains: [sampleDomain] }), { results: [sampleDomain], total: null },
+    "a domains array wrapper must be recognized");
+  assert.deepEqual(client.normalizeDomainListPage({ items: [sampleDomain] }), { results: [sampleDomain], total: null },
+    "an items array wrapper must be recognized");
+  assert.deepEqual(client.normalizeDomainListPage({ domain: sampleDomain.domain }), { results: [{ domain: sampleDomain.domain }], total: 1 },
+    "a single-domain response must be recognized");
+  assert.throws(() => client.normalizeDomainListPage({ message: "unexpected" }),
+    error => error.code === "OPENPROVIDER_DOMAIN_LIST_UNCLEAR");
   await client.request("POST", "mailcow/domains", {
     body: { domain, description: "VerifyFlow customer domain", owner_handle: "TESTHANDLE" }
   });
