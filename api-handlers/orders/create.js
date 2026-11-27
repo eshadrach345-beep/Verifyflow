@@ -243,10 +243,10 @@ module.exports = async function handler(req, res) {
         domain: body.domain,
         mailboxes: body.mailboxes
       });
-      // This is a paid manual-fulfilment order. Do not let the fulfilment worker
-      // attempt an unverified Openprovider purchase or change customer DNS.
-      selectedProvider = "manual";
-      quote.provider = "manual";
+      // Keep Openprovider as the primary provider. The worker attempts automatic
+      // provisioning when its configuration is ready; otherwise the paid order
+      // remains in the Business Email admin queue for manual fulfilment.
+      selectedProvider = "openprovider";
       const expectedPriceCents = Number(body.expectedPriceCents);
       if (!Number.isSafeInteger(expectedPriceCents) || expectedPriceCents !== quote.salePriceCents) {
         return sendJson(res, 409, { ok: false, error: "The Business Email price has changed. Refresh the page and review the updated total." });
@@ -481,8 +481,11 @@ module.exports = async function handler(req, res) {
     if (!Object.hasOwn(fulfilmentSwitches, selectedProvider)) {
       return sendJson(res, 400, { ok: false, error: "Choose a supported supplier." });
     }
+    const businessEmailManualFallback = productType === "business_email" &&
+      businessEmail.manualCheckoutConfigured();
     if (String(config.environment || "").toUpperCase() === "LIVE" &&
-        (process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED !== "true" || !fulfilmentSwitches[selectedProvider])) {
+        (process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED !== "true" ||
+          (!fulfilmentSwitches[selectedProvider] && !businessEmailManualFallback))) {
       return sendJson(res, 503, {
         ok: false,
         error: "Live customer orders are still locked until payments, supplier auto-buy and fulfilment launch checks are complete."
