@@ -348,8 +348,8 @@ assert.ok(manualServicesSource.includes("SERVER_MARGIN_MULTIPLIER = 2.00") &&
   manualServicesSource.includes("validateManualServerOptions") &&
   orderCreate.includes("validateManualServerOptions") &&
   adminFulfilmentApi.includes("actualCostMinor") &&
-  adminFulfilmentUi.includes("reference"),
-  "Manual VPS/RDP plans must apply 100% markup, validate OS/software server-side and capture actual fulfilment cost.");
+  adminFulfilmentUi.includes("reference") && adminFulfilmentUi.includes("markupPercent"),
+  "Manual VPS/RDP plans must apply 100% markup, validate OS/software server-side and show actual fulfilment profit.");
 assert.ok(dashboard.includes("grid-template-columns:minmax(0,1fr)!important") &&
   dashboard.includes("catalog-item-detail{") && dashboard.includes("max-height:none!important"),
   "Mobile catalogue cards must show full product descriptions and selectable controls in a single readable column.");
