@@ -260,7 +260,7 @@ function testPersistedIntegrationGuards() {
   assert.ok(!fulfilment.includes("env.NAMESILO_API_KEY") && !businessFulfilmentGate.includes("namesilo.configured()"),
     "NameSilo DNS credentials must not block the initial Openprovider mailbox provisioning attempt.");
   assert.ok(business.includes("dnsAutomationConfigured") && openproviderProbe.includes("nameSiloDnsAutomationConfigured") &&
-    manualQueue.includes('"dnsRecords"') &&
+    manualQueue.includes("dnsRecords:") &&
     manualQueue.includes("businessEmail.dnsAutomationConfigured()") &&
     read("admin-business-email.js").includes("DNS records to verify or add at NameSilo") &&
     read("admin-business-email.js").includes("Automatic Openprovider setup is still in progress."),
