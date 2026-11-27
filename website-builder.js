@@ -146,9 +146,11 @@
     $("wb-save").disabled = !p || state.busy;
     $("wb-publish").disabled = !p || state.busy;
     $("wb-generate").disabled = !p || state.busy || !state.aiReady || credits < 20;
+    $("wb-rewrite-section").disabled = !p || !section() || state.busy || !state.aiReady || credits < 3;
     $("wb-ai-status").textContent = !state.aiReady ? "AI provider setup is required before automatic generation can run."
-      : credits < 20 ? "You need 20 credits for a complete AI build. Your saved draft can still be edited manually."
-      : "20 credits per full AI build. If a generation fails, reserved credits are returned.";
+      : credits < 3 ? "Your AI credits are used up for now. You can keep editing, saving and publishing manually, or choose a plan."
+      : credits < 20 ? "You have enough for a 3-credit section improvement, but need 20 credits for another complete AI website build."
+      : "Full AI website generation uses 20 credits. Improving one selected section uses 3 credits. Failed requests return reserved credits.";
     $("wb-add-page").disabled = !p || pg && pg && p.siteData.pages.length >= (state.plan?.maxPages || 4);
     $("wb-remove-page").disabled = !p || p.siteData.pages.length <= 1;
     $("wb-add-section").disabled = !p;
@@ -281,5 +283,30 @@
       if (e.data?.code === "WALLET_INSUFFICIENT_FUNDS") { const a = make("a", "", "Top up your wallet"); a.href = "/account.html?panel=wallet#panel-wallet"; $("wb-message").append(" ", a); }
     } finally { setBusy(button, false); drawPlans(); }
   }
+  $("wb-rewrite-section").addEventListener("click", async () => {
+    const p = active(), selected = section();
+    if (!p || !selected || !confirm("Use 3 AI credits to improve the selected section's wording? Your layout and manually edited draft will be preserved.")) return;
+    const button = $("wb-rewrite-section");
+    setBusy(button, true, "Improving section…"); state.busy = true; drawButtons();
+    try {
+      const data = await api("/api/website-builder", {
+        action: "rewrite_section",
+        projectId: p.id,
+        sectionId: selected.id,
+        idempotencyKey: window.crypto?.randomUUID?.() || "wr_" + Date.now() + "_" + Math.random().toString(36).slice(2)
+      });
+      Object.assign(selected, data.section);
+      if (data.credits) state.credits = { ...state.credits, ...data.credits };
+      drawCredits(); drawEditor();
+      notice("Your section has been improved. Review it and make any final edits before saving.", "success");
+    } catch (error) {
+      if (error.status === 402) {
+        notice(error.message + " Your saved draft is unchanged; explore plans below.", "info");
+        $("wb-plans").scrollIntoView({ behavior: "smooth" });
+      } else notice(error.message, "error");
+    } finally {
+      state.busy = false; setBusy(button, false); drawButtons();
+    }
+  });
   load();
 })();
