@@ -182,7 +182,7 @@ assert.ok(dashboard.includes("const requestedCountry=params.get(\"country\")") &
 assert.ok(checkout.includes("tryOpenRequestedProduct") && accountPage.includes("accountReturnTo") &&
   accountPage.includes("window.location.replace(accountReturnTo)"),
   "After sign-in the selected product must reopen its checkout options");
-assert.ok(dashboard.includes("Pay per GB. Choose your data allowance") &&
+assert.ok(dashboard.includes("Traffic-based rotating proxy. Change the traffic allowance") &&
   dashboard.includes("Keep the same number for a selected period") &&
   dashboard.includes("Order this service for a public profile or post"),
   "Catalogue descriptions must be short and useful instead of tall repeated paragraphs");
