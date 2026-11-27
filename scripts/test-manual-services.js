@@ -24,7 +24,7 @@ try {
 
   process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED = "true";
   const services = listManualServices();
-  assert.equal(services.length, 13, "Three shared hosting, three SSL, three Linux VPS, four Windows RDP plans including budget RDP should be published.");
+  assert.equal(services.length, 17, "Three shared hosting, three SSL, five Linux VPS and six Windows RDP plans including budget RDP should be published.");
   for (const service of services) {
     const full = getManualService(service.id);
     assert.equal(service.orderingEnabled, true);
@@ -43,41 +43,65 @@ try {
 
   const linuxS = getManualService("linux_vps_s");
   const linuxM = getManualService("linux_vps_m");
+  const linux45 = getManualService("linux_vps_45");
   const linuxL = getManualService("linux_vps_l");
-  assert.equal(linuxS.retailPriceCents, 4800);
-  assert.equal(linuxM.retailPriceCents, 9600);
-  assert.equal(linuxL.retailPriceCents, 19200);
-  assert.match(linuxS.specifications.join(" "), /4 TB monthly transfer/);
-  assert.match(linuxM.specifications.join(" "), /5 TB monthly transfer/);
-  assert.match(linuxL.specifications.join(" "), /6 TB monthly transfer/);
-  for (const plan of [linuxS, linuxM, linuxL]) {
-    assert.equal(plan.retailPriceCents, plan.supplierPriceCents * 2,
-      plan.id + " must retail at exactly 2x its comparison benchmark.");
-    assert.ok(plan.osChoices.some(choice => choice.id === "centos-stream-10"),
-      "Linux plans must offer CentOS Stream, not unsupported end-of-life CentOS Linux.");
+  const linux75 = getManualService("linux_vps_75");
+  const linuxPlans = [linuxS, linuxM, linux45, linuxL, linux75];
+  assert.deepEqual(linuxPlans.map(plan => plan.retailPriceCents), [2000, 3500, 4500, 6000, 7500]);
+  assert.deepEqual(linuxPlans.map(plan => plan.supplierPriceCents), [1000, 1750, 2250, 3000, 3750]);
+  assert.deepEqual(linuxPlans.map(plan => plan.specifications.find(item => /vCPU/.test(item))), [
+    "2 vCPU cores", "4 vCPU cores", "6 vCPU cores", "8 vCPU cores", "8 vCPU cores"
+  ]);
+  assert.deepEqual(linuxPlans.map(plan => plan.specifications.find(item => /RAM/.test(item))), [
+    "4 GB RAM", "8 GB RAM", "16 GB RAM", "16 GB RAM", "32 GB RAM"
+  ]);
+  assert.deepEqual(linuxPlans.map(plan => plan.specifications.find(item => /transfer allowance/.test(item))), [
+    "4 TB monthly transfer allowance", "8 TB monthly transfer allowance", "12 TB monthly transfer allowance",
+    "16 TB monthly transfer allowance", "20 TB monthly transfer allowance"
+  ]);
+  for (const plan of linuxPlans) {
+    assert.equal(plan.retailPriceCents, plan.supplierPriceCents * 2, plan.id + " keeps 2x benchmark pricing.");
+    assert.ok(plan.osChoices.some(choice => choice.id === "centos-stream-10"));
     assert.ok(plan.softwareChoices.some(choice => choice.id === "docker"));
+    assert.match(plan.specifications.join(" "), /Manual VerifyFlow provisioning/);
   }
-
   const windowsBudget = getManualService("windows_rdp_budget");
   assert.equal(windowsBudget.retailPriceCents, 800);
   assert.equal(windowsBudget.supplierPriceCents, 400);
-  assert.equal(windowsBudget.retailPriceCents, windowsBudget.supplierPriceCents * 2);
   assert.equal(windowsBudget.serverFamily, "windows");
   assert.ok(windowsBudget.osChoices.some(choice => choice.id === "windows-server-2025"));
   assert.match(windowsBudget.specifications.join(" "), /one valid RDP user licence/);
-  const windowsS = getManualService("windows_rdp_s");
-  const windowsM = getManualService("windows_rdp_m");
-  const windowsL = getManualService("windows_rdp_l");
-  assert.equal(windowsS.retailPriceCents, 9198);
-  assert.equal(windowsM.retailPriceCents, 14398);
-  assert.equal(windowsL.retailPriceCents, 26398);
-  for (const plan of [windowsS, windowsM, windowsL]) {
-    assert.equal(plan.retailPriceCents, plan.supplierPriceCents * 2,
-      plan.id + " must retail at exactly 2x its comparison benchmark.");
+  const windowsPlans = [
+    getManualService("windows_rdp_20"), getManualService("windows_rdp_s"),
+    getManualService("windows_rdp_45"), getManualService("windows_rdp_m"),
+    getManualService("windows_rdp_l")
+  ];
+  assert.deepEqual(windowsPlans.map(plan => plan.retailPriceCents), [2000, 3500, 4500, 6000, 7500]);
+  assert.deepEqual(windowsPlans.map(plan => plan.supplierPriceCents), [1000, 1750, 2250, 3000, 3750]);
+  assert.deepEqual(windowsPlans.map(plan => plan.specifications.find(item => /vCPU/.test(item))), [
+    "1 vCPU core", "3 vCPU cores", "4 vCPU cores", "6 vCPU cores", "8 vCPU cores"
+  ]);
+  assert.deepEqual(windowsPlans.map(plan => plan.specifications.find(item => /RAM/.test(item))), [
+    "2 GB RAM", "6 GB RAM", "8 GB RAM", "16 GB RAM", "32 GB RAM"
+  ]);
+  assert.deepEqual(windowsPlans.map(plan => plan.specifications.find(item => item.includes("SSD storage"))), [
+    "45 GB SSD storage", "100 GB NVMe SSD storage", "160 GB NVMe SSD storage",
+    "320 GB NVMe SSD storage", "480 GB NVMe SSD storage"
+  ]);
+  assert.deepEqual(windowsPlans.map(plan => plan.specifications.find(item => item.includes("transfer allowance"))), [
+    "500 GB monthly transfer allowance", "2 TB monthly transfer allowance", "4 TB monthly transfer allowance",
+    "5 TB monthly transfer allowance", "10 TB monthly transfer allowance"
+  ]);
+  for (const plan of windowsPlans) {
+    assert.equal(plan.retailPriceCents, plan.supplierPriceCents * 2, plan.id + " keeps 2x benchmark pricing.");
+    assert.match(plan.specifications.join(" "), /One remote desktop user only/);
+    assert.match(plan.specifications.join(" "), /RDP user licensing must be confirmed for the selected location before payment/);
+    assert.match(plan.specifications.join(" "), /Manual VerifyFlow provisioning/);
     assert.ok(plan.osChoices.some(choice => choice.id === "windows-server-2022"));
-    assert.match(plan.specifications.join(" "), /RDP user licen[cs]es? must be confirmed/);
     assert.ok(plan.softwareChoices.some(choice => choice.id === "iis"));
   }
+
+  const windowsS = windowsPlans[1];
 
   const selection = validateManualServerOptions(linuxS, {
     osId: "centos-stream-10",
@@ -110,7 +134,7 @@ try {
   assert.ok(fulfilmentSource.includes('order.provider === "manual" || metadata.checkout.supplierPriceCents == null') &&
     fulfilmentSource.includes('? null : Number(metadata.checkout.supplierPriceCents)'),
     "Manual server benchmark prices must not be recorded as actual costs before the admin enters the real fulfilment cost.");
-  console.log("VerifyFlow manual hosting, SSL, Linux VPS, Windows RDP, 2x pricing and server-option validation tests passed.");
+  console.log("VerifyFlow manual hosting, SSL, five-tier Linux VPS, six-tier Windows RDP, benchmark pricing and server-option validation tests passed.");
 } finally {
   for (const [key, value] of Object.entries(envBefore)) {
     if (value === undefined) delete process.env[key];

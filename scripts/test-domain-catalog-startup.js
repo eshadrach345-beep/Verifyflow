@@ -1,0 +1,10 @@
+"use strict";
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const domains=fs.readFileSync("domains.js","utf8");
+const page=fs.readFileSync("domains.html","utf8");
+const startup=domains.slice(domains.lastIndexOf("updateTransferEstimate();"));
+assert.match(startup,/if\s*\(typeof updateRenewEstimate === "function"\)\s*updateRenewEstimate\(\);/);
+assert.match(startup,/loadSavedPriceCatalogue\(\);\s*loadPrices\(\);/);
+assert.doesNotMatch(page,/domain-renewal-dashboard\.js/);
+console.log("Domain catalogue startup regression test passed.");
