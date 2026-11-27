@@ -68,7 +68,7 @@ module.exports = async function handler(req, res) {
     if (!job.rowCount) return sendJson(res, 404, { ok: false, error: "No fulfilment job exists for this order." });
     const current = job.rows[0];
     if (String(body.action || "") === "complete_smm_manually") {
-      if (body.confirmSupplierNotCreated !== true) {
+      if (body.supplierConfirmation !== "NO ORDER FOUND") {
         return sendJson(res, 400, { ok: false, error: "Confirm that the JustAnotherPanel dashboard shows no matching supplier order before using manual fallback." });
       }
       const deliveryNote = String(body.deliveryNote || "").trim().slice(0, 2000);
@@ -102,7 +102,7 @@ module.exports = async function handler(req, res) {
           fulfilmentStatus: row.fulfilment_status,
           orderStatus: row.order_status,
           paymentStatus: row.payment_status,
-          supplierNotCreatedConfirmed: body.confirmSupplierNotCreated === true
+          supplierNotCreatedConfirmed: body.supplierConfirmation === "NO ORDER FOUND"
         })) {
           await client.query("ROLLBACK");
           return sendJson(res, 409, { ok: false, error: "Manual SMM fallback is allowed only for a paid, uncertain JAP order after confirming no supplier order was created. Automatic supplier retry remains disabled." });
