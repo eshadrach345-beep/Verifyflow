@@ -109,6 +109,22 @@ fetch("/api/admin/access",{credentials:"same-origin",cache:"no-store",headers:{A
 @media(max-width:800px){.admin-quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-workspace-nav{position:static}}
 @media(max-width:520px){.admin-quick-actions{grid-template-columns:1fr 1fr}.admin-quick-action{padding:13px;min-height:88px}.admin-workspace-nav a{flex:1 1 44%;font-size:12px;padding:9px}}
 </style>  <link rel="stylesheet" href="/admin.css">
+<style id="verifyflow-business-email-queue-style">
+.vf-business-email-queue{display:grid;gap:13px;margin-top:14px}
+.vf-business-email-card{border:1px solid #dce5e9;border-radius:10px;padding:15px;background:#fbfdfd}
+.vf-business-email-card-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.vf-business-email-card-head strong{font-size:15px}
+.vf-business-email-meta{font-size:12px;color:#62717a;line-height:1.6;margin-top:5px}
+.vf-business-email-error{margin-top:10px;padding:10px;border-radius:8px;background:#fff7e9;color:#775018;font-size:12px;line-height:1.55}
+.vf-business-email-mailboxes{display:grid;gap:8px;margin-top:12px}
+.vf-business-email-mailbox{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px;border:1px solid #e3eaed;border-radius:8px;background:#fff}
+.vf-business-email-mailbox strong{overflow-wrap:anywhere;font-size:13px}
+.vf-business-email-mailbox small{display:block;color:#667780;font-size:11px;margin-top:3px}
+.vf-business-email-mailbox code{grid-column:1/-1;display:block;overflow-wrap:anywhere;padding:8px;background:#f1f4f6;border-radius:6px}
+.vf-business-email-mailbox code[hidden]{display:none}
+.vf-business-email-mailbox button{min-height:34px;padding:7px 10px;font-size:11px}
+@media(max-width:580px){.vf-business-email-mailbox{grid-template-columns:1fr}.vf-business-email-mailbox button{width:100%}}
+</style>
 </head>
 <body>
 <header class="site-header"><div class="header-main"><a class="brand" href="/"><span class="brand-symbol">V</span><span>verify<span class="brand-light">flow</span></span></a><nav class="header-links"><a href="/">Storefront</a><a href="/account.html">Customer account</a></nav></div></header>
@@ -116,7 +132,7 @@ fetch("/api/admin/access",{credentials:"same-origin",cache:"no-store",headers:{A
 <div class="admin-top"><div><div class="muted">VERIFYFLOW OPERATIONS</div><h1>Admin control centre</h1><p>Orders, supplier funding, payments and fulfilment in one secure workspace.</p></div><div class="admin-top-actions"><button class="admin-btn" id="refresh" type="button">↻ Refresh</button><button class="admin-btn" id="admin-logout" type="button">Sign out</button></div></div>
 <div class="admin-overview" id="admin-overview" aria-label="Order overview"><article class="admin-stat"><span>Recent orders</span><strong id="admin-stat-orders">—</strong><small>Latest order records</small></article><article class="admin-stat"><span>Paid orders</span><strong id="admin-stat-paid">—</strong><small>Payment confirmed</small></article><article class="admin-stat"><span>Awaiting payment</span><strong id="admin-stat-pending">—</strong><small>Not yet confirmed</small></article><article class="admin-stat"><span>Supplier attention</span><strong id="admin-stat-attention">—</strong><small>Jobs needing review</small></article></div>
 <nav class="admin-workspace-nav" aria-label="Admin sections"><a href="#admin-overview">⌂<span>Home</span></a><a href="#orders-panel">▣<span>Orders</span></a><a href="#smm-products-manager">◇<span>Products</span></a><a href="#supplier-connections-panel">◉<span>Suppliers</span></a><a href="#payments-panel">☰<span>More</span></a></nav>
-<div class="admin-quick-actions"><a class="admin-quick-action" href="#smm-products-manager"><b>＋ Add or edit products</b><span>Manage JAP services, pricing and customer-facing SMM products</span></a><button class="admin-quick-action" id="smm-select-all-top" type="button"><b>Bulk select services</b><span>Select JAP catalogue services for publishing</span></button><a class="admin-quick-action" href="#orders-panel"><b>Customer orders</b><span>Payment status, supplier references and delivery progress</span></a><a class="admin-quick-action" href="#supplier-connections-panel"><b>Supplier balances</b><span>Check Bitcall, JAP and Cloudzy supplier connections</span></a><a class="admin-quick-action" href="#payments-panel"><b>Payment activity</b><span>NOWPayments transactions and webhook events</span></a><a class="admin-quick-action" href="#fulfilment-queue-panel"><b>Fulfilment queue</b><span>Review paid orders awaiting supplier processing</span></a></div>
+<div class="admin-quick-actions"><a class="admin-quick-action" href="#smm-products-manager"><b>＋ Add or edit products</b><span>Manage JAP services, pricing and customer-facing SMM products</span></a><button class="admin-quick-action" id="smm-select-all-top" type="button"><b>Bulk select services</b><span>Select JAP catalogue services for publishing</span></button><a class="admin-quick-action" href="#orders-panel"><b>Customer orders</b><span>Payment status, supplier references and delivery progress</span></a><a class="admin-quick-action" href="#supplier-connections-panel"><b>Supplier balances</b><span>Check Bitcall, JAP and Cloudzy supplier connections</span></a><a class="admin-quick-action" href="#payments-panel"><b>Payment activity</b><span>NOWPayments transactions and webhook events</span></a><a class="admin-quick-action" href="#fulfilment-queue-panel"><b>Fulfilment queue</b><span>Review paid orders awaiting supplier processing</span></a><a class="admin-quick-action" href="#business-email-queue-panel"><b>Business Email fallback</b><span>Review paid orders needing manual mailbox setup</span></a></div>
 <div class="admin-alert" id="message" role="status" aria-live="polite">Checking admin access…</div>
 <section class="admin-section" id="smm-products-manager">
 <h2>Social Media Boosters — Product Manager</h2>
@@ -133,7 +149,7 @@ fetch("/api/admin/access",{credentials:"same-origin",cache:"no-store",headers:{A
 <div class="smm-selected-service" id="smm-selected-service">Load the JAP catalogue to choose services.</div>
 <div class="smm-actions"><button class="admin-btn" id="smm-save" type="submit">Save product</button><button class="admin-btn" id="smm-reset" type="button">Clear form</button></div>
 </form>
-<div class="smm-bulk-panel" id="smm-bulk-publisher"><div class="smm-bulk-heading"><div><b>Supplier catalogue selection</b><p class="muted">VerifyFlow calculates each retail price from supplier cost. All services below $2 per 1,000 share a $4.00 price; higher-cost services receive at least 100% markup rounded up to $0.50 bands.</p></div><div class="smm-bulk-actions"><button class="admin-btn" id="smm-select-all" type="button">Select all in this catalogue</button><button class="admin-btn" id="smm-publish-all" type="button">Publish entire JAP catalogue</button><button class="admin-btn" id="smm-deduplicate" type="button">Clean duplicate listings</button><button class="admin-btn" id="smm-clear-selection" type="button">Clear selection</button></div></div><input id="smm-service-search" type="search" placeholder="Search JAP services"><label class="smm-select-visible"><input id="smm-select-visible" type="checkbox"> Select all filtered services</label><div class="smm-selection-count" id="smm-selection-count">0 services selected</div><div class="smm-service-list" id="smm-service-list"><div class="empty">Awaiting an approved supplier connection.</div></div><button class="admin-btn smm-bulk-publish" id="smm-bulk-publish" type="button">Publish selected services</button></div>
+<div class="smm-bulk-panel" id="smm-bulk-publisher"><div class="smm-bulk-heading"><div><b>Supplier catalogue selection</b><p class="muted">JAP supplier rates are restored. Retail pricing: exactly $1 supplier cost → $1.90; below $2 → 150% profit; $2 and above → 80% profit.</p></div><div class="smm-bulk-actions"><button class="admin-btn" id="smm-select-all" type="button">Select all in this catalogue</button><button class="admin-btn" id="smm-publish-all" type="button">Publish entire JAP catalogue</button><button class="admin-btn" id="smm-deduplicate" type="button">Clean duplicate listings</button><button class="admin-btn" id="smm-clear-selection" type="button">Clear selection</button></div></div><input id="smm-service-search" type="search" placeholder="Search JAP services"><label class="smm-select-visible"><input id="smm-select-visible" type="checkbox"> Select all filtered services</label><div class="smm-selection-count" id="smm-selection-count">0 services selected</div><div class="smm-service-list" id="smm-service-list"><div class="empty">Awaiting an approved supplier connection.</div></div><button class="admin-btn smm-bulk-publish" id="smm-bulk-publish" type="button">Publish selected services</button></div>
 <div class="admin-table-wrap"><table class="smm-products-table"><thead><tr><th>Product</th><th>Supplier / service</th><th>Limits</th><th>Retail price / 1K</th><th>Profit markup</th><th>Status</th><th>Actions</th></tr></thead><tbody id="smm-products"><tr><td colspan="7" class="empty">No SMM products have been published yet.</td></tr></tbody></table></div>
 </section>
 
@@ -149,6 +165,13 @@ fetch("/api/admin/access",{credentials:"same-origin",cache:"no-store",headers:{A
 <section class="admin-section" id="supplier-connections-panel"><h2>Supplier balances & connections</h2><p class="muted">Approved supplier connections, catalogue checks and owner-entered funding minimums. Unknown balances are never estimated.</p><div class="admin-grid" id="supplier-connections-content"><div class="empty">Loading supplier connections…</div></div></section>
 
 <section class="admin-section" id="fulfilment-queue-panel"><h2>Supplier &amp; VerifyFlow fulfilment queue</h2><p class="muted">Paid orders awaiting submission, supplier funding, supplier responses and any items requiring reconciliation. Funding failures stay pending without an automatic customer refund; unknown outcomes are held rather than blindly purchased again. Manual VPS/RDP/hosting orders show their reference cost until you enter the actual fulfilment cost when completing the order.</p><div class="admin-table-wrap"><table><thead><tr><th>Order</th><th>Product</th><th>Queue status</th><th>Supplier status</th><th>Actual / reference cost</th><th>Suggested supplier top-up</th><th>Issue</th><th>Action</th></tr></thead><tbody id="fulfilment-queue-body"><tr><td colspan="8" class="empty">Loading queue…</td></tr></tbody></table></div><p class="admin-foot">Set each supplier’s minimum deposit in Supplier Connections. The suggested top-up uses all pending costs less the reported supplier balance, but never falls below that supplier’s minimum deposit. After depositing manually, retry the pending order. Unknown orders need reconciliation first.</p></section>
+<section class="admin-section" id="business-email-queue-panel">
+<h2>Business Email — automatic setup and manual fallback</h2>
+<p class="muted">VerifyFlow attempts Openprovider provisioning first. Paid orders that cannot be completed automatically appear here for manual fulfilment. Customer-selected mailbox passwords are encrypted and hidden until you reveal them.</p>
+<div class="admin-alert" id="business-email-queue-status" role="status" aria-live="polite">Loading paid Business Email orders…</div>
+<div id="business-email-queue-items" class="vf-business-email-queue"></div>
+<p class="admin-foot">Use the requested mailbox addresses and initial passwords when completing an order manually. Keep these credentials confidential. Orders only disappear from this queue after they are completed or refunded in VerifyFlow.</p>
+</section>
 <section class="admin-section" id="customer-support-inbox">
 <h2>Customer support inbox</h2>
 <p class="muted">The built-in help assistant handles common VerifyFlow website questions first. When a customer requests a person, their conversation is prioritised here for an admin reply.</p>
@@ -205,6 +228,7 @@ document.getElementById("admin-logout")?.addEventListener("click",async()=>{cons
 <script src="/admin-smm-products.js" defer></script>
 
 <script src="/admin-fulfilment.js" defer></script>
+<script src="/admin-business-email.js" defer></script>
 <script src="/admin-readiness.js" defer></script>
 <script src="/admin-support.js" defer></script>
 <script src="/admin-webcall.js" defer></script>
