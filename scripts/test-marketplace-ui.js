@@ -270,11 +270,11 @@ assert.ok(admin.includes('id="smm-select-all-top"') && adminSmm.includes('select
   "Admin must expose a visible top-level Select All control that selects the currently chosen supplier catalogue");
 assert.ok(!admin.includes('href="/premium.css"') && fs.readFileSync("admin.css", "utf8").includes("high-contrast light operations workspace"),
   "Admin must use its dedicated high-contrast workspace styles instead of the storefront dark theme");
-assert.ok(admin.includes("smm-markup-percent"), "Admin must accept a percentage markup instead of a fixed retail price");
+assert.ok(admin.includes("Automatic supplier-cost pricing") && adminSmm.includes("Retail prices were calculated by VerifyFlow from supplier cost"), "Admin must use automatic supplier-cost pricing rather than a client-selected markup percentage");
 assert.ok(adminSmm.includes("action: \"bulk\"") && adminSmm.includes("selectedServices"), "Admin must bulk publish the selected supplier services");
-assert.ok(smmAdminApi.includes("jsonb_to_recordset") && smmAdminApi.includes("markupPercent"), "Admin API must calculate and save bulk retail prices from percentage markup");
-assert.ok(smmAdminApi.includes('body.action === "deduplicate"') && smmAdminApi.includes("ORDER BY retail_rate_minor_per_1000 DESC") && smmAdminApi.includes("r.duplicate_rank > 1"), "Duplicate cleanup must soft-hide lower-priced matching listings and keep the highest-priced version");
-assert.ok(adminSmm.includes('JSON.stringify({ action: "deduplicate" })') && adminSmm.includes("highest-priced version"), "Admin product manager must run and report duplicate product cleanup");
+assert.ok(smmAdminApi.includes("calculateSmmRetailRateMinorPer1000") && smmAdminApi.includes("supplierRate: row.supplier_rate") && smmAdminApi.includes("retailRateMinorPer1000"), "Admin API must calculate and save retail prices from supplier costs");
+assert.ok(smmAdminApi.includes('body.action === "deduplicate"') && smmAdminApi.includes("ORDER BY supplier_rate ASC NULLS LAST") && smmAdminApi.includes("r.duplicate_rank > 1"), "Duplicate cleanup must soft-hide exact duplicates and keep the lowest supplier-cost version");
+assert.ok(adminSmm.includes('JSON.stringify({ action: "deduplicate" })') && adminSmm.includes("lowest supplier-cost version"), "Admin product manager must run and report lowest-cost duplicate cleanup");
 assert.ok(smmAdminApi.includes("readProvider(provider)"), "Admin must validate chosen supplier service IDs");
 assert.ok(smmAdminApi.includes("retail_rate_minor_per_1000"), "Admin must persist a retail rate per 1,000");
 assert.ok(smmAdminApi.includes("productsTableReady"), "Admin must report whether the SMM product table is installed");
