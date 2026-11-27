@@ -380,6 +380,15 @@ assert.ok(publicProxyCatalogue.includes('"name": "VerifyFlow Mobile Proxy"') ===
 assert.ok(!publicProxyQuote.includes("Proxy-Cheap rejected") && !publicProxyQuote.includes("valid Proxy-Cheap"),
   "Customer-facing proxy quote errors must use VerifyFlow branding.");
 
+assert.ok(dashboard.includes("vf-direct-service-view") &&
+  dashboard.includes(".dash-wrap > :not(#catalogue)") &&
+  dashboard.includes('params.get("category")') &&
+  dashboard.includes('data-nav-category') &&
+  dashboard.includes('data-menu-category') &&
+  dashboard.includes('scrollIntoView({ behavior: "auto", block: "start" })'),
+  "Selecting a service must open directly at the catalogue instead of showing account and wallet overview panels first.");
+assert.ok(!dashboard.includes("USD prices are converted to the selected checkout currency at payment."),
+  "The marketplace must not suggest a non-USD checkout currency.");
 console.log("VerifyFlow marketplace, SMM product manager, supplier order wiring and SEO checks passed.");
 
 assert.ok(dashboard.includes('active==="marketing"?results:results.slice(0,renderedCount)') && dashboard.includes('loadMore.hidden=active==="marketing"'), "All SMM platforms and services must render together without pagination.");
