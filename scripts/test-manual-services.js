@@ -32,8 +32,8 @@ try {
     assert.equal(service.currency, "USD");
   }
   assert.equal(getManualService("hosting_starter").retailPriceCents, 1200);
-  assert.equal(getManualService("hosting_premium").retailPriceCents, 1079);
-  assert.equal(getManualService("hosting_turbo").retailPriceCents, 1559);
+  assert.equal(getManualService("hosting_premium").retailPriceCents, 1800);
+  assert.equal(getManualService("hosting_turbo").retailPriceCents, 3000);
   assert.equal(getManualService("ssl_positive").retailPriceCents, 1151);
   assert.equal(getManualService("ssl_essential").retailPriceCents, 1800);
   assert.equal(getManualService("ssl_extended_validation").retailPriceCents, 11999);
