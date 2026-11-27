@@ -389,6 +389,16 @@ assert.ok(dashboard.includes("vf-direct-service-view") &&
   "Selecting a service must open directly at the catalogue instead of showing account and wallet overview panels first.");
 assert.ok(!dashboard.includes("USD prices are converted to the selected checkout currency at payment."),
   "The marketplace must not suggest a non-USD checkout currency.");
+assert.ok(domainsPage.includes("verifyflow.domain-price-catalogue.v1") &&
+  domainsPage.includes("MAX_SAVED_PRICE_AGE_MS") &&
+  domainsPage.includes("loadSavedPriceCatalogue();") &&
+  domainsPage.includes("AbortController") &&
+  domainsPage.includes("12000"),
+  "Domain extension prices must render from a recent saved catalogue immediately and cap a live refresh wait.");
+assert.ok(domainCatalog.includes("getPriceCacheInfo") &&
+  domainCatalog.includes("priceDataStale") &&
+  domainCatalog.includes("orderingEnabled && cacheInfo.stale !== true"),
+  "A stale domain price snapshot must be labelled and prevent checkout until refreshed.");
 console.log("VerifyFlow marketplace, SMM product manager, supplier order wiring and SEO checks passed.");
 
 assert.ok(dashboard.includes('active==="marketing"?results:results.slice(0,renderedCount)') && dashboard.includes('loadMore.hidden=active==="marketing"'), "All SMM platforms and services must render together without pagination.");
