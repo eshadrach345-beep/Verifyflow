@@ -40,7 +40,7 @@ module.exports = async function handler(req, res) {
       };
     });
     const orderingEnabled = process.env.VERCEL_ENV === "production" && process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED === "true";
-    return json(res, 200, { ok: true, supplier: "namesilo", currency: "USD", markupPercent: markup, updatedAt: cacheInfo.updatedAt || new Date().toISOString(), priceDataStale: cacheInfo.stale === true, count: items.length, items, orderingEnabled: orderingEnabled && cacheInfo.stale !== true, purchaseMessage: orderingEnabled ? null : "Domain registration is temporarily paused while VerifyFlow completes live payment and registrar launch checks." }, "public, s-maxage=3600, stale-while-revalidate=86400");
+    return json(res, 200, { ok: true, supplier: "namesilo", currency: "USD", markupPercent: markup, updatedAt: cacheInfo.updatedAt || new Date().toISOString(), priceDataStale: cacheInfo.stale === true, count: items.length, items, orderingEnabled: orderingEnabled && cacheInfo.stale !== true, purchaseMessage: orderingEnabled ? null : "Domain registration is temporarily paused while VerifyFlow completes live payment and registrar launch checks." }, "public, s-maxage=300, stale-while-revalidate=3600");
   } catch (error) {
     console.error("[domains/catalog]", error.code || "NAMESILO_ERROR");
     return json(res, 502, { ok: false, error: "NameSilo domain prices could not be loaded." });
