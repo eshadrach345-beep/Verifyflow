@@ -49,7 +49,7 @@ async function verifyAiProvider(config) {
     const response = await fetch(config.base + "/models/" + encodeURIComponent(config.model), {
       method: "GET",
       headers: { Authorization: "Bearer " + config.key, Accept: "application/json" },
-      signal: AbortSignal.timeout(8000)
+      signal: AbortSignal.timeout(5000)
     });
     if (response.ok) {
       const model = await response.json();
@@ -67,6 +67,7 @@ async function providerIsReady() {
   catch { return false; }
 }
 async function snapshot(userId) {
+  const aiReady = await providerIsReady();
   const db = await getPool().connect();
   try {
     await db.query("BEGIN");
@@ -94,7 +95,7 @@ async function snapshot(userId) {
         freeInitialGrant: FREE_CREDITS, websiteGenerationCost: WEBSITE_GENERATION_COST,
         paidCreditsExpireAt: c.paid_credits_expires_at || null
       },
-      aiReady: await providerIsReady(),
+      aiReady,
       projects: projects.rows.map(p => ({
         id: p.id, name: p.name, businessName: p.business_name, businessType: p.business_type,
         publishSlug: p.publish_slug, publishedAt: p.published_at, createdAt: p.created_at,
@@ -110,10 +111,6 @@ async function snapshot(userId) {
 }
 function aiConfig() {
   const key = String(process.env.WEBSITE_BUILDER_AI_API_KEY || "").trim();
-  if (!key) {
-    const e = new Error("Automatic website generation is not connected yet. Your draft remains safe; AI generation will be available once VerifyFlow configures its provider.");
-    e.code = "AI_NOT_CONFIGURED"; throw e;
-  }
   const base = String(process.env.WEBSITE_BUILDER_AI_BASE_URL || "").trim().replace(/\/+$/, "");
   const model = cleanText(process.env.WEBSITE_BUILDER_AI_MODEL || "", 100);
   if (!key || !base || !model) {
@@ -234,8 +231,24 @@ async function generate(user, body, res) {
   try {
     const s = await getPool().query("SELECT plan_code,status,ends_at FROM vf_website_builder_subscriptions WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1", [user.id]);
     const data = normalizeSite(await generateWithAi(config, reservation.project, currentPlan(s.rows[0])), { maxPages: currentPlan(s.rows[0]).maxPages });
-    await getPool().query("UPDATE vf_website_builder_projects SET site_data=$3::jsonb,name=$4,updated_at=NOW() WHERE id=$1 AND user_id=$2", [projectId, user.id, JSON.stringify(data), data.siteName]);
-    await getPool().query("UPDATE vf_website_builder_usage SET status='completed',result_json=$3::jsonb,completed_at=NOW() WHERE id=$1 AND user_id=$2", [reservation.usageId, user.id, JSON.stringify(data)]);
+    const db = await getPool().connect();
+    try {
+      await db.query("BEGIN");
+      const saved = await db.query(
+        "UPDATE vf_website_builder_projects SET site_data=$3::jsonb,name=$4,updated_at=NOW() WHERE id=$1 AND user_id=$2 RETURNING id",
+        [projectId, user.id, JSON.stringify(data), data.siteName]
+      );
+      if (!saved.rowCount) throw new Error("Website project disappeared during generation.");
+      const completed = await db.query(
+        "UPDATE vf_website_builder_usage SET status='completed',result_json=$3::jsonb,completed_at=NOW() WHERE id=$1 AND user_id=$2 AND status='processing' RETURNING id",
+        [reservation.usageId, user.id, JSON.stringify(data)]
+      );
+      if (!completed.rowCount) throw new Error("Website generation credit record could not be completed.");
+      await db.query("COMMIT");
+    } catch (error) {
+      await db.query("ROLLBACK").catch(() => {});
+      throw error;
+    } finally { db.release(); }
     const c = await getPool().query("SELECT free_credits_remaining,paid_credits_remaining FROM vf_website_builder_credit_accounts WHERE user_id=$1", [user.id]);
     return sendJson(res, 200, { ok: true, siteData: data, cost: WEBSITE_GENERATION_COST, credits: { freeRemaining: Number(c.rows[0].free_credits_remaining), paidRemaining: Number(c.rows[0].paid_credits_remaining), totalRemaining: Number(c.rows[0].free_credits_remaining) + Number(c.rows[0].paid_credits_remaining) } });
   } catch (e) {
