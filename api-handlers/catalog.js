@@ -193,6 +193,12 @@ module.exports = async function handler(req, res) {
   let countries = [], items = [], esimItems = [], hlrItems = [], rentalItems = [], dedicatedItems = [], proxyItems = [];
   const warnings = [];
 
+  // Kick off independent supplier requests before waiting for the OTP provider.
+  const rentalPromise=process.env.VOIDMOB_API_KEY?voidmob.getServices("us"):Promise.resolve(null);
+  const dedicatedPromise=process.env.VOIDMOB_API_KEY?voidmob.getDedicatedCountries():Promise.resolve(null);
+  const proxyPromise=process.env.PROXYCHEAP_API_KEY&&process.env.PROXYCHEAP_API_SECRET?mobileProxyRows():Promise.resolve(null);
+
+
   // FiveSIM is the customer-facing OTP catalogue and purchase supplier.
   try {
     countries = await fivesim.getCountries();
@@ -249,9 +255,6 @@ module.exports = async function handler(req, res) {
 
   // Start independent supplier catalogues concurrently. VoidMob rentals are
   // always requested for their supported US market, independent of OTP country.
-  const rentalPromise=process.env.VOIDMOB_API_KEY?voidmob.getServices("us"):Promise.resolve(null);
-  const dedicatedPromise=process.env.VOIDMOB_API_KEY?voidmob.getDedicatedCountries():Promise.resolve(null);
-  const proxyPromise=process.env.PROXYCHEAP_API_KEY&&process.env.PROXYCHEAP_API_SECRET?mobileProxyRows():Promise.resolve(null);
   const [rentalResult,dedicatedResult,proxyResult]=await Promise.allSettled([rentalPromise,dedicatedPromise,proxyPromise]);
 
   if(rentalResult.status==="fulfilled"&&Array.isArray(rentalResult.value)){
