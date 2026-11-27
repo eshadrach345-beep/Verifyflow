@@ -271,10 +271,11 @@ function testPersistedIntegrationGuards() {
     openproviderProbe.includes("mailboxProvisioningTested: false") &&
     openproviderProbe.includes("sendReceiveTested: false") &&
     openproviderProbe.includes("inventoryResponseShape") &&
+    openproviderProbe.includes("openprovider.normalizeDomainListPage(inventory)") &&
     openproviderProbe.includes("readyForCustomerCheckout: businessEmail.manualCheckoutConfigured()") &&
     openproviderProbe.includes("automaticProvisioningAttemptEnabled") &&
     openproviderProbe.includes("manualFulfilmentFallbackAvailable"),
-    "The admin Openprovider probe must show automatic-first readiness and the paid manual fallback without claiming send/receive proof.");
+    "The admin Openprovider probe must use the shared inventory parser, show automatic-first readiness and manual fallback, and never claim untested mail delivery.");
 }
 
 async function main() {
