@@ -110,7 +110,8 @@
 
   async function loadPrices() {
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 8000);
+    // NameSilo has a 12000ms upstream timeout; allow the response to reach the browser before aborting.
+    const timeout = window.setTimeout(() => controller.abort(), 15000);
     try {
       const response = await fetch("/api/domains/catalog", {
         cache: "default",
