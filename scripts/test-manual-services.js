@@ -1,6 +1,6 @@
 "use strict";
 
-const assert = require("node:assert/strict");
+const assert = require("node:assert/strict");\nconst fs = require("node:fs");
 const {
   listManualServices, getManualService, validateServiceDetails, validateManualServerOptions,
   MARGIN_MULTIPLIER, SERVER_MARGIN_MULTIPLIER
@@ -94,6 +94,10 @@ try {
   process.env.SQUAD_ENVIRONMENT = "LIVE";
   assert.equal(fulfilmentEnabledForOrder("manual", {}, process.env, "manual_service"), false,
     "VerifyFlow manual products must never be passed to automated supplier auto-buy.");
+  const fulfilmentSource = fs.readFileSync(require("node:path").join(__dirname, "../lib/fulfilment.js"), "utf8");
+  assert.ok(fulfilmentSource.includes('order.provider === "manual" || metadata.checkout.supplierPriceCents == null') &&
+    fulfilmentSource.includes('? null : Number(metadata.checkout.supplierPriceCents)'),
+    "Manual server benchmark prices must not be recorded as actual costs before the admin enters the real fulfilment cost.");
   console.log("VerifyFlow manual hosting, SSL, Linux VPS, Windows RDP, 2x pricing and server-option validation tests passed.");
 } finally {
   for (const [key, value] of Object.entries(envBefore)) {
