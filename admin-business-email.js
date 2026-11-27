@@ -126,5 +126,6 @@
     button.textContent = "Hide initial password";
   });
 
+  document.getElementById("refresh")?.addEventListener("click", loadQueue);
   loadQueue();
 })();
