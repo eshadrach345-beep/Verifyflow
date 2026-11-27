@@ -886,7 +886,8 @@ document.body.insertAdjacentHTML("beforeend", `
       quantity: smmQuantity,
       durationPrices: JSON.parse(button.dataset.durationPrices || "[]"),
       checkoutKey: key(),
-      serviceDetails: manualServiceDetails,\n      manualServerOptions,
+      serviceDetails: manualServiceDetails,
+      manualServerOptions,
       durationDays: Number(card?.querySelector("[data-rental-days]")?.value || 0),
       supportsVerificationMethods: button.dataset.herosmsMethods === "true",
       verificationType: "sms",
@@ -1153,7 +1154,10 @@ document.body.insertAdjacentHTML("beforeend", `
       payload.quantity = selected.quantity;
     }
     if (selected.productType === "hlr_lookup") payload.phoneNumbers = selected.phoneNumbers;
-    if (selected.productType === "manual_service") {\n      if (selected.manualServerOptions) payload.serverOptions = selected.manualServerOptions;\n      else payload.serviceDetails = selected.serviceDetails;\n    }
+    if (selected.productType === "manual_service") {
+      if (selected.manualServerOptions) payload.serverOptions = selected.manualServerOptions;
+      else payload.serviceDetails = selected.serviceDetails;
+    }
     if (selected.productType === "rdp_server") {
       payload.region = selected.region;
       payload.osTemplateId = selected.osTemplateId;
