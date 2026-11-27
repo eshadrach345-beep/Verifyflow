@@ -30,13 +30,16 @@ const fulfilment = fs.readFileSync("lib/fulfilment.js", "utf8");
 const proxyCatalog = fs.readFileSync("api-handlers/catalog.js", "utf8");
 
 const hostingPage = fs.readFileSync("hosting.html", "utf8");
+const manualServicesSource = fs.readFileSync("lib/manual-services.js", "utf8");
+const adminFulfilmentApi = fs.readFileSync("api-handlers/admin/fulfilment.js", "utf8");
+const adminFulfilmentUi = fs.readFileSync("admin-fulfilment.js", "utf8");
 const publicProxyCatalogue = fs.readFileSync("api-handlers/proxies/catalog.js", "utf8");
 const publicProxyQuote = fs.readFileSync("api-handlers/proxies/quote.js", "utf8");
 const accountPage = fs.readFileSync("account.html", "utf8");
 
 const categories = ["sms", "rentals", "dedicated", "esim", "hlr", "webphone", "marketing", "hosting"];
-assert.ok(!dashboard.includes('data-catalog-tab="rdp"') && !dashboard.includes('data-menu-category="rdp"'), "Unapproved Cloudzy RDP must not be exposed in customer navigation");
-assert.ok(checkout.includes('category === "rdp"') && checkout.includes('data-rdp-region') && checkout.includes('data-rdp-cycle'), "Cloudzy cards must configure region, OS and billing cycle through the unified server flow");
+assert.ok(!dashboard.includes('data-catalog-tab="rdp"') && !dashboard.includes('data-menu-category="rdp"'), "Retired Cloudzy RDP must not be exposed as a supplier category in customer navigation");
+assert.ok(checkout.includes("item.serverFamily") && checkout.includes("data-manual-os") && checkout.includes("data-manual-software") && checkout.includes("payload.serverOptions"), "VerifyFlow-managed VPS and RDP checkout must expose validated OS and software selectors without Cloudzy.");
 assert.ok(accountPage.includes("data-rdp-autorenew") && accountPage.includes("Next renewal"), "RDP orders must expose renewal date and auto-renew controls");
 
 // The homepage category links must land on the live catalogue filter.
@@ -156,7 +159,8 @@ assert.ok(checkout.includes("data-proxy-duration") && checkout.includes("data-pr
   checkout.includes("data-proxy-quantity") && checkout.includes("data-proxy-months") &&
   checkout.includes("Checking live proxy price…") && checkout.includes("data-proxy-country") &&
   checkout.includes("data-proxy-region") && checkout.includes("data-proxy-city") &&
-  checkout.includes("data-proxy-isp"),
+  checkout.includes("data-proxy-isp") &&
+  checkout.includes('fetch("/api/proxies/quote"') && checkout.includes("buy.disabled=item.orderingEnabled!==true"),
   "Proxy checkout must support traffic, IP quantity, rental period, supplier location choices and live repricing");
 assert.ok(dashboard.includes('plan=>String(Number(plan.dataGb))+"|"+String(Number(plan.durationDays))+"|"+String(plan.period||"")') &&
   dashboard.includes(':plan=>String(Number(plan.durationDays))+"|"+String(plan.period||"")+"|"+String(plan.planName||plan.id||"")') &&
@@ -324,17 +328,28 @@ assert.ok(domainsHtml.includes('id="vf-domain-extension"') &&
   domainsPage.includes('data-domain-extension') && domainsPage.includes('extensions.join(",")') &&
   domainsPage.includes("Suggest popular") && domainsPage.includes("Choose an available domain") &&
   domainSearch.includes("validName") && domainSearch.includes('namesilo.checkAvailability(candidates.map(item => item.domain).join(","))') &&
-  domainSearch.includes('const popular = [".com", ".net", ".org"'),
-  "Domain search must let customers select any listed extension and batch-check popular extensions when they enter only a name.");
+  domainSearch.includes('const popular = [".com", ".net", ".org"') &&
+  domainsHtml.includes('<option value=".com">.com</option>') &&
+  domainsHtml.includes('<option value=".ai">.ai</option>'),
+  "Domain search must show popular extensions immediately, allow customers to select any catalogued extension, and batch-check bare-name suggestions.");
 assert.ok(dashboard.includes('data-catalog-tab="hosting"') && dashboard.includes('data-nav-category="hosting"') &&
   dashboard.includes('data-menu-category="hosting"') && dashboard.includes("catalog-hosting"),
   "VerifyFlow hosting and SSL must be visible as a customer-selectable catalogue category.");
 assert.ok(checkout.includes('type: "manual_service"') && checkout.includes("data-manual-service-details") &&
   orderCreate.includes('productType === "manual_service"') && fulfilment.includes('provider === "manual"'),
   "Paid hosting and SSL orders must use server-side quotes and the manual fulfilment queue.");
-assert.ok(checkout.includes("renderCloudzyAppChoices") && checkout.includes("data-cloudzy-app-list") &&
-  checkout.includes("vf-cloudzy-app-group") && dashboard.includes("vf-cloudzy-app-list"),
-  "Cloudzy One-Click Apps must have a searchable category-grouped picker.");
+assert.ok(["linux_vps_s","linux_vps_m","linux_vps_l","windows_rdp_s","windows_rdp_m","windows_rdp_l"].every(id =>
+  hostingPage.includes("selectProduct=" + id)),
+  "Every Linux VPS and Windows RDP plan must link directly to its matching selectable dashboard product.");
+assert.ok(!hostingPage.includes("/support.html") && hostingPage.includes("CentOS Stream 10") &&
+  hostingPage.includes("Ubuntu 24.04") && hostingPage.includes("Windows Server 2025"),
+  "VPS/RDP plan links must not point to a missing support page and must describe the supported OS families.");
+assert.ok(manualServicesSource.includes("SERVER_MARGIN_MULTIPLIER = 2.00") &&
+  manualServicesSource.includes("validateManualServerOptions") &&
+  orderCreate.includes("validateManualServerOptions") &&
+  adminFulfilmentApi.includes("actualCostMinor") &&
+  adminFulfilmentUi.includes("reference"),
+  "Manual VPS/RDP plans must apply 100% markup, validate OS/software server-side and capture actual fulfilment cost.");
 assert.ok(dashboard.includes("grid-template-columns:minmax(0,1fr)!important") &&
   dashboard.includes("catalog-item-detail{") && dashboard.includes("max-height:none!important"),
   "Mobile catalogue cards must show full product descriptions and selectable controls in a single readable column.");
