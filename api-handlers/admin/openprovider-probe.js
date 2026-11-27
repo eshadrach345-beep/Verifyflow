@@ -44,6 +44,23 @@ function describeInventory(data, normalized) {
   };
 }
 
+function providerErrorDetails(error) {
+  const providerHttpStatus = Number(error?.providerHttpStatus);
+  const hasProviderCode = error?.providerCode !== null &&
+    error?.providerCode !== undefined && String(error.providerCode).trim() !== "";
+  const providerCode = hasProviderCode ? Number(error.providerCode) : NaN;
+  const message = String(error?.providerDescription || error?.message || "")
+    .replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim();
+  return {
+    error: String(error?.code || "OPENPROVIDER_PROBE_FAILED"),
+    providerHttpStatus: Number.isInteger(providerHttpStatus) && providerHttpStatus >= 100 && providerHttpStatus <= 599
+      ? providerHttpStatus : null,
+    providerCode: Number.isFinite(providerCode) ? providerCode : null,
+    providerMessage: message ? message.slice(0, 240) : null,
+    providerResponseReceived: Boolean(error?.responseReceived)
+  };
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store, private");
   if (req.method !== "GET") {
@@ -62,20 +79,54 @@ module.exports = async function handler(req, res) {
     await openprovider.authenticate();
     authenticated = true;
 
-    const [inventory, webmail] = await Promise.all([
+    const [inventoryResult, statisticsResult, webmail] = await Promise.all([
       openprovider.request("GET", "mailcow/domains/list", {
         query: { limit: 1, offset: 0 }
-      }),
+      }).then(data => ({ ok: true, data }), error => ({ ok: false, error })),
+      openprovider.request("GET", "mailcow/statistics")
+        .then(data => ({ ok: true, data }), error => ({ ok: false, error })),
       probeBrandedWebmail()
     ]);
+    const apiBasePath = openprovider.baseUrl().pathname.replace(/\/+$/, "");
+    if (!inventoryResult.ok) {
+      const inventoryError = providerErrorDetails(inventoryResult.error);
+      const statisticsError = statisticsResult.ok ? null : providerErrorDetails(statisticsResult.error);
+      console.error("[admin/openprovider-probe]", JSON.stringify({
+        ...inventoryError,
+        statisticsReadable: statisticsResult.ok,
+        apiBasePath
+      }));
+      return sendJson(res, 503, {
+        ok: false,
+        authenticated,
+        inventoryReadable: false,
+        statisticsReadable: statisticsResult.ok,
+        apiBasePath,
+        ...inventoryError,
+        statisticsError,
+        webmailHttpsReachable: webmail.reachable,
+        webmailHttpStatus: webmail.status,
+        webmailUrlConfigured: webmail.configured,
+        automaticProvisioningAttemptEnabled: businessEmail.fulfilmentConfigured(),
+        readyForAutomaticProvisioning: false,
+        readyForCustomerCheckout: businessEmail.manualCheckoutConfigured(),
+        manualFulfilmentFallbackAvailable: businessEmail.manualCheckoutConfigured(),
+        note: "Authentication succeeded, but Openprovider Mailcow inventory could not be verified. The read-only statistics endpoint was checked separately to isolate endpoint or permission problems. No supplier purchase, mailbox creation, order, or DNS changes were made."
+      });
+    }
+    const inventory = inventoryResult.data;
     const normalizedInventory = openprovider.normalizeDomainListPage(inventory);
+    const statisticsError = statisticsResult.ok ? null : providerErrorDetails(statisticsResult.error);
     const liveTestConfirmed = businessEmail.liveTestConfirmed();
     return sendJson(res, 200, {
       ok: true,
       authenticated,
+      apiBasePath,
       inventoryReadable: true,
       inventoryResponseShape: describeInventory(inventory, normalizedInventory),
       sampleCount: normalizedInventory.results.length,
+      statisticsReadable: statisticsResult.ok,
+      statisticsError,
       webmailHttpsReachable: webmail.reachable,
       webmailHttpStatus: webmail.status,
       webmailUrlConfigured: webmail.configured,
@@ -89,17 +140,22 @@ module.exports = async function handler(req, res) {
       manualFulfilmentFallbackAvailable: businessEmail.manualCheckoutConfigured(),
       mailboxProvisioningTested: false,
       sendReceiveTested: false,
-      note: "Read-only Openprovider authentication, Mailcow inventory, NameSilo DNS-automation configuration and branded webmail HTTPS probe. Automatic Openprovider mailbox provisioning is attempted first when supplier and webmail configuration is ready. If NameSilo DNS automation is not configured or a DNS conflict occurs, the paid order remains available in the admin manual-fulfilment queue with the required DNS records. The live mailbox and send/receive test is still unconfirmed. No supplier purchase, mailbox creation, order, or DNS changes were made by this probe."
+      note: "Read-only Openprovider authentication, Mailcow domain inventory and statistics, NameSilo DNS-automation configuration and branded webmail HTTPS probe. Automatic Openprovider mailbox provisioning is attempted first when supplier and webmail configuration is ready. If NameSilo DNS automation is not configured or a DNS conflict occurs, the paid order remains available in the admin manual-fulfilment queue with the required DNS records. The live mailbox and send/receive test is still unconfirmed. No supplier purchase, mailbox creation, order, or DNS changes were made by this probe."
     });
   } catch (error) {
-    console.error("[admin/openprovider-probe]", error.code || "OPENPROVIDER_PROBE_FAILED");
+    const details = providerErrorDetails(error);
+    const apiBasePath = (() => {
+      try { return openprovider.baseUrl().pathname.replace(/\/+$/, ""); }
+      catch { return null; }
+    })();
+    console.error("[admin/openprovider-probe]", JSON.stringify({ ...details, apiBasePath }));
     return sendJson(res, 503, {
       ok: false,
       authenticated,
-      error: error.code || "OPENPROVIDER_PROBE_FAILED",
-      providerCode: Number.isFinite(Number(error.providerCode)) ? Number(error.providerCode) : null,
+      apiBasePath,
+      ...details,
       note: authenticated
-        ? "Openprovider authentication succeeded, but the Mailcow inventory request failed. No supplier purchase or mailbox provisioning was attempted."
+        ? "Openprovider authentication succeeded, but a read-only Mailcow request failed. No supplier purchase or mailbox provisioning was attempted."
         : "Openprovider authentication could not be confirmed. No supplier purchase or mailbox provisioning was attempted."
     });
   }

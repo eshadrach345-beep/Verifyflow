@@ -6,6 +6,7 @@ const path = require("node:path");
 const { fulfilmentEnabledForOrder, enqueuePaidOrder } = require("../lib/fulfilment");
 const businessEmail = require("../lib/business-email");
 const namesilo = require("../lib/namesilo");
+const openprovider = require("../lib/openprovider");
 
 const liveEnv = {
   SQUAD_ENVIRONMENT: "LIVE",
@@ -53,6 +54,58 @@ function testFulfilmentGate() {
   assert.equal(fulfilmentEnabledForOrder("openprovider", { noFulfilment: true }, liveEnv, "business_email"), false);
   assert.equal(fulfilmentEnabledForOrder("openprovider", {}, { ...liveEnv, OPENPROVIDER_MAILBOX_RETAIL_PRICE_MINOR: "" }, "business_email"), false);
   assert.equal(fulfilmentEnabledForOrder("openprovider", {}, { ...liveEnv, SQUAD_ENVIRONMENT: "SANDBOX" }, "business_email"), false);
+}
+
+
+async function testOpenproviderApiErrorDiagnostics() {
+  const keys = ["OPENPROVIDER_API_URL", "OPENPROVIDER_USERNAME", "OPENPROVIDER_PASSWORD", "OPENPROVIDER_RESELLER_HANDLE"];
+  const previous = new Map(keys.map(key => [key, process.env[key]]));
+  const previousFetch = global.fetch;
+  let calls = 0;
+  try {
+    for (const [key, value] of Object.entries(liveEnv)) {
+      if (keys.includes(key)) process.env[key] = value;
+    }
+    openprovider.clearTokenCache();
+    global.fetch = async (url, options = {}) => {
+      calls += 1;
+      if (String(url).endsWith("/auth/login")) {
+        return new Response(JSON.stringify({
+          code: 0,
+          data: { token: "test-openprovider-token", expires_at: "2030-01-01T00:00:00Z" },
+          desc: ""
+        }), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+      assert.equal(String(url), "https://api.openprovider.eu/v1/mailcow/domains/list?limit=1&offset=0");
+      assert.equal(options.method, "GET");
+      assert.match(options.headers.Authorization, /^Bearer /);
+      return new Response(JSON.stringify({
+        code: 2401,
+        data: null,
+        desc: "Mailcow inventory permission denied"
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    };
+    await assert.rejects(
+      openprovider.request("GET", "mailcow/domains/list", { query: { limit: 1, offset: 0 } }),
+      error => {
+        assert.equal(error.code, "OPENPROVIDER_API_ERROR");
+        assert.equal(error.providerHttpStatus, 200);
+        assert.equal(error.providerCode, 2401);
+        assert.equal(error.providerDescription, "Mailcow inventory permission denied");
+        assert.equal(error.responseReceived, true);
+        return true;
+      }
+    );
+    assert.equal(calls, 2, "a read-only API error should retain diagnostic details after one authentication call");
+  } finally {
+    global.fetch = previousFetch;
+    openprovider.clearTokenCache();
+    for (const key of keys) {
+      const value = previous.get(key);
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
 }
 
 function testOpenproviderSeatOrderResponses() {
@@ -302,7 +355,11 @@ function testPersistedIntegrationGuards() {
     openproviderProbe.includes("openprovider.normalizeDomainListPage(inventory)") &&
     openproviderProbe.includes("readyForCustomerCheckout: businessEmail.manualCheckoutConfigured()") &&
     openproviderProbe.includes("automaticProvisioningAttemptEnabled") &&
-    openproviderProbe.includes("manualFulfilmentFallbackAvailable"),
+    openproviderProbe.includes("manualFulfilmentFallbackAvailable") &&
+    openproviderProbe.includes("providerHttpStatus") &&
+    openproviderProbe.includes("providerMessage") &&
+    openproviderProbe.includes("statisticsReadable") &&
+    openproviderProbe.includes("apiBasePath"),
     "The admin Openprovider probe must use the shared inventory parser, show automatic-first readiness and manual fallback, and never claim untested mail delivery.");
 }
 
@@ -314,6 +371,7 @@ async function main() {
   testDkimNormalization();
   await testOpenproviderQueueIsIdempotent();
   testOpenproviderSeatOrderResponses();
+  await testOpenproviderApiErrorDiagnostics();
   await testNameSiloDnsHelpers();
   testPersistedIntegrationGuards();
   console.log("Business Email integration safety tests passed (external payment gate, provider routing, idempotent queue, DKIM, DNS, and duplicate mailbox protection).");
