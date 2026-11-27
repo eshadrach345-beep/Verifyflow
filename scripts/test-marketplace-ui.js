@@ -341,9 +341,10 @@ assert.ok(dashboard.includes('data-catalog-tab="hosting"') && dashboard.includes
 assert.ok(checkout.includes('type: "manual_service"') && checkout.includes("data-manual-service-details") &&
   orderCreate.includes('productType === "manual_service"') && fulfilment.includes('provider === "manual"'),
   "Paid hosting and SSL orders must use server-side quotes and the manual fulfilment queue.");
-assert.ok(["linux_vps_s","linux_vps_m","linux_vps_l","windows_rdp_s","windows_rdp_m","windows_rdp_l"].every(id =>
+assert.ok(["linux_vps_s","linux_vps_m","linux_vps_l","windows_rdp_budget","windows_rdp_s","windows_rdp_m","windows_rdp_l"].every(id =>
   hostingPage.includes("selectProduct=" + id)),
   "Every Linux VPS and Windows RDP plan must link directly to its matching selectable dashboard product.");
+assert.ok(hostingPage.includes("Budget Windows RDP") && hostingPage.includes("$8.00") && hostingPage.includes("selectProduct=windows_rdp_budget"), "The $8 budget RDP plan must be visible and selectable on the hosting page.");
 assert.ok(!hostingPage.includes("/support.html") && hostingPage.includes("CentOS Stream 10") &&
   hostingPage.includes("Ubuntu 24.04") && hostingPage.includes("Windows Server 2025"),
   "VPS/RDP plan links must not point to a missing support page and must describe the supported OS families.");
