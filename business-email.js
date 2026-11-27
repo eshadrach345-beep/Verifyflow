@@ -304,7 +304,8 @@
   applyDomainMode();
   renderMailboxes();
   checkoutButton.addEventListener("click", async () => {
-    if (!overview?.priceConfigured || !overview?.checkoutConfigured || !domainSelect.value || checkoutButton.disabled) return;
+    const domain = selectedDomain();
+    if (!overview?.priceConfigured || !overview?.checkoutConfigured || !domain || checkoutButton.disabled) return;
     const boxes = [...mailboxesEl.querySelectorAll(".vf-mail-mailbox")].map(row => ({
       prefix: row.querySelector("[data-prefix]").value.trim(),
       displayName: row.querySelector("[data-name]").value.trim(),
@@ -341,7 +342,9 @@
         body: JSON.stringify({
           productType: "business_email",
           provider: "openprovider",
-          domain: domainSelect.value,
+          domain,
+          domainVerificationToken: domainTypeSelect.value === "external" ? externalVerifiedToken : "",
+          authorizeNameSiloDns: domainTypeSelect.value === "registered" && authorizeDnsInput.checked,
           mailboxes: boxes,
           paymentMethod: "wallet",
           billingCountry: country,
