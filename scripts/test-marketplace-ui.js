@@ -161,7 +161,7 @@ assert.ok(checkout.includes("data-proxy-duration") && checkout.includes("data-pr
 assert.ok(dashboard.includes('plan=>String(Number(plan.dataGb))+"|"+String(Number(plan.durationDays))+"|"+String(plan.period||"")') &&
   dashboard.includes(':plan=>String(Number(plan.durationDays))+"|"+String(plan.period||"")+"|"+String(plan.planName||plan.id||"")') &&
   dashboard.includes("shortest term for this data allowance") &&
-  checkout.includes("option.discountBasis"),
+  checkout.includes("option.discountBasis") && checkout.includes(" · Save "),
   "Shared proxy options must retain every real GB-and-duration combination and explain the correct discount comparison");
 assert.ok(accountPage.includes('welcomeToastTimer=window.setTimeout') &&
   accountPage.includes('},5000);') && accountPage.includes('toast.hidden=true;'),
