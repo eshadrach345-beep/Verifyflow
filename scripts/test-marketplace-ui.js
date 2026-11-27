@@ -333,8 +333,9 @@ assert.ok(domainsHtml.includes('id="vf-domain-extension"') &&
   domainsHtml.includes('<option value=".ai">.ai</option>'),
   "Domain search must show popular extensions immediately, allow customers to select any catalogued extension, and batch-check bare-name suggestions.");
 assert.ok(dashboard.includes('data-catalog-tab="hosting"') && dashboard.includes('data-nav-category="hosting"') &&
-  dashboard.includes('data-menu-category="hosting"') && dashboard.includes("catalog-hosting"),
-  "VerifyFlow hosting and SSL must be visible as a customer-selectable catalogue category.");
+  dashboard.includes('data-menu-category="hosting"') && dashboard.includes("catalog-hosting") &&
+  dashboard.includes("VPS, RDP, Hosting &amp; SSL") && dashboard.includes('description+(specifications?" · "+specifications:"")'),
+  "VerifyFlow hosting, VPS and RDP must be visible as a customer-selectable catalogue category with descriptive plan text.");
 assert.ok(checkout.includes('type: "manual_service"') && checkout.includes("data-manual-service-details") &&
   orderCreate.includes('productType === "manual_service"') && fulfilment.includes('provider === "manual"'),
   "Paid hosting and SSL orders must use server-side quotes and the manual fulfilment queue.");
