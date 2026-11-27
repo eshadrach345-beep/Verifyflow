@@ -7,6 +7,7 @@ assert.equal(builder.PLANS.business.priceMinor, 3000);
 assert.equal(builder.PLANS.business.monthlyCredits, 2500);
 assert.equal(builder.FREE_CREDITS, 25);
 assert.equal(builder.WEBSITE_GENERATION_COST, 20);
+assert.equal(builder.SECTION_REWRITE_COST, 3);
 assert.equal(builder.slugify("Café & Co."), "cafe-co");
 assert.equal(builder.safeUrl("javascript:alert(1)"), "");
 assert.equal(builder.safeUrl("https://example.com"), "https://example.com");
