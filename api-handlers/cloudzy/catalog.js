@@ -14,7 +14,7 @@ module.exports=async function handler(req,res){
     const orderingEnabled=process.env.VERIFYFLOW_CLOUDZY_ENABLED==="true"&&String(process.env.SQUAD_ENVIRONMENT||"").toUpperCase()==="LIVE"&&process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED==="true"&&process.env.CLOUDZY_FULFILMENT_ENABLED==="true"&&process.env.CLOUDZY_AUTOBUY_CONFIRMED==="true"&&process.env.CLOUDZY_RENEWAL_MANAGEMENT_CONFIRMED==="true"&&Boolean(process.env.CRON_SECRET);
     const items=catalog.plans.map(plan=>({
       id:sealCatalogProductToken({provider:"cloudzy",productType:"rdp_server",productId:plan.id,country:"us",productName:plan.name}),
-      title:plan.name,name:plan.name,slug:plan.slug,instanceType:plan.instanceType,cpuCores:plan.cpuCores,
+      title:[plan.name,plan.cpuCores?plan.cpuCores+" vCPU":null,plan.memoryMb?Math.round(plan.memoryMb/1024)+" GB RAM":null,plan.diskGb?plan.diskGb+" GB SSD":null].filter(Boolean).join(" · "),name:plan.name,description:"Virtual private server with "+[plan.cpuCores?plan.cpuCores+" vCPU":null,plan.memoryMb?Math.round(plan.memoryMb/1024)+" GB RAM":null,plan.diskGb?plan.diskGb+" GB SSD":null,plan.bandwidthTb?plan.bandwidthTb+" TB bandwidth":null].filter(Boolean).join(", ")+". Choose a region and operating system at checkout.",slug:plan.slug,instanceType:plan.instanceType,cpuCores:plan.cpuCores,
       memoryMb:plan.memoryMb,diskGb:plan.diskGb,bandwidthTb:plan.bandwidthTb,
       priceCents:Math.ceil(plan.priceCents*1.80-1e-9),currency:plan.currency,available:plan.inStock,
       orderingEnabled:orderingEnabled&&plan.inStock,regions:catalog.regions,osTemplates:plan.osTemplates,
