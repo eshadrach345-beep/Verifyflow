@@ -3,7 +3,7 @@
   if (document.getElementById("vf-panel-nav")) return;
   const links = [
     { key: "home", label: "Home", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>', href: "/dashboard.html" },
-    { key: "esim", label: "eSIM", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M9 6h6M9 10h6M9 14h2m2 0h2M10 18h4"/></svg>', href: "/dashboard.html?category=esim#catalogue" },
+    { key: "domains", label: "Domains", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>', href: "/domains.html" },
     { key: "otp", label: "OTP", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 12h.01M12 12h.01M17 12h.01"/></svg>', href: "/dashboard.html?category=sms#catalogue" },
     { key: "topup", label: "Top up", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M7 15h4"/></svg>', href: "/account.html#panel-wallet" }
   ];
@@ -11,7 +11,7 @@
   const category = new URLSearchParams(location.search).get("category") || "";
   const active = (path === "/" || (path.endsWith("dashboard.html") && !category)) ? "home" :
     path.endsWith("account.html") && location.hash.includes("wallet") ? "topup" :
-    category === "esim" ? "esim" : category === "sms" ? "otp" : "";
+    path.endsWith("domains.html") ? "domains" : category === "sms" ? "otp" : "";
   const nav = document.createElement("nav");
   nav.id = "vf-panel-nav";
   nav.className = "vf-panel-nav";
@@ -35,11 +35,14 @@
   more.setAttribute("aria-label", "More VerifyFlow services");
   more.innerHTML = '<strong>More services & account</strong>' +
     '<a href="/dashboard.html#catalogue"><span>▦</span>All products</a>' +
+    '<a href="/dashboard.html?category=rentals#catalogue"><span>◉</span>Number rentals</a>' +
+    '<a href="/dashboard.html?category=dedicated#catalogue"><span>▣</span>Dedicated numbers</a>' +
     '<a href="/dashboard.html?category=hlr#catalogue"><span>⌕</span>HLR lookup</a>' +
     '<a href="/dashboard.html?category=proxies#catalogue"><span>◎</span>Mobile proxies</a>' +
     '<a href="/dashboard.html?category=marketing#catalogue"><span>✦</span>Social Media</a>' +
     '<a href="/domains.html"><span>⌘</span>Domain names</a>' +
-    '<a href="/hosting.html"><span>▤</span>Hosting &amp; business tools</a>' +
+    '<a href="/hosting.html#vf-web-hosting-section"><span>▤</span>Web hosting</a>' +
+    '<a href="/hosting.html#vf-vps-section"><span>▣</span>VPS servers</a>' +
     '<a href="/account.html"><span>◉</span>My account & orders</a>' +
     '<a href="/account.html#panel-wallet"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M7 15h4"/></svg></span>Wallet activity</a>' +
     '<a href="/faq.html"><span>?</span>Help & support</a>';
