@@ -1,7 +1,6 @@
 "use strict";
 const { randomBytes } = require("node:crypto");
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
-const { getCheckoutAmount } = require("../../lib/checkout-currency");
 const { initiateSquadPayment } = require("../../lib/squad");
 const { createInvoice } = require("../../lib/nowpayments");
 const { enforceAuthRateLimit, pruneExpiredRateLimits } = require("../../lib/rate-limit");
@@ -39,19 +38,8 @@ module.exports = async function handler(req,res) {
     const walletAmountMinor=Number(body.amountUsdCents);
     if(!Number.isSafeInteger(walletAmountMinor)||walletAmountMinor<500||walletAmountMinor>100000)
       return sendJson(res,400,{ok:false,error:"Wallet funding must be between $5 and $1,000 per deposit."});
-    let checkout={currency:"USD",amountMinor:walletAmountMinor};
-    if(paymentMethod==="squad"){
-      const selectedCountryCode=String(body.countryCode||"").trim().toUpperCase();
-      const profile=selectedCountryCode ? null : await getCustomerBillingProfile(user.id);
-      const countryCode=selectedCountryCode || String(profile?.country_code||"").trim().toUpperCase();
-      if(!/^[A-Z]{2}$/.test(countryCode)){
-        const error=new Error("Choose the country you are paying from.");
-        error.code="CHECKOUT_BILLING_COUNTRY_REQUIRED";
-        throw error;
-      }
-      const billingCountry=countryCode==="NG"?"Nigeria":countryCode;
-      checkout=getCheckoutAmount(walletAmountMinor,billingCountry);
-    }
+    // Squad wallet deposits are always charged in USD. Country is billing context only.
+    const checkout={currency:"USD",amountMinor:walletAmountMinor,usdAmountMinor:walletAmountMinor};
     const paymentReference="VFWALLET_"+randomBytes(12).toString("hex").toUpperCase();
     const base=(process.env.PUBLIC_APP_URL||"https://verifyflow.us.ci").replace(/\/+$/,"");
     const callbackUrl=base+"/payment-return.html?paymentReference="+encodeURIComponent(paymentReference);
@@ -83,7 +71,6 @@ module.exports = async function handler(req,res) {
   }catch(error){
     console.error("[wallet/deposit]",error.code||error.message);
     const messages={
-      CHECKOUT_BILLING_COUNTRY_REQUIRED:"Choose the country you are paying from in the wallet funding form.",
       SQUAD_CONFIG_MISSING:"Squad payment credentials are not configured in Vercel."
     };
     return sendJson(res,503,{ok:false,error:messages[error.code]||"Wallet funding is temporarily unavailable."});
