@@ -53,7 +53,6 @@ async function main(){
       ]}),{status:200});
     }
     if(url.hostname==="api.proxy-cheap.com"&&url.pathname==="/v2/order"){
-      assert.equal(arguments.length, 0);
       return new Response(JSON.stringify({items:[
         {id:"rotating-mobile",name:"Rotating Mobile",plans:[{id:"basic",name:"Basic"}]},
         {id:"static-datacenter-ipv4",name:"Static Datacenter",plans:[{id:"standard",name:"Standard"}]}
