@@ -100,7 +100,9 @@
     input.value = base;
     extensionSelect.value = choice.dataset.domainExtension || "";
     input.focus();
-    status.textContent = "Selected " + extensionSelect.value + ". Enter a name and search.";
+    status.textContent = "Selected " + extensionSelect.value + ".";
+    if (input.value.trim()) form.requestSubmit();
+    else input.focus();
   });
   function updateRenewEstimate() {
     const domain = String(renewDomainInput.value || "").trim().toLowerCase();
