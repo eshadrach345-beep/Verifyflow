@@ -71,11 +71,17 @@
           !manualOrder && ["paid", "processing"].includes(job.order_status) && job.fulfilment_status === "unknown" && job.supplier === "voidmob" ? "retry_unknown" : null;
         const fundingIssue = /insufficient|balance|funds|deposit/i.test(String(job.last_error_code || "") + " " + String(job.last_error_message || ""));
         const actionLabel = action === "complete_manual" ? "Complete manually" : action === "retry_unknown" ? "Reconcile safely" : fundingIssue ? "Retry after funding" : "Submit";
+        const costLabel = job.supplier_cost_minor != null
+          ? money(job.supplier_cost_minor, job.supplier_currency) + " · actual"
+          : job.quoted_supplier_cost_minor != null
+            ? money(job.quoted_supplier_cost_minor, "USD") + " · reference"
+            : "—";
+        const retailLabel = job.retail_price_minor == null ? "" : " · retail " + money(job.retail_price_minor, "USD");
         return '<tr><td><b>' + esc(job.order_number) + '</b></td>' +
           '<td>' + esc(job.product_name) + '<br><span class="muted">' + esc(job.product_type) + ' · ' + esc(job.supplier === "manual" ? "VerifyFlow manual" : job.supplier || "supplier") + '</span>' + (job.service_details ? '<br><small class="muted">Customer setup: ' + esc(job.service_details) + '</small>' : '') + '</td>' +
           '<td><span class="status ' + esc(job.fulfilment_status) + '">' + esc(job.fulfilment_status) + '</span></td>' +
           '<td>' + esc(job.supplier_status || "—") + '</td>' +
-          '<td>' + (job.supplier_cost_minor == null ? "—" : esc(money(job.supplier_cost_minor, job.supplier_currency))) + '</td>' +
+          '<td>' + esc(costLabel) + '<small class="muted">' + esc(retailLabel) + '</small></td>' +
           '<td>' + esc(job.fulfilment_status === "pending" && job.supplier !== "manual" ? fundingGuidance(job.supplier) : "—") + '</td>' +
           '<td>' + esc(job.last_error_message || job.last_error_code || "—") + '</td>' +
           '<td>' + (action ? '<button class="admin-btn" type="button" data-submit-order="' + esc(job.order_id) + '" data-submit-action="' + esc(action) + '">' + esc(actionLabel) + '</button>' : "—") + '</td></tr>';
@@ -88,13 +94,27 @@
     const button = event.target.closest("[data-submit-order]");
     if (!button) return;
     let deliveryNote = "";
+    let actualCostMinor = null;
     if (button.dataset.submitAction === "complete_manual") {
-      deliveryNote = window.prompt("Enter the hosting or SSL delivery details that should appear in the customer's order:");
+      deliveryNote = window.prompt("Enter the VPS, RDP, hosting or SSL delivery details that should appear in the customer's order:");
       if (deliveryNote === null) return;
       deliveryNote = deliveryNote.trim();
       if (deliveryNote.length < 4) {
         document.getElementById("message").textContent = "Enter at least four characters of delivery details before completing this order.";
         return;
+      }
+      const actualCost = window.prompt("Actual amount paid to fulfil this order in USD (e.g. 24.00). Leave blank to keep the reference cost for profit reporting:");
+      if (actualCost === null) return;
+      if (actualCost.trim() !== "") {
+        if (!/^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$/.test(actualCost.trim())) {
+          document.getElementById("message").textContent = "Enter the actual cost as a USD amount with up to two decimal places, or leave it blank.";
+          return;
+        }
+        actualCostMinor = Math.round(Number(actualCost.trim()) * 100);
+        if (!Number.isSafeInteger(actualCostMinor)) {
+          document.getElementById("message").textContent = "The actual fulfilment cost is too large.";
+          return;
+        }
       }
     }
     button.disabled = true;
@@ -103,7 +123,7 @@
       const response = await fetch("/api/admin/fulfilment", {
         method: "POST", credentials: "same-origin",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ orderId: button.dataset.submitOrder, action: button.dataset.submitAction || "submit", ...(deliveryNote ? { deliveryNote } : {}) })
+        body: JSON.stringify({ orderId: button.dataset.submitOrder, action: button.dataset.submitAction || "submit", ...(deliveryNote ? { deliveryNote } : {}), ...(actualCostMinor != null ? { actualCostMinor } : {}) })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || "The supplier request could not be submitted.");
