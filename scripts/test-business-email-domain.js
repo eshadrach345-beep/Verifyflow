@@ -17,6 +17,9 @@ async function main() {
   assert.equal(domainTools.normalizeDomain("bücher.de"), "xn--bcher-kva.de");
   assert.throws(() => domainTools.normalizeDomain("not a domain"),
     error => error.code === "BUSINESS_EMAIL_INVALID_DOMAIN");
+  const longDomain = ["a".repeat(63), "b".repeat(63), "c".repeat(63), "d".repeat(57), "com"].join(".");
+  assert.throws(() => domainTools.createVerificationChallenge({ userId: "customer-1", domain: longDomain, key: businessEmail.domainVerificationKey() }),
+    error => error.code === "BUSINESS_EMAIL_DOMAIN_TOO_LONG_FOR_VERIFICATION");
 
   const key = businessEmail.domainVerificationKey();
   const now = 1_700_000_000_000;
@@ -30,6 +33,7 @@ async function main() {
   assert.equal(challenge.recordName, "_verifyflow-business-email.example.com");
   assert.equal(challenge.recordType, "TXT");
   assert.ok(challenge.recordValue.startsWith("verifyflow-verification="));
+  assert.ok(challenge.token.length < 255, "DNS verification TXT payload should fit within one DNS TXT character-string");
   assert.equal(domainTools.validateVerificationToken({
     userId: "customer-1", domain: "example.com", token: challenge.token, key, now
   }), true);
