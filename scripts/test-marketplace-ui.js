@@ -154,11 +154,11 @@ assert.ok(checkout.includes("proxyOptions.length > 0"), "Proxy package and valid
 assert.ok(dashboard.includes(".catalog-compact.catalog-proxies .catalog-art-icon") && dashboard.includes(".catalog-compact.catalog-proxies .catalog-brand-logo"), "Mobile proxy logo must stay compact in the icon-first storefront");
 assert.ok(checkout.includes("data-proxy-duration") && checkout.includes("data-proxy-traffic") &&
   checkout.includes("data-proxy-quantity") && checkout.includes("data-proxy-months") &&
-  checkout.includes("Checking live proxy price") && checkout.includes("data-proxy-country") &&
+  checkout.includes("Checking live proxy price…") && checkout.includes("data-proxy-country") &&
   checkout.includes("data-proxy-region") && checkout.includes("data-proxy-city") &&
   checkout.includes("data-proxy-isp"),
   "Proxy checkout must support traffic, IP quantity, rental period, supplier location choices and live repricing");
-assert.ok(dashboard.includes('plan=>String(Number(plan.dataGb))+"|"+String(Number(plan.durationDays))') &&
+assert.ok(dashboard.includes('plan=>String(Number(plan.dataGb))+"|"+String(Number(plan.durationDays))+"|"+String(plan.period||"")') &&
   dashboard.includes("shortest term for this data allowance") &&
   checkout.includes("option.discountBasis"),
   "Shared proxy options must retain every real GB-and-duration combination and explain the correct discount comparison");
@@ -320,9 +320,9 @@ assert.ok(domainsPage.includes("VerifyFlow registration price:") && domainsPage.
   domainsPage.includes("retailRegistrationUsd"),
   "Domain search must show the VerifyFlow retail registration price and clearly explain when checkout is paused.");
 assert.ok(domainsPage.includes('id="vf-domain-extension"') &&
-  domainsPage.includes('data-domain-extension') && domainsPage.includes("extensions.join(",")") &&
+  domainsPage.includes('data-domain-extension') && domainsPage.includes('extensions.join(",")') &&
   domainsPage.includes("Suggest popular") && domainsPage.includes("Choose an available domain") &&
-  domainSearch.includes("validName") && domainSearch.includes("namesilo.checkAvailability(candidates.map(item => item.domain).join(","))") &&
+  domainSearch.includes("validName") && domainSearch.includes('namesilo.checkAvailability(candidates.map(item => item.domain).join(","))') &&
   domainSearch.includes('const popular = [".com", ".net", ".org"'),
   "Domain search must let customers select any listed extension and batch-check popular extensions when they enter only a name.");
 assert.ok(dashboard.includes('data-catalog-tab="hosting"') && dashboard.includes('data-nav-category="hosting"') &&
