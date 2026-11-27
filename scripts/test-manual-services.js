@@ -101,6 +101,8 @@ try {
     assert.ok(plan.softwareChoices.some(choice => choice.id === "iis"));
   }
 
+  const windowsS = windowsPlans[1];
+
   const selection = validateManualServerOptions(linuxS, {
     osId: "centos-stream-10",
     softwareIds: ["docker", "nginx", "docker"],
