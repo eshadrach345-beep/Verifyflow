@@ -725,7 +725,7 @@
  async function openPortal(user){
   showPortal();
   showWelcomeToast(user);
-  const requestedPanel=new URLSearchParams(window.location.search).get("panel");
+  const requestedPanel=new URLSearchParams(window.location.search).get("panel") || (window.location.hash === "#panel-wallet" ? "wallet" : window.location.hash === "#panel-orders" ? "orders" : window.location.hash === "#panel-profile" ? "profile" : "");
   selectPanel(["overview","profile","orders","wallet"].includes(requestedPanel)?requestedPanel:"overview");
   renderProfile({fullName:user.fullName||"",email:user.email||"",createdAt:user.createdAt||"",preferredCurrency:"USD",timezone:"Africa/Lagos"});
   const results=await Promise.allSettled([loadProfile(user),loadOrders()]);
