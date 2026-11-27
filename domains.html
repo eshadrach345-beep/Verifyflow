@@ -60,19 +60,6 @@
 <label class="wide">Street address<input name="address" autocomplete="street-address" required maxlength="180"></label><label>City<input name="city" required maxlength="80"></label><label>State / region<input name="state" required maxlength="80"></label><label>Postal code<input name="postalCode" required maxlength="24"></label><label>Country<input name="country" required maxlength="64"></label><label>Email<input name="email" type="email" required maxlength="254"></label><label>Phone (include country code)<input name="phone" type="tel" required maxlength="32" placeholder="+234…"></label>
 <label>Registration term<select name="years"><option value="1">1 year</option><option value="2">2 years</option><option value="3">3 years</option><option value="5">5 years</option><option value="10">10 years</option></select></label></div>
 <p class="vf-domain-muted">Verify spelling and contact details before paying. Domain registrations are generally not reversible after successful registration.</p><button type="submit" id="vf-domain-buy-submit">Register with wallet</button><div id="vf-domain-purchase-status" role="status" aria-live="polite"></div></form></section>
-<section class="vf-domain-panel" id="vf-domain-renew-panel">
-<h2>Renew a VerifyFlow domain</h2>
-<p class="vf-domain-muted">Renew a domain already registered or successfully transferred through your VerifyFlow account. For safety, automatic renewal is limited to domains whose registrar ownership, active status and expiration date can be confirmed, and excludes expired or near-expiry domains that may require restoration.</p>
-<form id="vf-domain-renew-form" class="vf-domain-contact">
-<div class="vf-domain-contact-grid">
-<label>Domain name<input name="domain" type="text" autocomplete="url" placeholder="yourdomain.com" required maxlength="253"></label>
-<label>Renewal term<select name="years"><option value="1" selected>1 year</option></select></label>
-</div>
-<p id="vf-domain-renew-estimate" class="vf-domain-muted">Renewal price is based on the current VerifyFlow extension catalogue and is rechecked before checkout.</p>
-<p id="vf-domain-renew-gate" class="vf-domain-alert">Domain renewals are temporarily paused while VerifyFlow completes live payment and registrar launch checks.</p>
-<button type="submit" id="vf-domain-renew-submit" disabled>Renew with VerifyFlow wallet</button>
-<div id="vf-domain-renew-status" role="status" aria-live="polite"></div>
-</form></section>
 <section class="vf-domain-panel" id="vf-domain-transfer-panel">
 <h2>Transfer a domain to VerifyFlow</h2>
 <p class="vf-domain-muted">Move a domain from another registrar into your VerifyFlow account. Before starting, unlock the domain, confirm it is eligible for transfer, and obtain its current EPP / authorization code. The transfer may remain pending while the current registrar, registry and registrant email approval are processed. The registrar will use the contact profile configured for your VerifyFlow account for the transferred domain unless you separately configure a contact profile there.</p>
