@@ -32,7 +32,9 @@ module.exports = async function handler(req, res) {
       currency: "USD",
       webmailConfigured: Boolean(businessEmail.webmailUrl()),
       checkoutConfigured: businessEmail.manualCheckoutConfigured(),
-      manualFulfilment: true,
+      automaticFulfilmentAttemptedFirst: true,
+      manualFulfilmentFallback: true,
+      manualFulfilment: false,
       checkoutBlockedReason: businessEmail.manualCheckoutConfigured() ? "" : "Business Email checkout is not configured. Please try again later.",
       webmailUrl: businessEmail.webmailUrl()
     });
