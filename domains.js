@@ -299,7 +299,9 @@
     } catch (error) { purchaseStatus.textContent = error.message || "Domain registration could not be completed."; purchaseButton.disabled = false; }
   });
   updateTransferEstimate();
-  updateRenewEstimate();
+  // The renewal estimator is only loaded on the account renewal dashboard.
+  // This optional hook must not stop the domain marketplace from loading.
+  if (typeof updateRenewEstimate === "function") updateRenewEstimate();
   loadSavedPriceCatalogue();
   loadPrices();
 })();

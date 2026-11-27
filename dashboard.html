@@ -1424,6 +1424,7 @@ html.vf-direct-service-view #catalogue {
   if(!/^[a-z]{2}$/.test(country)){
    catalogue=null;empty("Enter a valid two-letter country code, such as US or GB.");status.textContent="Country code required";return;
   }
+  const marketingRequest=requestMarketingCatalogue();
   const cached=readCatalogueCache(country);
   if(catalogue?.country!==country)catalogue=null;
   if(!catalogue&&cached){
@@ -1431,6 +1432,7 @@ html.vf-direct-service-view #catalogue {
    populateCountryOptions(cached.countries);
    updateCategoryFilters();
    render();
+   loadMarketingCatalogue(marketingRequest);
    status.textContent="Showing saved prices while we refresh live availability…";
   }else if(!catalogue){
    empty("Loading the latest catalogue…");
@@ -1441,16 +1443,12 @@ html.vf-direct-service-view #catalogue {
    const response=await fetch("/api/catalog?country="+encodeURIComponent(country),{headers:{Accept:"application/json"},cache:"default"});
    const data=await response.json();
    if(!response.ok||!data.sections)throw new Error("Please refresh again shortly.");
-   try {
-    const rdpResponse=await fetch("/api/cloudzy/catalog",{headers:{Accept:"application/json"},cache:"no-store"});
-    const rdpData=await rdpResponse.json();
-    data.sections.rdp={ok:Boolean(rdpResponse.ok&&rdpData.ok),items:Array.isArray(rdpData.items)?rdpData.items:[],message:rdpData.message||null};
-   } catch { data.sections.rdp={ok:false,items:[],message:"Cloudzy RDP catalogue is temporarily unavailable."}; }
    catalogue=data;
    writeCatalogueCache(country,data);
    populateCountryOptions(data.countries);
    updateCategoryFilters();
-   render();if(active==="marketing"||active==="all")loadMarketingCatalogue();
+   render();
+   loadMarketingCatalogue(marketingRequest);
   }catch(error){
    if(catalogue?.country===country){
     status.textContent="Showing saved catalogue. Live prices and availability could not be refreshed.";
@@ -1517,21 +1515,29 @@ html.vf-direct-service-view #catalogue {
   if(platformFilterWrap)platformFilterWrap.hidden=!visible;
   if(subcategoryFilterWrap)subcategoryFilterWrap.hidden=!visible;
  }
- async function loadMarketingCatalogue(){
-  if(!catalogue||catalogue.sections?.marketing?.loading)return;
-  catalogue.sections.marketing={ok:false,items:[],loading:true,message:"Loading eligible services…"};
-  status.textContent="Checking eligible marketing services…";
+ async function requestMarketingCatalogue(){
   try{
-   const response=await fetch("/api/marketing-catalog",{headers:{Accept:"application/json"},cache:"no-store"});
+   const response=await fetch("/api/marketing-catalog",{headers:{Accept:"application/json"},cache:"default"});
    const data=await response.json();
    if(!response.ok||!data.ok)throw new Error(data.message||"Marketing services are temporarily unavailable.");
-   catalogue.sections.marketing={ok:true,items:Array.isArray(data.items)?data.items:[],message:null};
-  }catch(error){catalogue.sections.marketing={ok:false,items:[],message:error.message||"Marketing services are temporarily unavailable."};}
+   return {ok:true,items:Array.isArray(data.items)?data.items:[],message:null};
+  }catch(error){
+   return {ok:false,items:[],message:error.message||"Marketing services are temporarily unavailable."};
+  }
+ }
+ async function loadMarketingCatalogue(pendingRequest){
+  if(!catalogue||catalogue.sections?.marketing?.loading)return;
+  const targetCatalogue=catalogue;
+  catalogue.sections.marketing={ok:false,items:[],loading:true,message:"Loading eligible services…"};
+  if(active==="marketing"){status.textContent="Checking eligible marketing services…";render();}
+  const result=await (pendingRequest||requestMarketingCatalogue());
+  if(catalogue!==targetCatalogue)return;
+  catalogue.sections.marketing=result;
   updateMarketingFilters();
   updateCategoryFilters();
   if(active==="marketing"||active==="all")render();
  }
- tabs.forEach(tab=>tab.addEventListener("click",()=>{
+  tabs.forEach(tab=>tab.addEventListener("click",()=>{
   active=tab.dataset.catalogTab;renderedCount=PAGE_SIZE;
   updateMarketingFilters();
   updateCategoryFilters();
