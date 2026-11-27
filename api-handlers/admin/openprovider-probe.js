@@ -44,10 +44,11 @@ function describeInventory(data, normalized) {
   };
 }
 
-
 function providerErrorDetails(error) {
   const providerHttpStatus = Number(error?.providerHttpStatus);
-  const providerCode = Number(error?.providerCode);
+  const hasProviderCode = error?.providerCode !== null &&
+    error?.providerCode !== undefined && String(error.providerCode).trim() !== "";
+  const providerCode = hasProviderCode ? Number(error.providerCode) : NaN;
   const message = String(error?.providerDescription || error?.message || "")
     .replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim();
   return {
