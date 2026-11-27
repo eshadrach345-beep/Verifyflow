@@ -22,20 +22,41 @@ async function readProxyCheap() {
       message: "Both Proxy-Cheap API credentials are required.", balance: null, currency: "USD",
       eligibleCount: 0, totalServices: null, catalogueLabel: "Proxy services" };
   }
+
+  // The catalogue endpoint is the primary connection check. Account balance
+  // is optional: a balance permission/endpoint failure must not mark a valid
+  // catalogue connection as disconnected.
+  let catalogue;
   try {
-    const [catalogue, account] = await Promise.all([proxycheap.getServices(), proxycheap.getBalance()]);
-    const rows = Array.isArray(catalogue) ? catalogue : Array.isArray(catalogue?.items) ? catalogue.items :
-      Array.isArray(catalogue?.services) ? catalogue.services : Array.isArray(catalogue?.data) ? catalogue.data : [];
-    const balance = Number(account?.balance);
-    return { provider: "proxycheap", label: "Proxy-Cheap", connected: true, supportsFundingSettings: false,
-      message: "Proxy-Cheap API connected. Service catalogue and account balance verified.",
-      balance: Number.isFinite(balance) ? balance : null, currency: null,
-      eligibleCount: rows.length, totalServices: rows.length, catalogueLabel: "Proxy services" };
+    catalogue = await proxycheap.getServices();
   } catch (error) {
+    const errorCode = String(error?.code || "PROXYCHEAP_CATALOGUE_UNAVAILABLE").slice(0, 80);
     return { provider: "proxycheap", label: "Proxy-Cheap", connected: false, supportsFundingSettings: false,
-      message: error.status === 401 ? "Proxy-Cheap rejected the API credentials." : "Proxy-Cheap API or catalogue could not be verified.",
+      message: error.status === 401
+        ? "Proxy-Cheap rejected the API credentials."
+        : "Proxy-Cheap catalogue request failed (" + errorCode + ").",
       balance: null, currency: "USD", eligibleCount: 0, totalServices: null, catalogueLabel: "Proxy services" };
   }
+
+  const rows = Array.isArray(catalogue) ? catalogue : Array.isArray(catalogue?.items) ? catalogue.items :
+    Array.isArray(catalogue?.services) ? catalogue.services : Array.isArray(catalogue?.data) ? catalogue.data : [];
+  let account = null;
+  let balanceErrorCode = null;
+  try {
+    account = await proxycheap.getBalance();
+  } catch (balanceError) {
+    balanceErrorCode = String(balanceError?.code || "PROXYCHEAP_BALANCE_UNAVAILABLE").slice(0, 80);
+  }
+  const balance = Number(account?.balance);
+  const balanceAvailable = Number.isFinite(balance);
+  const message = balanceErrorCode
+    ? "Proxy-Cheap API and catalogue connected; balance unavailable (" + balanceErrorCode + ")."
+    : balanceAvailable
+      ? "Proxy-Cheap API connected. Service catalogue and account balance verified."
+      : "Proxy-Cheap API and service catalogue connected; no numeric account balance was returned.";
+  return { provider: "proxycheap", label: "Proxy-Cheap", connected: true, supportsFundingSettings: false,
+    message, balance: balanceAvailable ? balance : null, currency: "USD",
+    eligibleCount: rows.length, totalServices: rows.length, catalogueLabel: "Proxy services" };
 }
 module.exports = async function handler(req, res) {
   if (req.method !== "GET" && req.method !== "POST") {
