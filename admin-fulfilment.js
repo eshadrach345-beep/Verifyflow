@@ -75,7 +75,7 @@
           ? Number(job.supplier_cost_minor)
           : job.quoted_supplier_cost_minor == null ? null : Number(job.quoted_supplier_cost_minor);
         const costLabel = job.supplier_cost_minor != null
-          ? money(job.supplier_cost_minor, job.supplier_currency) + " · actual"
+          ? money(job.supplier_cost_minor, job.supplier_currency) + (job.supplier === "manual" ? " · actual" : " · recorded")
           : job.quoted_supplier_cost_minor != null
             ? money(job.quoted_supplier_cost_minor, "USD") + " · reference"
             : "—";
