@@ -241,7 +241,9 @@ module.exports = async function handler(req, res) {
       quote = await businessEmail.quoteBusinessEmail({
         userId: user.id,
         domain: body.domain,
-        mailboxes: body.mailboxes
+        mailboxes: body.mailboxes,
+        domainVerificationToken: body.domainVerificationToken,
+        authorizeNameSiloDns: body.authorizeNameSiloDns === true
       });
       // Keep Openprovider as the primary provider. The worker attempts automatic
       // provisioning when its configuration is ready; otherwise the paid order
