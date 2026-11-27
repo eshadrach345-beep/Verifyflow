@@ -247,78 +247,56 @@ module.exports = async function handler(req, res) {
   // HLR/MNP/number-type products are deferred; no HLR purchase tokens are generated.
   hlrItems = [];
 
-  // VoidMob supplies US long-term SMS rentals and monthly dedicated SMS numbers.
-  if (process.env.VOIDMOB_API_KEY) {
-    if (country === "us") {
-      try {
-        const services = await voidmob.getServices("us");
-        rentalItems = services.map(service => {
-          const durations = [3, 7, 14, 30].map(days => {
-            const field = "ltr_" + days + "d_price_cents";
-            const cost = Number(service?.[field] || 0);
-            if (!Number.isSafeInteger(cost) || cost <= 0) return null;
-            return { days, priceCents: retailPriceCents(cost) };
-          }).filter(Boolean);
-          if (!durations.length) return null;
-          return {
-            id: sealCatalogProductToken({
-              provider: "voidmob", productType: "long_term_number",
-              productId: String(service.id), country: "us",
-              productName: String(service.name || "SMS number rental")
-            }),
-            name: String(service.name || "SMS number rental"),
-            country: "us", countryCode: "US", countryName: "United States",
-            durations,
-            priceCents: Math.min(...durations.map(row => row.priceCents)),
-            available: service.available === true,
-            orderingEnabled: voidmobReady() && service.available === true,
-            currency: "USD", delivery: "SMS"
-          };
-        }).filter(Boolean);
-      } catch (error) {
-        console.error("[catalog/voidmob-rentals]", JSON.stringify({ code: error.code || "VOIDMOB_RENTAL_CATALOGUE_ERROR", status: error.status || null }));
-        warnings.push("VoidMob long-term rentals are temporarily unavailable.");
-      }
-    }
+  // Start independent supplier catalogues concurrently. VoidMob rentals are
+  // always requested for their supported US market, independent of OTP country.
+  const rentalPromise=process.env.VOIDMOB_API_KEY?voidmob.getServices("us"):Promise.resolve(null);
+  const dedicatedPromise=process.env.VOIDMOB_API_KEY?voidmob.getDedicatedCountries():Promise.resolve(null);
+  const proxyPromise=process.env.PROXYCHEAP_API_KEY&&process.env.PROXYCHEAP_API_SECRET?mobileProxyRows():Promise.resolve(null);
+  const [rentalResult,dedicatedResult,proxyResult]=await Promise.allSettled([rentalPromise,dedicatedPromise,proxyPromise]);
 
-    try {
-      const availableCountries = await voidmob.getDedicatedCountries();
-      dedicatedItems = availableCountries.map(row => {
-        const code = String(row?.country || "").toLowerCase();
-        const cost = Number(row?.quoted_price_cents || 0);
-        if (!/^[a-z]{2}$/.test(code) || !Number.isSafeInteger(cost) || cost <= 0) return null;
-        return {
-          id: sealCatalogProductToken({
-            provider: "voidmob", productType: "dedicated_number",
-            productId: code, country: code,
-            productName: String(row.name || code.toUpperCase()) + " dedicated number"
-          }),
-          name: String(row.name || code.toUpperCase()) + " dedicated number",
-          country: code, countryCode: code.toUpperCase(),
-          countryName: String(row.name || code.toUpperCase()),
-          priceCents: retailPriceCents(cost),
-          inStock: row.in_stock === true,
-          orderingEnabled: voidmobReady() && row.in_stock === true,
-          currency: "USD", billingPeriod: "monthly", delivery: "SMS"
-        };
+  if(rentalResult.status==="fulfilled"&&Array.isArray(rentalResult.value)){
+    rentalItems=rentalResult.value.map(service=>{
+      const durations=[3,7,14,30].map(days=>{
+        const cost=Number(service?.["ltr_"+days+"d_price_cents"]||0);
+        return Number.isSafeInteger(cost)&&cost>0?{days,priceCents:retailPriceCents(cost)}:null;
       }).filter(Boolean);
-    } catch (error) {
-      console.error("[catalog/voidmob-dedicated]", JSON.stringify({ code: error.code || "VOIDMOB_DEDICATED_CATALOGUE_ERROR", status: error.status || null }));
-      warnings.push("VoidMob dedicated numbers are temporarily unavailable.");
-    }
+      if(!durations.length)return null;
+      return {
+        id:sealCatalogProductToken({provider:"voidmob",productType:"long_term_number",productId:String(service.id),country:"us",productName:String(service.name||"SMS number rental")}),
+        name:String(service.name||"SMS number rental"),country:"us",countryCode:"US",countryName:"United States",
+        durations,priceCents:Math.min(...durations.map(row=>row.priceCents)),
+        available:service.available===true,orderingEnabled:voidmobReady()&&service.available===true,
+        currency:"USD",delivery:"SMS"
+      };
+    }).filter(Boolean);
+  }else if(rentalResult.status==="rejected"){
+    console.error("[catalog/voidmob-rentals]",JSON.stringify({code:rentalResult.reason?.code||"VOIDMOB_RENTAL_CATALOGUE_ERROR",status:rentalResult.reason?.status||null}));
+    warnings.push("VoidMob long-term rentals are temporarily unavailable.");
   }
 
-  // eSIM is intentionally deferred; no eSIM products or checkout tokens are issued.
-  esimItems = [];
+  if(dedicatedResult.status==="fulfilled"&&Array.isArray(dedicatedResult.value)){
+    dedicatedItems=dedicatedResult.value.map(row=>{
+      const code=String(row?.country||"").toLowerCase(),cost=Number(row?.quoted_price_cents||0);
+      if(!/^[a-z]{2}$/.test(code)||!Number.isSafeInteger(cost)||cost<=0)return null;
+      return {
+        id:sealCatalogProductToken({provider:"voidmob",productType:"dedicated_number",productId:code,country:code,productName:String(row.name||code.toUpperCase())+" dedicated number"}),
+        name:String(row.name||code.toUpperCase())+" dedicated number",country:code,countryCode:code.toUpperCase(),
+        countryName:String(row.name||code.toUpperCase()),priceCents:retailPriceCents(cost),
+        inStock:row.in_stock===true,orderingEnabled:voidmobReady()&&row.in_stock===true,
+        currency:"USD",billingPeriod:"monthly",delivery:"SMS"
+      };
+    }).filter(Boolean);
+  }else if(dedicatedResult.status==="rejected"){
+    console.error("[catalog/voidmob-dedicated]",JSON.stringify({code:dedicatedResult.reason?.code||"VOIDMOB_DEDICATED_CATALOGUE_ERROR",status:dedicatedResult.reason?.status||null}));
+    warnings.push("VoidMob dedicated numbers are temporarily unavailable.");
+  }
 
-  if (process.env.PROXYCHEAP_API_KEY && process.env.PROXYCHEAP_API_SECRET) {
-    try {
-      proxyItems.push(...await mobileProxyRows());
-      if (!proxyItems.length) warnings.push("Proxy-Cheap did not return any configurations that passed live setup and pricing checks.");
-    } catch (error) {
-      console.error("[catalog/proxycheap]", JSON.stringify({ code: error.code || "PROXYCHEAP_CATALOGUE_ERROR", status: error.status || null, message: error.providerMessage || null }));
-      warnings.push("Proxy-Cheap proxy offers are temporarily unavailable.");
-    }
+  if(proxyResult.status==="fulfilled"&&Array.isArray(proxyResult.value)){
+    proxyItems=proxyResult.value;
+    if(!proxyItems.length)warnings.push("Proxy-Cheap did not return any configurations that passed live setup and pricing checks.");
+  }else if(proxyResult.status==="rejected"){
+    console.error("[catalog/proxycheap]",JSON.stringify({code:proxyResult.reason?.code||"PROXYCHEAP_CATALOGUE_ERROR",status:proxyResult.reason?.status||null,message:proxyResult.reason?.providerMessage||null}));
+    warnings.push("Proxy-Cheap proxy offers are temporarily unavailable.");
   }
 
   const manualServices = listManualServices();
@@ -328,7 +306,7 @@ module.exports = async function handler(req, res) {
     taxNote: "Displayed prices are before applicable VAT or local sales taxes. Applicable taxes are added separately at checkout based on the customer's billing location.",
     sections: {
       sms: { ok: true, items, message: items.length ? null : warnings.find(w => /FiveSIM/.test(w)) || "No in-stock FiveSIM OTP offers were returned for this country." },
-      rentals: { ok: true, items: rentalItems, message: rentalItems.length ? "VoidMob long-term SMS number rentals are listed for the United States. Choose a 3, 7, 14 or 30 day term." : country === "us" ? "VoidMob long-term SMS rentals are currently unavailable." : "VoidMob long-term SMS rentals are currently available for the United States only." },
+      rentals: { ok: true, items: rentalItems, message: rentalItems.length ? "VoidMob long-term SMS number rentals are listed for the United States. Choose a 3, 7, 14 or 30 day term." : "VoidMob long-term SMS rentals are available for the United States only." },
       esim: { ok: true, items: esimItems, message: "Coming soon. We are preparing eSIM plans for VerifyFlow." },
       hlr: { ok: true, items: [], message: "Coming soon. HLR, MNP and number-type lookup are being prepared for VerifyFlow." },
       webphone: { ok: true, items: [], message: "Coming soon. The VerifyFlow WebPhone is being prepared." },
