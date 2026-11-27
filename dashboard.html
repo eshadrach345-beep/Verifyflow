@@ -1133,7 +1133,7 @@ html,body{background:var(--vfr-bg)!important}
    // the whole family when the same GB amount appears more than once.
    const selector=shared
     ?plan=>String(Number(plan.dataGb))+"|"+String(Number(plan.durationDays))+"|"+String(plan.period||"")
-    :plan=>String(Number(plan.durationDays))+"|"+String(plan.period||"");
+    :plan=>String(Number(plan.durationDays))+"|"+String(plan.period||"")+"|"+String(plan.planName||plan.id||"");
    const values=variants.map(selector);
    if(new Set(values).size!==values.length){separate.push(...variants);continue;}
    const sorted=[...variants].sort((a,b)=>shared
