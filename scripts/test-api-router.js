@@ -39,6 +39,10 @@ async function main() {
   assert.equal(me.body.ok, true);
   assert.equal(me.body.user, null);
 
+  const domainVerificationWrongMethod = await request("business-email/domain-verification", "GET");
+  assert.equal(domainVerificationWrongMethod.status, 405);
+  assert.equal(domainVerificationWrongMethod.body.ok, false);
+
   const profile = await request("account/profile");
   assert.equal(profile.status, 401);
   assert.equal(profile.body.ok, false);

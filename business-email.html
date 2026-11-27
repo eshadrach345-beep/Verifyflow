@@ -24,6 +24,7 @@
 .vf-mail-field{display:grid;gap:6px;margin-top:14px}
 .vf-mail-field label,.vf-mail-mailbox label{font-size:12px;font-weight:700;color:#3d4a44}
 .vf-mail-field input,.vf-mail-field select,.vf-mail-mailbox input{box-sizing:border-box;width:100%;min-height:44px;border:1px solid #d5ded9;border-radius:8px;padding:10px 12px;background:#fff;font:14px Inter,Arial,sans-serif}
+.vf-mail-field label input[type="checkbox"]{width:auto;min-height:auto;padding:0;margin:0 7px 0 0;vertical-align:middle}
 .vf-mail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .vf-mail-mailboxes{display:grid;gap:12px;margin-top:14px}
 .vf-mail-mailbox{border:1px solid #e0e6e4;border-radius:10px;padding:15px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -45,13 +46,35 @@
 <section class="vf-mail-hero">
 <small>VERIFYFLOW · BUSINESS EMAIL</small>
 <h1>Your domain. Your professional inboxes.</h1>
-<p>Create separate business mailboxes such as info@, sales@ and support@ on a domain registered through your VerifyFlow account. Select the exact mailboxes and passwords before secure checkout.</p>
+<p>Create separate business mailboxes such as info@, sales@ and support@. Use a domain registered through VerifyFlow or bring a domain you already own elsewhere. Select your mailboxes and passwords before secure checkout.</p>
 <div class="vf-mail-links"><a href="/domains.html">Register a domain</a><a class="secondary" href="/account.html">My account</a></div>
 </section>
 <section class="vf-mail-panel">
 <h2>Configure your mailboxes</h2>
-<p class="vf-mail-muted">Choose a domain registered to your account, then configure each mailbox separately. Business Email orders are paid from your VerifyFlow wallet. Add funds to your wallet with an available deposit method before checkout.</p>
-<div class="vf-mail-field"><label for="vf-mail-domain">Your registered domain</label><select id="vf-mail-domain" required><option value="">Loading your domains…</option></select></div>
+<p class="vf-mail-muted">Choose a VerifyFlow domain or verify a domain you already own elsewhere, then configure each mailbox separately. Business Email orders are paid from your VerifyFlow wallet. Add funds to your wallet with an available deposit method before checkout.</p>
+<div class="vf-mail-field">
+<label for="vf-mail-domain-type">How would you like to use your domain?</label>
+<select id="vf-mail-domain-type">
+<option value="registered">Use a domain registered through VerifyFlow</option>
+<option value="external">Use a domain I already own elsewhere</option>
+</select>
+</div>
+<div id="vf-mail-registered-domain">
+<div class="vf-mail-field"><label for="vf-mail-domain">Your VerifyFlow domain</label><select id="vf-mail-domain" required><option value="">Loading your domains…</option></select></div>
+<div class="vf-mail-field">
+<label><input id="vf-mail-authorize-dns" type="checkbox"> I authorize VerifyFlow to add the required email DNS records to this domain using NameSilo.</label>
+<p class="vf-mail-muted">Leave unchecked to add the DNS records yourself. VerifyFlow will never change your DNS without this permission.</p>
+</div>
+</div>
+<div id="vf-mail-external-domain" hidden>
+<div class="vf-mail-field"><label for="vf-mail-external-domain-name">Your existing domain</label><input id="vf-mail-external-domain-name" type="text" maxlength="253" autocomplete="off" placeholder="yourbusiness.com"></div>
+<div class="vf-mail-links">
+<button class="vf-mail-button" id="vf-mail-issue-verification" type="button">Generate domain verification record</button>
+<button class="vf-mail-button" id="vf-mail-verify-domain" type="button" disabled>Verify domain ownership</button>
+</div>
+<div id="vf-mail-domain-verification" class="vf-mail-status" aria-live="polite"></div>
+<p class="vf-mail-muted">To protect your domain, add the TXT record shown here at your current DNS provider. This verifies control without transferring your domain or sharing registrar login details. The verification record expires after one hour.</p>
+</div>
 <div class="vf-mail-grid">
 <div class="vf-mail-field"><label for="vf-mail-quantity">Number of separate mailboxes</label><select id="vf-mail-quantity"><option value="1">1 mailbox</option><option value="2">2 mailboxes</option><option value="3">3 mailboxes</option><option value="4">4 mailboxes</option><option value="5">5 mailboxes</option><option value="6">6 mailboxes</option><option value="7">7 mailboxes</option><option value="8">8 mailboxes</option><option value="9">9 mailboxes</option><option value="10">10 mailboxes</option></select></div>
 <div class="vf-mail-field"><label for="vf-mail-country">Billing country</label><input id="vf-mail-country" maxlength="80" autocomplete="country-name" placeholder="Enter your billing country" required></div>

@@ -364,8 +364,11 @@ function testPersistedIntegrationGuards() {
   const domainIndexMigration = read("db/migrations/033_business_email_domain_order_index.sql");
   const routes = read("api/index.js");
   const customerPage = read("business-email.js");
+  const customerHtml = read("business-email.html");
   const openproviderProbe = read("api-handlers/admin/openprovider-probe.js");
   const manualQueue = read("api-handlers/admin/business-email-queue.js");
+  const domainTools = read("lib/business-email-domain.js");
+  const externalDomainMigration = read("db/migrations/035_business_email_external_domains.sql");
 
   const handoff = fulfilment.indexOf('if (job.provider === "openprovider" && job.product_type === "business_email")');
   const genericState = fulfilment.indexOf("let supplierData = result.supplierData;", handoff);
@@ -377,6 +380,11 @@ function testPersistedIntegrationGuards() {
     checkout.includes("businessEmailManualFallback") &&
     checkout.includes('persistCheckoutSelection(client, { userId: user.id, orderId, quote })') &&
     checkout.includes("'paid', 'wallet', NOW()"));
+  assert.ok(customerHtml.includes('id="vf-mail-domain-type"') &&
+    customerHtml.includes('id="vf-mail-issue-verification"') &&
+    customerHtml.includes('id="vf-mail-authorize-dns"') &&
+    customerPage.includes('domainVerificationToken: domainTypeSelect.value === "external"'),
+    "customers must be able to verify an existing domain and explicitly opt into NameSilo DNS automation.");
   assert.ok(customerPage.includes('paymentMethod: "wallet"') &&
     customerPage.includes("data.walletPaid === true") &&
     !customerPage.includes("Fulfilled manually by VerifyFlow") &&
@@ -393,10 +401,13 @@ function testPersistedIntegrationGuards() {
     adminFulfilment.includes('["active", "provisioning", "dns_pending"].includes(row.subscription_status)') &&
     adminFulfilment.includes("The owner confirmed that all Business Email mailboxes and domain mail DNS were configured and tested."),
     "Paid fallback orders must be visible and securely markable as complete only after the owner confirms mailbox and DNS tests.");
+  const inventoryPreflightIndex = business.indexOf("const inventory = await openprovider.listDomains({ limit: 100, maxPages: 2000 });");
   const seatPurchaseIndex = business.indexOf("openprovider.createMailboxSeats(");
-  const domainCreateIndex = business.indexOf("// Domain creation is reconciled by listing first");
-  assert.ok(seatPurchaseIndex >= 0 && domainCreateIndex > seatPurchaseIndex,
-    "Openprovider mailbox seat order must be created before the customer's domain is added, matching the provider workflow.");
+  const domainCreateIndex = business.indexOf("openprovider.addDomain({ domain: parts");
+  assert.ok(inventoryPreflightIndex >= 0 && seatPurchaseIndex > inventoryPreflightIndex &&
+    domainCreateIndex > seatPurchaseIndex &&
+    business.includes("No mailbox seats were purchased."),
+    "Openprovider inventory permission must be checked before buying mailbox seats; domain creation stays after the seat purchase.");
   assert.ok(business.includes('["autodiscover", "autoconfig"]'));
   assert.ok(business.includes("mail.op-email.eu"));
   assert.ok(business.includes('process.env.VERIFYFLOW_BUSINESS_EMAIL_ENABLED === "true"'));
@@ -432,7 +443,15 @@ function testPersistedIntegrationGuards() {
   assert.match(migration, /ALTER TABLE public\.vf_business_email_mailboxes ENABLE ROW LEVEL SECURITY/);
   assert.match(migration, /REVOKE ALL ON TABLE public\.vf_business_email_subscriptions FROM PUBLIC, anon, authenticated/);
   assert.match(migration, /REVOKE ALL ON TABLE public\.vf_business_email_mailboxes FROM PUBLIC, anon, authenticated/);
-  assert.ok(routes.includes('"business-email/overview"') && routes.includes('"business-email/password"'));
+  assert.ok(routes.includes('"business-email/overview"') && routes.includes('"business-email/password"') &&
+    routes.includes('"business-email/domain-verification"'));
+  assert.ok(domainTools.includes("createVerificationChallenge") && domainTools.includes("verifyDomainDns") &&
+    domainTools.includes("timingSafeEqual"), "external domain ownership proof must be signed, time-limited and checked against live DNS TXT.");
+  assert.ok(externalDomainMigration.includes("ALTER COLUMN domain_order_id DROP NOT NULL"),
+    "external domain subscriptions must not require a VerifyFlow domain-registration order.");
+  assert.ok(business.includes("authorizeNameSiloDns") && business.includes("requestedDnsMode") &&
+    business.includes("businessEmailDomain.buildDnsRecords"),
+    "NameSilo DNS automation must require explicit customer permission and publish customer-facing fallback records.");
   assert.ok(routes.includes('"admin/business-email-queue"') &&
     manualQueue.includes("businessEmail.decryptPassword") &&
     manualQueue.includes("p.status='paid'") &&
