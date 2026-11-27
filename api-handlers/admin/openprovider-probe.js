@@ -80,9 +80,7 @@ function describeSslProducts(data, normalized) {
 }
 
 function describeSslOrders(data) {
-  const normalized = openprovider.normalizeSslListPage
-    ? openprovider.normalizeSslListPage(data, "OPENPROVIDER_SSL_ORDER_LIST_UNCLEAR")
-    : (Array.isArray(data?.results) ? { results: data.results, total: Number.isSafeInteger(Number(data.total)) ? Number(data.total) : null } : { results: [], total: null });
+  const normalized = openprovider.normalizeSslListPage(data, "OPENPROVIDER_SSL_ORDER_LIST_UNCLEAR");
   return {
     sampleCount: normalized.results.length,
     total: normalized.total,
@@ -146,7 +144,8 @@ module.exports = async function handler(req, res) {
         .then(data => ({ ok: true, data }), error => ({ ok: false, error })),
       probeBrandedWebmail(),
       openprovider.listSslProducts({ limit: 1000, offset: 0, withPrice: true, withSupportedSoftware: true, withDescription: true })
-        .then(data => ({ ok: true, data }), error => ({ ok: false, error })),
+        .then(data => ({ ok: true, data, normalized: openprovider.normalizeSslProductListPage(data) }))
+        .catch(error => ({ ok: false, error })),
       openprovider.listSslOrders({ limit: 1, offset: 0 })
         .then(data => ({ ok: true, data }), error => ({ ok: false, error })),
       sslProductId && sslDomain
@@ -155,7 +154,7 @@ module.exports = async function handler(req, res) {
         : Promise.resolve({ ok: true, skipped: true, data: null })
     ]);
     const sslProductsSummary = sslProductsResult.ok
-      ? describeSslProducts(sslProductsResult.data, openprovider.normalizeSslProductListPage(sslProductsResult.data))
+      ? describeSslProducts(sslProductsResult.data, sslProductsResult.normalized)
       : null;
     const sslOrdersSummary = sslOrdersResult.ok ? describeSslOrders(sslOrdersResult.data) : null;
     const sslApproverSummary = sslApproverResult.skipped ? null : sslApproverResult.ok
