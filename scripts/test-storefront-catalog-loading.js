@@ -9,8 +9,7 @@ const helper=dashboard.indexOf("async function requestMarketingCatalogue()");
 const attach=dashboard.indexOf("loadMarketingCatalogue(marketingRequest);",main);
 assert.ok(loadStart>=0&&request>loadStart&&main>request&&helper>loadStart&&attach>main,
  "SMM retrieval must begin before the primary catalogue request and attach independently.");
-assert.doesNotMatch(dashboard,/fetch\("\/api\/cloudzy\/catalog"/,
- "The customer catalogue must not call the disabled Cloudzy endpoint.");
+assert.ok(!dashboard.includes('fetch("/api/cloudzy/catalog"'),\n "The customer catalogue must not call the disabled Cloudzy endpoint.");
 const handler=fs.readFileSync("api-handlers/marketing-catalog.js","utf8");
 assert.match(handler,/s-maxage=60, stale-while-revalidate=300/);
 console.log("Independent SMM storefront loading tests passed.");
