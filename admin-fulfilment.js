@@ -106,7 +106,7 @@
       const actualCost = window.prompt("Actual amount paid to fulfil this order in USD (e.g. 24.00). Leave blank to keep the reference cost for profit reporting:");
       if (actualCost === null) return;
       if (actualCost.trim() !== "") {
-        if (!/^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$/.test(actualCost.trim())) {
+        if (!/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(actualCost.trim())) {
           document.getElementById("message").textContent = "Enter the actual cost as a USD amount with up to two decimal places, or leave it blank.";
           return;
         }
