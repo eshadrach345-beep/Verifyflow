@@ -362,9 +362,15 @@ module.exports = async function websiteBuilderHandler(req, res) {
     const slug = String(req.query.site || "");
     if (!/^[a-z0-9][a-z0-9-]{1,80}$/.test(slug)) return sendJson(res, 400, { ok: false, error: "Invalid website link." });
     try {
-      const q = await getPool().query("SELECT name,published_site_data FROM vf_website_builder_projects WHERE publish_slug=$1 AND published_at IS NOT NULL AND published_site_data IS NOT NULL LIMIT 1", [slug]);
+      const q = await getPool().query("SELECT name,user_id,published_site_data FROM vf_website_builder_projects WHERE publish_slug=$1 AND published_at IS NOT NULL AND published_site_data IS NOT NULL LIMIT 1", [slug]);
       if (!q.rowCount) return sendJson(res, 404, { ok: false, error: "This website is not published." });
-      return sendJson(res, 200, { ok: true, name: q.rows[0].name, siteData: normalizeSite(q.rows[0].published_site_data, { maxPages: 100 }) });
+      const sub = await getPool().query("SELECT plan_code,status,ends_at FROM vf_website_builder_subscriptions WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1", [q.rows[0].user_id]);
+      const plan = currentPlan(sub.rows[0]);
+      return sendJson(res, 200, {
+        ok: true, name: q.rows[0].name,
+        siteData: normalizeSite(q.rows[0].published_site_data, { maxPages: 100 }),
+        branding: { showPoweredBy: !plan.removeBranding }
+      });
     } catch (e) { return sendJson(res, 503, { ok: false, error: "This published website is unavailable." }); }
   }
   if (!sameOrigin(req)) return sendJson(res, 403, { ok: false, error: "Request could not be verified." });
