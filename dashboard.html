@@ -1154,7 +1154,7 @@ html.vf-direct-service-view #catalogue {
    const displayName=String(x.name||"service").trim();
    const serviceName=displayName.toLowerCase().startsWith(platform.toLowerCase())?displayName:platform+" "+displayName;
    const description=String(x.description||displayName).trim();
-   const detail=String(x.fullDescription||description||displayName).trim();
+   const detail=String(x.fullDescription||description||displayName).trim()+" · Order this service for a public profile or post. Quantity limits apply.";
    return card("marketing",serviceName,description+" · Quantity "+Number(x.min||0).toLocaleString()+"–"+Number(x.max||0).toLocaleString()+" · per 1,000",detail,x.pricePer1000Minor,"per 1,000 · USD · before applicable tax","AVAILABLE","USD","",key,productDataAttribute);
   }
   return "";
