@@ -123,7 +123,11 @@ fetch("/api/admin/access",{credentials:"same-origin",cache:"no-store",headers:{A
 .vf-business-email-mailbox code{grid-column:1/-1;display:block;overflow-wrap:anywhere;padding:8px;background:#f1f4f6;border-radius:6px}
 .vf-business-email-mailbox code[hidden]{display:none}
 .vf-business-email-mailbox button{min-height:34px;padding:7px 10px;font-size:11px}
-@media(max-width:580px){.vf-business-email-mailbox{grid-template-columns:1fr}.vf-business-email-mailbox button{width:100%}}
+.vf-business-email-dns{display:grid;gap:8px;margin-top:12px;padding:12px;border:1px solid #dce5e9;border-radius:8px;background:#f8fafb}
+.vf-business-email-dns>strong{font-size:12px}
+.vf-business-email-dns-row{display:grid;grid-template-columns:minmax(70px,1fr) auto minmax(0,3fr);gap:9px;align-items:center;padding:7px 0;border-top:1px solid #e4eaed;font-size:11px}
+.vf-business-email-dns-row code{overflow-wrap:anywhere;white-space:normal}
+@media(max-width:580px){.vf-business-email-mailbox{grid-template-columns:1fr}.vf-business-email-mailbox button{width:100%}.vf-business-email-dns-row{grid-template-columns:1fr;gap:3px}}
 </style>
 </head>
 <body>
