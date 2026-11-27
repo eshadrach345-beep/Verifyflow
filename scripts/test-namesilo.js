@@ -174,7 +174,7 @@ async function main() {
       assert.equal(catalogBody.priceDataStale, true);
       assert.equal(catalogBody.orderingEnabled, false, "stale domain prices must never allow checkout");
       assert.equal(catalogBody.updatedAt, freshInfo.updatedAt);
-      assert.match(catalogResponse.headers["Cache-Control"], /s-maxage=300/);
+      assert.match(catalogResponse.headers["Cache-Control"], /s-maxage=3600/);
     } finally {
       for (const [key, value] of Object.entries(savedEnv)) {
         if (value === undefined) delete process.env[key];
