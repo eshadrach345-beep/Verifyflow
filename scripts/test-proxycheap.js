@@ -70,6 +70,8 @@ async function main() {
     assert.throws(() => pc.buildMobileConfig({ traffic: 0 }), e => e.code === "PROXYCHEAP_INVALID_INPUT");
     assert.throws(() => pc.buildMobileConfig({ traffic: 1.5 }), e => e.code === "PROXYCHEAP_INVALID_INPUT");
     assert.deepEqual(pc.buildProxyConfig("rotating-mobile", { traffic: 5 }, "basic"), { planId: "basic", traffic: 5 });
+    assert.deepEqual(pc.buildProxyConfig("rotating-residential", { traffic: 2, country: "US", region: "California" }, "basic"),
+      { planId: "basic", traffic: 2, country: "US", region: "California" });
     assert.deepEqual(pc.buildProxyConfig("static-datacenter-ipv4", { quantity: 2, months: 3 }, "premium"),
       { planId: "premium", quantity: 2, period: { unit: "months", value: 3 } });
     assert.deepEqual(pc.buildProxyConfig("static-residential-ipv4", {
