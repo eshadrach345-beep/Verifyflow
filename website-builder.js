@@ -181,12 +181,12 @@
   function openCreate() { $("wb-create-panel").hidden = false; $("wb-create-panel").scrollIntoView({ behavior: "smooth", block: "start" }); }
   $("wb-close-create").addEventListener("click", () => { $("wb-create-panel").hidden = true; });
   $("wb-create-form").addEventListener("submit", async event => {
-    event.preventDefault(); const button = $("wb-create-submit"); setBusy(button, true, "Creating project…");
+    event.preventDefault(); const formElement = event.currentTarget; const button = $("wb-create-submit"); setBusy(button, true, "Creating project…");
     try {
-      const form = new FormData(event.currentTarget);
+      const form = new FormData(formElement);
       const data = await api("/api/website-builder", { action: "create", businessName: form.get("businessName"), businessType: form.get("businessType"), description: form.get("description"), style: form.get("style") });
       state.projects.unshift(data.project); state.activeId = data.project.id; state.pageIndex = 0; state.sectionId = data.project.siteData.pages[0]?.sections[0]?.id || null;
-      event.currentTarget.reset(); $("wb-create-panel").hidden = true; drawEditor(); notice("Your project is ready. Generate the full website with AI or keep editing the starter draft.", "success");
+      formElement.reset(); $("wb-create-panel").hidden = true; drawEditor(); notice("Your project is ready. Generate the full website with AI or keep editing the starter draft.", "success");
     } catch (e) { notice(e.message, "error"); }
     finally { setBusy(button, false); }
   });
@@ -232,7 +232,7 @@
     if (key === "itemsText") s.items = e.target.value.split("\n").slice(0, 8).map(line => { const parts = line.split("|"); return { title: (parts.shift() || "").trim().slice(0, 90), body: parts.join("|").trim().slice(0, 320) }; }).filter(x => x.title || x.body);
     else if (key === "buttonUrl") s.buttonUrl = /^(https:\/\/|mailto:|tel:|#|\/)/i.test(e.target.value) && !e.target.value.startsWith("//") ? e.target.value.slice(0, 500) : "";
     else s[key] = e.target.value.slice(0, key === "body" ? 700 : 500);
-    drawPreview(); drawSections();
+    drawPreview();
   });
   $("wb-primary-color").addEventListener("input", e => { const p = active(); if (p) { p.siteData.brand.primary = e.target.value; drawPreview(); } });
   $("wb-accent-color").addEventListener("input", e => { const p = active(); if (p) { p.siteData.brand.accent = e.target.value; drawPreview(); } });
