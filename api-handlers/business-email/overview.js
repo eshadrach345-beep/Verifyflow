@@ -12,15 +12,17 @@ module.exports = async function handler(req, res) {
     res.setHeader("Cache-Control", "no-store, private");
     const user = await getSessionUser(req);
     if (!user) return sendJson(res, 401, { ok: false, error: "Please sign in to manage Business Email." });
-    const [domains, orders] = await Promise.all([
+    const [domains, orders, externalDomainsAvailable] = await Promise.all([
       businessEmail.listOwnedDomains(user.id),
-      businessEmail.listEmailOrders(user.id)
+      businessEmail.listEmailOrders(user.id),
+      businessEmail.externalDomainsSchemaReady()
     ]);
     const unitPrice = businessEmail.pricePerMailboxMinor();
     return sendJson(res, 200, {
       ok: true,
       domains,
       orders,
+      externalDomainsAvailable,
       priceConfigured: Boolean(unitPrice),
       pricePerMailboxMinor: unitPrice,
       pricingTiers: [
