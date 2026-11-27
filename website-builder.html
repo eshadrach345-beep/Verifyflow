@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#15243a">
+<meta name="description" content="Create, edit and publish a business website with VerifyFlow Website Builder.">
+<title>Website Builder — VerifyFlow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/website-builder.css">
+</head>
+<body class="wb-body">
+<header class="wb-topbar">
+  <a class="wb-brand" href="/dashboard.html"><span class="wb-brand-mark">V</span><span>VerifyFlow <small>WEBSITE BUILDER</small></span></a>
+  <nav><a href="/dashboard.html">Dashboard</a><a href="/domains.html">Domains</a><a href="/account.html?panel=wallet#panel-wallet">Wallet</a></nav>
+  <a class="wb-account" href="/account.html">My account</a>
+</header>
+<main class="wb-shell">
+  <section class="wb-hero">
+    <div><span class="wb-eyebrow">YOUR BUSINESS, ONLINE</span><h1>Build a website that <em>works as hard as you do.</em></h1><p>Describe your business. Let AI create the first draft, then shape every section with the visual editor.</p></div>
+    <div class="wb-hero-actions"><button class="wb-button wb-button-primary" id="wb-new-project">＋ Create a website</button><a class="wb-button wb-button-ghost" href="#wb-plans">Explore plans</a></div>
+  </section>
+
+  <div class="wb-message" id="wb-message" role="status" aria-live="polite" hidden></div>
+  <section class="wb-account-strip" id="wb-account-strip">
+    <div class="wb-credit-card"><div class="wb-credit-meta"><span>AI CREDITS AVAILABLE</span><strong id="wb-credit-count">Loading…</strong></div><div class="wb-meter"><span id="wb-credit-meter"></span></div><p id="wb-credit-note">Your free starter credits are ready when you are.</p></div>
+    <div class="wb-plan-card"><div><span>CURRENT PLAN</span><strong id="wb-current-plan">Free</strong><small id="wb-plan-expiry">Starter access · no payment required</small></div><a href="/account.html?panel=wallet#panel-wallet">Add wallet funds ↗</a></div>
+    <div class="wb-credit-rules"><strong>Fair-use credits</strong><p>AI builds use credits; manual editing and saving never do. When credits reach zero, your work stays saved and you can keep editing or upgrade.</p></div>
+  </section>
+
+  <section class="wb-create-panel" id="wb-create-panel" hidden>
+    <div class="wb-section-heading"><div><span class="wb-eyebrow">LET'S GET STARTED</span><h2>Tell us about your business</h2><p>We'll prepare a starter project. You can generate the full site with AI or continue editing it yourself.</p></div><button class="wb-icon-button" id="wb-close-create" aria-label="Close">×</button></div>
+    <form id="wb-create-form" class="wb-form-grid">
+      <label>Business name<input name="businessName" maxlength="100" placeholder="e.g. Northstar Studio" required></label>
+      <label>What kind of business?<input name="businessType" maxlength="80" placeholder="e.g. Photography, bakery, consulting" required></label>
+      <label class="wb-wide">What do you offer?<textarea name="description" maxlength="2000" rows="3" placeholder="Describe your products, services, ideal customers and what makes you different."></textarea></label>
+      <label>Visual style<select name="style"><option value="modern">Modern & clean</option><option value="minimal">Minimal</option><option value="bold">Bold & vibrant</option><option value="elegant">Elegant</option><option value="playful">Playful</option><option value="professional">Professional</option></select></label>
+      <div class="wb-form-actions"><button class="wb-button wb-button-primary" type="submit" id="wb-create-submit">Create project</button><span>Free plan includes one website project.</span></div>
+    </form>
+  </section>
+
+  <section class="wb-workspace" aria-label="Website editor">
+    <aside class="wb-project-panel">
+      <div class="wb-panel-title"><div><span>WORKSPACE</span><h2>Your websites</h2></div><button class="wb-small-add" id="wb-project-add" aria-label="Create website">＋</button></div>
+      <div id="wb-project-list" class="wb-project-list"><div class="wb-empty-projects">Loading your projects…</div></div>
+      <div class="wb-sidebar-help"><strong>Need a starting point?</strong><p>Create a project and use automatic generation to draft the first version for you.</p></div>
+    </aside>
+
+    <section class="wb-editor-panel">
+      <div class="wb-editor-toolbar">
+        <div class="wb-editor-name"><span class="wb-status-dot"></span><div><strong id="wb-editor-title">No website selected</strong><small id="wb-save-state">Create a project to begin</small></div></div>
+        <div class="wb-toolbar-actions"><button class="wb-button wb-button-light" id="wb-save" disabled>Save draft</button><button class="wb-button wb-button-primary" id="wb-publish" disabled>Publish ↗</button></div>
+      </div>
+      <div class="wb-workbench" id="wb-workbench">
+        <div class="wb-canvas-column">
+          <div class="wb-canvas-toolbar"><label>Page <select id="wb-page-select" disabled></select></label><div class="wb-device-switch"><span>Live preview</span><span class="wb-device-chip">Desktop</span></div></div>
+          <div class="wb-preview-frame"><div id="wb-preview" class="wb-preview-site"><div class="wb-preview-empty">Your website preview will appear here.</div></div></div>
+          <div class="wb-page-actions"><button class="wb-button wb-button-light" id="wb-add-page" disabled>＋ Add page</button><button class="wb-button wb-button-light" id="wb-remove-page" disabled>Remove page</button></div>
+        </div>
+        <aside class="wb-inspector">
+          <div class="wb-ai-card"><div class="wb-ai-card-title"><span>✦</span><div><strong>Automatic website builder</strong><small>AI creates your complete first draft</small></div></div><p>Generate a structured multi-page website from your business details. You can then change every part.</p><button class="wb-button wb-button-ai" id="wb-generate" disabled>✦ Generate my website · 20 credits</button><small id="wb-ai-status">AI generation availability is checking…</small></div>
+          <div class="wb-inspector-heading"><span>DESIGN EDITOR</span><h3>Selected section</h3></div>
+          <div id="wb-section-list" class="wb-section-list"><p class="wb-inspector-empty">Choose a project to edit its sections.</p></div>
+          <div class="wb-section-controls"><button class="wb-button wb-button-light" id="wb-add-section" disabled>＋ Add section</button></div>
+          <div id="wb-inspector-fields" class="wb-inspector-fields"><p class="wb-inspector-empty">Select a section to edit its content.</p></div>
+          <div class="wb-theme-editor" id="wb-theme-editor">
+            <div class="wb-inspector-heading"><span>BRAND STYLE</span><h3>Website colours</h3></div>
+            <label>Primary colour<input type="color" id="wb-primary-color" value="#15243a" disabled></label>
+            <label>Accent colour<input type="color" id="wb-accent-color" value="#b8ec74" disabled></label>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </section>
+
+  <section class="wb-plans" id="wb-plans">
+    <div class="wb-section-heading"><div><span class="wb-eyebrow">GROW WHEN YOU'RE READY</span><h2>Plans that scale with your ambition.</h2><p>Start free. Upgrade when you need more AI credits, websites and advanced tools.</p></div><span class="wb-billing-note">Paid plans include 30 days of access and credits. Renew manually from your VerifyFlow wallet.</span></div>
+    <div class="wb-plan-grid" id="wb-plan-grid"><div class="wb-plan-loading">Loading plans…</div></div>
+    <p class="wb-plan-footnote">AI credits are consumed only by AI generation. Editing, saving and publishing an existing draft do not use AI credits. Paid credits expire at the end of the 30-day plan period; unused free credits do not disappear when you upgrade. Custom domains, SSL automation, forms, ecommerce, analytics, team seats, code export and version history are planned premium additions and are not active in this first builder release.</p>
+  </section>
+</main>
+<footer class="wb-footer"><a href="/dashboard.html">VerifyFlow</a><span>Build something brilliant.</span><a href="/faq.html">Help & support</a></footer>
+<script src="/website-builder.js" defer></script>
+<script src="/panel-shell.js" defer></script>
+</body>
+</html>
