@@ -1,40 +1,42 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const { getCheckoutAmount } = require("../lib/checkout-currency");
 
-const ngn = { SQUAD_INTERNATIONAL_ENABLED: "false", VERIFYFLOW_USD_NGN_RATE: "1400" };
-assert.deepEqual(
-  getCheckoutAmount(100, "Nigeria", ngn),
-  { currency: "NGN", amountMinor: 140000, usdAmountMinor: 100, usdNgnRate: 1400 }
-);
-assert.equal(getCheckoutAmount(101, "Nigeria", ngn).amountMinor, 141400);
-assert.equal(getCheckoutAmount(100, "Nigeria", { ...ngn, VERIFYFLOW_USD_NGN_RATE: "1400.5" }).amountMinor, 140050, "decimal exchange rates must be accepted");
+const countryCases = [
+  "Nigeria", "United States", "United Kingdom", "Ghana",
+  "Kenya", "South Africa", "India", "Canada", "Australia"
+];
+for (const country of countryCases) {
+  for (const env of [
+    {},
+    { SQUAD_INTERNATIONAL_ENABLED: "false", VERIFYFLOW_USD_NGN_RATE: "1400" },
+    { SQUAD_INTERNATIONAL_ENABLED: "true", VERIFYFLOW_USD_NGN_RATE: "2500" }
+  ]) {
+    assert.deepEqual(
+      getCheckoutAmount(1234, country, env),
+      { currency: "USD", amountMinor: 1234, usdAmountMinor: 1234, usdNgnRate: null },
+      country + " must be charged in USD without exchange conversion"
+    );
+  }
+}
 
-const usd = { SQUAD_INTERNATIONAL_ENABLED: "true" };
-assert.deepEqual(
-  getCheckoutAmount(1234, "United Kingdom", usd),
-  { currency: "USD", amountMinor: 1234, usdAmountMinor: 1234, usdNgnRate: null }
-);
 assert.throws(
-  () => getCheckoutAmount(100, "Ghana", { SQUAD_INTERNATIONAL_ENABLED: "false" }),
-  error => error.code === "CHECKOUT_INTERNATIONAL_CURRENCY_DISABLED"
-);
-assert.throws(
-  () => getCheckoutAmount(100, "Nigeria", { SQUAD_INTERNATIONAL_ENABLED: "false" }),
-  error => error.code === "CHECKOUT_EXCHANGE_RATE_MISSING"
-);
-assert.throws(
-  () => getCheckoutAmount(100, "Nigeria", { SQUAD_INTERNATIONAL_ENABLED: "false", VERIFYFLOW_USD_NGN_RATE: "0" }),
-  error => error.code === "CHECKOUT_EXCHANGE_RATE_INVALID"
-);
-assert.throws(
-  () => getCheckoutAmount(100, "", usd),
+  () => getCheckoutAmount(100, "", {}),
   error => error.code === "CHECKOUT_BILLING_COUNTRY_REQUIRED"
 );
 assert.throws(
-  () => getCheckoutAmount(0, "Nigeria", usd),
+  () => getCheckoutAmount(0, "Nigeria", {}),
   error => error.code === "CHECKOUT_AMOUNT_INVALID"
 );
 
-console.log("Checkout currency tests passed (Nigeria NGN, international USD approval gate, and validation).");
+const depositSource = fs.readFileSync(
+  path.join(__dirname, "../api-handlers/wallet/deposit.js"), "utf8"
+);
+assert.ok(depositSource.includes("currency:checkout.currency"));
+assert.ok(!depositSource.includes('checkout.currency!=="NGN"'));
+assert.ok(!depositSource.includes("Squad wallet deposits currently require NGN"));
+
+console.log("Squad wallet deposit currency tests passed (USD for every billing country; no NGN conversion).");
