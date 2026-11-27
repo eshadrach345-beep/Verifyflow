@@ -3,10 +3,11 @@
 const { randomUUID } = require("node:crypto");
 const { getPool, getSessionUser, sendJson, sameOrigin } = require("../lib/auth");
 const { ensureWalletAccount, postWalletTransaction } = require("../lib/wallet");
-const { PLANS, FREE_CREDITS, WEBSITE_GENERATION_COST, SECTION_REWRITE_COST, slugify, cleanText, normalizeSite, publicPlan } = require("../lib/website-builder");
+const { PLANS, FREE_CREDITS, WEBSITE_GENERATION_COST, SECTION_REWRITE_COST, slugify, cleanText, normalizeSite, allocateCredits, publicPlan } = require("../lib/website-builder");
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const IDEM_RE = /^[A-Za-z0-9_-]{16,100}$/;
+let aiProbeCache = { key: "", endpoint: "", model: "", expiresAt: 0, ready: false };
 
 async function readJson(req) {
   if (req.body && typeof req.body === "object") return req.body;
@@ -37,6 +38,34 @@ async function expirePlan(db, userId) {
     [userId]
   );
 }
+async function verifyAiProvider(config) {
+  const now = Date.now();
+  if (aiProbeCache.key === config.key && aiProbeCache.endpoint === config.base &&
+      aiProbeCache.model === config.model && aiProbeCache.expiresAt > now) {
+    return aiProbeCache.ready;
+  }
+  let ready = false;
+  try {
+    const response = await fetch(config.base + "/models/" + encodeURIComponent(config.model), {
+      method: "GET",
+      headers: { Authorization: "Bearer " + config.key, Accept: "application/json" },
+      signal: AbortSignal.timeout(8000)
+    });
+    if (response.ok) {
+      const model = await response.json();
+      ready = model?.id === config.model;
+    }
+  } catch {}
+  aiProbeCache = {
+    key: config.key, endpoint: config.base, model: config.model,
+    expiresAt: now + (ready ? 60000 : 15000), ready
+  };
+  return ready;
+}
+async function providerIsReady() {
+  try { return await verifyAiProvider(aiConfig()); }
+  catch { return false; }
+}
 async function snapshot(userId) {
   const db = await getPool().connect();
   try {
@@ -65,7 +94,7 @@ async function snapshot(userId) {
         freeInitialGrant: FREE_CREDITS, websiteGenerationCost: WEBSITE_GENERATION_COST,
         paidCreditsExpireAt: c.paid_credits_expires_at || null
       },
-      aiReady: Boolean(String(process.env.WEBSITE_BUILDER_AI_API_KEY || "").trim()),
+      aiReady: await providerIsReady(),
       projects: projects.rows.map(p => ({
         id: p.id, name: p.name, businessName: p.business_name, businessType: p.business_type,
         publishSlug: p.publish_slug, publishedAt: p.published_at, createdAt: p.created_at,
@@ -85,9 +114,19 @@ function aiConfig() {
     const e = new Error("Automatic website generation is not connected yet. Your draft remains safe; AI generation will be available once VerifyFlow configures its provider.");
     e.code = "AI_NOT_CONFIGURED"; throw e;
   }
-  const base = String(process.env.WEBSITE_BUILDER_AI_BASE_URL || "https://api.openai.com/v1").trim().replace(/\/+$/, "");
-  if (!/^https:\/\//i.test(base)) throw new Error("The AI provider endpoint must use HTTPS.");
-  return { key, endpoint: base + "/chat/completions", model: cleanText(process.env.WEBSITE_BUILDER_AI_MODEL || "gpt-4.1-mini", 100) };
+  const base = String(process.env.WEBSITE_BUILDER_AI_BASE_URL || "").trim().replace(/\/+$/, "");
+  const model = cleanText(process.env.WEBSITE_BUILDER_AI_MODEL || "", 100);
+  if (!key || !base || !model) {
+    const e = new Error("Website Builder AI requires an API key, HTTPS base URL and model name.");
+    e.code = "AI_NOT_CONFIGURED"; throw e;
+  }
+  let parsed;
+  try { parsed = new URL(base); } catch {}
+  if (!parsed || parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.search || parsed.hash) {
+    const e = new Error("The AI provider endpoint must be a valid HTTPS base URL.");
+    e.code = "AI_CONFIG_INVALID"; throw e;
+  }
+  return { key, base, endpoint: base + "/chat/completions", model };
 }
 function parseAiJson(value) {
   let text = String(value || "").trim().replace(/^\x60{3}(?:json)?\s*/i, "").replace(/\s*\x60{3}$/i, "");
@@ -110,7 +149,7 @@ async function generateWithAi(config, project, plan) {
     method: "POST",
     headers: { Authorization: "Bearer " + config.key, "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: config.model, temperature: 0.6, response_format: { type: "json_object" },
+      model: config.model, response_format: { type: "json_object" },
       messages: [
         { role: "system", content: "You are VerifyFlow's website designer. Return a complete structured website as JSON. Never return executable code." },
         { role: "user", content: prompt }
@@ -142,15 +181,21 @@ async function reserve(userId, projectId, idempotencyKey, action = "generate_web
       return prior.rows[0].status === "completed" ? { duplicate: true, result: prior.rows[0].result_json } : { error: "PROCESSING" };
     }
     const q = await db.query("SELECT free_credits_remaining,paid_credits_remaining,paid_credits_expires_at FROM vf_website_builder_credit_accounts WHERE user_id=$1 FOR UPDATE", [userId]);
-    const row = q.rows[0], free = Number(row.free_credits_remaining || 0);
-    const paid = row.paid_credits_expires_at && new Date(row.paid_credits_expires_at).getTime() > Date.now() ? Number(row.paid_credits_remaining || 0) : 0;
-    const source = free >= cost ? "free" : paid >= cost ? "paid" : "";
-    if (!source) { await db.query("ROLLBACK"); return { error: "NO_CREDITS", available: free + paid }; }
-    const col = source === "free" ? "free_credits_remaining" : "paid_credits_remaining";
-    await db.query("UPDATE vf_website_builder_credit_accounts SET " + col + "=" + col + "-$2,updated_at=NOW() WHERE user_id=$1", [userId, cost]);
+    const row = q.rows[0];
+    const free = Number(row.free_credits_remaining || 0);
+    const paid = row.paid_credits_expires_at && new Date(row.paid_credits_expires_at).getTime() > Date.now()
+      ? Number(row.paid_credits_remaining || 0) : 0;
+    const allocation = allocateCredits(free, paid, cost);
+    if (!allocation) { await db.query("ROLLBACK"); return { error: "NO_CREDITS", available: free + paid }; }
+    if (allocation.freeUsed > 0) {
+      await db.query("UPDATE vf_website_builder_credit_accounts SET free_credits_remaining=free_credits_remaining-$2,updated_at=NOW() WHERE user_id=$1", [userId, allocation.freeUsed]);
+    }
+    if (allocation.paidUsed > 0) {
+      await db.query("UPDATE vf_website_builder_credit_accounts SET paid_credits_remaining=paid_credits_remaining-$2,updated_at=NOW() WHERE user_id=$1", [userId, allocation.paidUsed]);
+    }
     const usage = await db.query(
-      "INSERT INTO vf_website_builder_usage (user_id,project_id,idempotency_key,action,credits_used,credit_source,status,model) VALUES ($1,$2,$3,$4,$5,$6,'processing',$7) RETURNING id",
-      [userId, projectId, idempotencyKey, action, cost, source, cleanText(process.env.WEBSITE_BUILDER_AI_MODEL || "gpt-4.1-mini", 100)]
+      "INSERT INTO vf_website_builder_usage (user_id,project_id,idempotency_key,action,credits_used,credit_source,free_credits_used,paid_credits_used,status,model) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'processing',$9) RETURNING id",
+      [userId, projectId, idempotencyKey, action, cost, allocation.source, allocation.freeUsed, allocation.paidUsed, cleanText(process.env.WEBSITE_BUILDER_AI_MODEL || "unknown", 100)]
     );
     await db.query("COMMIT");
     return { usageId: usage.rows[0].id, project: project.rows[0] };
@@ -161,10 +206,12 @@ async function refund(userId, usageId, reason) {
   const db = await getPool().connect();
   try {
     await db.query("BEGIN");
-    const q = await db.query("SELECT credits_used,credit_source FROM vf_website_builder_usage WHERE id=$1 AND user_id=$2 AND status='processing' FOR UPDATE", [usageId, userId]);
+    const q = await db.query("SELECT free_credits_used,paid_credits_used FROM vf_website_builder_usage WHERE id=$1 AND user_id=$2 AND status='processing' FOR UPDATE", [usageId, userId]);
     if (q.rowCount) {
-      const col = q.rows[0].credit_source === "paid" ? "paid_credits_remaining" : "free_credits_remaining";
-      await db.query("UPDATE vf_website_builder_credit_accounts SET " + col + "=" + col + "+$2,updated_at=NOW() WHERE user_id=$1", [userId, Number(q.rows[0].credits_used)]);
+      await db.query(
+        "UPDATE vf_website_builder_credit_accounts SET free_credits_remaining=free_credits_remaining+$2,paid_credits_remaining=paid_credits_remaining+$3,updated_at=NOW() WHERE user_id=$1",
+        [userId, Number(q.rows[0].free_credits_used || 0), Number(q.rows[0].paid_credits_used || 0)]
+      );
       await db.query("UPDATE vf_website_builder_usage SET status='failed',error_code=$2,completed_at=NOW() WHERE id=$1", [usageId, cleanText(reason || "GENERATION_FAILED", 80)]);
     }
     await db.query("COMMIT");
@@ -176,6 +223,9 @@ async function generate(user, body, res) {
   if (!UUID_RE.test(projectId) || !IDEM_RE.test(key)) return sendJson(res, 400, { ok: false, error: "Refresh the builder and try again." });
   let config;
   try { config = aiConfig(); } catch (e) { return sendJson(res, 503, { ok: false, code: e.code || "AI_CONFIG_INVALID", error: e.message }); }
+  if (!(await verifyAiProvider(config))) {
+    return sendJson(res, 503, { ok: false, code: "AI_PROVIDER_UNAVAILABLE", error: "The configured AI key or model could not be verified. No credits were used." });
+  }
   const reservation = await reserve(user.id, projectId, key, "generate_website", WEBSITE_GENERATION_COST);
   if (reservation.error === "NOT_FOUND") return sendJson(res, 404, { ok: false, error: "Website project not found." });
   if (reservation.error === "PROCESSING") return sendJson(res, 409, { ok: false, error: "This AI request is already processing. Refresh your project." });
@@ -215,7 +265,7 @@ async function generateSectionWithAi(config, project, section) {
   const response = await fetch(config.endpoint, {
     method: "POST",
     headers: { Authorization: "Bearer " + config.key, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: config.model, temperature: 0.55, response_format: { type: "json_object" }, messages }),
+    body: JSON.stringify({ model: config.model, response_format: { type: "json_object" }, messages }),
     signal: AbortSignal.timeout(30000)
   });
   if (!response.ok) {
@@ -243,6 +293,9 @@ async function rewriteSection(user, body, res) {
   let config;
   try { config = aiConfig(); }
   catch (error) { return sendJson(res, 503, { ok: false, code: error.code || "AI_CONFIG_INVALID", error: error.message }); }
+  if (!(await verifyAiProvider(config))) {
+    return sendJson(res, 503, { ok: false, code: "AI_PROVIDER_UNAVAILABLE", error: "The configured AI key or model could not be verified. No credits were used." });
+  }
   const reservation = await reserve(user.id, projectId, key, "rewrite_section", SECTION_REWRITE_COST);
   if (reservation.error === "NOT_FOUND") return sendJson(res, 404, { ok: false, error: "Website project not found." });
   if (reservation.error === "PROCESSING") return sendJson(res, 409, { ok: false, error: "This AI edit is already processing. Refresh your project." });
@@ -316,11 +369,18 @@ async function rewriteSection(user, body, res) {
 async function subscribe(user, body, res) {
   const plan = PLANS[String(body.planCode || "").toLowerCase()];
   if (!plan || plan.code === "free") return sendJson(res, 400, { ok: false, error: "Choose a paid plan." });
-  try { aiConfig(); }
+  let config;
+  try { config = aiConfig(); }
   catch {
     return sendJson(res, 503, {
       ok: false, code: "AI_NOT_CONFIGURED",
       error: "Premium upgrades are temporarily unavailable until VerifyFlow connects its AI website service. Your wallet will not be charged."
+    });
+  }
+  if (!(await verifyAiProvider(config))) {
+    return sendJson(res, 503, {
+      ok: false, code: "AI_PROVIDER_UNAVAILABLE",
+      error: "The configured AI key or model could not be verified. Your wallet will not be charged."
     });
   }
   if (process.env.VERCEL_ENV === "preview") return sendJson(res, 503, { ok: false, error: "Plan purchases are available on the live website only." });
