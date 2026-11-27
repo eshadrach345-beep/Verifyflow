@@ -393,10 +393,13 @@ function testPersistedIntegrationGuards() {
     adminFulfilment.includes('["active", "provisioning", "dns_pending"].includes(row.subscription_status)') &&
     adminFulfilment.includes("The owner confirmed that all Business Email mailboxes and domain mail DNS were configured and tested."),
     "Paid fallback orders must be visible and securely markable as complete only after the owner confirms mailbox and DNS tests.");
+  const inventoryPreflightIndex = business.indexOf("const inventory = await openprovider.listDomains(parts);");
   const seatPurchaseIndex = business.indexOf("openprovider.createMailboxSeats(");
-  const domainCreateIndex = business.indexOf("// Domain creation is reconciled by listing first");
-  assert.ok(seatPurchaseIndex >= 0 && domainCreateIndex > seatPurchaseIndex,
-    "Openprovider mailbox seat order must be created before the customer's domain is added, matching the provider workflow.");
+  const domainCreateIndex = business.indexOf("openprovider.addDomain({ domain: parts");
+  assert.ok(inventoryPreflightIndex >= 0 && seatPurchaseIndex > inventoryPreflightIndex &&
+    domainCreateIndex > seatPurchaseIndex &&
+    business.includes("No mailbox seats were purchased."),
+    "Openprovider inventory permission must be checked before buying mailbox seats; domain creation stays after the seat purchase.");
   assert.ok(business.includes('["autodiscover", "autoconfig"]'));
   assert.ok(business.includes("mail.op-email.eu"));
   assert.ok(business.includes('process.env.VERIFYFLOW_BUSINESS_EMAIL_ENABLED === "true"'));
