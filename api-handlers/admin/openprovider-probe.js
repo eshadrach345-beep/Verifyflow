@@ -57,7 +57,11 @@ function providerErrorDetails(error) {
       ? providerHttpStatus : null,
     providerCode: Number.isFinite(providerCode) ? providerCode : null,
     providerMessage: message ? message.slice(0, 240) : null,
-    providerResponseReceived: Boolean(error?.responseReceived)
+    providerResponseReceived: Boolean(error?.responseReceived),
+    providerResponseDataType: String(error?.responseDataType || ""),
+    providerResponseKeys: Array.isArray(error?.responseKeys)
+      ? error.responseKeys.filter(key => typeof key === "string").slice(0, 20)
+      : []
   };
 }
 
