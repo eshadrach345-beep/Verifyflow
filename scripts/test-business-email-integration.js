@@ -235,6 +235,7 @@ function testPersistedIntegrationGuards() {
   assert.ok(routes.includes('"admin/business-email-queue"') &&
     read("admin.html").includes('id="business-email-queue-panel"') &&
     read("admin-business-email.js").includes('"/api/admin/business-email-queue"') &&
+    read("admin-business-email.js").includes('document.getElementById("refresh")?.addEventListener("click", loadQueue)') &&
     read("admin-business-email.js").includes('action: "complete_business_email_manual"') &&
     adminFulfilment.includes('if (String(body.action || "") === "complete_business_email_manual")') &&
     adminFulfilment.includes('["completed", "submitting"].includes(row.fulfilment_status)') &&
