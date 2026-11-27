@@ -127,5 +127,6 @@
   });
 
   document.getElementById("refresh")?.addEventListener("click", loadQueue);
+  document.getElementById("refresh")?.addEventListener("click", loadQueue);
   loadQueue();
 })();
