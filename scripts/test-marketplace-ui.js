@@ -385,7 +385,7 @@ assert.ok(panelTheme.includes("--panel-bg:#272941") && panelTheme.includes("--pa
 assert.ok(panelShell.includes("Home") && panelShell.includes("Domains") && panelShell.includes("OTP") &&
   panelShell.includes("Top up") && panelShell.includes("More services & account"),
   "The mobile panel must provide Home, Domains, OTP, Top up and More navigation");
-assert.ok(panelShell.includes("Number rentals") && panelShell.includes("Dedicated numbers") && panelShell.includes("Web hosting") && panelShell.includes("VPS servers"),
+assert.ok(panelShell.includes("Number rentals") && panelShell.includes("Dedicated numbers") && panelShell.includes("Web hosting") && panelShell.includes("VPS &amp; RDP"),
   "The More menu must expose number rentals, dedicated numbers, web hosting and VPS servers");
 assert.ok(dashboard.includes('data-catalog-tab="proxies"') && dashboard.includes('const categoryKeys=["sms","rentals","dedicated","esim","proxies"'),
   "Mobile proxy products must be reachable from the customer catalogue category");
