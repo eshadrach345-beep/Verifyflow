@@ -367,7 +367,8 @@ module.exports = async function websiteBuilderHandler(req, res) {
     if (req.method === "GET") return sendJson(res, 200, { ok: true, ...await snapshot(user.id) });
     if (req.method !== "POST") { res.setHeader("Allow", "GET, POST"); return sendJson(res, 405, { ok: false, error: "Method not allowed." }); }
     const body = await readJson(req), action = String(body.action || "");
-    if (action === "generate") return await generate(user, body, res);\n    if (action === "rewrite_section") return await rewriteSection(user, body, res);
+    if (action === "generate") return await generate(user, body, res);
+    if (action === "rewrite_section") return await rewriteSection(user, body, res);
     if (action === "subscribe") return await subscribe(user, body, res);
     if (action === "create") {
       const name = cleanText(body.businessName, 100), type = cleanText(body.businessType, 80), description = cleanText(body.description, 2000);
