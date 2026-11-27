@@ -2,6 +2,7 @@
 
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
 const { processFulfilmentForOrder } = require("../../lib/fulfilment");
+const businessEmail = require("../../lib/business-email");
 
 function adminEmails() {
   return String(process.env.VERIFYFLOW_ADMIN_EMAILS || "")
@@ -122,6 +123,107 @@ module.exports = async function handler(req, res) {
         );
         await client.query("COMMIT");
         return sendJson(res, 200, { ok: true, result: { status: "completed" } });
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => {});
+        throw error;
+      } finally {
+        client.release();
+      }
+    }
+    if (String(body.action || "") === "complete_business_email_manual") {
+      if (current.provider !== "openprovider" || current.product_type !== "business_email") {
+        return sendJson(res, 400, { ok: false, error: "This is not a Business Email order." });
+      }
+      if (body.confirmed !== true) {
+        return sendJson(res, 400, { ok: false, error: "Confirm that every mailbox and the domain's mail DNS have been set up and tested." });
+      }
+      const pool = getPool();
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const locked = await client.query(
+          "SELECT j.id AS job_id,j.status AS fulfilment_status,o.status AS order_status,o.provider,o.product_type," +
+          "p.status AS payment_status,p.provider AS payment_provider,p.verified_at," +
+          "s.id AS subscription_id,s.status AS subscription_status,s.domain,s.mailbox_quantity " +
+          "FROM vf_fulfilment_jobs j JOIN vf_orders o ON o.id=j.order_id " +
+          "JOIN vf_business_email_subscriptions s ON s.order_id=o.id " +
+          "LEFT JOIN LATERAL (SELECT status,provider,verified_at FROM vf_payments WHERE order_id=o.id ORDER BY created_at DESC LIMIT 1) p ON TRUE " +
+          "WHERE j.order_id=$1 FOR UPDATE OF j,o,s",
+          [orderId]
+        );
+        if (!locked.rowCount) {
+          await client.query("ROLLBACK");
+          return sendJson(res, 404, { ok: false, error: "The paid Business Email subscription could not be found." });
+        }
+        const row = locked.rows[0];
+        if (row.provider !== "openprovider" || row.product_type !== "business_email" ||
+            row.payment_status !== "paid" || !row.verified_at ||
+            !["squad", "nowpayments", "wallet"].includes(String(row.payment_provider || "").toLowerCase()) ||
+            !["paid", "processing"].includes(row.order_status) ||
+            row.fulfilment_status === "completed" || row.subscription_status === "active") {
+          await client.query("ROLLBACK");
+          return sendJson(res, 409, { ok: false, error: "Only an uncompleted, verified paid Business Email order can be manually completed." });
+        }
+        const mailboxResult = await client.query(
+          "SELECT id,email_address,display_name,quota_mb,expires_at,provider_order_id FROM vf_business_email_mailboxes " +
+          "WHERE subscription_id=$1 ORDER BY created_at,id FOR UPDATE",
+          [row.subscription_id]
+        );
+        if (!mailboxResult.rowCount || mailboxResult.rowCount !== Number(row.mailbox_quantity)) {
+          await client.query("ROLLBACK");
+          return sendJson(res, 409, { ok: false, error: "The saved mailbox count does not match the purchased quantity. The order was not marked complete." });
+        }
+        const completedAt = new Date().toISOString();
+        const mailboxes = mailboxResult.rows.map(mailbox => ({
+          mailboxId: mailbox.id,
+          emailAddress: mailbox.email_address,
+          displayName: mailbox.display_name,
+          quotaMb: mailbox.quota_mb == null ? null : Number(mailbox.quota_mb),
+          expiresAt: mailbox.expires_at,
+          status: "active",
+          providerOrderId: mailbox.provider_order_id
+        }));
+        const serviceData = {
+          domain: row.domain,
+          status: "active",
+          dnsStatus: "active",
+          webmailUrl: businessEmail.webmailUrl(),
+          manualFulfilment: true,
+          mailboxes
+        };
+        const fulfilment = {
+          status: "active",
+          supplierStatus: "manual_fulfilment_complete",
+          manualFulfilment: true,
+          serviceData,
+          updatedAt: completedAt
+        };
+        await client.query(
+          "UPDATE vf_business_email_mailboxes SET status='active',updated_at=NOW() WHERE subscription_id=$1",
+          [row.subscription_id]
+        );
+        await client.query(
+          "UPDATE vf_business_email_subscriptions SET status='active',dns_status='active',last_error_code=NULL,last_error_message=NULL,updated_at=NOW() WHERE id=$1",
+          [row.subscription_id]
+        );
+        await client.query(
+          "UPDATE vf_fulfilment_jobs SET status='completed',supplier_status='manual_fulfilment_complete'," +
+          "supplier_order_id=COALESCE(supplier_order_id,$2),supplier_response=$3::jsonb,locked_at=NULL," +
+          "completed_at=NOW(),updated_at=NOW() WHERE id=$1",
+          [row.job_id, row.domain, JSON.stringify({ method: "manual_fallback", domain: row.domain, mailboxes: mailboxes.map(item => item.emailAddress), completedAt })]
+        );
+        await client.query(
+          "UPDATE vf_orders SET status='completed',supplier_order_id=COALESCE(supplier_order_id,$2)," +
+          "metadata=jsonb_set(COALESCE(metadata,'{}'::jsonb),'{fulfilment}',$3::jsonb,true),updated_at=NOW() WHERE id=$1",
+          [orderId, row.domain, JSON.stringify(fulfilment)]
+        );
+        await client.query(
+          "INSERT INTO vf_order_events (order_id,event_type,message,details) " +
+          "VALUES ($1,'business_email_manual_fulfilment_completed','The owner confirmed that all Business Email mailboxes and domain mail DNS were configured and tested.',$2::jsonb)",
+          [orderId, JSON.stringify({ domain: row.domain, mailboxCount: mailboxes.length, completedAt })]
+        );
+        await client.query("COMMIT");
+        return sendJson(res, 200, { ok: true, result: { status: "completed", manualFulfilment: true } });
       } catch (error) {
         await client.query("ROLLBACK").catch(() => {});
         throw error;
