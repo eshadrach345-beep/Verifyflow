@@ -17,7 +17,7 @@
     country.replaceChildren(new Option("Select your country", ""));
     countryCodes.map(code => ({ code, name: labels.of(code) || code }))
       .sort((a, b) => a.name.localeCompare(b.name))
-      .forEach(item => country.add(new Option(item.name + (item.code === "NG" ? " (NGN)" : ""), item.code)));
+      .forEach(item => country.add(new Option(item.name, item.code)));
   }
   const submit = document.getElementById("wallet-fund-submit");
   const fundMessage = document.getElementById("wallet-fund-message");
