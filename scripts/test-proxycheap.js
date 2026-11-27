@@ -24,6 +24,12 @@ async function main() {
 
     const checkoutSource = require("node:fs").readFileSync(require("node:path").join(__dirname, "../api-handlers/orders/create.js"), "utf8");
     const probeSource = require("node:fs").readFileSync(require("node:path").join(__dirname, "../api-handlers/admin/proxycheap-probe.js"), "utf8");
+    const quoteSource = require("node:fs").readFileSync(require("node:path").join(__dirname, "../api-handlers/proxies/quote.js"), "utf8");
+    assert.ok(!quoteSource.includes('provider: "proxycheap"'), "public proxy quotes must not expose the upstream supplier");
+    assert.ok(!quoteSource.includes("supplierPriceCents: quote.supplierPriceCents"), "public proxy quotes must not disclose wholesale cost");
+    assert.ok(!quoteSource.includes("Proxy-Cheap proxy"), "public proxy quote fallback must use VerifyFlow wording");
+    assert.ok(checkoutSource.includes("Price confirmed by VerifyFlow."));
+    assert.ok(!checkoutSource.includes("Price confirmed by Proxy-Cheap."), "supplier name must not appear in customer-facing proxy pricing");
     assert.ok(probeSource.includes("const raw = await pc.getServices();"),
       "The admin probe must verify the authenticated Proxy-Cheap REST catalogue.");
     assert.ok(probeSource.includes("catch (balanceError)") && probeSource.includes("balanceErrorCode"),
