@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS vf_website_builder_projects (
   business_description TEXT NOT NULL DEFAULT '' CHECK (char_length(business_description) <= 2000),
   design_style TEXT NOT NULL DEFAULT 'modern' CHECK (design_style IN ('modern','minimal','bold','elegant','playful','professional')),
   site_data JSONB NOT NULL DEFAULT '{}'::jsonb,
+  published_site_data JSONB,
   publish_slug TEXT UNIQUE,
   published_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
