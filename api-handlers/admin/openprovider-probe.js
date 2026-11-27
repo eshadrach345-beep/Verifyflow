@@ -79,8 +79,7 @@ function describeSslProducts(data, normalized) {
   };
 }
 
-function describeSslOrders(data) {
-  const normalized = openprovider.normalizeSslListPage(data, "OPENPROVIDER_SSL_ORDER_LIST_UNCLEAR");
+function describeSslOrders(normalized) {
   return {
     sampleCount: normalized.results.length,
     total: normalized.total,
@@ -147,7 +146,8 @@ module.exports = async function handler(req, res) {
         .then(data => ({ ok: true, data, normalized: openprovider.normalizeSslProductListPage(data) }))
         .catch(error => ({ ok: false, error })),
       openprovider.listSslOrders({ limit: 1, offset: 0 })
-        .then(data => ({ ok: true, data }), error => ({ ok: false, error })),
+        .then(data => ({ ok: true, normalized: openprovider.normalizeSslListPage(data, "OPENPROVIDER_SSL_ORDER_LIST_UNCLEAR") }))
+        .catch(error => ({ ok: false, error })),
       sslProductId && sslDomain
         ? openprovider.listSslApproverEmails({ productId: sslProductId, domain: sslDomain })
             .then(data => ({ ok: true, data }), error => ({ ok: false, error }))
@@ -156,7 +156,7 @@ module.exports = async function handler(req, res) {
     const sslProductsSummary = sslProductsResult.ok
       ? describeSslProducts(sslProductsResult.data, sslProductsResult.normalized)
       : null;
-    const sslOrdersSummary = sslOrdersResult.ok ? describeSslOrders(sslOrdersResult.data) : null;
+    const sslOrdersSummary = sslOrdersResult.ok ? describeSslOrders(sslOrdersResult.normalized) : null;
     const sslApproverSummary = sslApproverResult.skipped ? null : sslApproverResult.ok
       ? { count: sslApproverResult.data.emails.length, emails: sslApproverResult.data.emails }
       : null;
