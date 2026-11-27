@@ -315,7 +315,7 @@ module.exports = async function handler(req, res) {
       webphone: { ok: true, items: [], message: "Coming soon. The VerifyFlow WebPhone is being prepared." },
       proxies: { ok: true, items: proxyItems, message: proxyItems.length ? null : "Mobile proxy offers are not currently available." },
       dedicated: { ok: true, items: dedicatedItems, message: dedicatedItems.length ? "VoidMob monthly dedicated SMS number offers are listed." : "VoidMob has no dedicated SMS numbers listed at this time." },
-      hosting: { ok: true, items: manualServices, message: manualServices.length ? (manualServices.some(item => item.orderingEnabled) ? null : "Hosting and SSL prices are listed. Submit your domain and setup details at checkout; the VerifyFlow team will process your order.") : "Hosting and SSL services are temporarily unavailable." }
+      hosting: { ok: true, items: manualServices, message: manualServices.length ? (manualServices.some(item => item.orderingEnabled) ? null : "VerifyFlow hosting, SSL, Linux VPS and Windows RDP plans are listed. Orders are temporarily unavailable while manual fulfilment readiness is checked.") : "VerifyFlow hosting, SSL, Linux VPS and Windows RDP services are temporarily unavailable." }
     },
     summary: { sms: items.length, rentals: rentalItems.length, esim: 0, proxies: proxyItems.length, dedicated: dedicatedItems.length, hosting: manualServices.length, hlr: 0, webphone: 0 },
     warnings
