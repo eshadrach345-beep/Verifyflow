@@ -53,6 +53,21 @@ function testFulfilmentGate() {
   assert.equal(fulfilmentEnabledForOrder("openprovider", {}, { ...liveEnv, SQUAD_ENVIRONMENT: "SANDBOX" }, "business_email"), false);
 }
 
+function testOpenproviderSeatOrderResponses() {
+  assert.deepEqual(businessEmail.normalizeSeatOrderResponse({ success: true }), {
+    id: null, quota: null, expiresAt: null
+  }, "a documented explicit success response must be accepted even when Create order returns no ID");
+  assert.deepEqual(businessEmail.normalizeSeatOrderResponse({ success: true, id: 123456, quota: 15, expired_at: "2027-01-01T00:00:00Z" }), {
+    id: "123456", quota: 15, expiresAt: new Date("2027-01-01T00:00:00Z")
+  });
+  assert.throws(() => businessEmail.normalizeSeatOrderResponse({ success: false }),
+    error => error.code === "OPENPROVIDER_SEAT_ORDER_REJECTED");
+  assert.throws(() => businessEmail.normalizeSeatOrderResponse({}),
+    error => error.code === "OPENPROVIDER_SEAT_ORDER_RESPONSE_UNCLEAR" && error.outcomeUnknown === true);
+  assert.throws(() => businessEmail.normalizeSeatOrderResponse({ success: true, id: "not-a-number" }),
+    error => error.code === "OPENPROVIDER_SEAT_ORDER_RESPONSE_UNCLEAR");
+}
+
 function testBusinessEmailCheckoutGate() {
   const keys = Object.keys(liveEnv);
   const previous = new Map(keys.map(key => [key, process.env[key]]));
@@ -206,6 +221,15 @@ function testPersistedIntegrationGuards() {
     checkout.includes("businessEmailManualFallback") &&
     checkout.includes('persistCheckoutSelection(client, { userId: user.id, orderId, quote })') &&
     checkout.includes("'paid', 'wallet', NOW()"));
+  assert.ok(customerPage.includes('paymentMethod: "wallet"') &&
+    customerPage.includes("data.walletPaid === true") &&
+    !customerPage.includes("Fulfilled manually by VerifyFlow") &&
+    customerPage.includes("Automatic Openprovider setup first"),
+    "Business Email must use the real wallet checkout response and explain automatic-first fulfilment to customers");
+  assert.ok(routes.includes('"admin/business-email-queue"') &&
+    read("admin.html").includes('id="business-email-queue-panel"') &&
+    read("admin-business-email.js").includes('"/api/admin/business-email-queue"'),
+    "Paid fallback orders must be visible in the authorised admin workspace.");
   assert.ok(business.includes('["autodiscover", "autoconfig"]'));
   assert.ok(business.includes("mail.op-email.eu"));
   assert.ok(business.includes('process.env.VERIFYFLOW_BUSINESS_EMAIL_ENABLED === "true"'));
@@ -215,7 +239,10 @@ function testPersistedIntegrationGuards() {
     "Business Email must attempt Openprovider first while allowing secure paid manual fallback when auto provisioning is unavailable.");
   assert.ok(fulfilment.includes('env.VERIFYFLOW_BUSINESS_EMAIL_ENABLED === "true"'));
   assert.ok(fulfilment.includes('mail.verifyflow.us.ci'));
-  assert.ok(business.includes("OPENPROVIDER_SEAT_ORDER_RESPONSE_UNCLEAR"));
+  assert.ok(business.includes("OPENPROVIDER_SEAT_ORDER_RESPONSE_UNCLEAR") &&
+    business.includes("normalizeSeatOrderResponse") &&
+    business.includes("seatOrderInfo.id"),
+    "Create mailbox seats must accept explicit success=true even if Openprovider omits an order ID.");
   assert.ok(fulfilment.includes("env.BUSINESS_EMAIL_ENCRYPTION_KEY"), "Openprovider fulfilment must use the dedicated mailbox encryption key");
   assert.ok(!fulfilment.includes("env.SUPABASE_JWT_SECRET"), "Openprovider fulfilment must not depend on the Supabase JWT signing secret");
   assert.ok(migration.includes("vf_business_email_domain_address_uq"));
@@ -256,6 +283,7 @@ async function main() {
   testBrandedWebmailUrl();
   testDkimNormalization();
   await testOpenproviderQueueIsIdempotent();
+  testOpenproviderSeatOrderResponses();
   await testNameSiloDnsHelpers();
   testPersistedIntegrationGuards();
   console.log("Business Email integration safety tests passed (external payment gate, provider routing, idempotent queue, DKIM, DNS, and duplicate mailbox protection).");
