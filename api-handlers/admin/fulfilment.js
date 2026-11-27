@@ -40,6 +40,8 @@ module.exports = async function handler(req, res) {
       const result = await getPool().query(
         "SELECT o.id AS order_id, o.order_number, o.product_name, o.product_type, o.provider AS supplier, o.status AS order_status, " +
         "o.metadata#>>'{checkout,supplierInput,serviceDetails}' AS service_details, " +
+        "NULLIF(o.metadata#>>'{checkout,supplierPriceCents}', '')::bigint AS quoted_supplier_cost_minor, " +
+        "NULLIF(o.metadata#>>'{checkout,retailPriceCents}', '')::bigint AS retail_price_minor, " +
         "j.status AS fulfilment_status, j.supplier_order_id, j.supplier_cost_minor, j.supplier_currency, " +
         "j.supplier_status, j.attempts, j.last_error_code, j.last_error_message, j.updated_at " +
         "FROM vf_fulfilment_jobs j JOIN vf_orders o ON o.id = j.order_id " +
@@ -72,6 +74,11 @@ module.exports = async function handler(req, res) {
       if (deliveryNote.length < 4) {
         return sendJson(res, 400, { ok: false, error: "Enter the delivery details that should appear in the customer's order." });
       }
+      const hasActualCost = Object.prototype.hasOwnProperty.call(body, "actualCostMinor");
+      const actualCostMinor = hasActualCost ? Number(body.actualCostMinor) : null;
+      if (hasActualCost && (!Number.isSafeInteger(actualCostMinor) || actualCostMinor < 0)) {
+        return sendJson(res, 400, { ok: false, error: "Enter a valid actual fulfilment cost in USD cents, or leave it blank." });
+      }
       const pool = getPool();
       const client = await pool.connect();
       try {
@@ -102,16 +109,16 @@ module.exports = async function handler(req, res) {
           customerDelivery: { message: deliveryNote }
         };
         await client.query(
-          "UPDATE vf_fulfilment_jobs SET status='completed',supplier_status='delivered_manually',supplier_response=$2::jsonb,locked_at=NULL,completed_at=NOW(),updated_at=NOW() WHERE id=$1",
-          [row.job_id, JSON.stringify({ method: "manual", deliveryNote, deliveredAt: now })]
+          "UPDATE vf_fulfilment_jobs SET status='completed',supplier_status='delivered_manually',supplier_response=$2::jsonb,supplier_cost_minor=COALESCE($3::bigint,supplier_cost_minor),supplier_currency=CASE WHEN $3::bigint IS NOT NULL THEN 'USD' ELSE supplier_currency END,locked_at=NULL,completed_at=NOW(),updated_at=NOW() WHERE id=$1",
+          [row.job_id, JSON.stringify({ method: "manual", deliveryNote, deliveredAt: now, ...(hasActualCost ? { actualCostMinor } : {}) }), actualCostMinor]
         );
         await client.query(
           "UPDATE vf_orders SET status='completed',metadata=jsonb_set(COALESCE(metadata,'{}'::jsonb),'{fulfilment}',$2::jsonb,true),updated_at=NOW() WHERE id=$1",
           [orderId, JSON.stringify(fulfillment)]
         );
         await client.query(
-          "INSERT INTO vf_order_events (order_id,event_type,message,details) VALUES ($1,'manual_fulfilment_completed','VerifyFlow has completed this hosting or SSL order manually.',$2::jsonb)",
-          [orderId, JSON.stringify({ deliveryNote, deliveredAt: now })]
+          "INSERT INTO vf_order_events (order_id,event_type,message,details) VALUES ($1,'manual_fulfilment_completed','VerifyFlow has completed this manually fulfilled service order.',$2::jsonb)",
+          [orderId, JSON.stringify({ deliveryNote, deliveredAt: now, ...(hasActualCost ? { actualCostMinor } : {}) })]
         );
         await client.query("COMMIT");
         return sendJson(res, 200, { ok: true, result: { status: "completed" } });
