@@ -68,9 +68,10 @@
         const manualOrder = job.supplier === "manual" && job.product_type === "manual_service";
         const action = manualOrder && ["paid", "processing"].includes(job.order_status) && job.fulfilment_status === "pending" ? "complete_manual" :
           !manualOrder && ["paid", "processing"].includes(job.order_status) && job.fulfilment_status === "pending" ? "submit" :
+          !manualOrder && ["paid", "processing"].includes(job.order_status) && job.fulfilment_status === "unknown" && job.order_status === "processing" && job.supplier === "justanotherpanel" && job.product_type === "smm_service" ? "complete_smm_manually" :
           !manualOrder && ["paid", "processing"].includes(job.order_status) && job.fulfilment_status === "unknown" && job.supplier === "voidmob" ? "retry_unknown" : null;
         const fundingIssue = /insufficient|balance|funds|deposit/i.test(String(job.last_error_code || "") + " " + String(job.last_error_message || ""));
-        const actionLabel = action === "complete_manual" ? "Complete manually" : action === "retry_unknown" ? "Reconcile safely" : fundingIssue ? "Retry after funding" : "Submit";
+        const actionLabel = action === "complete_manual" ? "Complete manually" : action === "complete_smm_manually" ? "Manual SMM fallback" : action === "retry_unknown" ? "Reconcile safely" : fundingIssue ? "Retry after funding" : "Submit";
         const costBasisMinor = job.supplier_cost_minor != null
           ? Number(job.supplier_cost_minor)
           : job.quoted_supplier_cost_minor == null ? null : Number(job.quoted_supplier_cost_minor);
@@ -106,8 +107,23 @@
     if (!button) return;
     let deliveryNote = "";
     let actualCostMinor = null;
-    if (button.dataset.submitAction === "complete_manual") {
-      deliveryNote = window.prompt("Enter the VPS, RDP, hosting or SSL delivery details that should appear in the customer's order:");
+    let supplierConfirmation = "";
+    const action = button.dataset.submitAction || "submit";
+    const isManualCompletion = action === "complete_manual" || action === "complete_smm_manually";
+    if (action === "complete_smm_manually") {
+      const confirmation = window.prompt("Open the JustAnotherPanel order history and search for this order first. Type NO ORDER FOUND only when you have confirmed that JAP did not create an order. Do not continue if the result is uncertain:");
+      if (confirmation === null) return;
+      if (confirmation.trim() !== "NO ORDER FOUND") {
+        document.getElementById("message").textContent = "Manual fallback cancelled. Check the supplier order history first; an uncertain supplier result must not be purchased again.";
+        return;
+      }
+      supplierConfirmation = "NO ORDER FOUND";
+    }
+    if (isManualCompletion) {
+      const deliveryPrompt = action === "complete_smm_manually"
+        ? "Enter the manual SMM delivery details that should appear in the customer's order:"
+        : "Enter the VPS, RDP, hosting or SSL delivery details that should appear in the customer's order:";
+      deliveryNote = window.prompt(deliveryPrompt);
       if (deliveryNote === null) return;
       deliveryNote = deliveryNote.trim();
       if (deliveryNote.length < 4) {
@@ -129,12 +145,12 @@
       }
     }
     button.disabled = true;
-    button.textContent = button.dataset.submitAction === "complete_manual" ? "Saving delivery…" : "Submitting…";
+    button.textContent = isManualCompletion ? "Saving delivery…" : "Submitting…";
     try {
       const response = await fetch("/api/admin/fulfilment", {
         method: "POST", credentials: "same-origin",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ orderId: button.dataset.submitOrder, action: button.dataset.submitAction || "submit", ...(deliveryNote ? { deliveryNote } : {}), ...(actualCostMinor != null ? { actualCostMinor } : {}) })
+        body: JSON.stringify({ orderId: button.dataset.submitOrder, action, ...(deliveryNote ? { deliveryNote } : {}), ...(actualCostMinor != null ? { actualCostMinor } : {}), ...(supplierConfirmation ? { supplierConfirmation } : {}) })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || "The supplier request could not be submitted.");
@@ -144,7 +160,7 @@
     } catch (error) {
       document.getElementById("message").textContent = error.message || "The supplier request could not be submitted.";
       button.disabled = false;
-      button.textContent = button.dataset.submitAction === "complete_manual" ? "Complete manually" : "Submit";
+      button.textContent = button.dataset.submitAction === "complete_manual" ? "Complete manually" : button.dataset.submitAction === "complete_smm_manually" ? "Manual SMM fallback" : "Submit";
     }
   });
   document.getElementById("refresh")?.addEventListener("click", loadQueue);

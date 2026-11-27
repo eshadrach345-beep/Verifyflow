@@ -8,6 +8,15 @@ function json(res,status,body){
 }
 module.exports=async function handler(req,res){
   if(req.method!=="GET"){res.setHeader("Allow","GET");return json(res,405,{ok:false,items:[],message:"Method not allowed."});}
+  if(process.env.VERIFYFLOW_CLOUDZY_ENABLED!=="true"){
+    return json(res,200,{
+      ok:true,items:[],regions:[],osTemplates:[],apps:[],appCount:0,
+      appCatalogReturned:0,appCatalogAvailable:false,appCatalogError:null,
+      appCatalogComplete:false,appCatalogSource:"disabled",appCatalogTotal:0,
+      orderingEnabled:false,updatedAt:new Date().toISOString(),
+      message:"Cloudzy services are disabled and are not offered through VerifyFlow."
+    });
+  }
   if(!process.env.CLOUDZY_TOKEN)return json(res,200,{ok:true,items:[],regions:[],osTemplates:[],apps:[],appCatalogAvailable:false,appCatalogSource:"cloudzy_unified_api",message:"Live VPS plans and prices are unavailable because the Cloudzy catalogue connection is not configured."});
   try{
     const catalog=await getCloudzyCatalog();

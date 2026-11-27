@@ -35,4 +35,37 @@ assert.ok(!checkout.includes("await Promise.all([loadMarketingCatalogue(), loadC
 assert.ok(!panel.includes("category=rdp"));
 assert.ok(!adminSuppliers.includes("readCloudzy"));
 assert.ok(!(vercel.crons || []).some(job => String(job.path || "").includes("cloudzy")));
-console.log("Cloudzy disabled-by-default launch safeguards passed.");
+
+async function testDisabledCatalogueIsEmpty() {
+  const previousFlag=process.env.VERIFYFLOW_CLOUDZY_ENABLED;
+  const previousToken=process.env.CLOUDZY_TOKEN;
+  try {
+    process.env.VERIFYFLOW_CLOUDZY_ENABLED="false";
+    process.env.CLOUDZY_TOKEN="test-token-must-not-be-used";
+    const handler=require("../api-handlers/cloudzy/catalog");
+    const response={
+      statusCode:200,
+      headers:{},
+      setHeader(name,value){this.headers[name]=value;},
+      end(value){this.body=String(value||"");}
+    };
+    await handler({method:"GET"},response);
+    assert.equal(response.statusCode,200);
+    const result=JSON.parse(response.body);
+    assert.equal(result.ok,true);
+    assert.deepEqual(result.items,[]);
+    assert.deepEqual(result.apps,[]);
+    assert.equal(result.orderingEnabled,false);
+    assert.equal(result.appCount,0);
+    assert.match(result.message,/disabled/i);
+  } finally {
+    if(previousFlag===undefined)delete process.env.VERIFYFLOW_CLOUDZY_ENABLED;
+    else process.env.VERIFYFLOW_CLOUDZY_ENABLED=previousFlag;
+    if(previousToken===undefined)delete process.env.CLOUDZY_TOKEN;
+    else process.env.CLOUDZY_TOKEN=previousToken;
+  }
+}
+testDisabledCatalogueIsEmpty()
+ .then(()=>console.log("Cloudzy disabled-by-default launch safeguards passed."))
+ .catch(error=>{console.error(error);process.exitCode=1;});
+
