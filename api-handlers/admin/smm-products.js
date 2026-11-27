@@ -51,7 +51,7 @@ function productRow(row) {
     supplierRate: row.supplier_rate,
     supplierCurrency: row.supplier_currency,
     usdNgnRate: process.env.VERIFYFLOW_USD_NGN_RATE
-  }) ?? Number(row.retail_rate_minor_per_1000);
+  });
   return {
     id: row.id, provider: row.provider, serviceId: row.supplier_service_id,
     platform: row.platform, category: row.platform, subcategory: row.subcategory || "Other",
@@ -64,7 +64,8 @@ function productRow(row) {
       const rate = Number(row.supplier_rate), currency = String(row.supplier_currency || "").toUpperCase();
       const fx = Number(process.env.VERIFYFLOW_USD_NGN_RATE);
       const usdCost = currency === "USD" ? rate : currency === "NGN" && fx > 0 ? rate / fx : null;
-      return usdCost > 0 ? Math.max(0, Math.round((retailRateMinorPer1000 / 100 / usdCost - 1) * 100)) : null;
+      return usdCost > 0 && Number.isFinite(retailRateMinorPer1000) && retailRateMinorPer1000 > 0
+        ? Math.max(0, Math.round((retailRateMinorPer1000 / 100 / usdCost - 1) * 100)) : null;
     })(),
     active: Boolean(row.is_active), createdAt: row.created_at, updatedAt: row.updated_at
   };
@@ -132,15 +133,13 @@ module.exports = async function handler(req, res) {
     catch { return sendJson(res, 400, { ok: false, error: "Please submit valid product details." }); }
 
     if (req.method === "POST" && body.action === "deduplicate") {
-      // Keep the highest-priced active listing for each same platform, product
-      // name and quantity range. Other matching rows are soft-hidden so order
-      // history and existing references remain intact.
+      // Keep the cheapest supplier-cost row for exact platform/service/quantity matches.
       const result = await getPool().query(
         "WITH ranked AS (" +
           "SELECT id, ROW_NUMBER() OVER (" +
-            "PARTITION BY LOWER(REGEXP_REPLACE(TRIM(platform), '\\s+', ' ', 'g')), " +
+            "PARTITION BY provider, LOWER(REGEXP_REPLACE(TRIM(platform), '\\s+', ' ', 'g')), " +
               "LOWER(REGEXP_REPLACE(TRIM(product_name), '\\s+', ' ', 'g')), min_quantity, max_quantity " +
-            "ORDER BY retail_rate_minor_per_1000 DESC, updated_at DESC, created_at DESC, id ASC" +
+            "ORDER BY supplier_rate ASC NULLS LAST, updated_at DESC, created_at DESC, id ASC" +
           ") AS duplicate_rank " +
           "FROM vf_smm_products WHERE is_active = TRUE" +
         "), hidden AS (" +
@@ -151,7 +150,7 @@ module.exports = async function handler(req, res) {
       return sendJson(res, 200, {
         ok: true,
         removedCount: Number(result.rows[0]?.removed_count || 0),
-        rule: "Kept the highest-priced listing for each matching platform, product name and quantity range."
+        rule: "Kept the lowest supplier-cost listing for each matching platform, product name and quantity range."
       });
     }
 
@@ -191,8 +190,8 @@ module.exports = async function handler(req, res) {
         serviceId: cleanSupplierText(service.id, 160).trim(), platform: cleanSupplierText(classifySmmService(service).platform, 60),
         subcategory: cleanSupplierText(classifySmmService(service).subcategory, 60),
         classificationStatus: classifySmmService(service).classificationStatus,
-        productName: cleanSupplierText(service.name || "Supplier service", 140),
-        description: cleanSupplierText(service.description || "", 500),
+        productName: cleanSupplierText(service.name || "Supplier service", 500),
+        description: cleanSupplierText(service.description || "", 1200),
         supplierRate: Number.isFinite(supplierRate) && supplierRate >= 0 ? supplierRate : null,
         supplierCurrency, min, max, retailRateMinor
       };
@@ -255,8 +254,8 @@ module.exports = async function handler(req, res) {
     const manualCategoryOverride = (body.platform && body.platform !== autoClassification.platform) ||
       (body.subcategory && body.subcategory !== autoClassification.subcategory);
     row.classificationStatus = manualCategoryOverride ? "medium" : autoClassification.classificationStatus;
-    row.productName = cleanSupplierText(body.productName || service.name, 140);
-    row.description = cleanSupplierText(body.description || service.description || "", 500);
+    row.productName = cleanSupplierText(body.productName || service.name, 500);
+    row.description = cleanSupplierText(body.description || service.description || "", 1200);
     const productValues = [provider, row.serviceId, row.platform, row.subcategory, row.classificationStatus, row.productName, row.description,
       row.supplierRate, row.supplierCurrency, row.min, row.max, row.retailRateMinor];
     let saved;

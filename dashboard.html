@@ -775,6 +775,16 @@ html.vf-direct-service-view #catalogue {
   scroll-margin-top: 90px;
 }
 </style>
+<style id="vf-marketing-expanded-descriptions">
+.catalog-service-group>summary{flex-wrap:wrap;justify-content:flex-start}
+.catalog-service-group>summary>span:first-child{font-weight:800}
+.catalog-service-preview{flex:1 1 100%;order:3;font:500 12px/1.45 Inter,Arial,sans-serif;color:#63738a}
+.catalog-service-group>summary>small:last-child{margin-left:auto}
+.catalog-service-list .catalog-compact .catalog-item-copy h3,
+.catalog-service-list .catalog-compact .catalog-item-copy p,
+.catalog-service-list .catalog-compact .catalog-item-detail{display:block!important;overflow:visible!important;max-height:none!important;min-height:0!important;-webkit-line-clamp:unset!important;line-clamp:unset!important;text-overflow:clip!important;white-space:normal!important;overflow-wrap:anywhere!important}
+.catalog-service-list .catalog-compact .catalog-item-detail{font-size:12px!important;line-height:1.5!important}
+</style>
 </head><body><header class="vf-store-header"><div class="vf-topbar">
 <a class="brand vf-store-brand" href="/" aria-label="VerifyFlow home"><span class="brand-symbol">V</span><span>verify<span class="brand-light">flow</span></span></a>
 <button class="vf-location" id="vf-category-toggle" type="button" aria-expanded="false" aria-controls="vf-category-menu"><small>Explore</small><strong>All products <span aria-hidden="true">⌄</span></strong></button>
@@ -1140,9 +1150,12 @@ html.vf-direct-service-view #catalogue {
    return card("rentals",x.name||"Long-term number",rentalCountry+" · Choose your rental period",description,from,"from · before VAT/tax",x.orderingEnabled===true?(x.available&&durations.length?"AVAILABLE":"OUT OF STOCK"):"ORDERS PAUSED","USD",rentalCountry,key,productDataAttribute);
   }
   if(category==="marketing"){
-   const serviceName=(x.platform||"Social media")+" "+(x.name||"service");
-   const detail=String(x.description||"").trim() || [x.platform || x.category || "Social Media", x.subcategory || "Other", "Order this service for a public profile or post. Quantity limits apply."].join(" · ");
-   return card("marketing",serviceName,"Quantity "+Number(x.min||0).toLocaleString()+"–"+Number(x.max||0).toLocaleString()+" · per 1,000",detail,x.pricePer1000Minor,"per 1,000 · USD · before applicable tax","AVAILABLE","USD","",key,productDataAttribute);
+   const platform=String(x.platform||"Social media").trim();
+   const displayName=String(x.name||"service").trim();
+   const serviceName=displayName.toLowerCase().startsWith(platform.toLowerCase())?displayName:platform+" "+displayName;
+   const description=String(x.description||displayName).trim();
+   const detail=String(x.fullDescription||description||displayName).trim();
+   return card("marketing",serviceName,description+" · Quantity "+Number(x.min||0).toLocaleString()+"–"+Number(x.max||0).toLocaleString()+" · per 1,000",detail,x.pricePer1000Minor,"per 1,000 · USD · before applicable tax","AVAILABLE","USD","",key,productDataAttribute);
   }
   return "";
  }
@@ -1269,7 +1282,8 @@ html.vf-direct-service-view #catalogue {
    const subgroups=[...groups.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([subcategory,items])=>{
     const groupId=String(++marketingGroupSequence);
     marketingGroupData.set(groupId,{items,visibleCount:MARKETING_PAGE_SIZE});
-    return '<details class="catalog-service-group" data-marketing-group="'+groupId+'"><summary><span>'+esc(subcategory)+'</span><small>'+items.length+' '+(items.length===1?"service":"services")+'</small></summary><div class="catalog-service-list" data-marketing-list="'+groupId+'"></div></details>';
+    const preview=String(items[0]?.description||items[0]?.name||"").trim();
+    return '<details class="catalog-service-group" data-marketing-group="'+groupId+'"><summary><span>'+esc(subcategory)+'</span><span class="catalog-service-preview">'+esc(preview)+'</span><small>'+items.length+' '+(items.length===1?"service":"services")+'</small></summary><div class="catalog-service-list" data-marketing-list="'+groupId+'"></div></details>';
    }).join("");
    return '<details class="catalog-platform-group"><summary><span class="catalog-platform-icon"><img src="'+esc(brand.url)+'" data-fallback="'+esc(brand.fallback)+'" alt="" loading="lazy" onerror="if(this.dataset.fallback&&this.src!==this.dataset.fallback){this.src=this.dataset.fallback}else{this.hidden=true}"></span><span class="catalog-platform-name">'+esc(platform)+'</span><small>'+count+' '+(count===1?"service":"services")+'</small><span class="catalog-chevron" aria-hidden="true">⌄</span></summary><div class="catalog-platform-content">'+subgroups+'</div></details>';
   }).join("");
