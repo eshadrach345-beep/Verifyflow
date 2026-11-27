@@ -25,12 +25,20 @@ async function main() {
     const checkoutSource = require("node:fs").readFileSync(require("node:path").join(__dirname, "../api-handlers/orders/create.js"), "utf8");
     const dashboardCheckoutSource = require("node:fs").readFileSync(require("node:path").join(__dirname, "../dashboard-checkout.js"), "utf8");
     const probeSource = require("node:fs").readFileSync(require("node:path").join(__dirname, "../api-handlers/admin/proxycheap-probe.js"), "utf8");
+    const supplierAdminSource = require("node:fs").readFileSync(require("node:path").join(__dirname, "../api-handlers/admin/suppliers.js"), "utf8");
     const quoteSource = require("node:fs").readFileSync(require("node:path").join(__dirname, "../api-handlers/proxies/quote.js"), "utf8");
     assert.ok(!quoteSource.includes('provider: "proxycheap"'), "public proxy quotes must not expose the upstream supplier");
     assert.ok(!quoteSource.includes("supplierPriceCents: quote.supplierPriceCents"), "public proxy quotes must not disclose wholesale cost");
     assert.ok(!quoteSource.includes("Proxy-Cheap proxy"), "public proxy quote fallback must use VerifyFlow wording");
     assert.ok(dashboardCheckoutSource.includes("Price confirmed by VerifyFlow."));
     assert.ok(!dashboardCheckoutSource.includes("Price confirmed by Proxy-Cheap."), "supplier name must not appear in customer-facing proxy pricing");
+    assert.ok(supplierAdminSource.includes("catalogue = await proxycheap.getServices();"),
+      "The supplier admin connection status must be based on the authenticated catalogue request.");
+    assert.ok(supplierAdminSource.includes("catch (balanceError)") &&
+      supplierAdminSource.includes("balance unavailable ("),
+      "A failed optional balance request must not mark a successful catalogue connection as disconnected.");
+    assert.ok(!supplierAdminSource.includes("Promise.all([proxycheap.getServices(), proxycheap.getBalance()])"),
+      "The admin status must not couple catalogue connectivity to the optional balance endpoint.");
     assert.ok(probeSource.includes("const raw = await pc.getServices();"),
       "The admin probe must verify the authenticated Proxy-Cheap REST catalogue.");
     assert.ok(probeSource.includes("catch (balanceError)") && probeSource.includes("balanceErrorCode"),
