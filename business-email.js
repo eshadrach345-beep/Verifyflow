@@ -53,7 +53,7 @@
     priceEl.textContent = money(total);
     priceNote.textContent = money(discountedUnit) + " per mailbox" +
       (discountPercent ? " · " + discountPercent + "% quantity discount (saved " + money((unit - discountedUnit) * count) + ")" : "") +
-      " · before applicable VAT";
+      " · before applicable VAT · Fulfilled manually by VerifyFlow";
     checkoutButton.disabled = !domainSelect.value;
   }
 
@@ -192,7 +192,7 @@
     }
     checkoutButton.disabled = true;
     checkoutButton.textContent = "Preparing secure checkout…";
-    statusEl.textContent = "Creating your VerifyFlow order. No mailbox is provisioned until your payment is verified.";
+    statusEl.textContent = "Creating your order. After payment, VerifyFlow will manually set up your mailbox and send your login details.";
     try {
       const response = await fetch("/api/orders/create", {
         method: "POST", credentials: "same-origin",
