@@ -152,7 +152,7 @@ async function generateWithAi(config, project, plan) {
         { role: "user", content: prompt }
       ]
     }),
-    signal: AbortSignal.timeout(45000)
+    signal: AbortSignal.timeout(40000)
   });
   if (!response.ok) { const e = new Error("The AI website service is temporarily unavailable."); e.status = response.status; throw e; }
   const data = await response.json();
