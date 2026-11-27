@@ -80,11 +80,14 @@ module.exports = async function handler(req, res) {
       webmailHttpStatus: webmail.status,
       webmailUrlConfigured: webmail.configured,
       readyForCustomerMailboxTest: validShape && webmail.reachable,
+      automaticProvisioningAttemptEnabled: businessEmail.fulfilmentConfigured(),
+      readyForAutomaticProvisioning: businessEmail.fulfilmentConfigured() && validShape && webmail.reachable,
       liveMailboxAndSendReceiveTestConfirmed: liveTestConfirmed,
-      readyForCustomerCheckout: validShape && webmail.reachable && liveTestConfirmed,
+      readyForCustomerCheckout: businessEmail.manualCheckoutConfigured(),
+      manualFulfilmentFallbackAvailable: businessEmail.manualCheckoutConfigured(),
       mailboxProvisioningTested: false,
       sendReceiveTested: false,
-      note: "Read-only Openprovider authentication, Mailcow inventory and branded webmail HTTPS probe. No supplier purchase, mailbox creation, order, or DNS changes were made. Customer checkout remains blocked until a real mailbox provisioning and send/receive test has been completed and explicitly confirmed."
+      note: "Read-only Openprovider authentication, Mailcow inventory and branded webmail HTTPS probe. Automatic provisioning is attempted first when supplier, DNS and webmail configuration is ready. Paid orders remain available in the admin manual-fulfilment queue if automatic setup cannot complete. The live mailbox and send/receive test is still unconfirmed. No supplier purchase, mailbox creation, order, or DNS changes were made by this probe."
     });
   } catch (error) {
     console.error("[admin/openprovider-probe]", error.code || "OPENPROVIDER_PROBE_FAILED");
