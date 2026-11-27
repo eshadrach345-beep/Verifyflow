@@ -211,12 +211,98 @@
   }
   const rotateCheckoutKey = () => { activeCheckoutKey = crypto.randomUUID(); };
   quantitySelect.addEventListener("change", () => { rotateCheckoutKey(); renderMailboxes(); });
+  domainTypeSelect.addEventListener("change", () => {
+    externalDomainChallenge = null;
+    externalVerifiedToken = "";
+    verificationEl.textContent = "";
+    verifyDomainButton.disabled = true;
+    issueVerificationButton.disabled = false;
+    rotateCheckoutKey();
+    applyDomainMode();
+  });
   domainSelect.addEventListener("change", () => { rotateCheckoutKey(); updatePrice(); });
+  externalDomainInput.addEventListener("input", () => {
+    externalDomainChallenge = null;
+    externalVerifiedToken = "";
+    verificationEl.textContent = "";
+    verifyDomainButton.disabled = true;
+    issueVerificationButton.disabled = false;
+    rotateCheckoutKey();
+    updatePrice();
+  });
+  authorizeDnsInput.addEventListener("change", rotateCheckoutKey);
+  issueVerificationButton.addEventListener("click", async () => {
+    const domain = externalDomainInput.value.trim();
+    if (!domain) {
+      verificationEl.textContent = "Enter the domain you already own.";
+      return;
+    }
+    issueVerificationButton.disabled = true;
+    verificationEl.textContent = "Generating a secure verification record…";
+    try {
+      const response = await fetch("/api/business-email/domain-verification", {
+        method: "POST", credentials: "same-origin", cache: "no-store",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ action: "issue", domain })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.status === 401) {
+        window.location.assign("/account.html?returnTo=" + encodeURIComponent("/business-email.html"));
+        return;
+      }
+      if (!response.ok || !data.ok || !data.challenge?.token) throw new Error(data.error || "The verification record could not be generated.");
+      externalDomainChallenge = data.challenge;
+      externalDomainInput.value = data.challenge.domain;
+      externalVerifiedToken = "";
+      const host = "_verifyflow-business-email";
+      verificationEl.innerHTML =
+        '<p><strong>Record type:</strong> TXT</p>' +
+        '<p><strong>Host / name:</strong> <code>' + esc(host) + '</code></p>' +
+        '<p><strong>Full name:</strong> <code>' + esc(data.challenge.recordName) + '</code></p>' +
+        '<p><strong>Value:</strong></p><code>' + esc(data.challenge.recordValue) + '</code>' +
+        '<p><strong>Expires:</strong> ' + esc(new Date(data.challenge.expiresAt).toLocaleString()) + '</p>' +
+        '<p>Add this TXT record at your current DNS provider, wait for DNS to update, then select “Verify domain ownership”.</p>';
+      verifyDomainButton.disabled = false;
+      updatePrice();
+    } catch (error) {
+      verificationEl.textContent = error.message || "The verification record could not be generated.";
+    } finally {
+      issueVerificationButton.disabled = false;
+    }
+  });
+  verifyDomainButton.addEventListener("click", async () => {
+    if (!externalDomainChallenge?.token) {
+      verificationEl.textContent = "Generate a verification record first.";
+      return;
+    }
+    verifyDomainButton.disabled = true;
+    verificationEl.textContent = "Checking the TXT record…";
+    try {
+      const response = await fetch("/api/business-email/domain-verification", {
+        method: "POST", credentials: "same-origin", cache: "no-store",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          action: "verify",
+          domain: externalDomainChallenge.domain,
+          token: externalDomainChallenge.token
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok || data.verified !== true) throw new Error(data.error || "Domain ownership could not be verified.");
+      externalVerifiedToken = externalDomainChallenge.token;
+      verificationEl.textContent = "Domain ownership verified. You can now configure your mailboxes and continue to checkout. Email DNS records will be shown after mailbox setup.";
+      rotateCheckoutKey();
+      updatePrice();
+    } catch (error) {
+      verificationEl.textContent = error.message || "Domain ownership could not be verified yet.";
+      verifyDomainButton.disabled = false;
+    }
+  });
   mailboxesEl.addEventListener("input", rotateCheckoutKey);
   document.getElementById("vf-mail-country").addEventListener("input", rotateCheckoutKey);
   document.getElementById("vf-mail-payment").addEventListener("change", rotateCheckoutKey);
+  applyDomainMode();
   renderMailboxes();
-
   checkoutButton.addEventListener("click", async () => {
     if (!overview?.priceConfigured || !overview?.checkoutConfigured || !domainSelect.value || checkoutButton.disabled) return;
     const boxes = [...mailboxesEl.querySelectorAll(".vf-mail-mailbox")].map(row => ({
