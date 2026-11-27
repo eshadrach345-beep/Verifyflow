@@ -265,7 +265,7 @@ module.exports = async function handler(req, res) {
       }).filter(Boolean);
       if(!durations.length)return null;
       return {
-        id:sealCatalogProductToken({provider:"voidmob",productType:"long_term_number",productId:String(service.id),country:"us",productName:String(service.name||"SMS number rental")}),
+        id:sealCatalogProductToken({provider: "voidmob",productType: "long_term_number",productId:String(service.id),country:"us",productName:String(service.name||"SMS number rental")}),
         name:String(service.name||"SMS number rental"),country:"us",countryCode:"US",countryName:"United States",
         durations,priceCents:Math.min(...durations.map(row=>row.priceCents)),
         available:service.available===true,orderingEnabled:voidmobReady()&&service.available===true,
@@ -282,7 +282,7 @@ module.exports = async function handler(req, res) {
       const code=String(row?.country||"").toLowerCase(),cost=Number(row?.quoted_price_cents||0);
       if(!/^[a-z]{2}$/.test(code)||!Number.isSafeInteger(cost)||cost<=0)return null;
       return {
-        id:sealCatalogProductToken({provider:"voidmob",productType:"dedicated_number",productId:code,country:code,productName:String(row.name||code.toUpperCase())+" dedicated number"}),
+        id:sealCatalogProductToken({provider: "voidmob",productType: "dedicated_number",productId:code,country:code,productName:String(row.name||code.toUpperCase())+" dedicated number"}),
         name:String(row.name||code.toUpperCase())+" dedicated number",country:code,countryCode:code.toUpperCase(),
         countryName:String(row.name||code.toUpperCase()),priceCents:retailPriceCents(cost),
         inStock:row.in_stock===true,orderingEnabled:voidmobReady()&&row.in_stock===true,
