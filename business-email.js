@@ -1,5 +1,13 @@
 (() => {
   const domainSelect = document.getElementById("vf-mail-domain");
+  const domainTypeSelect = document.getElementById("vf-mail-domain-type");
+  const registeredDomainPanel = document.getElementById("vf-mail-registered-domain");
+  const externalDomainPanel = document.getElementById("vf-mail-external-domain");
+  const externalDomainInput = document.getElementById("vf-mail-external-domain-name");
+  const authorizeDnsInput = document.getElementById("vf-mail-authorize-dns");
+  const issueVerificationButton = document.getElementById("vf-mail-issue-verification");
+  const verifyDomainButton = document.getElementById("vf-mail-verify-domain");
+  const verificationEl = document.getElementById("vf-mail-domain-verification");
   const quantitySelect = document.getElementById("vf-mail-quantity");
   const mailboxesEl = document.getElementById("vf-mail-mailboxes");
   const priceEl = document.getElementById("vf-mail-price");
@@ -9,6 +17,24 @@
   const ordersEl = document.getElementById("vf-mail-orders");
   let overview = null;
   let priceKey = "";
+  let externalDomainChallenge = null;
+  let externalVerifiedToken = "";
+  let registeredDomains = [];
+
+  function selectedDomain() {
+    if (domainTypeSelect.value === "external") {
+      const entered = String(externalDomainInput.value || "").trim().toLowerCase();
+      return externalVerifiedToken && externalDomainChallenge?.domain === entered ? entered : "";
+    }
+    return domainSelect.value;
+  }
+
+  function applyDomainMode() {
+    const external = domainTypeSelect.value === "external";
+    registeredDomainPanel.hidden = external;
+    externalDomainPanel.hidden = !external;
+    updatePrice();
+  }
 
   const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
@@ -54,7 +80,7 @@
     priceNote.textContent = money(discountedUnit) + " per mailbox" +
       (discountPercent ? " · " + discountPercent + "% quantity discount (saved " + money((unit - discountedUnit) * count) + ")" : "") +
       " · before applicable VAT · Automatic Openprovider setup first, with manual fulfilment fallback";
-    checkoutButton.disabled = !domainSelect.value;
+    checkoutButton.disabled = !selectedDomain();
   }
 
   function renderOrders(orders) {
