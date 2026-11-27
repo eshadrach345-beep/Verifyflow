@@ -53,7 +53,7 @@
     priceEl.textContent = money(total);
     priceNote.textContent = money(discountedUnit) + " per mailbox" +
       (discountPercent ? " · " + discountPercent + "% quantity discount (saved " + money((unit - discountedUnit) * count) + ")" : "") +
-      " · before applicable VAT · Fulfilled manually by VerifyFlow";
+      " · before applicable VAT · Automatic Openprovider setup first, with manual fulfilment fallback";
     checkoutButton.disabled = !domainSelect.value;
   }
 
@@ -64,7 +64,7 @@
     }
     ordersEl.innerHTML = orders.map(order => {
       const state = order.dnsStatus === "active" ? "Active" :
-        order.status === "manual_pending" ? "Payment received — awaiting manual mailbox setup" :
+        order.status === "manual_pending" ? "Payment received — setup queued with VerifyFlow" :
         order.status === "manual_review" ? "Needs review" :
         order.dnsStatus === "propagating" ? "Connecting DNS — usually takes 5–15 minutes" :
         String(order.status || "Pending").replace(/_/g, " ");
@@ -193,7 +193,7 @@
     }
     checkoutButton.disabled = true;
     checkoutButton.textContent = "Preparing secure checkout…";
-    statusEl.textContent = "Creating your order. After payment, VerifyFlow will manually set up your mailbox and send your login details.";
+    statusEl.textContent = "Creating your order. VerifyFlow will attempt automatic Openprovider setup first; if that cannot be completed, your paid order will be sent to the manual fulfilment queue.";
     try {
       const response = await fetch("/api/orders/create", {
         method: "POST", credentials: "same-origin",
@@ -203,7 +203,7 @@
           provider: "openprovider",
           domain: domainSelect.value,
           mailboxes: boxes,
-          paymentMethod: document.getElementById("vf-mail-payment").value,
+          paymentMethod: "wallet",
           billingCountry: country,
           checkoutKey: activeCheckoutKey,
           expectedPriceCents: Number(priceKey)
@@ -215,6 +215,13 @@
         return;
       }
       if (!response.ok || !data.ok) throw new Error(data.error || "Secure checkout could not be prepared.");
+      if (data.walletPaid === true) {
+        rotateCheckoutKey();
+        await loadOverview();
+        statusEl.textContent = "Order " + (data.orderNumber || "") +
+          " created and paid from your VerifyFlow wallet. Open My Account to track automatic setup or manual fulfilment.";
+        return;
+      }
       if (!data.checkoutUrl) throw new Error("The payment provider did not return a checkout link.");
       statusEl.textContent = "Order " + (data.orderNumber || "") + " created. Continue to the secure payment page.";
       window.location.assign(data.checkoutUrl);

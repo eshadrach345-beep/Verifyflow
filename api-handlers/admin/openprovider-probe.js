@@ -30,16 +30,16 @@ async function probeBrandedWebmail() {
   }
 }
 
-function describeInventory(data) {
+function describeInventory(data, normalized) {
   const isArray = Array.isArray(data);
-  const results = data && typeof data === "object" ? data.results : undefined;
-  const first = Array.isArray(results) ? results[0] : null;
-  const total = data && typeof data === "object" ? Number(data.total) : NaN;
+  const rows = normalized.results;
+  const first = rows[0] || null;
   return {
     dataType: isArray ? "array" : data === null ? "null" : typeof data,
     dataKeys: data && typeof data === "object" && !isArray ? Object.keys(data).slice(0, 20) : [],
-    resultsType: Array.isArray(results) ? "array" : results === undefined ? "missing" : results === null ? "null" : typeof results,
-    total: Number.isSafeInteger(total) && total >= 0 ? total : null,
+    recognizedListKey: isArray ? "array" : ["results", "domains", "items", "result"].find(key => Array.isArray(data?.[key])) || (rows.length === 1 ? "single-domain" : "none"),
+    sampleCount: rows.length,
+    total: normalized.total,
     sampleItemKeys: first && typeof first === "object" ? Object.keys(first).slice(0, 20) : []
   };
 }
@@ -68,23 +68,26 @@ module.exports = async function handler(req, res) {
       }),
       probeBrandedWebmail()
     ]);
-    const validShape = Array.isArray(inventory?.results);
+    const normalizedInventory = openprovider.normalizeDomainListPage(inventory);
     const liveTestConfirmed = businessEmail.liveTestConfirmed();
     return sendJson(res, 200, {
       ok: true,
       authenticated,
-      inventoryReadable: validShape,
-      inventoryResponseShape: describeInventory(inventory),
-      sampleCount: validShape ? inventory.results.length : null,
+      inventoryReadable: true,
+      inventoryResponseShape: describeInventory(inventory, normalizedInventory),
+      sampleCount: normalizedInventory.results.length,
       webmailHttpsReachable: webmail.reachable,
       webmailHttpStatus: webmail.status,
       webmailUrlConfigured: webmail.configured,
-      readyForCustomerMailboxTest: validShape && webmail.reachable,
+      readyForCustomerMailboxTest: webmail.reachable,
+      automaticProvisioningAttemptEnabled: businessEmail.fulfilmentConfigured(),
+      readyForAutomaticProvisioning: businessEmail.fulfilmentConfigured() && webmail.reachable,
       liveMailboxAndSendReceiveTestConfirmed: liveTestConfirmed,
-      readyForCustomerCheckout: validShape && webmail.reachable && liveTestConfirmed,
+      readyForCustomerCheckout: businessEmail.manualCheckoutConfigured(),
+      manualFulfilmentFallbackAvailable: businessEmail.manualCheckoutConfigured(),
       mailboxProvisioningTested: false,
       sendReceiveTested: false,
-      note: "Read-only Openprovider authentication, Mailcow inventory and branded webmail HTTPS probe. No supplier purchase, mailbox creation, order, or DNS changes were made. Customer checkout remains blocked until a real mailbox provisioning and send/receive test has been completed and explicitly confirmed."
+      note: "Read-only Openprovider authentication, Mailcow inventory and branded webmail HTTPS probe. Automatic provisioning is attempted first when supplier, DNS and webmail configuration is ready. Paid orders remain available in the admin manual-fulfilment queue if automatic setup cannot complete. The live mailbox and send/receive test is still unconfirmed. No supplier purchase, mailbox creation, order, or DNS changes were made by this probe."
     });
   } catch (error) {
     console.error("[admin/openprovider-probe]", error.code || "OPENPROVIDER_PROBE_FAILED");
