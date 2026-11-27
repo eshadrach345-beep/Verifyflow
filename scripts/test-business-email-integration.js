@@ -41,6 +41,8 @@ async function testVerifiedPaymentGate() {
 
 function testFulfilmentGate() {
   assert.equal(fulfilmentEnabledForOrder("openprovider", {}, liveEnv, "business_email"), true);
+  assert.equal(fulfilmentEnabledForOrder("openprovider", {}, { ...liveEnv, NAMESILO_API_KEY: "" }, "business_email"), true,
+    "missing NameSilo DNS credentials must not prevent the Openprovider mailbox provisioning attempt.");
   assert.equal(fulfilmentEnabledForOrder("openprovider", {}, { ...liveEnv, VERIFYFLOW_BUSINESS_EMAIL_LIVE_TEST_CONFIRMED: "false" }, "business_email"), true);
   assert.equal(fulfilmentEnabledForOrder("openprovider", {}, Object.fromEntries(Object.entries(liveEnv).filter(([key]) => key !== "VERIFYFLOW_BUSINESS_EMAIL_LIVE_TEST_CONFIRMED")), "business_email"), true);
   assert.equal(fulfilmentEnabledForOrder("openprovider", {}, { ...liveEnv, VERIFYFLOW_BUSINESS_EMAIL_ENABLED: "false" }, "business_email"), false);
@@ -85,6 +87,8 @@ function testBusinessEmailCheckoutGate() {
     delete process.env.OPENPROVIDER_PASSWORD;
     delete process.env.OPENPROVIDER_RESELLER_HANDLE;
     delete process.env.NAMESILO_API_KEY;
+    assert.equal(businessEmail.fulfilmentConfigured(), true, "automatic Openprovider provisioning must still be attempted before the manual DNS fallback when NameSilo API credentials are absent");
+    assert.equal(businessEmail.dnsAutomationConfigured(), false, "the admin must be told that DNS automation is unavailable");
     assert.equal(businessEmail.manualCheckoutConfigured(), true, "manual checkout must not depend on supplier or DNS credentials");
   } finally {
     for (const key of keys) {
@@ -232,6 +236,8 @@ function testPersistedIntegrationGuards() {
     read("admin-business-email.js").includes('"/api/admin/business-email-queue"') &&
     read("admin-business-email.js").includes('action: "complete_business_email_manual"') &&
     adminFulfilment.includes('if (String(body.action || "") === "complete_business_email_manual")') &&
+    adminFulfilment.includes('["completed", "submitting"].includes(row.fulfilment_status)') &&
+    adminFulfilment.includes('["active", "provisioning", "dns_pending"].includes(row.subscription_status)') &&
     adminFulfilment.includes("The owner confirmed that all Business Email mailboxes and domain mail DNS were configured and tested."),
     "Paid fallback orders must be visible and securely markable as complete only after the owner confirms mailbox and DNS tests.");
   const seatPurchaseIndex = business.indexOf("openprovider.createMailboxSeats(");
@@ -246,6 +252,11 @@ function testPersistedIntegrationGuards() {
     checkout.includes("businessEmailManualFallback"),
     "Business Email must attempt Openprovider first while allowing secure paid manual fallback when auto provisioning is unavailable.");
   assert.ok(fulfilment.includes('env.VERIFYFLOW_BUSINESS_EMAIL_ENABLED === "true"'));
+  assert.ok(!fulfilment.includes("env.NAMESILO_API_KEY") && !business.includes("namesilo.configured() &&"),
+    "NameSilo DNS credentials must not block the initial Openprovider mailbox provisioning attempt.");
+  assert.ok(business.includes("dnsAutomationConfigured") && openproviderProbe.includes("nameSiloDnsAutomationConfigured") &&
+    manualQueue.includes('"dnsRecords"'),
+    "When DNS automation is unavailable, the owner must receive the exact DNS records needed for manual fallback.");
   assert.ok(fulfilment.includes('mail.verifyflow.us.ci'));
   assert.ok(business.includes("OPENPROVIDER_SEAT_ORDER_RESPONSE_UNCLEAR") &&
     business.includes("normalizeSeatOrderResponse") &&
