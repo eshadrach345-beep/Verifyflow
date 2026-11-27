@@ -88,7 +88,7 @@ async function main(){
     assert.equal(otp.productId,"whatsapp");
     assert.equal(otp.providerCountry,"usa");
     assert.equal(otp.operator,"virtual2","the cheapest in-stock WhatsApp pool should be retained inside the signed server token");
-    assert.equal(body.sections.sms.items[0].priceCents,92,"the cheapest WhatsApp pool should be priced using the ₦1,000 minimum-profit rule");
+    assert.equal(body.sections.sms.items[0].priceCents,120,"the cheapest WhatsApp pool should add $1 profit to its $0.20 supplier cost");
     assert.equal(body.sections.esim.items.length,0);
     assert.match(body.sections.esim.message,/coming soon/i);
     assert.equal(body.sections.hlr.items.length,0,"HLR/MNP/NT must remain deferred from checkout");
