@@ -176,15 +176,32 @@
       }
       if (!response.ok || !data.ok) throw new Error(data.error || "Business Email is temporarily unavailable.");
       overview = data;
+      registeredDomains = Array.isArray(data.domains) ? data.domains : [];
       const previouslySelected = domainSelect.value;
-      domainSelect.innerHTML = '<option value="">Choose a registered domain</option>' +
-        (data.domains || []).map(item => '<option value="' + esc(item.domain) + '">' + esc(item.domain) + '</option>').join("");
-      if ((data.domains || []).some(item => item.domain === previouslySelected)) domainSelect.value = previouslySelected;
-      if (!data.domains?.length) {
-        statusEl.textContent = "No eligible registered domains were found. Register a domain through VerifyFlow first, then return here.";
-      } else {
-        statusEl.textContent = "Your registered domains are ready for mailbox setup.";
+      domainSelect.innerHTML = '<option value="">Choose a VerifyFlow domain</option>' +
+        registeredDomains.map(item => '<option value="' + esc(item.domain) + '">' + esc(item.domain) + '</option>').join("");
+      if (registeredDomains.some(item => item.domain === previouslySelected)) domainSelect.value = previouslySelected;
+
+      const requestedDomain = new URLSearchParams(window.location.search).get("domain") || "";
+      if (requestedDomain && !domainTypeSelect.dataset.initialized) {
+        const match = registeredDomains.find(item => item.domain.toLowerCase() === requestedDomain.toLowerCase());
+        if (match) {
+          domainTypeSelect.value = "registered";
+          domainSelect.value = match.domain;
+        } else {
+          domainTypeSelect.value = "external";
+          externalDomainInput.value = requestedDomain;
+        }
+        domainTypeSelect.dataset.initialized = "true";
       }
+      if (domainTypeSelect.value === "registered" && !domainSelect.value && !registeredDomains.length && externalDomainInput.value) {
+        domainTypeSelect.value = "external";
+      }
+      if (!domainTypeSelect.dataset.initialized) domainTypeSelect.dataset.initialized = "true";
+      applyDomainMode();
+      statusEl.textContent = !registeredDomains.length
+        ? "No VerifyFlow-registered domains found. You can still use a domain you already own elsewhere by verifying it below."
+        : "Choose a VerifyFlow domain or bring an existing domain from another registrar.";
       renderOrders(data.orders || []);
       updatePrice();
     } catch (error) {
@@ -192,7 +209,6 @@
       checkoutButton.disabled = true;
     }
   }
-
   const rotateCheckoutKey = () => { activeCheckoutKey = crypto.randomUUID(); };
   quantitySelect.addEventListener("change", () => { rotateCheckoutKey(); renderMailboxes(); });
   domainSelect.addEventListener("change", () => { rotateCheckoutKey(); updatePrice(); });
