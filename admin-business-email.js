@@ -72,9 +72,11 @@
       if (!response.ok || !data.ok) throw new Error(data.error || "Business Email queue could not be loaded.");
       orders = Array.isArray(data.orders) ? data.orders : [];
       render();
-      status.textContent = orders.length
-        ? orders.length + " paid Business Email order(s) need manual attention or reconciliation."
-        : "No Business Email fallback orders need attention.";
+      status.textContent = !data.dnsAutomationConfigured
+        ? "Automatic Openprovider setup is enabled. NameSilo DNS API is not configured; manual DNS records are shown on orders that need fallback."
+        : orders.length
+          ? orders.length + " paid Business Email order(s) need manual attention or reconciliation."
+          : "No Business Email fallback orders need attention.";
     } catch (error) {
       orders = [];
       container.innerHTML = '<div class="empty">' + escapeHtml(error.message || "Business Email queue unavailable.") + '</div>';
