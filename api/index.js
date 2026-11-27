@@ -5,6 +5,7 @@
 const routes = {
   "account/profile": require("../api-handlers/account/profile"),
   "business-email/overview": require("../api-handlers/business-email/overview"),
+  "business-email/domain-verification": require("../api-handlers/business-email/domain-verification"),
   "business-email/password": require("../api-handlers/business-email/password"),
   "admin/access": require("../api-handlers/admin/access"),
   "proxies/catalog": require("../api-handlers/proxies/catalog"),
