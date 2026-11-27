@@ -44,9 +44,9 @@
     priceKey = configured ? String(total) : "";
     if (!configured) {
       priceEl.textContent = "Not yet available";
-      priceNote.textContent = overview?.priceConfigured
+      priceNote.textContent = overview?.checkoutBlockedReason || (overview?.priceConfigured
         ? "Mailbox pricing or the secure webmail/DNS configuration is not ready yet. No payment will be collected."
-        : "VerifyFlow is completing its Business Email price setup. No payment will be collected until a price is configured.";
+        : "VerifyFlow is completing its Business Email price setup. No payment will be collected until a price is configured.");
       checkoutButton.disabled = true;
       return;
     }
