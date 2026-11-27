@@ -21,7 +21,7 @@
   function setBusy(button, value, label) {
     if (!button) return;
     button.disabled = value;
-    if (value) { button.dataset.oldLabel = button.textContent; button.textContent = label || "Working…"; }
+    if (value) { if (!button.disabled) button.dataset.oldLabel = button.textContent; button.textContent = label || "Working…"; }
     else if (button.dataset.oldLabel) { button.textContent = button.dataset.oldLabel; delete button.dataset.oldLabel; }
   }
   function drawCredits() {
@@ -142,13 +142,33 @@
     const links = make("nav"); site.pages.forEach((p, i) => { const b = make("button", "", p.title); b.type = "button"; b.addEventListener("click", () => { state.pageIndex = i; state.sectionId = p.sections[0]?.id || null; drawEditor(); }); links.append(b); });
     nav.append(links); root.append(nav);
     current.sections.forEach(s => {
-      const block = make("section", "wb-preview-section" + (s.type === "hero" ? " hero" : ""));
-      if (s.eyebrow) block.append(make("div", "wb-preview-eyebrow", s.eyebrow));
-      block.append(make(s.type === "hero" ? "h1" : "h2", "", s.heading || "Your heading"));
-      if (s.body) block.append(make("p", "", s.body));
-      if (s.items?.length) { const cards = make("div", "wb-preview-items"); s.items.forEach(item => { const article = make("article"); article.append(make("strong", "", item.title), make("span", "", item.body)); cards.append(article); }); block.append(cards); }
-      if (s.buttonLabel) { const a = make("span", "wb-preview-cta", s.buttonLabel); block.append(a); }
-      root.append(block);
+      const type = ["hero","features","services","about","testimonial","contact","cta","faq","gallery"].includes(s.type) ? s.type : "features";
+      const block = make("section", "wb-preview-section type-" + type + (type === "hero" ? " hero" : ""));
+      const inner = make("div", "wb-preview-container");
+      if (type === "hero") {
+        const copy = make("div", "wb-preview-hero-copy");
+        if (s.eyebrow) copy.append(make("div", "wb-preview-eyebrow", s.eyebrow));
+        copy.append(make("h1", "", s.heading || site.siteName));
+        if (s.body) copy.append(make("p", "", s.body));
+        if (s.buttonLabel) copy.append(make("span", "wb-preview-cta", s.buttonLabel));
+        inner.append(copy);
+        if (s.imageUrl) { const figure = make("div", "wb-preview-hero-image"), img = make("img"); img.src=s.imageUrl; img.alt=s.heading||site.siteName; img.loading="lazy"; img.addEventListener("error",()=>figure.remove()); figure.append(img); inner.append(figure); }
+      } else {
+        if (s.eyebrow) inner.append(make("div", "wb-preview-eyebrow", s.eyebrow));
+        inner.append(make("h2", "", s.heading || "Discover more"));
+        if (s.body) inner.append(make("p", "", s.body));
+        if (type==="faq"&&s.items?.length) {
+          const faq=make("div","wb-preview-faq");
+          s.items.forEach(item=>{const details=make("details");details.append(make("summary","",item.title),make("p","",item.body));faq.append(details);});
+          inner.append(faq);
+        } else if(s.items?.length) {
+          const cards=make("div","wb-preview-items type-"+type);
+          s.items.forEach(item=>{const card=make("article");if(item.imageUrl){const img=make("img");img.src=item.imageUrl;img.alt=item.title||"";img.loading="lazy";img.addEventListener("error",()=>img.remove());card.append(img);}card.append(make("strong","",item.title),make("span","",item.body));cards.append(card);});
+          inner.append(cards);
+        }
+        if(s.buttonLabel) inner.append(make("span","wb-preview-cta",s.buttonLabel));
+      }
+      block.append(inner); root.append(block);
     });
     root.append(make("footer", "wb-preview-footer", "Preview only · Changes are not public until published."));
   }
@@ -197,17 +217,57 @@
   }
   $("wb-new-project").addEventListener("click", openCreate);
   $("wb-project-add").addEventListener("click", openCreate);
-  function openCreate() { $("wb-create-panel").hidden = false; $("wb-create-panel").scrollIntoView({ behavior: "smooth", block: "start" }); }
+  function openCreate() {
+    const current = active(), atLimit = Boolean(current && state.projects.length >= (state.plan?.maxWebsites || 1));
+    const form = $("wb-create-form");
+    form.dataset.projectId = atLimit ? current.id : "";
+    form.elements.businessName.value = atLimit ? (current.businessName || current.name || "") : "";
+    form.elements.description.value = atLimit ? (current.businessDescription || "") : "";
+    $("wb-create-submit").textContent = atLimit ? "Regenerate website · 20 credits" : "Generate my website · 20 credits";
+    $("wb-create-panel").hidden = false;
+    $("wb-create-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
   $("wb-close-create").addEventListener("click", () => { $("wb-create-panel").hidden = true; });
   $("wb-create-form").addEventListener("submit", async event => {
-    event.preventDefault(); const formElement = event.currentTarget; const button = $("wb-create-submit"); setBusy(button, true, "Creating project…");
+    event.preventDefault();
+    const formElement = event.currentTarget, form = new FormData(formElement), button = $("wb-create-submit");
+    const businessName = String(form.get("businessName") || "").trim(), description = String(form.get("description") || "").trim();
+    if (businessName.length < 2 || description.length < 3) { notice("Enter your website name and describe your idea in a few words.", "error"); return; }
+    if (Number(state.credits?.totalRemaining || 0) < 20) { notice("A complete AI website uses 20 credits. No credits were used. Choose a plan to continue.", "info"); $("wb-plans").scrollIntoView({ behavior: "smooth" }); return; }
+    if (!confirm("Generate the complete website from this short brief? This uses 20 AI credits. Failed generation returns reserved credits.")) return;
+    setBusy(button, true, "Preparing your brief…"); state.busy = true; drawButtons();
+    let project = null;
     try {
-      const form = new FormData(formElement);
-      const data = await api("/api/website-builder", { action: "create", businessName: form.get("businessName"), businessType: form.get("businessType"), description: form.get("description"), style: form.get("style") });
-      state.projects.unshift(data.project); state.activeId = data.project.id; state.pageIndex = 0; state.sectionId = data.project.siteData.pages[0]?.sections[0]?.id || null;
-      formElement.reset(); $("wb-create-panel").hidden = true; drawEditor(); notice("Your project is ready. Generate the full website with AI or keep editing the starter draft.", "success");
-    } catch (e) { notice(e.message, "error"); }
-    finally { setBusy(button, false); }
+      const existingId = formElement.dataset.projectId || "";
+      if (existingId) {
+        const updated = await api("/api/website-builder", { action: "update_brief", projectId: existingId, businessName, description });
+        project = state.projects.find(item => item.id === existingId);
+        if (!project) throw new Error("Your existing website could not be found. Refresh and try again.");
+        project.name = updated.project.name; project.businessName = updated.project.businessName;
+        project.businessDescription = updated.project.businessDescription;
+      } else {
+        const created = await api("/api/website-builder", { action: "create", businessName, description });
+        project = created.project; project.businessDescription = description;
+        state.projects.unshift(project); state.activeId = project.id;
+      }
+      state.pageIndex = 0; state.sectionId = project.siteData.pages[0]?.sections[0]?.id || null;
+      formElement.reset(); delete formElement.dataset.projectId; $("wb-create-panel").hidden = true; drawEditor();
+      button.textContent = "AI is designing your website…";
+      notice("Your short brief is saved. AI is creating your website pages, copy and sections.", "info");
+      const generated = await api("/api/website-builder", {
+        action: "generate", mode: "website", projectId: project.id,
+        idempotencyKey: window.crypto?.randomUUID?.() || "wb_" + Date.now() + "_" + Math.random().toString(36).slice(2)
+      });
+      project.siteData = generated.siteData;
+      if (generated.credits) state.credits = { ...state.credits, ...generated.credits };
+      state.pageIndex = 0; state.sectionId = project.siteData.pages[0]?.sections[0]?.id || null;
+      drawCredits(); drawEditor(); notice("Your full AI website draft is ready. Review the pages and publish when you're happy.", "success");
+    } catch (error) {
+      notice(error.message || "Website generation failed. Your draft is safe; any reserved credits are returned.", "error");
+      drawEditor();
+    } finally {
+      state.busy = false; setBusy(button, false); drawButtons();
+    }
   });
   $("wb-project-list").addEventListener("click", e => {
     const target = e.target.closest("[data-project-id]"); if (!target) return;
