@@ -271,9 +271,10 @@ function testPersistedIntegrationGuards() {
     openproviderProbe.includes("mailboxProvisioningTested: false") &&
     openproviderProbe.includes("sendReceiveTested: false") &&
     openproviderProbe.includes("inventoryResponseShape") &&
-    openproviderProbe.includes("readyForCustomerCheckout") &&
-    openproviderProbe.includes("liveMailboxAndSendReceiveTestConfirmed"),
-    "The admin Openprovider probe must check branded HTTPS readiness without creating a mailbox or claiming send/receive proof.");
+    openproviderProbe.includes("readyForCustomerCheckout: businessEmail.manualCheckoutConfigured()") &&
+    openproviderProbe.includes("automaticProvisioningAttemptEnabled") &&
+    openproviderProbe.includes("manualFulfilmentFallbackAvailable"),
+    "The admin Openprovider probe must show automatic-first readiness and the paid manual fallback without claiming send/receive proof.");
 }
 
 async function main() {
