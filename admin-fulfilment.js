@@ -68,7 +68,7 @@
         const manualOrder = job.supplier === "manual" && job.product_type === "manual_service";
         const action = manualOrder && ["paid", "processing"].includes(job.order_status) && job.fulfilment_status === "pending" ? "complete_manual" :
           !manualOrder && ["paid", "processing"].includes(job.order_status) && job.fulfilment_status === "pending" ? "submit" :
-          !manualOrder && ["paid", "processing"].includes(job.order_status) && job.fulfilment_status === "unknown" && job.supplier === "justanotherpanel" && job.product_type === "smm_service" ? "complete_smm_manually" :
+          !manualOrder && ["paid", "processing"].includes(job.order_status) && job.fulfilment_status === "unknown" && job.order_status === "processing" && job.supplier === "justanotherpanel" && job.product_type === "smm_service" ? "complete_smm_manually" :
           !manualOrder && ["paid", "processing"].includes(job.order_status) && job.fulfilment_status === "unknown" && job.supplier === "voidmob" ? "retry_unknown" : null;
         const fundingIssue = /insufficient|balance|funds|deposit/i.test(String(job.last_error_code || "") + " " + String(job.last_error_message || ""));
         const actionLabel = action === "complete_manual" ? "Complete manually" : action === "complete_smm_manually" ? "Manual SMM fallback" : action === "retry_unknown" ? "Reconcile safely" : fundingIssue ? "Retry after funding" : "Submit";
