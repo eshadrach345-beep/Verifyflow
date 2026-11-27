@@ -272,7 +272,7 @@ async function generateSectionWithAi(config, project, section) {
         "Section JSON: " + JSON.stringify(section),
         "Return JSON with only these optional fields: eyebrow, heading, body, buttonLabel, buttonUrl, items (array of {title,body}).",
         "Keep the button target unchanged unless it is blank. Keep factual claims grounded in the supplied business description. Do not add code, HTML, styles or external image URLs."
-      ].join("\\n")
+      ].join("\n")
     }
   ];
   const response = await fetch(config.endpoint, {
