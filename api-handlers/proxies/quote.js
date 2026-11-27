@@ -13,22 +13,22 @@ module.exports = async function handler(req, res) {
   if (!sameOrigin(req)) return sendJson(res, 403, { ok: false, error: "Request could not be verified." });
   try {
     const user = await getSessionUser(req);
-    if (!user) return sendJson(res, 401, { ok: false, error: "Please sign in to get a mobile proxy quote." });
+    if (!user) return sendJson(res, 401, { ok: false, error: "Please sign in to get a proxy quote." });
     const body = await readJson(req);
     const selection = openCatalogProductToken(String(body.productId || ""));
     if (selection.provider !== "proxycheap" || selection.productType !== "mobile_proxy") {
-      return sendJson(res, 400, { ok: false, error: "Choose a valid VerifyFlow mobile proxy package." });
+      return sendJson(res, 400, { ok: false, error: "Choose a valid VerifyFlow proxy package." });
     }
     const serviceId = proxycheap.safeId(selection.productId, "service ID");
-    const config = proxycheap.buildMobileConfig(body.proxyConfig || {}, selection.planId);
+    const config = proxycheap.buildProxyConfig(selection.productId, body.proxyConfig || {}, selection.planId);
     await proxycheap.getSetup(serviceId, selection.planId);
     const rawPrice = await proxycheap.getPrice(serviceId, config);
     const quote = proxycheap.quotePrice(rawPrice);
     return sendJson(res, 200, {
       ok: true, provider: "proxycheap", productType: "mobile_proxy",
-      productName: selection.productName || "Rotating Mobile Proxy",
+      productName: selection.productName || "Proxy-Cheap proxy",
       priceCents: quote.salePriceCents, supplierPriceCents: quote.supplierPriceCents,
-      currency: "USD", trafficGb: config.traffic, expiresInSeconds: 90
+      currency: "USD", trafficGb: config.traffic || null, quantity: config.quantity || null, period: config.period || null, expiresInSeconds: 90
     });
   } catch (error) {
     const status = error.status === 401 ? 503 : error.status === 422 ? 400 : error.status || 503;
@@ -36,10 +36,10 @@ module.exports = async function handler(req, res) {
     return sendJson(res, status, {
       ok: false,
       error: error.code === "PROXYCHEAP_NOT_CONFIGURED"
-        ? "Mobile proxy ordering is not configured yet."
+        ? "Proxy ordering is not configured yet."
         : error.status === 422
           ? "VerifyFlow could not accept this traffic configuration. Change the traffic amount and request a new quote."
-          : "A current mobile proxy price could not be confirmed. Please try again."
+          : "A current proxy price could not be confirmed. Please try again."
     });
   }
 };

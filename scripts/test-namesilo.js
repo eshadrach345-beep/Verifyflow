@@ -85,7 +85,55 @@ async function main() {
       error => error.code === "NAMESILO_HTTP_503" && error.httpStatus === 503 &&
         error.outcomeUnknown === true && namesilo.isOutcomeUnknown(error)
     );
-    console.log("NameSilo API tests passed (transfer availability, base64 EPP handling, transfer status, domain info and renewal term validation).");
+    // Domain bare-name search is a read-only batch operation across the selected priced extensions.
+    const savedNamesiloMethods = {
+      configured: namesilo.configured, getPrices: namesilo.getPrices, checkAvailability: namesilo.checkAvailability
+    };
+    try {
+      namesilo.configured = () => true;
+      namesilo.getPrices = async () => [
+        { tld: ".com", registrationUsd: 11.05 },
+        { tld: ".net", registrationUsd: 15.00 },
+        { tld: ".org", registrationUsd: 12.00 },
+        { tld: ".co.uk", registrationUsd: 9.00 }
+      ];
+      const availabilityBatches = [];
+      namesilo.checkAvailability = async domains => {
+        availabilityBatches.push(domains);
+        return {
+          available: { domain: [{ domain: "sample.com" }, { domain: "sample.co.uk" }] },
+          unavailable: { domain: ["sample.net"] },
+          invalid: { domain: [] }
+        };
+      };
+      const searchHandler = require("../api-handlers/domains/search");
+      async function invokeDomainSearch(query) {
+        const response = {
+          statusCode: 200, headers: {},
+          setHeader(name, value) { this.headers[name] = value; },
+          end(body) { this.body = String(body || ""); }
+        };
+        await searchHandler({ method: "GET", query }, response);
+        return { status: response.statusCode, body: JSON.parse(response.body) };
+      }
+      const suggestions = await invokeDomainSearch({ name: "sample" });
+      assert.equal(suggestions.status, 200);
+      assert.equal(suggestions.body.ok, true);
+      assert.deepEqual(availabilityBatches[0], "sample.com,sample.net,sample.org");
+      assert.deepEqual(suggestions.body.results.map(row => row.status), ["available", "unavailable", "unknown"]);
+      assert.equal(suggestions.body.results[0].domain, "sample.com");
+      const exact = await invokeDomainSearch({ domain: "sample.co.uk" });
+      assert.equal(exact.status, 200);
+      assert.equal(exact.body.domain, "sample.co.uk");
+      assert.equal(exact.body.status, "available");
+      assert.equal(exact.body.supplierPriceUsd, 9);
+      assert.equal(availabilityBatches[1], "sample.co.uk");
+    } finally {
+      namesilo.configured = savedNamesiloMethods.configured;
+      namesilo.getPrices = savedNamesiloMethods.getPrices;
+      namesilo.checkAvailability = savedNamesiloMethods.checkAvailability;
+    }
+    console.log("NameSilo API and domain-search tests passed (transfer, renewal, bare-name batch suggestions and multi-label TLD handling).");
   } finally {
     global.fetch = originalFetch;
   }

@@ -420,30 +420,91 @@ document.body.insertAdjacentHTML("beforeend", `
         try { proxyOptions = JSON.parse(card.dataset.proxyOptions || "[]"); } catch { proxyOptions = []; }
         if (proxyOptions.length > 0) {
           const shared = product.planType === "shared";
+          const firstConfig = proxyOptions[0].proxyConfig || {};
+          const setupOptions = item.proxySetup || proxyOptions[0].proxySetup || {};
+          const countryRows = Array.isArray(setupOptions.countries) ? setupOptions.countries : [];
+          const regionMap = setupOptions.regions && typeof setupOptions.regions === "object" ? setupOptions.regions : {};
+          const cityMap = setupOptions.cities && typeof setupOptions.cities === "object" ? setupOptions.cities : {};
+          const ispMap = setupOptions.isps && typeof setupOptions.isps === "object" ? setupOptions.isps : {};
+          const regionRows = Object.values(regionMap).some(rows => Array.isArray(rows) && rows.length);
+          const cityRows = Object.values(cityMap).some(rows => Array.isArray(rows) && rows.length);
+          const ispRows = Object.values(ispMap).some(rows => Array.isArray(rows) && rows.length);
+          const locationControls = countryRows.length
+            ? '<div data-proxy-location class="vf-proxy-location-controls">' +
+              '<label>Country / location<select data-proxy-country><option value="">Any available location</option>' +
+              countryRows.map(row => '<option value="' + esc(row.id) + '">' + esc(row.label) + '</option>').join("") + '</select></label>' +
+              (regionRows ? '<label>Region (optional)<select data-proxy-region><option value="">Any region</option></select></label>' : '') +
+              (cityRows ? '<label>City (optional)<select data-proxy-city><option value="">Any city</option></select></label>' : '') +
+              (ispRows ? '<label>Internet provider (optional)<select data-proxy-isp><option value="">Any provider</option></select></label>' : '') +
+              '<small>Location is optional. Choosing a country, region, city or provider may change the live price.</small></div>'
+            : "";
+          const configControls = shared
+            ? '<label>Traffic allowance (GB)<input type="number" min="1" max="1000" step="1" value="' + esc(firstConfig.traffic || 1) + '" data-proxy-traffic required></label>' + locationControls
+            : '<label>Number of IPs<input type="number" min="1" max="100" step="1" value="' + esc(firstConfig.quantity || 1) + '" data-proxy-quantity required></label><label>Rental period (months)<input type="number" min="1" max="12" step="1" value="' + esc(firstConfig.period?.value || 1) + '" data-proxy-months required></label>' + locationControls;
           const area = document.createElement("div");
           area.className = "vf-buy-area vf-proxy-buy-area";
-          area.innerHTML = '<label class="vf-rental-price">' + (shared ? 'Choose data package' : 'Choose rental period') +
+          area.innerHTML = '<label class="vf-rental-price">' + (shared ? 'Choose data package' : 'Choose plan') +
             '<select data-proxy-duration>' +
             proxyOptions.map((option,index) => {
               const size = Number(option.dataGb) > 0 ? option.dataGb + ' GB' : '';
               const days = Number(option.durationDays) || 0;
               const term = days ? days + ' days' : (option.period || 'Plan term');
-              const label = shared ? size + (term ? ' · ' + term + ' validity' : '') : term;
-              return '<option value="' + index + '">' + esc(label) +
-                (Number(option.discountPercent)>0 ? ' · Save ' + esc(option.discountPercent) + (shared ? '% per GB' : '% per day') +
-                  ' vs ' + esc(option.discountBasis || (shared ? 'entry-level package' : 'daily term')) : '') +
-                '</option>';
+              const label = shared ? size + (term ? ' · ' + term : '') : (option.planName || term);
+              return '<option value="' + index + '">' + esc(label) + '</option>';
             }).join("") +
-            '</select><small data-proxy-price-summary></small></label>' +
-            '<label>Traffic allowance (GB)<input type="number" min="1" max="1000" step="1" value="1" data-proxy-traffic required></label>' +
-            '<button class="vf-buy-button" type="button" data-vf-buy="true" data-product-type="mobile_proxy" data-product-id="' +
-            esc(proxyOptions[0].id) + '" data-product-name="' + esc(item.name || "Mobile proxy") +
+            '</select><small data-proxy-price-summary></small></label>' + configControls +
+            '<button class="vf-buy-button" type="button" data-vf-buy="true" data-proxy-mode="' + (shared ? "traffic" : "static") + '" data-product-type="mobile_proxy" data-product-id="' +
+            esc(proxyOptions[0].id) + '" data-product-name="' + esc(item.name || "Proxy service") +
             '" data-product-price="' + esc(proxyOptions[0].priceCents) + '">Continue to checkout →</button>';
           card.querySelector(".catalog-item-copy")?.appendChild(area);
           const select = area.querySelector("[data-proxy-duration]");
           const buy = area.querySelector("[data-vf-buy]");
           const rateLabel = card.querySelector(".catalog-price-row strong");
           const priceNote = card.querySelector(".catalog-price-row small");
+          if (locationControls) {
+            const countrySelect = area.querySelector("[data-proxy-country]");
+            const regionSelect = area.querySelector("[data-proxy-region]");
+            const citySelect = area.querySelector("[data-proxy-city]");
+            const ispSelect = area.querySelector("[data-proxy-isp]");
+            const fillChoices = (control, rows, placeholder) => {
+              if (!control) return [];
+              const previous = control.value;
+              const options = Array.isArray(rows) ? rows : [];
+              control.innerHTML = '<option value="">' + esc(placeholder) + '</option>' +
+                options.map(row => '<option value="' + esc(row.id) + '">' + esc(row.label) + '</option>').join("");
+              if (options.some(row => String(row.id) === previous)) control.value = previous;
+              return options;
+            };
+            const refreshProxyLocationChoices = () => {
+              const country = String(countrySelect?.value || "").toUpperCase();
+              const regions = fillChoices(regionSelect, regionMap[country] || [], "Any region");
+              const region = regions.find(row => row.id === regionSelect?.value);
+              const allCities = Array.isArray(cityMap[country]) ? cityMap[country] : [];
+              const cities = region ? allCities.filter(row => !row.region || row.region === region.id) : allCities;
+              fillChoices(citySelect, cities, "Any city");
+              const city = cities.find(row => row.id === citySelect?.value);
+              const allowedIsps = city?.isps || region?.isps || null;
+              const allIsps = Array.isArray(ispMap[country]) ? ispMap[country] : [];
+              const isps = allowedIsps ? allIsps.filter(row => allowedIsps.includes(row.id)) : allIsps;
+              fillChoices(ispSelect, isps, "Any provider");
+            };
+            countrySelect?.addEventListener("change", () => {
+              if (regionSelect) regionSelect.value = "";
+              if (citySelect) citySelect.value = "";
+              if (ispSelect) ispSelect.value = "";
+              refreshProxyLocationChoices();
+            });
+            regionSelect?.addEventListener("change", () => {
+              if (citySelect) citySelect.value = "";
+              if (ispSelect) ispSelect.value = "";
+              refreshProxyLocationChoices();
+            });
+            citySelect?.addEventListener("change", () => {
+              if (ispSelect) ispSelect.value = "";
+              refreshProxyLocationChoices();
+            });
+            refreshProxyLocationChoices();
+          }
           const applyProxyTerm = () => {
             const option = proxyOptions[Number(select.value)] || proxyOptions[0];
             if (!option) return;
@@ -451,28 +512,19 @@ document.body.insertAdjacentHTML("beforeend", `
             const durationLabel = days ? days + " days" : (option.period || "Selected term");
             const dataGb = Number(option.dataGb) || 0;
             const perGb = Number(option.pricePerGbCents || 0);
-            const perDay = Number(option.pricePerDayCents || 0);
             const total = Number(option.priceCents || 0);
-            const discount = Number(option.discountPercent || 0);
-            const unitRate = shared ? perGb : perDay;
             buy.dataset.productId = option.id;
             buy.dataset.productPrice = String(total);
-            buy.dataset.productName = shared
-              ? "Shared Mobile Proxy · " + dataGb + " GB"
-              : "Dedicated Mobile Proxy · " + durationLabel;
+            buy.dataset.proxyConfig = JSON.stringify(option.proxyConfig || {});
+            buy.dataset.productName = item.name || (shared ? "Rotating proxy" : "Static proxy");
             if (rateLabel) rateLabel.textContent = money(shared && perGb > 0 ? perGb : total);
             if (priceNote) priceNote.textContent = shared
-              ? "PER GB · " + dataGb + " GB package · " + durationLabel + " validity · total " + money(total) +
-                (discount > 0 ? " · Save " + discount + "% per GB vs " + (option.discountBasis || "entry-level package") : "") + " · before VAT/tax"
-              : "UNLIMITED TRAFFIC · total " + money(total) + " for " + durationLabel +
-                (perDay > 0 ? " · effective " + money(perDay) + " per day" : "") +
-                (discount > 0 ? " · Save " + discount + "% per day vs " + (option.discountBasis || "daily term") : "") + " · before VAT/tax";
+              ? "PER GB · " + dataGb + " GB starting allowance · live quote · before VAT/tax"
+              : "1 IP · " + durationLabel + " · live supplier quote · before VAT/tax";
             const summary = area.querySelector("[data-proxy-price-summary]");
             if (summary) summary.textContent = shared
-              ? money(perGb) + " per GB · " + dataGb + " GB total package: " + money(total) +
-                (discount > 0 ? " · " + discount + "% lower per GB vs " + (option.discountBasis || "entry-level package") : "")
-              : money(total) + " total · " + money(unitRate) + " per day equivalent · " + durationLabel +
-                (discount > 0 ? " · " + discount + "% lower per day than the daily term" : "");
+              ? money(perGb) + " per GB starting allowance. Change the GB amount for a fresh quote."
+              : money(total) + " for 1 IP / " + durationLabel + ". Change quantity or term for a fresh quote.";
           };
           select.addEventListener("change",applyProxyTerm);
           applyProxyTerm();
@@ -745,7 +797,25 @@ document.body.insertAdjacentHTML("beforeend", `
         applicationDisplayName: cloudzyAppSelection.applicationDisplayName
       } : {}),
       ...(productType === "mobile_proxy" ? {
-        proxyConfig: { traffic: Number(card?.querySelector("[data-proxy-traffic]")?.value || 1) }
+        proxyConfig: (() => {
+          let config = {};
+          try { config = JSON.parse(button.dataset.proxyConfig || "{}"); } catch { config = {}; }
+          if (button.dataset.proxyMode === "traffic") config.traffic = Number(card?.querySelector("[data-proxy-traffic]")?.value || config.traffic || 1);
+          else {
+            config.quantity = Number(card?.querySelector("[data-proxy-quantity]")?.value || config.quantity || 1);
+            config.period = { unit: "months", value: Number(card?.querySelector("[data-proxy-months]")?.value || config.period?.value || 1) };
+          }
+          const country = String(card?.querySelector("[data-proxy-country]")?.value || "").trim();
+          const region = String(card?.querySelector("[data-proxy-region]")?.value || "").trim();
+          const city = String(card?.querySelector("[data-proxy-city]")?.value || "").trim();
+          const ispId = String(card?.querySelector("[data-proxy-isp]")?.value || "").trim();
+          if (country) config.country = country;
+          else { delete config.country; delete config.region; delete config.city; delete config.ispId; }
+          if (region) config.region = region; else delete config.region;
+          if (city) config.city = city; else delete config.city;
+          if (ispId) config.ispId = ispId; else delete config.ispId;
+          return config;
+        })()
       } : {})
     };
     if (productType === "smm_service") selected.productName += " · " + smmQuantity.toLocaleString() + " units";
@@ -828,12 +898,19 @@ document.body.insertAdjacentHTML("beforeend", `
       }
     }
     if (selected.productType === "mobile_proxy") {
+      const trafficBased = selected.proxyConfig && selected.proxyConfig.traffic != null;
       const traffic = Number(selected.proxyConfig?.traffic);
-      if (!Number.isSafeInteger(traffic) || traffic < 1 || traffic > 1000) {
+      const quantity = Number(selected.proxyConfig?.quantity);
+      const months = Number(selected.proxyConfig?.period?.value);
+      if (trafficBased && (!Number.isSafeInteger(traffic) || traffic < 1 || traffic > 1000)) {
         message.textContent = "Choose a whole-number traffic allowance from 1 to 1,000 GB.";
         return;
       }
-      selected.proxyConfig.traffic = traffic;
+      if (!trafficBased && (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100 ||
+          !Number.isSafeInteger(months) || months < 1 || months > 12)) {
+        message.textContent = "Choose a quantity from 1 to 100 and a rental period from 1 to 12 months.";
+        return;
+      }
       submit.disabled = true;
       submit.textContent = "Checking live proxy price…";
       try {
@@ -844,15 +921,15 @@ document.body.insertAdjacentHTML("beforeend", `
         });
         const quote = await response.json().catch(() => ({}));
         if (!response.ok || !quote.ok || !Number.isSafeInteger(Number(quote.priceCents))) {
-          throw new Error(quote.error || "The mobile proxy price could not be confirmed.");
+          throw new Error(quote.error || "The proxy price could not be confirmed.");
         }
         selected.expectedPriceCents = Number(quote.priceCents);
         selected.estimate = selected.expectedPriceCents;
-        selected.productName = "Rotating Mobile Proxy · " + selected.proxyConfig.traffic + " GB";
+        selected.productName = quote.productName || selected.productName;
         document.getElementById("vf-checkout-product").textContent = selected.productName;
         renderEstimate(selected.estimate);
       } catch (error) {
-        message.textContent = error.message || "The mobile proxy quote failed. No payment has been started.";
+        message.textContent = error.message || "The proxy quote failed. No payment has been started.";
         submit.disabled = false;
         submit.textContent = "Continue to secure payment ↗";
         return;

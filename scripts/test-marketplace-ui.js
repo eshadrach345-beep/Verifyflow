@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 
 const home = fs.readFileSync("index.html", "utf8");
+const domainsHtml = fs.readFileSync("domains.html", "utf8");
 const dashboard = fs.readFileSync("dashboard.html", "utf8");
 const checkout = fs.readFileSync("dashboard-checkout.js", "utf8");
 const styles = fs.readFileSync("styles.css", "utf8");
@@ -121,23 +122,25 @@ assert.ok(dashboard.includes('catalog-icon-no-tile') && dashboard.includes("back
   "Service logos must render without a white tile, frame, padding or shadow");
 assert.ok(dashboard.includes('"whatsapp","telegram","gmail"') &&
   dashboard.includes('const orderedRows=category==="sms"') &&
-  dashboard.includes('Number(a.priceCents||0)-Number(b.priceCents||0)||smsPopularity(a)-smsPopularity(b)') &&
+  dashboard.includes('smsPopularity(a)-smsPopularity(b)||Number(a.priceCents||0)-Number(b.priceCents||0)') &&
   dashboard.includes(': category==="rentals"') &&
   dashboard.includes('[...rows].sort((a,b)=>smsPopularity(a)-smsPopularity(b)'),
-  "OTP must sort by lowest price first with popularity as a tie-breaker; rentals retain popularity ordering");
+  "OTP must prioritize popular apps and use price as the secondary sort; rentals retain popularity ordering");
 assert.ok(checkout.includes("data-rental-selected-price") && dashboard.includes("Choose your rental period"), "Rental product cards must explain period selection");
 assert.ok(checkout.includes("data-rental-selected-price") && checkout.includes("updateRentalPrice"),
   "Rental card price must update immediately when its period is changed");
 assert.ok(dashboard.includes("Receive an SMS code on a temporary number") &&
   dashboard.includes("Digital mobile data for an unlocked, eSIM-compatible device") &&
-  dashboard.includes("Pay per GB. Choose your data allowance and validity") &&
+  proxyCatalog.includes("Rotating Mobile Proxy") && proxyCatalog.includes("Rotating Residential Proxy") &&
+  dashboard.indexOf('<option value="ng" selected>Nigeria</option>') < dashboard.indexOf('<option value="us">United States</option>') &&
   dashboard.includes("Private number for ongoing SMS and verification") &&
   dashboard.includes("Keep the same number for a selected period") &&
   dashboard.includes("Order this service for a public profile or post"),
   "All catalogue product families must have concise, useful customer-facing descriptions");
-assert.ok(dashboard.includes("Unlimited traffic") && dashboard.includes('"Unlimited traffic · "') &&
-  dashboard.includes("pricePerDayCents"),
-  "Dedicated proxy terms must show unlimited traffic, the selected term and an effective daily rate");
+assert.ok(dashboard.includes("Static proxy · ") && dashboard.includes("proxyConfig:plan.proxyConfig") &&
+  proxyCatalog.includes('period: trafficBased ? "traffic-based" : "1 month"') && checkout.includes("data-proxy-quantity") &&
+  checkout.includes("data-proxy-months"),
+  "Static proxy families must expose quantity and monthly term choices rather than a fixed mobile-only control");
 assert.ok(dashboard.includes("groupProxyPlanRows") && dashboard.includes("pricePerGbCents") && dashboard.includes("durationOptions"), "Shared mobile proxy cards must show per-GB pricing and actual supplier duration tiers");
 assert.ok(dashboard.includes('"per GB · "') && dashboard.includes('data-proxy-metered="true"') &&
   checkout.includes('"PER GB · "') && checkout.includes('Choose data package') &&
@@ -149,11 +152,14 @@ assert.ok(dashboard.includes('replace(/\\b\\d+(?:\\.\\d+)?\\s*(?:gb|gigabytes?)\
 assert.ok(dashboard.includes('if(new Set(values).size!==values.length)') && !dashboard.includes('if(variants.length<2||new Set(values).size!==values.length)'), "Single-plan proxy groups must still expose their GB/validity selector");
 assert.ok(checkout.includes("proxyOptions.length > 0"), "Proxy package and validity selector must remain visible even when only one supplier plan exists");
 assert.ok(dashboard.includes(".catalog-compact.catalog-proxies .catalog-art-icon") && dashboard.includes(".catalog-compact.catalog-proxies .catalog-brand-logo"), "Mobile proxy logo must stay compact in the icon-first storefront");
-assert.ok(checkout.includes("data-proxy-duration") && checkout.includes("Choose rental period") &&
-  checkout.includes("Save " + "' + esc(option.discountPercent) + (shared ? '% per GB' : '% per day')") &&
-  checkout.includes("pricePerDayCents"),
-  "Proxy selector must show volume discounts for shared packages and per-day savings for dedicated rental durations");
-assert.ok(dashboard.includes('plan=>String(Number(plan.dataGb))+"|"+String(Number(plan.durationDays))') &&
+assert.ok(checkout.includes("data-proxy-duration") && checkout.includes("data-proxy-traffic") &&
+  checkout.includes("data-proxy-quantity") && checkout.includes("data-proxy-months") &&
+  checkout.includes("Checking live proxy price…") && checkout.includes("data-proxy-country") &&
+  checkout.includes("data-proxy-region") && checkout.includes("data-proxy-city") &&
+  checkout.includes("data-proxy-isp"),
+  "Proxy checkout must support traffic, IP quantity, rental period, supplier location choices and live repricing");
+assert.ok(dashboard.includes('plan=>String(Number(plan.dataGb))+"|"+String(Number(plan.durationDays))+"|"+String(plan.period||"")') &&
+  dashboard.includes(':plan=>String(Number(plan.durationDays))+"|"+String(plan.period||"")+"|"+String(plan.planName||plan.id||"")') &&
   dashboard.includes("shortest term for this data allowance") &&
   checkout.includes("option.discountBasis"),
   "Shared proxy options must retain every real GB-and-duration combination and explain the correct discount comparison");
@@ -311,14 +317,15 @@ assert.ok(dashboard.includes("Not yet supported") === false, "Unsupported domain
 const domainsPage = fs.readFileSync("domains.js", "utf8");
 const domainCatalog = fs.readFileSync("api-handlers/domains/catalog.js", "utf8");
 const domainSearch = fs.readFileSync("api-handlers/domains/search.js", "utf8");
-assert.ok(domainsPage.includes("VerifyFlow registration price:") && domainsPage.includes("checkout is temporarily paused") &&
-  domainsPage.includes("data.retailPriceUsd"),
+assert.ok(domainsPage.includes("VerifyFlow registration price:") && domainsPage.includes("A search does not reserve a domain.") &&
+  domainsPage.includes("retailRegistrationUsd"),
   "Domain search must show the VerifyFlow retail registration price and clearly explain when checkout is paused.");
-assert.ok(domainsPage.includes("Not yet supported") && domainsPage.includes("registrationSupported") &&
-  domainsPage.includes("transferSupported") && domainCatalog.includes("registrationSupportLabel") &&
-  domainCatalog.includes("transferSupportLabel") && domainSearch.includes('status: "not_supported"') &&
-  domainSearch.includes('domain.endsWith(suffix)'),
-  "Unsupported domain registration and transfer extensions must be labelled and blocked before checkout.");
+assert.ok(domainsHtml.includes('id="vf-domain-extension"') &&
+  domainsPage.includes('data-domain-extension') && domainsPage.includes('extensions.join(",")') &&
+  domainsPage.includes("Suggest popular") && domainsPage.includes("Choose an available domain") &&
+  domainSearch.includes("validName") && domainSearch.includes('namesilo.checkAvailability(candidates.map(item => item.domain).join(","))') &&
+  domainSearch.includes('const popular = [".com", ".net", ".org"'),
+  "Domain search must let customers select any listed extension and batch-check popular extensions when they enter only a name.");
 assert.ok(dashboard.includes('data-catalog-tab="hosting"') && dashboard.includes('data-nav-category="hosting"') &&
   dashboard.includes('data-menu-category="hosting"') && dashboard.includes("catalog-hosting"),
   "VerifyFlow hosting and SSL must be visible as a customer-selectable catalogue category.");
@@ -336,9 +343,15 @@ assert.ok(dashboard.includes("grid-template-columns:minmax(0,1fr)!important") &&
 assert.ok(hostingPage.includes("VerifyFlow Business Email") && hostingPage.includes('href="/business-email.html"') &&
   !hostingPage.includes("Titan Business Email") && !hostingPage.includes("Request on VerifyFlow"),
   "Published-price VerifyFlow Business Email must lead directly to its secure mailbox checkout, not a quote request.");
-assert.ok(hostingPage.includes("Google Workspace supplier pricing") && hostingPage.includes("Request a quote") &&
-  !hostingPage.includes("</p></button></article>"),
-  "Only services without confirmed live pricing may remain enquiry-only, and hosting cards must have valid markup.");
+assert.ok(!hostingPage.includes("Google Workspace") && hostingPage.includes("$12.00") &&
+  !hostingPage.includes("Request a quote") && !hostingPage.includes("</p></button></article>"),
+  "Unsupported Google Workspace must be absent and Starter hosting must be priced at $12/month.");
+assert.ok(proxyCatalog.includes("proxyPublicServiceName") && proxyCatalog.includes("Static Datacenter IPv4 Proxy") &&
+  proxyCatalog.includes("Static Residential IPv4 Proxy") && proxyCatalog.includes("proxySetup") &&
+  proxyCatalog.includes("countries: proxyChoiceRows(setup?.countries)") &&
+  proxyCatalog.includes("regions: proxyChoiceMap(setup?.regions)") &&
+  !proxyCatalog.includes("service.label || service.name || serviceId"),
+  "Proxy-Cheap catalogue must use customer-safe names and expose all returned supplier location options.");
 assert.ok(publicProxyCatalogue.includes('"name": "VerifyFlow Mobile Proxy"') === false &&
   publicProxyCatalogue.includes('name: "VerifyFlow Mobile Proxy"') &&
   !publicProxyCatalogue.includes("service?.name || service?.title") &&

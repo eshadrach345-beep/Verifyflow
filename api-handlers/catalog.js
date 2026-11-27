@@ -27,6 +27,12 @@ function voidmobReady() {
     process.env.VOIDMOB_FULFILMENT_ENABLED === "true" &&
     process.env.VOIDMOB_AUTOBUY_CONFIRMED === "true";
 }
+function otpPopularity(value) {
+  const name = String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const popular = ["whatsapp", "telegram", "gmail", "google", "instagram", "facebook", "tiktok", "discord", "microsoft", "outlook", "amazon", "apple", "snapchat", "uber", "binance", "paypal", "steam", "x com", "twitter", "yahoo", "twitch", "reddit", "linkedin", "openai"];
+  const index = popular.findIndex(app => name === app || name.startsWith(app + " ") || name.includes(" " + app + " ") || name.endsWith(" " + app));
+  return index < 0 ? popular.length : index;
+}
 function unavailable(message) { return { ok: false, items: [], message }; }
 function proxyServiceRows(payload) {
   if (Array.isArray(payload)) return payload;
@@ -41,36 +47,113 @@ function proxycheapReady() {
     process.env.PROXYCHEAP_FULFILMENT_ENABLED === "true" &&
     process.env.PROXYCHEAP_AUTOBUY_CONFIRMED === "true";
 }
+function proxyChoiceRows(value) {
+  if (Array.isArray(value)) return value.map(item => {
+    if (typeof item === "string" || typeof item === "number") return { id: String(item), label: String(item) };
+    if (!item || typeof item !== "object") return null;
+    const id = item.id ?? item.code ?? item.value ?? item.name ?? item.label;
+    if (id == null || id === "") return null;
+    return { id: String(id), label: String(item.label ?? item.name ?? item.value ?? id),
+      region: item.region ? String(item.region) : undefined,
+      isps: Array.isArray(item.isps) ? item.isps.map(String) : undefined };
+  }).filter(Boolean);
+  if (value && typeof value === "object") return Object.entries(value).map(([id, item]) => ({
+    id: String(id), label: String(item?.label || item?.name || id),
+    isps: Array.isArray(item?.isps) ? item.isps.map(String) : undefined
+  }));
+  return [];
+}
+function proxyChoiceMap(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value).map(([country, rows]) => [String(country).toUpperCase(), proxyChoiceRows(rows)]));
+}
+function proxyPublicServiceName(serviceId) {
+  const names = {
+    "dedicated-mobile": "Static Mobile Proxy",
+    "rotating-mobile": "Rotating Mobile Proxy",
+    "rotating-residential": "Rotating Residential Proxy",
+    "static-datacenter-ipv4": "Static Datacenter IPv4 Proxy",
+    "static-datacenter-ipv6": "Static Datacenter IPv6 Proxy",
+    "static-residential-ipv4": "Static Residential IPv4 Proxy",
+    "static-residential-ipv6": "Static Residential IPv6 Proxy"
+  };
+  return names[String(serviceId || "").toLowerCase()] || "Proxy Service";
+}
+function proxyPublicPlanName(planId, index) {
+  const names = { basic: "Basic", standard: "Standard", premium: "Premium", dedicated: "Dedicated" };
+  return names[String(planId || "").toLowerCase()] || "Package " + (index + 1);
+}
 async function mobileProxyRows() {
   const raw = await proxycheap.getServices();
   const services = proxyServiceRows(raw);
-  const mobile = services.filter(service =>
-    String(service?.id || service?.serviceId || "").toLowerCase() === "rotating-mobile"
-  );
-  const items = [];
-  for (const service of mobile) {
-    const serviceId = String(service.id || service.serviceId);
+  const choices = services.flatMap(service => {
+    const serviceId = String(service?.id || service?.serviceId || "").trim();
+    if (!serviceId) return [];
     const plans = Array.isArray(service.plans) && service.plans.length ? service.plans : [null];
-    for (const plan of plans) {
+    return plans.map((plan, planIndex) => ({ serviceId, serviceName: proxyPublicServiceName(serviceId), plan, planIndex }));
+  });
+  const results = new Array(choices.length);
+  const skipped = [];
+  let nextIndex = 0;
+  async function quoteNext() {
+    while (true) {
+      const index = nextIndex++;
+      if (index >= choices.length) return;
+      const { serviceId, serviceName, plan, planIndex } = choices[index];
       const planId = plan?.id || plan?.planId || null;
-      await proxycheap.getSetup(serviceId, planId || undefined);
-      const config = proxycheap.buildMobileConfig({ traffic: 1 }, planId || undefined);
-      const priced = await proxycheap.getPrice(serviceId, config);
-      const quote = proxycheap.quotePrice(priced);
-      const customerPlanName = "VerifyFlow Mobile Proxy · Package " + (items.length + 1);
-      items.push({
-        id: sealCatalogProductToken({
+      const planName = plan ? proxyPublicPlanName(planId, planIndex) : "";
+      const trafficBased = ["rotating-mobile", "rotating-residential"].includes(serviceId.toLowerCase());
+      const configInput = trafficBased ? { traffic: 1 } : { quantity: 1, months: 1 };
+      try {
+        const setup = await proxycheap.getSetup(serviceId, planId || undefined);
+        const proxySetup = {
+          countries: proxyChoiceRows(setup?.countries),
+          regions: proxyChoiceMap(setup?.regions),
+          cities: proxyChoiceMap(setup?.cities),
+          isps: proxyChoiceMap(setup?.isps)
+        };
+        if (!proxySetup.countries.length) {
+          const inferred = [...new Set([...Object.keys(proxySetup.regions), ...Object.keys(proxySetup.cities), ...Object.keys(proxySetup.isps)])];
+          proxySetup.countries = inferred.map(code => ({ id: code, label: code }));
+        }
+        const config = proxycheap.buildProxyConfig(serviceId, configInput, planId || undefined);
+        const rawPrice = await proxycheap.getPrice(serviceId, config);
+        const quote = proxycheap.quotePrice(rawPrice);
+        const customerName = serviceName + (planName ? " · " + planName : "");
+        const token = sealCatalogProductToken({
           provider: "proxycheap", productType: "mobile_proxy", productId: serviceId,
-          planId: planId || undefined, productName: customerPlanName
-        }),
-        name: customerPlanName,
-        type: "shared", dataGb: 1, durationDays: 0, period: "traffic-based",
-        priceCents: quote.salePriceCents, pricePerGbCents: quote.salePriceCents,
-        currency: "USD", available: proxycheapReady(), orderingEnabled: proxycheapReady()
-      });
+          planId: planId || undefined, productName: customerName
+        });
+        results[index] = {
+          id: token,
+          name: customerName,
+          familyName: serviceName,
+          familyId: serviceId,
+          planName,
+          description: trafficBased
+            ? "Rotating proxy with a supplier-priced traffic allowance. Change the GB amount to see a fresh price."
+            : "Static proxy package. The displayed price is a live quote for one IP and one month; quantity, term and supported location choices are configurable.",
+          type: trafficBased ? "shared" : "dedicated_standard",
+          dataGb: trafficBased ? 1 : null,
+          durationDays: 0,
+          period: trafficBased ? "traffic-based" : "1 month",
+          priceCents: quote.salePriceCents,
+          pricePerGbCents: trafficBased ? quote.salePriceCents : null,
+          proxyConfig: config,
+          proxySetup,
+          currency: "USD",
+          available: true,
+          orderingEnabled: proxycheapReady()
+        };
+      } catch (error) {
+        skipped.push(serviceId + (planId ? ":" + planId : "") + ":" + (error.code || "QUOTE_UNAVAILABLE"));
+        console.warn("[catalog/proxycheap-option]", serviceId, planId || "default", error.code || "QUOTE_UNAVAILABLE");
+      }
     }
   }
-  return items;
+  await Promise.all(Array.from({ length: Math.min(4, choices.length) }, () => quoteNext()));
+  if (skipped.length) console.warn("[catalog/proxycheap-skipped]", JSON.stringify({ count: skipped.length, options: skipped.slice(0, 12) }));
+  return results.filter(Boolean);
 }
 function validCountry(value) {
   const code = String(value || "").trim().toLowerCase();
@@ -129,7 +212,7 @@ module.exports = async function handler(req, res) {
         supportsVerificationMethods: false,
         priceCents: retailPriceCents,
         currency: "USD"
-      })).sort((a, b) => a.priceCents - b.priceCents || a.name.localeCompare(b.name));
+      })).sort((a, b) => otpPopularity(a.name) - otpPopularity(b.name) || a.priceCents - b.priceCents || a.name.localeCompare(b.name));
     } else {
       warnings.push("FiveSIM does not currently list OTP offers for this country.");
     }
@@ -208,10 +291,10 @@ module.exports = async function handler(req, res) {
   if (process.env.PROXYCHEAP_API_KEY && process.env.PROXYCHEAP_API_SECRET) {
     try {
       proxyItems.push(...await mobileProxyRows());
-      if (!proxyItems.length) warnings.push("No supported VerifyFlow mobile proxy package is currently available.");
+      if (!proxyItems.length) warnings.push("Proxy-Cheap did not return any configurations that passed live setup and pricing checks.");
     } catch (error) {
       console.error("[catalog/proxycheap]", JSON.stringify({ code: error.code || "PROXYCHEAP_CATALOGUE_ERROR", status: error.status || null, message: error.providerMessage || null }));
-      warnings.push("Mobile proxy offers are temporarily unavailable.");
+      warnings.push("Proxy-Cheap proxy offers are temporarily unavailable.");
     }
   }
 

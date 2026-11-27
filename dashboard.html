@@ -793,10 +793,10 @@ html,body{background:var(--vfr-bg)!important}
     <div class="catalog-controls">
       <label class="catalog-control" id="catalog-sms-country-wrap" for="catalog-country">Select country
         <select id="catalog-country" aria-describedby="catalog-country-help">
-          <option value="us">United States</option><option value="gb">United Kingdom</option>
-          <option value="ca">Canada</option><option value="au">Australia</option>
-          <option value="de">Germany</option><option value="fr">France</option>
-          <option value="in">India</option><option value="ng">Nigeria</option>
+          <option value="ng" selected>Nigeria</option><option value="us">United States</option>
+          <option value="gb">United Kingdom</option><option value="ca">Canada</option>
+          <option value="au">Australia</option><option value="de">Germany</option>
+          <option value="fr">France</option><option value="in">India</option>
           <option value="za">South Africa</option><option value="ke">Kenya</option>
           <option value="br">Brazil</option><option value="jp">Japan</option>
         </select>
@@ -1049,26 +1049,19 @@ html,body{background:var(--vfr-bg)!important}
    return card("hlr",x.title||"HLR number lookup","Number intelligence","Check connectivity status, current network and number portability.",x.priceCents,"per number · before VAT/tax",x.orderingEnabled===false?"ORDERS PAUSED":"AVAILABLE",x.currency,"",key,productDataAttribute);
   }
   if(category==="proxies"){
-   if(x.catalogOnly===true){
-    const planLabel=x.planName?" · "+x.planName:"";
-    return card("proxies",cleanProxyLabel(x.name||"Mobile proxy service"),"Mobile proxy options"+planLabel,
-     cleanProxyLabel(x.description||"Mobile proxy service. Choose a configuration to review its live price."),
-     null,"Live price quote pending","ORDERS PAUSED","USD","",key,productDataAttribute);
-   }
    const type=String(x.type||"shared").toLowerCase();
    const shared=type==="shared";
    const options=Array.isArray(x.durationOptions)&&x.durationOptions.length?x.durationOptions:[{
     id:x.id,dataGb:Number(x.dataGb)||null,durationDays:Number(x.durationDays)||0,period:x.period||"",priceCents:x.priceCents,
-    pricePerGbCents:x.pricePerGbCents,pricePerDayCents:null,available:x.available!==false,discountPercent:0
+    pricePerGbCents:x.pricePerGbCents,pricePerDayCents:null,proxyConfig:x.proxyConfig||{},available:x.available!==false,discountPercent:0
    }];
    const selected=options[0];
    const selectedVolume=shared?(selected.dataGb||x.dataGb):null;
-   const volume=shared?(selectedVolume?selectedVolume+" GB":"Data package"):"Unlimited traffic";
+   const volume=shared?(selectedVolume?selectedVolume+" GB":"Data package"):"1 IP";
    const duration=selected.durationDays?selected.durationDays+" days":(selected.period||x.period||"Monthly term");
-   const location=[x.country,x.carrier,x.region].filter(Boolean).join(" · ");
-   const detail=shared
-    ? "Pay per GB. Choose your data allowance and validity; longer terms may lower the rate."
-    : "Real 4G/5G mobile IP with unlimited traffic for the selected rental term.";
+   const detail=String(x.description||"").trim() || (shared
+    ? "Traffic-based rotating proxy. Change the traffic allowance to receive a fresh supplier quote."
+    : "Static proxy. Choose the quantity and rental term; VerifyFlow rechecks the supplier price before payment.");
    const rate=shared?Number(selected.pricePerGbCents||0):Number(selected.pricePerDayCents||0);
    const discount=Number(selected.discountPercent||0);
    const discountUnit=shared?"per GB":"per day";
@@ -1076,10 +1069,10 @@ html,body{background:var(--vfr-bg)!important}
    const priceNote=shared&&rate>0
     ? "per GB · "+duration+" · total "+money(selected.priceCents,"USD")+discountNote
     : shared?volume+" · "+duration
-    : "Unlimited traffic · "+duration+" · total "+money(selected.priceCents,"USD")+discountNote;
+    : "1 IP · "+duration+" · live supplier quote · before VAT/tax";
    const proxyOptionsAttribute=' data-proxy-options="'+esc(JSON.stringify(options))+'"'+(shared?' data-proxy-metered="true"':"");
-   const productTitle=shared?"Shared Mobile Proxy":"Dedicated Mobile Proxy";
-   return card("proxies",productTitle,(shared?"Pay per GB · ":"Mobile IP · ")+volume+" · "+duration,
+   const productTitle=String(x.name|| (shared?"Rotating Proxy":"Static Proxy"));
+   return card("proxies",productTitle,(shared?"Pay per GB · ":"Static proxy · ")+volume+" · "+duration,
     detail,shared&&rate>0?rate:selected.priceCents,priceNote,
     x.orderingEnabled===true?(x.available?"AVAILABLE":"OUT OF STOCK"):"ORDERS PAUSED",x.currency,x.country||"",key,proxyOptionsAttribute+productDataAttribute);
   }
@@ -1110,7 +1103,8 @@ html,body{background:var(--vfr-bg)!important}
   return {id:String(plan.id||""),dataGb:dataGb>0?dataGb:null,durationDays:days,period:String(plan.period||""),
    priceCents:price,pricePerGbCents:rate,
    pricePerDayCents:!dataGb&&days>0&&price>0?Math.ceil(price/days):null,
-   available:plan.available!==false,discountPercent:0};
+   proxyConfig:plan.proxyConfig&&typeof plan.proxyConfig==="object"?{...plan.proxyConfig}:{},
+   planName:String(plan.planName||""),available:plan.available!==false,discountPercent:0};
  }
  function groupProxyPlanRows(sourceRows){
   const groups=new Map(),separate=[];
@@ -1120,15 +1114,15 @@ html,body{background:var(--vfr-bg)!important}
    const dedicated=["dedicated_standard","dedicated"].includes(type);
    const dataGb=Number(plan.dataGb),days=Number(plan.durationDays);
    if((!shared&&!dedicated)||plan.available===false||
-      (shared&&(!Number.isFinite(dataGb)||dataGb<=0||!Number.isSafeInteger(days)||days<1))||
-      (dedicated&&(!Number.isSafeInteger(days)||days<1))){
+      (shared&&(!Number.isFinite(dataGb)||dataGb<=0||!((Number.isSafeInteger(days)&&days>=1)||String(plan.period||"")==="traffic-based")))||
+      (dedicated&&!((Number.isSafeInteger(days)&&days>=1)||String(plan.period||"").trim()))){
     separate.push(plan);continue;
    }
    const name=String(plan.name||"mobile proxy").toLowerCase()
     .replace(/\b\d+(?:\.\d+)?\s*(?:gb|gigabytes?)\b/g," ")
     .replace(/\b\d+(?:\.\d+)?\s*(?:days?|d|weeks?|w|months?|mo)\b/g," ")
     .replace(/\b(?:daily|weekly|monthly)\b/g," ").replace(/[()]/g," ").replace(/\s+/g," ").trim();
-   const family=[name,type==="shared"?"shared":"dedicated",String(plan.country||""),String(plan.carrier||""),String(plan.region||"")].join("|");
+   const family=[String(plan.familyId||name),type==="shared"?"shared":"dedicated",String(plan.country||""),String(plan.carrier||""),String(plan.region||"")].join("|");
    if(!groups.has(family))groups.set(family,[]);
    groups.get(family).push(plan);
   }
@@ -1138,13 +1132,13 @@ html,body{background:var(--vfr-bg)!important}
    // Keep each real (GB, duration) combination selectable instead of dropping
    // the whole family when the same GB amount appears more than once.
    const selector=shared
-    ?plan=>String(Number(plan.dataGb))+"|"+String(Number(plan.durationDays))
-    :plan=>String(Number(plan.durationDays));
+    ?plan=>String(Number(plan.dataGb))+"|"+String(Number(plan.durationDays))+"|"+String(plan.period||"")
+    :plan=>String(Number(plan.durationDays))+"|"+String(plan.period||"")+"|"+String(plan.planName||plan.id||"");
    const values=variants.map(selector);
    if(new Set(values).size!==values.length){separate.push(...variants);continue;}
    const sorted=[...variants].sort((a,b)=>shared
     ?Number(a.dataGb)-Number(b.dataGb)||Number(a.durationDays)-Number(b.durationDays)
-    :Number(a.durationDays)-Number(b.durationDays));
+    :Number(a.durationDays)-Number(b.durationDays)||String(a.period||"").localeCompare(String(b.period||"")));
    const baseOption=proxyDurationOption(sorted[0]);
    const baseRate=Number(shared?baseOption.pricePerGbCents:baseOption.pricePerDayCents)||0;
    const volumeTerms=new Map();
@@ -1177,7 +1171,7 @@ html,body{background:var(--vfr-bg)!important}
       ?Math.round((1-rate/comparisonRate)*100):0;
     return option;
    });
-   separate.push({...sorted[0],durationOptions:options});
+   separate.push({...sorted[0],name:sorted[0].familyName||sorted[0].name,proxySetup:sorted[0].proxySetup||{},durationOptions:options});
   }
   return separate;
  }
@@ -1256,7 +1250,7 @@ html,body{background:var(--vfr-bg)!important}
    // price per 1,000 to the highest. This is recalculated on every catalogue load,
    // so newly bulk-imported services automatically land in the right price order.
    const orderedRows=category==="sms"
-    ? [...rows].sort((a,b)=>Number(a.priceCents||0)-Number(b.priceCents||0)||smsPopularity(a)-smsPopularity(b)||String(a.name||"").localeCompare(String(b.name||"")))
+    ? [...rows].sort((a,b)=>smsPopularity(a)-smsPopularity(b)||Number(a.priceCents||0)-Number(b.priceCents||0)||String(a.name||"").localeCompare(String(b.name||"")))
     : category==="rentals"
     ? [...rows].sort((a,b)=>smsPopularity(a)-smsPopularity(b)||String(a.name||"").localeCompare(String(b.name||"")))
     : category==="rdp"
@@ -1283,7 +1277,7 @@ html,body{background:var(--vfr-bg)!important}
        (!query||JSON.stringify(item).toLowerCase().includes(query)||(categoryLabels[category]||"").toLowerCase().includes(query));
     }).forEach(item=>results.push({category,item}));
   }
-  results.sort((a,b)=>a.category===b.category&&a.category==="sms"?Number(a.item.priceCents||0)-Number(b.item.priceCents||0)||smsPopularity(a.item)-smsPopularity(b.item):0);
+  results.sort((a,b)=>a.category===b.category&&a.category==="sms"?smsPopularity(a.item)-smsPopularity(b.item)||Number(a.item.priceCents||0)-Number(b.item.priceCents||0):0);
   if(!results.length){
    if(active==="esim"){
     empty("eSIM Coming soon","We are preparing eSIM plans for VerifyFlow. Listings and purchases will appear here when the service is ready.");
@@ -1388,36 +1382,6 @@ html,body{background:var(--vfr-bg)!important}
     const rdpData=await rdpResponse.json();
     data.sections.rdp={ok:Boolean(rdpResponse.ok&&rdpData.ok),items:Array.isArray(rdpData.items)?rdpData.items:[],message:rdpData.message||null};
    } catch { data.sections.rdp={ok:false,items:[],message:"Cloudzy RDP catalogue is temporarily unavailable."}; }
-   // Import all Proxy-Cheap service families and plans. The rotating-mobile
-   // offer is already priced by /api/catalog; other families stay visible but
-   // cannot be purchased until their configuration and live price are verified.
-   try {
-    const proxyResponse=await fetch("/api/proxies/catalog",{headers:{Accept:"application/json"},cache:"no-store"});
-    const proxyData=await proxyResponse.json();
-    if(proxyResponse.ok&&proxyData.ok&&Array.isArray(proxyData.services)){
-     const existing=Array.isArray(data.sections.proxies?.items)?data.sections.proxies.items:[];
-     const imported=[];
-     for(const service of proxyData.services){
-      const serviceId=String(service.id||"");
-      if(!serviceId||serviceId==="rotating-mobile")continue;
-      const plans=Array.isArray(service.plans)&&service.plans.length?service.plans:[null];
-      for(const plan of plans){
-       const planId=plan?String(plan.id||""):"";
-       const rawName=String(service.name||serviceId).replace(/[-_]+/g," ").replace(/\b\w/g,c=>c.toUpperCase());
-       const planName=plan?String(plan.name||planId).replace(/[-_]+/g," ").replace(/\b\w/g,c=>c.toUpperCase()):"";
-       imported.push({
-        id:"proxycheap-catalog:"+serviceId+(planId?":"+planId:""),
-        name:rawName+(planName?" · "+planName:""),
-        description:String(service.description||"Mobile proxy catalogue listing. Live setup and price quote are not yet verified."),
-        type:"catalog_only",catalogOnly:true,serviceId,planId:planId||null,planName:planName||null,
-        priceCents:null,available:false,orderingEnabled:false
-       });
-      }
-     }
-     data.sections.proxies={...(data.sections.proxies||{}),ok:true,items:[...existing,...imported],
-      message:imported.length?"Mobile proxy service families are listed. Purchase is enabled only for offers with verified setup and live pricing.":data.sections.proxies?.message||null};
-    }
-   } catch { /* Preserve the verified mobile-proxy offers if this catalogue request fails. */ }
    catalogue=data;
    writeCatalogueCache(country,data);
    populateCountryOptions(data.countries);

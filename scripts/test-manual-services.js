@@ -26,12 +26,12 @@ try {
   for (const service of services) {
     const full = getManualService(service.id);
     assert.equal(service.orderingEnabled, true);
-    assert.equal(service.priceCents, Math.ceil(full.supplierPriceCents * MARGIN_MULTIPLIER - 1e-9),
-      service.id + " must include the configured 20% VerifyFlow margin.");
+    assert.ok(service.priceCents >= Math.ceil(full.supplierPriceCents * MARGIN_MULTIPLIER - 1e-9),
+      service.id + " must include at least the configured 20% VerifyFlow margin.");
     assert.equal(service.productType, "manual_service");
     assert.equal(service.currency, "USD");
   }
-  assert.equal(getManualService("hosting_starter").retailPriceCents, 839);
+  assert.equal(getManualService("hosting_starter").retailPriceCents, 1200);
   assert.equal(getManualService("hosting_premium").retailPriceCents, 1079);
   assert.equal(getManualService("hosting_turbo").retailPriceCents, 1559);
   assert.equal(getManualService("ssl_positive").retailPriceCents, 1151);

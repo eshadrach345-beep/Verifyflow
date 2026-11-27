@@ -330,11 +330,11 @@ module.exports = async function handler(req, res) {
         process.env.PROXYCHEAP_AUTOBUY_CONFIRMED !== "true" ||
         !process.env.PROXYCHEAP_API_KEY || !process.env.PROXYCHEAP_API_SECRET
       )) {
-        return sendJson(res, 503, { ok: false, error: "Mobile proxy checkout is temporarily unavailable until live Proxy-Cheap fulfilment is fully configured." });
+        return sendJson(res, 503, { ok: false, error: "Proxy checkout is temporarily unavailable until live Proxy-Cheap fulfilment is fully configured." });
       }
       const selection = openCatalogProductToken(String(body.productId || ""));
       if (selection.provider !== "proxycheap" || selection.productType !== "mobile_proxy") {
-        return sendJson(res, 400, { ok: false, error: "Choose a valid Proxy-Cheap mobile proxy plan." });
+        return sendJson(res, 400, { ok: false, error: "Choose a valid Proxy-Cheap proxy plan." });
       }
       selectedProvider = "proxycheap";
       const serviceId = proxycheap.safeId(selection.productId, "service ID");
@@ -343,29 +343,29 @@ module.exports = async function handler(req, res) {
         ["021_proxycheap_mobile_proxies"]
       );
       if (proxyMigration.rowCount !== 1) {
-        return sendJson(res, 503, { ok: false, error: "Mobile proxy ordering is waiting for a database update. Please try again shortly." });
+        return sendJson(res, 503, { ok: false, error: "Proxy ordering is waiting for a database update. Please try again shortly." });
       }
-      const proxyConfig = proxycheap.buildMobileConfig(body.proxyConfig || {}, selection.planId);
+      const proxyConfig = proxycheap.buildProxyConfig(selection.productId, body.proxyConfig || {}, selection.planId);
       await proxycheap.getSetup(serviceId, selection.planId);
       const supplierQuote = await proxycheap.getPrice(serviceId, proxyConfig);
       const priced = proxycheap.quotePrice(supplierQuote);
       const expectedPriceCents = Number(body.expectedPriceCents);
       if (!Number.isSafeInteger(expectedPriceCents) || expectedPriceCents !== priced.salePriceCents) {
-        return sendJson(res, 409, { ok: false, error: "The mobile proxy price has changed. Request a fresh quote before paying." });
+        return sendJson(res, 409, { ok: false, error: "The proxy price has changed. Request a fresh quote before paying." });
       }
       quote = {
         provider: "proxycheap",
-        productName: "Rotating Mobile Proxy · " + proxyConfig.traffic + " GB",
+        productName: selection.productName || (proxyConfig.traffic ? "Rotating Proxy · " + proxyConfig.traffic + " GB" : "Static Proxy · " + proxyConfig.quantity + " IP · " + proxyConfig.period.value + " month(s)"),
         salePriceCents: priced.salePriceCents,
         supplierPriceCents: priced.supplierPriceCents,
         supplierCurrency: "USD",
         supplierInput: { serviceId, config: proxyConfig },
         productSnapshot: {
-          platform: "Mobile Proxy",
+          platform: "Proxy-Cheap Proxy",
           serviceId,
           serviceName: selection.productName || "Rotating Mobile Proxy",
           planId: selection.planId || null,
-          trafficGb: proxyConfig.traffic,
+          trafficGb: proxyConfig.traffic || null, quantity: proxyConfig.quantity || null, period: proxyConfig.period || null,
           supplier: "proxycheap"
         }
       };
