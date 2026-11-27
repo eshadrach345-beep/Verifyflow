@@ -24,7 +24,7 @@ try {
 
   process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED = "true";
   const services = listManualServices();
-  assert.equal(services.length, 12, "Three shared hosting, three SSL, three Linux VPS and three Windows RDP plans should be published.");
+  assert.equal(services.length, 13, "Three shared hosting, three SSL, three Linux VPS, four Windows RDP plans including budget RDP should be published.");
   for (const service of services) {
     const full = getManualService(service.id);
     assert.equal(service.orderingEnabled, true);
@@ -58,6 +58,13 @@ try {
     assert.ok(plan.softwareChoices.some(choice => choice.id === "docker"));
   }
 
+  const windowsBudget = getManualService("windows_rdp_budget");
+  assert.equal(windowsBudget.retailPriceCents, 800);
+  assert.equal(windowsBudget.supplierPriceCents, 400);
+  assert.equal(windowsBudget.retailPriceCents, windowsBudget.supplierPriceCents * 2);
+  assert.equal(windowsBudget.serverFamily, "windows");
+  assert.ok(windowsBudget.osChoices.some(choice => choice.id === "windows-server-2025"));
+  assert.match(windowsBudget.specifications.join(" "), /one valid RDP user licence/);
   const windowsS = getManualService("windows_rdp_s");
   const windowsM = getManualService("windows_rdp_m");
   const windowsL = getManualService("windows_rdp_l");
