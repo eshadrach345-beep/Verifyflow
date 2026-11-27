@@ -226,10 +226,14 @@ function testPersistedIntegrationGuards() {
     !customerPage.includes("Fulfilled manually by VerifyFlow") &&
     customerPage.includes("Automatic Openprovider setup first"),
     "Business Email must use the real wallet checkout response and explain automatic-first fulfilment to customers");
+  const adminFulfilment = read("api-handlers/admin/fulfilment.js");
   assert.ok(routes.includes('"admin/business-email-queue"') &&
     read("admin.html").includes('id="business-email-queue-panel"') &&
-    read("admin-business-email.js").includes('"/api/admin/business-email-queue"'),
-    "Paid fallback orders must be visible in the authorised admin workspace.");
+    read("admin-business-email.js").includes('"/api/admin/business-email-queue"') &&
+    read("admin-business-email.js").includes('action: "complete_business_email_manual"') &&
+    adminFulfilment.includes('if (String(body.action || "") === "complete_business_email_manual")') &&
+    adminFulfilment.includes("The owner confirmed that all Business Email mailboxes and domain mail DNS were configured and tested."),
+    "Paid fallback orders must be visible and securely markable as complete only after the owner confirms mailbox and DNS tests.");
   assert.ok(business.includes('["autodiscover", "autoconfig"]'));
   assert.ok(business.includes("mail.op-email.eu"));
   assert.ok(business.includes('process.env.VERIFYFLOW_BUSINESS_EMAIL_ENABLED === "true"'));
