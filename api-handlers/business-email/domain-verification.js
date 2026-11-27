@@ -23,7 +23,7 @@ module.exports = async function handler(req, res) {
       return sendJson(res, 503, { ok: false, error: "Existing-domain Business Email setup is not ready yet. Please use a VerifyFlow-registered domain for now.", code: "BUSINESS_EMAIL_EXTERNAL_DOMAIN_SCHEMA_NOT_READY" });
     }
     const domain = domainTools.normalizeDomain(body.domain);
-    const key = businessEmail.encryptionKey();
+    const key = businessEmail.domainVerificationKey();
     const action = String(body.action || "").trim().toLowerCase();
 
     if (action === "issue") {
