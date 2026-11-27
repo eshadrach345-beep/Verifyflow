@@ -18,7 +18,7 @@ async function main() {
   assert.throws(() => domainTools.normalizeDomain("not a domain"),
     error => error.code === "BUSINESS_EMAIL_INVALID_DOMAIN");
 
-  const key = businessEmail.encryptionKey();
+  const key = businessEmail.domainVerificationKey();
   const now = 1_700_000_000_000;
   const challenge = domainTools.createVerificationChallenge({
     userId: "customer-1",
