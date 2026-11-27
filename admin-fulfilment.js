@@ -71,12 +71,21 @@
           !manualOrder && ["paid", "processing"].includes(job.order_status) && job.fulfilment_status === "unknown" && job.supplier === "voidmob" ? "retry_unknown" : null;
         const fundingIssue = /insufficient|balance|funds|deposit/i.test(String(job.last_error_code || "") + " " + String(job.last_error_message || ""));
         const actionLabel = action === "complete_manual" ? "Complete manually" : action === "retry_unknown" ? "Reconcile safely" : fundingIssue ? "Retry after funding" : "Submit";
+        const costBasisMinor = job.supplier_cost_minor != null
+          ? Number(job.supplier_cost_minor)
+          : job.quoted_supplier_cost_minor == null ? null : Number(job.quoted_supplier_cost_minor);
         const costLabel = job.supplier_cost_minor != null
           ? money(job.supplier_cost_minor, job.supplier_currency) + " · actual"
           : job.quoted_supplier_cost_minor != null
             ? money(job.quoted_supplier_cost_minor, "USD") + " · reference"
             : "—";
-        const retailLabel = job.retail_price_minor == null ? "" : " · retail " + money(job.retail_price_minor, "USD");
+        const retailMinor = job.retail_price_minor == null ? null : Number(job.retail_price_minor);
+        const markupPercent = costBasisMinor != null && costBasisMinor > 0 && Number.isFinite(retailMinor)
+          ? ((retailMinor - costBasisMinor) / costBasisMinor * 100) : null;
+        const grossProfit = costBasisMinor == null || !Number.isFinite(retailMinor)
+          ? "" : " · gross " + money(retailMinor - costBasisMinor, "USD");
+        const retailLabel = retailMinor == null ? "" : " · retail " + money(retailMinor, "USD") +
+          grossProfit + (markupPercent == null ? "" : " · " + markupPercent.toFixed(1) + "% markup");
         return '<tr><td><b>' + esc(job.order_number) + '</b></td>' +
           '<td>' + esc(job.product_name) + '<br><span class="muted">' + esc(job.product_type) + ' · ' + esc(job.supplier === "manual" ? "VerifyFlow manual" : job.supplier || "supplier") + '</span>' + (job.service_details ? '<br><small class="muted">Customer setup: ' + esc(job.service_details) + '</small>' : '') + '</td>' +
           '<td><span class="status ' + esc(job.fulfilment_status) + '">' + esc(job.fulfilment_status) + '</span></td>' +
