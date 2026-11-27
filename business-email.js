@@ -177,6 +177,14 @@
       if (!response.ok || !data.ok) throw new Error(data.error || "Business Email is temporarily unavailable.");
       overview = data;
       registeredDomains = Array.isArray(data.domains) ? data.domains : [];
+      const externalOption = domainTypeSelect.querySelector('option[value="external"]');
+      const externalReady = data.externalDomainsAvailable === true;
+      if (externalOption) {
+        externalOption.disabled = !externalReady;
+        externalOption.textContent = externalReady
+          ? "Use a domain I already own elsewhere"
+          : "Use a domain I already own elsewhere (not available yet)";
+      }
       const previouslySelected = domainSelect.value;
       domainSelect.innerHTML = '<option value="">Choose a VerifyFlow domain</option>' +
         registeredDomains.map(item => '<option value="' + esc(item.domain) + '">' + esc(item.domain) + '</option>').join("");
@@ -194,14 +202,19 @@
         }
         domainTypeSelect.dataset.initialized = "true";
       }
-      if (domainTypeSelect.value === "registered" && !domainSelect.value && !registeredDomains.length && externalDomainInput.value) {
+      if (domainTypeSelect.value === "registered" && !domainSelect.value && !registeredDomains.length && externalDomainInput.value && externalReady) {
         domainTypeSelect.value = "external";
+      }
+      if (!externalReady && domainTypeSelect.value === "external") {
+        domainTypeSelect.value = "registered";
+        statusEl.textContent = "Existing-domain Business Email is waiting for its database update. You can use a domain registered through VerifyFlow in the meantime.";
+      } else {
+        statusEl.textContent = !registeredDomains.length
+          ? "No VerifyFlow-registered domains found. You can register a domain through VerifyFlow, then return here for Business Email."
+          : "Choose a VerifyFlow domain or bring an existing domain from another registrar.";
       }
       if (!domainTypeSelect.dataset.initialized) domainTypeSelect.dataset.initialized = "true";
       applyDomainMode();
-      statusEl.textContent = !registeredDomains.length
-        ? "No VerifyFlow-registered domains found. You can still use a domain you already own elsewhere by verifying it below."
-        : "Choose a VerifyFlow domain or bring an existing domain from another registrar.";
       renderOrders(data.orders || []);
       updatePrice();
     } catch (error) {
