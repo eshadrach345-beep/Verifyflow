@@ -32,6 +32,7 @@ module.exports = async function handler(req, res) {
       currency: "USD",
       webmailConfigured: Boolean(businessEmail.webmailUrl()),
       checkoutConfigured: businessEmail.fulfilmentConfigured(),
+      checkoutBlockedReason: businessEmail.liveTestConfirmed() ? "" : "Live mailbox provisioning and real email send/receive tests have not yet been confirmed. No payment will be collected.",
       webmailUrl: businessEmail.webmailUrl()
     });
   } catch (error) {
