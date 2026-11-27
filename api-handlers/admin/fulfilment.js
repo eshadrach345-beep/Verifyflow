@@ -1,7 +1,7 @@
 "use strict";
 
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
-const { processFulfilmentForOrder } = require("../../lib/fulfilment");
+const { processFulfilmentForOrder, canManuallyCompleteSmmOrder } = require("../../lib/fulfilment");
 const businessEmail = require("../../lib/business-email");
 
 function adminEmails() {
@@ -67,6 +67,79 @@ module.exports = async function handler(req, res) {
     );
     if (!job.rowCount) return sendJson(res, 404, { ok: false, error: "No fulfilment job exists for this order." });
     const current = job.rows[0];
+    if (String(body.action || "") === "complete_smm_manually") {
+      if (body.confirmSupplierNotCreated !== true) {
+        return sendJson(res, 400, { ok: false, error: "Confirm that the JustAnotherPanel dashboard shows no matching supplier order before using manual fallback." });
+      }
+      const deliveryNote = String(body.deliveryNote || "").trim().slice(0, 2000);
+      if (deliveryNote.length < 4) {
+        return sendJson(res, 400, { ok: false, error: "Enter the manual SMM delivery details that should appear in the customer's order." });
+      }
+      const hasActualCost = Object.prototype.hasOwnProperty.call(body, "actualCostMinor");
+      const actualCostMinor = hasActualCost ? Number(body.actualCostMinor) : null;
+      if (hasActualCost && (!Number.isSafeInteger(actualCostMinor) || actualCostMinor < 0)) {
+        return sendJson(res, 400, { ok: false, error: "Enter a valid actual fulfilment cost in USD cents, or leave it blank." });
+      }
+      const pool = getPool();
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const locked = await client.query(
+          "SELECT j.id AS job_id,j.status AS fulfilment_status,o.status AS order_status,o.provider,o.product_type,p.status AS payment_status " +
+          "FROM vf_fulfilment_jobs j JOIN vf_orders o ON o.id=j.order_id " +
+          "LEFT JOIN LATERAL (SELECT status FROM vf_payments WHERE order_id=o.id ORDER BY created_at DESC LIMIT 1) p ON TRUE " +
+          "WHERE j.order_id=$1 FOR UPDATE OF j,o",
+          [orderId]
+        );
+        if (!locked.rowCount) {
+          await client.query("ROLLBACK");
+          return sendJson(res, 404, { ok: false, error: "No fulfilment job exists for this order." });
+        }
+        const row = locked.rows[0];
+        if (!canManuallyCompleteSmmOrder({
+          provider: row.provider,
+          productType: row.product_type,
+          fulfilmentStatus: row.fulfilment_status,
+          orderStatus: row.order_status,
+          paymentStatus: row.payment_status,
+          supplierNotCreatedConfirmed: body.confirmSupplierNotCreated === true
+        })) {
+          await client.query("ROLLBACK");
+          return sendJson(res, 409, { ok: false, error: "Manual SMM fallback is allowed only for a paid, uncertain JAP order after confirming no supplier order was created. Automatic supplier retry remains disabled." });
+        }
+        const completedAt = new Date().toISOString();
+        const fulfilment = {
+          status: "completed",
+          supplierStatus: "manual_fallback_after_jap_reconciliation",
+          manualFulfilment: true,
+          serviceData: { deliveryNote, deliveredAt: completedAt },
+          customerDelivery: { message: deliveryNote },
+          updatedAt: completedAt
+        };
+        await client.query(
+          "UPDATE vf_fulfilment_jobs SET status='completed',supplier_status='manual_fallback_after_jap_reconciliation'," +
+          "supplier_response=$2::jsonb,supplier_cost_minor=COALESCE($3::bigint,supplier_cost_minor)," +
+          "supplier_currency=CASE WHEN $3::bigint IS NOT NULL THEN 'USD' ELSE supplier_currency END," +
+          "last_error_code=NULL,last_error_message=NULL,locked_at=NULL,completed_at=NOW(),updated_at=NOW() WHERE id=$1",
+          [row.job_id, JSON.stringify({ method: "manual_fallback_after_jap_reconciliation", supplier: "justanotherpanel", supplierOrderConfirmedAbsent: true, deliveryNote, deliveredAt: completedAt, ...(hasActualCost ? { actualCostMinor } : {}) }), actualCostMinor]
+        );
+        await client.query(
+          "UPDATE vf_orders SET status='completed',metadata=jsonb_set(COALESCE(metadata,'{}'::jsonb),'{fulfilment}',$2::jsonb,true),updated_at=NOW() WHERE id=$1",
+          [orderId, JSON.stringify(fulfilment)]
+        );
+        await client.query(
+          "INSERT INTO vf_order_events (order_id,event_type,message,details) VALUES ($1,'smm_manual_fulfilment_completed','VerifyFlow completed this paid SMM order manually after the supplier dashboard was checked.',$2::jsonb)",
+          [orderId, JSON.stringify({ supplier: "justanotherpanel", supplierOrderConfirmedAbsent: true, deliveryNote, deliveredAt: completedAt, ...(hasActualCost ? { actualCostMinor } : {}) })]
+        );
+        await client.query("COMMIT");
+        return sendJson(res, 200, { ok: true, result: { status: "completed", manualFulfilment: true, supplierReconciled: true } });
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => {});
+        throw error;
+      } finally {
+        client.release();
+      }
+    }
     if (String(body.action || "") === "complete_manual") {
       if (current.provider !== "manual" || current.product_type !== "manual_service") {
         return sendJson(res, 400, { ok: false, error: "This is not a manual VerifyFlow service order." });
