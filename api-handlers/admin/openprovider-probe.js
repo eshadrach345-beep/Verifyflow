@@ -30,12 +30,28 @@ async function probeBrandedWebmail() {
   }
 }
 
+function describeInventory(data) {
+  const isArray = Array.isArray(data);
+  const results = data && typeof data === "object" ? data.results : undefined;
+  const first = Array.isArray(results) ? results[0] : null;
+  const total = data && typeof data === "object" ? Number(data.total) : NaN;
+  return {
+    dataType: isArray ? "array" : data === null ? "null" : typeof data,
+    dataKeys: data && typeof data === "object" && !isArray ? Object.keys(data).slice(0, 20) : [],
+    resultsType: Array.isArray(results) ? "array" : results === undefined ? "missing" : results === null ? "null" : typeof results,
+    total: Number.isSafeInteger(total) && total >= 0 ? total : null,
+    sampleItemKeys: first && typeof first === "object" ? Object.keys(first).slice(0, 20) : []
+  };
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store, private");
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return sendJson(res, 405, { ok: false, error: "Method not allowed." });
   }
+
+  let authenticated = false;
   try {
     const user = await getSessionUser(req);
     if (!user) return sendJson(res, 401, { ok: false, error: "Please sign in." });
@@ -43,6 +59,9 @@ module.exports = async function handler(req, res) {
 
     openprovider.configuration();
     openprovider.baseUrl();
+    await openprovider.authenticate();
+    authenticated = true;
+
     const [inventory, webmail] = await Promise.all([
       openprovider.request("GET", "mailcow/domains/list", {
         query: { limit: 1, offset: 0 }
@@ -50,26 +69,33 @@ module.exports = async function handler(req, res) {
       probeBrandedWebmail()
     ]);
     const validShape = Array.isArray(inventory?.results);
+    const liveTestConfirmed = businessEmail.liveTestConfirmed();
     return sendJson(res, 200, {
       ok: true,
-      authenticated: true,
+      authenticated,
       inventoryReadable: validShape,
+      inventoryResponseShape: describeInventory(inventory),
       sampleCount: validShape ? inventory.results.length : null,
       webmailHttpsReachable: webmail.reachable,
       webmailHttpStatus: webmail.status,
       webmailUrlConfigured: webmail.configured,
       readyForCustomerMailboxTest: validShape && webmail.reachable,
+      liveMailboxAndSendReceiveTestConfirmed: liveTestConfirmed,
+      readyForCustomerCheckout: validShape && webmail.reachable && liveTestConfirmed,
       mailboxProvisioningTested: false,
       sendReceiveTested: false,
-      note: "Read-only Openprovider authentication, Mailcow inventory and branded webmail HTTPS probe. No domain, mailbox, supplier order, or DNS changes were made. A real mailbox login and send/receive test is still required before enabling checkout."
+      note: "Read-only Openprovider authentication, Mailcow inventory and branded webmail HTTPS probe. No supplier purchase, mailbox creation, order, or DNS changes were made. Customer checkout remains blocked until a real mailbox provisioning and send/receive test has been completed and explicitly confirmed."
     });
   } catch (error) {
     console.error("[admin/openprovider-probe]", error.code || "OPENPROVIDER_PROBE_FAILED");
     return sendJson(res, 503, {
       ok: false,
-      authenticated: error.code !== "OPENPROVIDER_NOT_CONFIGURED",
+      authenticated,
       error: error.code || "OPENPROVIDER_PROBE_FAILED",
-      note: "No supplier purchase or mailbox provisioning was attempted."
+      providerCode: Number.isFinite(Number(error.providerCode)) ? Number(error.providerCode) : null,
+      note: authenticated
+        ? "Openprovider authentication succeeded, but the Mailcow inventory request failed. No supplier purchase or mailbox provisioning was attempted."
+        : "Openprovider authentication could not be confirmed. No supplier purchase or mailbox provisioning was attempted."
     });
   }
 };

@@ -23,12 +23,15 @@ const client = require("../lib/openprovider");
     });
   };
 
+  assert.equal(await client.authenticate(), true, "authentication helper must confirm the bearer-token login without exposing the token");
+  assert.equal(calls.length, 1, "authentication check should perform one login");
+
   const domain = client.splitDomain("example.com");
   assert.deepEqual(domain, { name: "example", extension: "com" });
   await client.request("POST", "mailcow/domains", {
     body: { domain, description: "VerifyFlow customer domain", owner_handle: "TESTHANDLE" }
   });
-  assert.equal(calls.length, 2, "first authenticated API request should log in once");
+  assert.equal(calls.length, 2, "API request should reuse the authenticated bearer token");
   assert.equal(calls[0].url, "https://api.openprovider.eu/v1/auth/login");
   assert.deepEqual(JSON.parse(calls[0].options.body), {
     username: "unit-test-user", password: "unit-test-password", ip: "0.0.0.0"

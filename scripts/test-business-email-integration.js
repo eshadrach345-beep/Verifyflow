@@ -10,6 +10,7 @@ const namesilo = require("../lib/namesilo");
 const liveEnv = {
   SQUAD_ENVIRONMENT: "LIVE",
   VERIFYFLOW_BUSINESS_EMAIL_ENABLED: "true",
+  VERIFYFLOW_BUSINESS_EMAIL_LIVE_TEST_CONFIRMED: "true",
   VERIFYFLOW_LIVE_ORDERS_ENABLED: "true",
   OPENPROVIDER_API_URL: "https://api.openprovider.eu/v1",
   OPENPROVIDER_USERNAME: "test-user",
@@ -40,6 +41,8 @@ async function testVerifiedPaymentGate() {
 
 function testFulfilmentGate() {
   assert.equal(fulfilmentEnabledForOrder("openprovider", {}, liveEnv, "business_email"), true);
+  assert.equal(fulfilmentEnabledForOrder("openprovider", {}, { ...liveEnv, VERIFYFLOW_BUSINESS_EMAIL_LIVE_TEST_CONFIRMED: "false" }, "business_email"), false);
+  assert.equal(fulfilmentEnabledForOrder("openprovider", {}, Object.fromEntries(Object.entries(liveEnv).filter(([key]) => key !== "VERIFYFLOW_BUSINESS_EMAIL_LIVE_TEST_CONFIRMED")), "business_email"), false);
   assert.equal(fulfilmentEnabledForOrder("openprovider", {}, { ...liveEnv, VERIFYFLOW_BUSINESS_EMAIL_ENABLED: "false" }, "business_email"), false);
   assert.equal(fulfilmentEnabledForOrder("openprovider", {}, { ...liveEnv, NEXT_PUBLIC_WEBMAIL_URL: "https://verifyflow.us.ci" }, "business_email"), false);
   assert.equal(fulfilmentEnabledForOrder("openprovider", {}, { ...liveEnv, NEXT_PUBLIC_WEBMAIL_URL: "https://mail.example.test" }, "business_email"), false);
@@ -48,6 +51,25 @@ function testFulfilmentGate() {
   assert.equal(fulfilmentEnabledForOrder("openprovider", { noFulfilment: true }, liveEnv, "business_email"), false);
   assert.equal(fulfilmentEnabledForOrder("openprovider", {}, { ...liveEnv, OPENPROVIDER_MAILBOX_RETAIL_PRICE_MINOR: "" }, "business_email"), false);
   assert.equal(fulfilmentEnabledForOrder("openprovider", {}, { ...liveEnv, SQUAD_ENVIRONMENT: "SANDBOX" }, "business_email"), false);
+}
+
+function testBusinessEmailCheckoutGate() {
+  const keys = Object.keys(liveEnv);
+  const previous = new Map(keys.map(key => [key, process.env[key]]));
+  try {
+    for (const [key, value] of Object.entries(liveEnv)) process.env[key] = value;
+    assert.equal(businessEmail.fulfilmentConfigured(), true, "complete configuration and explicit live-test confirmation should unlock checkout");
+    delete process.env.VERIFYFLOW_BUSINESS_EMAIL_LIVE_TEST_CONFIRMED;
+    assert.equal(businessEmail.fulfilmentConfigured(), false, "checkout must stay blocked until the live mailbox test is confirmed");
+    process.env.VERIFYFLOW_BUSINESS_EMAIL_LIVE_TEST_CONFIRMED = "false";
+    assert.equal(businessEmail.fulfilmentConfigured(), false, "an explicit false live-test confirmation must block checkout");
+  } finally {
+    for (const key of keys) {
+      const value = previous.get(key);
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
 }
 
 function testBrandedWebmailUrl() {
@@ -176,6 +198,8 @@ function testPersistedIntegrationGuards() {
   assert.ok(business.includes('["autodiscover", "autoconfig"]'));
   assert.ok(business.includes("mail.op-email.eu"));
   assert.ok(business.includes('process.env.VERIFYFLOW_BUSINESS_EMAIL_ENABLED === "true"'));
+  assert.ok(business.includes('process.env.VERIFYFLOW_BUSINESS_EMAIL_LIVE_TEST_CONFIRMED === "true"'));
+  assert.ok(fulfilment.includes('env.VERIFYFLOW_BUSINESS_EMAIL_LIVE_TEST_CONFIRMED === "true"'));
   assert.ok(fulfilment.includes('env.VERIFYFLOW_BUSINESS_EMAIL_ENABLED === "true"'));
   assert.ok(fulfilment.includes('mail.verifyflow.us.ci'));
   assert.ok(business.includes("OPENPROVIDER_SEAT_ORDER_RESPONSE_UNCLEAR"));
@@ -197,13 +221,17 @@ function testPersistedIntegrationGuards() {
     openproviderProbe.includes("webmailHttpsReachable") &&
     openproviderProbe.includes("readyForCustomerMailboxTest") &&
     openproviderProbe.includes("mailboxProvisioningTested: false") &&
-    openproviderProbe.includes("sendReceiveTested: false"),
+    openproviderProbe.includes("sendReceiveTested: false") &&
+    openproviderProbe.includes("inventoryResponseShape") &&
+    openproviderProbe.includes("readyForCustomerCheckout") &&
+    openproviderProbe.includes("liveMailboxAndSendReceiveTestConfirmed"),
     "The admin Openprovider probe must check branded HTTPS readiness without creating a mailbox or claiming send/receive proof.");
 }
 
 async function main() {
   await testVerifiedPaymentGate();
   testFulfilmentGate();
+  testBusinessEmailCheckoutGate();
   testBrandedWebmailUrl();
   testDkimNormalization();
   await testOpenproviderQueueIsIdempotent();
