@@ -7,4 +7,8 @@ assert.equal(clean("normal 😀 text", 100), "normal 😀 text");
 assert.equal(clean("broken \uD83D name", 100), "broken � name");
 assert.equal(clean("broken \uDE00 name", 100), "broken � name");
 assert.equal(clean("A😀B", 2), "A😀");
+const fs=require("node:fs"),adminSource=fs.readFileSync("api-handlers/admin/smm-products.js","utf8");
+assert.match(adminSource,/ORDER BY supplier_rate ASC NULLS LAST/);
+assert.ok(adminSource.includes("lowest supplier-cost listing"));
+assert.ok(!adminSource.includes("ORDER BY retail_rate_minor_per_1000 DESC"));
 console.log("Supplier catalogue Unicode sanitizing tests passed.");

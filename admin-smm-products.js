@@ -17,7 +17,6 @@
   const dollars = minor => "$" + (Number(minor || 0) / 100).toFixed(2);
   const currentSupplier = () => providers.find(item => item.provider === supplierSelect.value);
   const currentService = () => currentSupplier()?.services?.find(item => item.id === serviceSelect.value);
-  const markupPercent = () => 80;
 
   function visibleServices() {
     const services = currentSupplier()?.services || [];
@@ -164,7 +163,7 @@
     $("smm-platform").value = "";
     $("smm-subcategory").value = "";
     $("smm-product-name").value = "";
-    $("smm-markup-percent").value = "80";
+    $("smm-markup-percent").value = "Automatic supplier-cost pricing";
     $("smm-description").value = "";
     saveButton.textContent = productsTableReady ? "Save and publish product" : "Database setup required";
     saveButton.disabled = !productsTableReady;
@@ -205,14 +204,12 @@
     else selectedServices.delete(checkbox.dataset.smmServiceCheck);
     updateSelectionSummary();
   });
-  $("smm-markup-percent").addEventListener("input", updateSelectionSummary);
 
   form.addEventListener("submit", async event => {
     event.preventDefault();
-    const service = currentService(), markup = markupPercent();
+    const service = currentService();
     if (!productsTableReady) { message.textContent = "Apply the required SMM database migration before publishing products."; return; }
     if (!service) { message.textContent = "Select a supplier service first."; return; }
-    if (!Number.isFinite(markup) || markup < 0 || markup > 1000) { message.textContent = "Enter a markup percentage between 0 and 1,000."; return; }
     saveButton.disabled = true;
     saveButton.textContent = "Saving product…";
     try {
@@ -223,7 +220,6 @@
           id: $("smm-product-id").value || null, provider: supplierSelect.value,
           serviceId: service.id, platform: $("smm-platform").value, subcategory: $("smm-subcategory").value,
           productName: $("smm-product-name").value, description: $("smm-description").value,
-          markupPercent: 80
         })
       });
       const data = await response.json().catch(() => ({}));
@@ -241,16 +237,15 @@
   });
 
   bulkButton.addEventListener("click", async () => {
-    const ids = Array.from(selectedServices), markup = markupPercent();
+    const ids = Array.from(selectedServices);
     if (!productsTableReady) { message.textContent = "Apply database migration 006_smm_product_manager.sql before publishing products."; return; }
     if (!ids.length) { message.textContent = "Select at least one supplier service."; return; }
-    if (!Number.isFinite(markup) || markup < 0 || markup > 1000) { message.textContent = "Enter a markup percentage between 0 and 1,000."; return; }
     bulkButton.disabled = true; bulkButton.textContent = "Publishing selected services…";
     try {
       const response = await fetch("/api/admin/smm-products", {
         method: "POST", credentials: "same-origin",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ action: "bulk", provider: supplierSelect.value, serviceIds: ids, markupPercent: markup })
+        body: JSON.stringify({ action: "bulk", provider: supplierSelect.value, serviceIds: ids })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || "Selected services could not be published.");
@@ -261,7 +256,7 @@
       }
       selectedServices.clear(); renderSelectionList(); renderProducts();
       message.textContent = "Bulk publish complete: " + data.savedCount + " products published or updated; " +
-        data.skippedCount + " skipped (missing/unsupported supplier pricing). Markup: " + markup + "%.";
+        data.skippedCount + " skipped. Retail prices were calculated by VerifyFlow from supplier cost.";
     } catch (error) {
       message.textContent = error.message || "Bulk publishing failed.";
     } finally { updateSelectionSummary(); }
@@ -269,7 +264,7 @@
 
   deduplicateButton?.addEventListener("click", async () => {
     if (!productsTableReady) { message.textContent = "Apply the SMM database migration before cleaning duplicate listings."; return; }
-    if (!window.confirm("Hide lower-priced duplicate SMM listings? The highest-priced version of each matching product and quantity range will remain published.")) return;
+    if (!window.confirm("Hide exact duplicate SMM listings? VerifyFlow will keep the lowest supplier-cost version of each matching platform, service and quantity range.")) return;
     deduplicateButton.disabled = true;
     deduplicateButton.textContent = "Cleaning duplicates…";
     try {
@@ -282,7 +277,7 @@
       if (!response.ok || !data.ok) throw new Error(data.error || "Duplicate listings could not be cleaned.");
       await load();
       message.textContent = "Duplicate cleanup complete: " + Number(data.removedCount || 0).toLocaleString() +
-        " lower-priced duplicate listings hidden; the highest-priced version was retained.";
+        " duplicate listings hidden; the lowest supplier-cost version was retained.";
     } catch (error) {
       message.textContent = error.message || "Duplicate cleanup failed.";
     } finally {
@@ -292,25 +287,24 @@
   });
 
   publishAllButton?.addEventListener("click", async () => {
-    const supplier = currentSupplier(), markup = markupPercent();
+    const supplier = currentSupplier();
     const total = supplier?.services?.length || 0;
     if (!productsTableReady) { message.textContent = "Apply the required SMM database migration before publishing products."; return; }
     if (!supplier?.connected || !total) { message.textContent = "The JAP supplier catalogue is not connected or contains no services."; return; }
-    if (!Number.isFinite(markup) || markup < 0 || markup > 1000) { message.textContent = "Enter a markup percentage between 0 and 1,000."; return; }
-    if (!window.confirm("Publish all " + total.toLocaleString() + " JAP services to the customer storefront using " + markup + "% markup? Services without supported USD/NGN rates will be skipped.")) return;
+    if (!window.confirm("Publish all " + total.toLocaleString() + " JAP services? VerifyFlow calculates retail prices from supplier cost, with a $4.00 rate below $2 per 1,000 and at least 100% markup above that.")) return;
     publishAllButton.disabled = true; publishAllButton.textContent = "Publishing full catalogue…";
     try {
       const response = await fetch("/api/admin/smm-products", {
         method: "POST", credentials: "same-origin",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ action: "bulk-all", provider: supplierSelect.value, markupPercent: markup })
+        body: JSON.stringify({ action: "bulk-all", provider: supplierSelect.value })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || "The full supplier catalogue could not be published.");
       await load();
       message.textContent = "Full JAP catalogue sync complete: " + data.savedCount.toLocaleString() +
         " services published or updated; " + data.skippedCount.toLocaleString() +
-        " skipped because their supplier rates or quantity limits were unsupported. Markup: " + markup + "%.";
+        " skipped because their supplier rates or quantity limits were unsupported. Retail prices were calculated from supplier cost.";
     } catch (error) {
       message.textContent = error.message || "Full catalogue publishing failed.";
     } finally {
@@ -332,7 +326,7 @@
       $("smm-platform").value = item.platform;
       $("smm-subcategory").value = item.subcategory || "Other";
       $("smm-product-name").value = item.productName;
-      $("smm-markup-percent").value = item.markupPercent ?? 80;
+      $("smm-markup-percent").value = "Automatic supplier-cost pricing";
       $("smm-description").value = item.description || "";
       saveButton.textContent = "Update and publish product";
       $("smm-product-form").scrollIntoView({ behavior: "smooth", block: "center" });
