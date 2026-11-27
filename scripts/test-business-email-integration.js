@@ -57,6 +57,86 @@ function testFulfilmentGate() {
 }
 
 
+async function testOpenproviderEmptyMailcowInventory() {
+  const keys = ["OPENPROVIDER_API_URL", "OPENPROVIDER_USERNAME", "OPENPROVIDER_PASSWORD", "OPENPROVIDER_RESELLER_HANDLE"];
+  const previous = new Map(keys.map(key => [key, process.env[key]]));
+  const previousFetch = global.fetch;
+  const urls = [];
+  try {
+    for (const [key, value] of Object.entries(liveEnv)) {
+      if (keys.includes(key)) process.env[key] = value;
+    }
+    openprovider.clearTokenCache();
+    global.fetch = async (url, options = {}) => {
+      urls.push(String(url));
+      if (String(url).endsWith("/auth/login")) {
+        return new Response(JSON.stringify({
+          code: 0,
+          data: { token: "test-openprovider-token", expires_at: "2030-01-01T00:00:00Z" },
+          desc: ""
+        }), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+      assert.equal(String(url), "https://api.openprovider.eu/v1/mailcow/domains/list?limit=1&offset=0");
+      assert.equal(options.method, "GET");
+      assert.match(options.headers.Authorization, /^Bearer /);
+      return new Response(JSON.stringify({
+        code: 99,
+        data: null,
+        desc: "No data returned"
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    };
+    const inventory = await openprovider.listDomains({ limit: 1, maxPages: 1 });
+    assert.deepEqual(inventory, { results: [], total: 0 },
+      "Openprovider code 99 means an empty Mailcow inventory for the read-only list endpoint");
+    assert.equal(urls.length, 2);
+    assert.equal(urls[1], "https://api.openprovider.eu/v1/mailcow/domains/list?limit=1&offset=0");
+  } finally {
+    global.fetch = previousFetch;
+    openprovider.clearTokenCache();
+    for (const key of keys) {
+      const value = previous.get(key);
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+}
+
+async function testOpenproviderNonEmptyInventoryErrorsStillBlock() {
+  const keys = ["OPENPROVIDER_API_URL", "OPENPROVIDER_USERNAME", "OPENPROVIDER_PASSWORD", "OPENPROVIDER_RESELLER_HANDLE"];
+  const previous = new Map(keys.map(key => [key, process.env[key]]));
+  const previousFetch = global.fetch;
+  try {
+    for (const [key, value] of Object.entries(liveEnv)) {
+      if (keys.includes(key)) process.env[key] = value;
+    }
+    openprovider.clearTokenCache();
+    global.fetch = async url => {
+      if (String(url).endsWith("/auth/login")) {
+        return new Response(JSON.stringify({
+          code: 0,
+          data: { token: "test-openprovider-token", expires_at: "2030-01-01T00:00:00Z" },
+          desc: ""
+        }), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+      return new Response(JSON.stringify({
+        code: 2401, data: null, desc: "Mailcow inventory permission denied"
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    };
+    await assert.rejects(
+      openprovider.listDomains({ limit: 1, maxPages: 1 }),
+      error => error.code === "OPENPROVIDER_API_ERROR" && Number(error.providerCode) === 2401
+    );
+  } finally {
+    global.fetch = previousFetch;
+    openprovider.clearTokenCache();
+    for (const key of keys) {
+      const value = previous.get(key);
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+}
+
 async function testOpenproviderApiErrorDiagnostics() {
   const keys = ["OPENPROVIDER_API_URL", "OPENPROVIDER_USERNAME", "OPENPROVIDER_PASSWORD", "OPENPROVIDER_RESELLER_HANDLE"];
   const previous = new Map(keys.map(key => [key, process.env[key]]));
@@ -346,13 +426,18 @@ function testPersistedIntegrationGuards() {
   assert.ok(customerPage.includes("data-reveal-mailbox") &&
     customerPage.includes('"/api/business-email/password"'),
     "customers must be able to securely retrieve their mailbox credentials from their account page");
+  const openproviderClient = read("lib/openprovider.js");
+  assert.ok(openproviderClient.includes("Number(error?.providerCode) === 99") &&
+    openproviderClient.includes("return { results: [], total: 0 }"),
+    "Openprovider's documented no-data code must be treated as an empty Mailcow domain inventory, not a fatal permission failure.");
   assert.ok(openproviderProbe.includes("probeBrandedWebmail") &&
     openproviderProbe.includes("webmailHttpsReachable") &&
     openproviderProbe.includes("readyForCustomerMailboxTest") &&
     openproviderProbe.includes("mailboxProvisioningTested: false") &&
     openproviderProbe.includes("sendReceiveTested: false") &&
     openproviderProbe.includes("inventoryResponseShape") &&
-    openproviderProbe.includes("openprovider.normalizeDomainListPage(inventory)") &&
+    openproviderProbe.includes("openprovider.listDomains({ limit: 1, maxPages: 1 })") &&
+    openproviderProbe.includes("emptyInventory") &&
     openproviderProbe.includes("readyForCustomerCheckout: businessEmail.manualCheckoutConfigured()") &&
     openproviderProbe.includes("automaticProvisioningAttemptEnabled") &&
     openproviderProbe.includes("manualFulfilmentFallbackAvailable") &&
@@ -372,6 +457,8 @@ async function main() {
   await testOpenproviderQueueIsIdempotent();
   testOpenproviderSeatOrderResponses();
   await testOpenproviderApiErrorDiagnostics();
+  await testOpenproviderEmptyMailcowInventory();
+  await testOpenproviderNonEmptyInventoryErrorsStillBlock();
   await testNameSiloDnsHelpers();
   testPersistedIntegrationGuards();
   console.log("Business Email integration safety tests passed (external payment gate, provider routing, idempotent queue, DKIM, DNS, and duplicate mailbox protection).");

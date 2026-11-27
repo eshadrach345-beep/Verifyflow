@@ -80,9 +80,8 @@ module.exports = async function handler(req, res) {
     authenticated = true;
 
     const [inventoryResult, statisticsResult, webmail] = await Promise.all([
-      openprovider.request("GET", "mailcow/domains/list", {
-        query: { limit: 1, offset: 0 }
-      }).then(data => ({ ok: true, data }), error => ({ ok: false, error })),
+      openprovider.listDomains({ limit: 1, maxPages: 1 })
+        .then(data => ({ ok: true, data }), error => ({ ok: false, error })),
       openprovider.request("GET", "mailcow/statistics")
         .then(data => ({ ok: true, data }), error => ({ ok: false, error })),
       probeBrandedWebmail()
@@ -116,6 +115,7 @@ module.exports = async function handler(req, res) {
     }
     const inventory = inventoryResult.data;
     const normalizedInventory = openprovider.normalizeDomainListPage(inventory);
+    const emptyInventory = normalizedInventory.results.length === 0 && normalizedInventory.total === 0;
     const statisticsError = statisticsResult.ok ? null : providerErrorDetails(statisticsResult.error);
     const liveTestConfirmed = businessEmail.liveTestConfirmed();
     return sendJson(res, 200, {
@@ -125,6 +125,7 @@ module.exports = async function handler(req, res) {
       inventoryReadable: true,
       inventoryResponseShape: describeInventory(inventory, normalizedInventory),
       sampleCount: normalizedInventory.results.length,
+      emptyInventory,
       statisticsReadable: statisticsResult.ok,
       statisticsError,
       webmailHttpsReachable: webmail.reachable,
@@ -140,7 +141,9 @@ module.exports = async function handler(req, res) {
       manualFulfilmentFallbackAvailable: businessEmail.manualCheckoutConfigured(),
       mailboxProvisioningTested: false,
       sendReceiveTested: false,
-      note: "Read-only Openprovider authentication, Mailcow domain inventory and statistics, NameSilo DNS-automation configuration and branded webmail HTTPS probe. Automatic Openprovider mailbox provisioning is attempted first when supplier and webmail configuration is ready. If NameSilo DNS automation is not configured or a DNS conflict occurs, the paid order remains available in the admin manual-fulfilment queue with the required DNS records. The live mailbox and send/receive test is still unconfirmed. No supplier purchase, mailbox creation, order, or DNS changes were made by this probe."
+      note: emptyInventory
+        ? "Openprovider authentication and Mailcow domain inventory are readable. The account currently has no Mailcow domains; Openprovider's documented code 99 (No data returned) is treated as an empty list for this read-only endpoint. New customer domains can proceed to the normal add-domain and mailbox steps. The live mailbox and send/receive test is still unconfirmed. No supplier purchase, mailbox creation, order, or DNS changes were made by this probe."
+        : "Read-only Openprovider authentication, Mailcow domain inventory and statistics, NameSilo DNS-automation configuration and branded webmail HTTPS probe. Automatic Openprovider mailbox provisioning is attempted first when supplier and webmail configuration is ready. If NameSilo DNS automation is not configured or a DNS conflict occurs, the paid order remains available in the admin manual-fulfilment queue with the required DNS records. The live mailbox and send/receive test is still unconfirmed. No supplier purchase, mailbox creation, order, or DNS changes were made by this probe.",
     });
   } catch (error) {
     const details = providerErrorDetails(error);
