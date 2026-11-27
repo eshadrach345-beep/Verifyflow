@@ -65,7 +65,13 @@ CREATE TABLE IF NOT EXISTS vf_website_builder_usage (
   error_code TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   completed_at TIMESTAMPTZ,
-  CONSTRAINT vf_website_builder_usage_idempotency_uq UNIQUE (user_id, idempotency_key)
+  CONSTRAINT vf_website_builder_usage_idempotency_uq UNIQUE (user_id, idempotency_key),
+  CONSTRAINT vf_website_builder_usage_credit_split CHECK (credits_used = free_credits_used + paid_credits_used),
+  CONSTRAINT vf_website_builder_usage_credit_source CHECK (
+    (credit_source = 'free' AND free_credits_used > 0 AND paid_credits_used = 0) OR
+    (credit_source = 'paid' AND paid_credits_used > 0 AND free_credits_used = 0) OR
+    (credit_source = 'mixed' AND free_credits_used > 0 AND paid_credits_used > 0)
+  )
 );
 CREATE INDEX IF NOT EXISTS vf_website_builder_usage_user_idx
   ON vf_website_builder_usage(user_id, created_at DESC);
