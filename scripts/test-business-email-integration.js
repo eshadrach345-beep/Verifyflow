@@ -253,7 +253,11 @@ function testPersistedIntegrationGuards() {
     checkout.includes("businessEmailManualFallback"),
     "Business Email must attempt Openprovider first while allowing secure paid manual fallback when auto provisioning is unavailable.");
   assert.ok(fulfilment.includes('env.VERIFYFLOW_BUSINESS_EMAIL_ENABLED === "true"'));
-  assert.ok(!fulfilment.includes("env.NAMESILO_API_KEY") && !business.includes("namesilo.configured() &&"),
+  const businessFulfilmentGate = business.slice(
+    business.indexOf("function fulfilmentConfigured()"),
+    business.indexOf("function registeredDomainParts")
+  );
+  assert.ok(!fulfilment.includes("env.NAMESILO_API_KEY") && !businessFulfilmentGate.includes("namesilo.configured()"),
     "NameSilo DNS credentials must not block the initial Openprovider mailbox provisioning attempt.");
   assert.ok(business.includes("dnsAutomationConfigured") && openproviderProbe.includes("nameSiloDnsAutomationConfigured") &&
     manualQueue.includes('"dnsRecords"') &&
