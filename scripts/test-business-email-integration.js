@@ -57,6 +57,24 @@ function testFulfilmentGate() {
 }
 
 
+function testOpenproviderInventoryShapeDiagnostics() {
+  assert.throws(
+    () => openprovider.normalizeDomainListPage({ unexpected_payload: true }),
+    error => {
+      assert.equal(error.code, "OPENPROVIDER_DOMAIN_LIST_UNCLEAR");
+      assert.equal(error.responseReceived, true);
+      assert.equal(error.responseDataType, "object");
+      assert.deepEqual(error.responseKeys, ["unexpected_payload"]);
+      return true;
+    }
+  );
+  assert.throws(
+    () => openprovider.normalizeDomainListPage(null),
+    error => error.code === "OPENPROVIDER_DOMAIN_LIST_UNCLEAR" &&
+      error.responseReceived === true && error.responseDataType === "null"
+  );
+}
+
 async function testOpenproviderEmptyMailcowInventory() {
   const keys = ["OPENPROVIDER_API_URL", "OPENPROVIDER_USERNAME", "OPENPROVIDER_PASSWORD", "OPENPROVIDER_RESELLER_HANDLE"];
   const previous = new Map(keys.map(key => [key, process.env[key]]));
@@ -443,6 +461,8 @@ function testPersistedIntegrationGuards() {
     openproviderProbe.includes("manualFulfilmentFallbackAvailable") &&
     openproviderProbe.includes("providerHttpStatus") &&
     openproviderProbe.includes("providerMessage") &&
+    openproviderProbe.includes("providerResponseKeys") &&
+    openproviderProbe.includes("providerResponseDataType") &&
     openproviderProbe.includes("statisticsReadable") &&
     openproviderProbe.includes("apiBasePath"),
     "The admin Openprovider probe must use the shared inventory parser, show automatic-first readiness and manual fallback, and never claim untested mail delivery.");
@@ -457,6 +477,7 @@ async function main() {
   await testOpenproviderQueueIsIdempotent();
   testOpenproviderSeatOrderResponses();
   await testOpenproviderApiErrorDiagnostics();
+  testOpenproviderInventoryShapeDiagnostics();
   await testOpenproviderEmptyMailcowInventory();
   await testOpenproviderNonEmptyInventoryErrorsStillBlock();
   await testNameSiloDnsHelpers();
