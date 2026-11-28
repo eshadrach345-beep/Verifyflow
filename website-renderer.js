@@ -137,8 +137,7 @@
       if (type === "about" && visual) {
         const copy = el("div", "vf-site-about-copy");
         const imageWrap = visual;
-        const bodyParts = inner.childNodes;
-        bodyParts.forEach(function (child) { copy.append(child); });
+        while (inner.firstChild) copy.append(inner.firstChild);
         inner.append(imageWrap, copy);
       } else if (visual) {
         inner.append(visual);
