@@ -40,4 +40,26 @@ const duplicateIds = builder.normalizeSite({
 assert.notEqual(duplicateIds.pages[0].sections[0].id, duplicateIds.pages[1].sections[0].id);
 assert.throws(() => builder.normalizeSite({ pages: [] }));
 assert.throws(() => builder.normalizeSite({ pages: [{ title: "1" }, { title: "2" }] }, { maxPages: 1 }));
-console.log("Website Builder pricing, URL safety and site schema tests passed.");
+assert.equal(builder.safeImageUrl("https://images.unsplash.com/photo-123?auto=format"), "https://images.unsplash.com/photo-123?auto=format");
+assert.equal(builder.safeImageUrl("https://evil.example/photo.jpg"), "");
+assert.equal(builder.safeImageUrl("javascript:alert(1)"), "");
+const curated = builder.stockImagesForBrief("Premium furniture and interior design");
+assert.ok(curated.length >= 3);
+assert.ok(curated.every(item => item.url.startsWith("https://images.unsplash.com/") && item.alt));
+const visualSite = builder.normalizeSite({
+  siteName: "Visual Studio", tagline: "A considered creative studio",
+  brand: { primary: "#123456", accent: "#abcdef", fontFamily: "Playfair Display" },
+  pages: [{ title: "Home", sections: [{
+    id: "hero", type: "hero", layout: "split", background: "dark",
+    imageUrl: "https://images.unsplash.com/photo-123?auto=format", imageAlt: "Studio interior",
+    secondaryButtonLabel: "Our work", secondaryButtonUrl: "#work",
+    items: [{ title: "Design", body: "Beautiful design", imageUrl: "https://images.unsplash.com/photo-456", label: "Featured" }]
+  }, { id: "process", type: "process", layout: "steps", items: [{ title: "Discover", body: "Understand the brief." }] }] }]
+});
+assert.equal(visualSite.brand.fontFamily, "Playfair Display");
+assert.equal(visualSite.pages[0].sections[0].layout, "split");
+assert.equal(visualSite.pages[0].sections[0].background, "dark");
+assert.equal(visualSite.pages[0].sections[0].imageUrl, "https://images.unsplash.com/photo-123?auto=format");
+assert.equal(visualSite.pages[0].sections[0].items[0].imageUrl, "https://images.unsplash.com/photo-456");
+assert.equal(visualSite.pages[0].sections[1].type, "process");
+console.log("Website Builder pricing, visual schema, image safety and credit tests passed.");

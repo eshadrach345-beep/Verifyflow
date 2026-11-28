@@ -1,7 +1,7 @@
 "use strict";
 (() => {
   const $ = id => document.getElementById(id);
-  const state = { projects: [], plans: [], plan: null, subscription: null, credits: null, aiReady: false, activeId: null, pageIndex: 0, sectionId: null, busy: false };
+  const state = { projects: [], plans: [], plan: null, subscription: null, credits: null, aiReady: false, activeId: null, pageIndex: 0, sectionId: null, device: "desktop", busy: false };
   const make = (tag, cls, text) => { const node = document.createElement(tag); if (cls) node.className = cls; if (text !== undefined) node.textContent = text; return node; };
   const active = () => state.projects.find(p => p.id === state.activeId) || null;
   const page = () => active()?.siteData?.pages?.[state.pageIndex] || null;
@@ -119,38 +119,53 @@
   function drawInspector() {
     const root = $("wb-inspector-fields"); root.replaceChildren();
     const s = section();
-    if (!s) { root.append(make("p", "wb-inspector-empty", "Select a section to edit its content. Drag sections to change their order.")); return; }
+    if (!s) { root.append(make("p", "wb-inspector-empty", "Select a section to edit its design and content.")); return; }
     root.append(
-      field("Section layout", "type", s.type, false, ["hero","features","services","about","testimonial","contact","cta","faq","gallery"]),
-      field("Small heading", "eyebrow", s.eyebrow),
-      field("Main heading", "heading", s.heading),
+      field("Section type", "type", s.type, false, ["hero","features","services","about","process","stats","testimonial","contact","cta","faq","gallery","team","pricing","logos","portfolio","products","newsletter","banner","locations","menu","timeline"]),
+      field("Layout", "layout", s.layout || "split", false, ["split","center","wide","cards","masonry","steps","list","quote","overlay"]),
+      field("Section background", "background", s.background || "plain", false, ["plain","soft","dark","primary","accent"]),
+      field("Eyebrow", "eyebrow", s.eyebrow),
+      field("Heading", "heading", s.heading),
       field("Description", "body", s.body, true),
-      field("Button text", "buttonLabel", s.buttonLabel),
-      field("Button link", "buttonUrl", s.buttonUrl)
+      field("Main image URL (Unsplash)", "imageUrl", s.imageUrl),
+      field("Primary button", "buttonLabel", s.buttonLabel),
+      field("Primary button link", "buttonUrl", s.buttonUrl),
+      field("Secondary button", "secondaryButtonLabel", s.secondaryButtonLabel),
+      field("Secondary button link", "secondaryButtonUrl", s.secondaryButtonUrl),
+      field("Quote (optional)", "quote", s.quote, true),
+      field("Quote author (optional)", "author", s.author),
+      field("Cards (Title | Description | Image URL | Label | Meta)", "itemsText",
+        (s.items || []).map(x => [x.title || "", x.body || "", x.imageUrl || "", x.label || "", x.meta || ""].join(" | ")).join("\n"), true)
     );
-    root.append(field("Cards (one per line: Title | Description)", "itemsText", (s.items || []).map(x => (x.title || "") + " | " + (x.body || "")).join("\n"), true));
-    const del = make("button", "wb-delete-section", "Delete this section"); del.type = "button"; del.addEventListener("click", deleteSection); root.append(del);
+    const del = make("button", "wb-delete-section", "Delete this section");
+    del.type = "button"; del.addEventListener("click", deleteSection); root.append(del);
   }
   function drawPreview() {
-    const root = $("wb-preview"); root.replaceChildren();
+    const root = $("wb-preview");
     const project = active(), current = page();
-    if (!project || !current) { root.append(make("div", "wb-preview-empty", "Your website preview will appear here.")); return; }
-    const site = project.siteData;
-    root.style.setProperty("--site-primary", site.brand.primary); root.style.setProperty("--site-accent", site.brand.accent);
-    root.style.setProperty("--site-bg", site.brand.background); root.style.setProperty("--site-text", site.brand.text);
-    const nav = make("header", "wb-preview-nav"); nav.append(make("strong", "", site.siteName));
-    const links = make("nav"); site.pages.forEach((p, i) => { const b = make("button", "", p.title); b.type = "button"; b.addEventListener("click", () => { state.pageIndex = i; state.sectionId = p.sections[0]?.id || null; drawEditor(); }); links.append(b); });
-    nav.append(links); root.append(nav);
-    current.sections.forEach(s => {
-      const block = make("section", "wb-preview-section" + (s.type === "hero" ? " hero" : ""));
-      if (s.eyebrow) block.append(make("div", "wb-preview-eyebrow", s.eyebrow));
-      block.append(make(s.type === "hero" ? "h1" : "h2", "", s.heading || "Your heading"));
-      if (s.body) block.append(make("p", "", s.body));
-      if (s.items?.length) { const cards = make("div", "wb-preview-items"); s.items.forEach(item => { const article = make("article"); article.append(make("strong", "", item.title), make("span", "", item.body)); cards.append(article); }); block.append(cards); }
-      if (s.buttonLabel) { const a = make("span", "wb-preview-cta", s.buttonLabel); block.append(a); }
-      root.append(block);
+    if (!project || !current) {
+      root.replaceChildren(make("div", "wb-preview-empty", "Your complete website preview will appear here."));
+      return;
+    }
+    if (!window.VerifyFlowSiteRenderer) {
+      root.replaceChildren(make("div", "wb-preview-empty", "The visual design engine could not be loaded. Refresh the Preview."));
+      return;
+    }
+    root.classList.add("vf-published-site");
+    root.classList.toggle("is-mobile", state.device === "mobile");
+    window.VerifyFlowSiteRenderer.render(root, {
+      name: project.name,
+      siteData: project.siteData,
+      branding: { showPoweredBy: state.plan?.removeBranding !== true }
+    }, {
+      preview: true,
+      pageIndex: state.pageIndex,
+      onPageChange: index => {
+        state.pageIndex = index;
+        state.sectionId = page()?.sections[0]?.id || null;
+        drawEditor();
+      }
     });
-    root.append(make("footer", "wb-preview-footer", "Preview only · Changes are not public until published."));
   }
   function drawEditor() {
     const project = active();
@@ -174,7 +189,15 @@
     $("wb-primary-color").disabled = !p; $("wb-accent-color").disabled = !p;
     $("wb-editor-title").textContent = p ? p.name : "No website selected";
     $("wb-save-state").textContent = p ? (p.publishedAt ? "Published website · unsaved changes are private" : "Saved draft") : "Create a project to begin";
-    if (p) { $("wb-primary-color").value = p.siteData.brand.primary; $("wb-accent-color").value = p.siteData.brand.accent; }
+    if (p) {
+      $("wb-primary-color").value = p.siteData.brand.primary;
+      $("wb-accent-color").value = p.siteData.brand.accent;
+      const brief = $("wb-site-prompt");
+      if (brief && document.activeElement !== brief) brief.value = p.businessDescription || "";
+      if ($("wb-font-family")) $("wb-font-family").value = p.siteData.brand.fontFamily || "Inter";
+    }
+    $("wb-device-desktop")?.classList.toggle("active", state.device === "desktop");
+    $("wb-device-mobile")?.classList.toggle("active", state.device === "mobile");
   }
   function drawAll() {
     drawCredits(); drawPlans(); drawProjects(); drawEditor();
@@ -197,17 +220,111 @@
   }
   $("wb-new-project").addEventListener("click", openCreate);
   $("wb-project-add").addEventListener("click", openCreate);
-  function openCreate() { $("wb-create-panel").hidden = false; $("wb-create-panel").scrollIntoView({ behavior: "smooth", block: "start" }); }
+  function openCreate() {
+    const current = active() || state.projects[0] || null;
+    const limit = Number(state.plan?.maxWebsites || 1);
+    const reuseExisting = Boolean(current && state.projects.length >= limit);
+    const form = $("wb-create-form");
+    form.dataset.projectId = reuseExisting ? current.id : "";
+    form.elements.businessName.value = reuseExisting ? (current.businessName || current.name || "") : "";
+    form.elements.businessType.value = reuseExisting ? (current.businessType || "") : "";
+    form.elements.description.value = reuseExisting ? (current.businessDescription || "") : "";
+    form.elements.style.value = reuseExisting ? (current.designStyle || "modern") : "modern";
+    $("wb-create-submit").textContent = reuseExisting ? "Regenerate this website · 20 credits" : "Generate my website · 20 credits";
+    $("wb-create-panel").hidden = false;
+    $("wb-create-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  async function runGeneration(project, businessName, businessType, description, style, button, updateBriefFirst = true) {
+    if (!project || !description || description.trim().length < 3) {
+      notice("Enter a few words describing the website you want.", "error");
+      return false;
+    }
+    if (Number(state.credits?.totalRemaining || 0) < 20) {
+      notice("A complete AI website uses 20 credits. Your current draft is safe; no credits were used.", "info");
+      return false;
+    }
+    setBusy(button, true, "AI is designing your website…");
+    state.busy = true; drawButtons();
+    try {
+      if (updateBriefFirst) {
+        const updated = await api("/api/website-builder", {
+          action: "update_brief", projectId: project.id, businessName,
+          businessType, description, style
+        });
+        project.name = updated.project.name;
+        project.businessName = updated.project.businessName;
+        project.businessType = updated.project.businessType;
+        project.businessDescription = updated.project.businessDescription;
+        project.designStyle = updated.project.designStyle;
+      }
+      notice("AI is creating your pages, original copy, brand style and image layouts. Your existing draft is kept until the new build succeeds.", "info");
+      const data = await api("/api/website-builder", {
+        action: "generate", mode: "website", projectId: project.id,
+        idempotencyKey: window.crypto?.randomUUID?.() || "wb_" + Date.now() + "_" + Math.random().toString(36).slice(2)
+      });
+      project.siteData = data.siteData;
+      project.name = data.siteData.siteName || project.name;
+      if (data.credits) state.credits = { ...state.credits, ...data.credits };
+      state.pageIndex = 0; state.sectionId = project.siteData.pages[0]?.sections[0]?.id || null;
+      drawCredits(); drawEditor();
+      notice("Your complete AI website is ready. Review the pages, then save or publish when satisfied.", "success");
+      return true;
+    } catch (error) {
+      notice(error.message || "Website generation failed. Your saved draft is safe and reserved credits are returned.", "error");
+      return false;
+    } finally {
+      state.busy = false; setBusy(button, false); drawButtons();
+    }
+  }
+  $("wb-new-project").addEventListener("click", openCreate);
+  $("wb-project-add").addEventListener("click", openCreate);
   $("wb-close-create").addEventListener("click", () => { $("wb-create-panel").hidden = true; });
   $("wb-create-form").addEventListener("submit", async event => {
-    event.preventDefault(); const formElement = event.currentTarget; const button = $("wb-create-submit"); setBusy(button, true, "Creating project…");
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    const businessName = String(form.get("businessName") || "").trim();
+    const businessType = String(form.get("businessType") || "").trim() || "General business";
+    const description = String(form.get("description") || "").trim();
+    const style = String(form.get("style") || "modern");
+    if (businessName.length < 2 || description.length < 3) {
+      notice("Enter your business name and a short description of what you want the website to do.", "error");
+      return;
+    }
+    if (Number(state.credits?.totalRemaining || 0) < 20) {
+      notice("You need 20 AI credits for a full website build. No credits were used.", "info");
+      return;
+    }
+    if (!confirm("Generate your complete website from this short brief? This uses 20 AI credits only after the AI provider is ready. Failed builds return reserved credits.")) return;
+    const button = $("wb-create-submit");
+    setBusy(button, true, "Preparing your website…");
     try {
-      const form = new FormData(formElement);
-      const data = await api("/api/website-builder", { action: "create", businessName: form.get("businessName"), businessType: form.get("businessType"), description: form.get("description"), style: form.get("style") });
-      state.projects.unshift(data.project); state.activeId = data.project.id; state.pageIndex = 0; state.sectionId = data.project.siteData.pages[0]?.sections[0]?.id || null;
-      formElement.reset(); $("wb-create-panel").hidden = true; drawEditor(); notice("Your project is ready. Generate the full website with AI or keep editing the starter draft.", "success");
-    } catch (e) { notice(e.message, "error"); }
-    finally { setBusy(button, false); }
+      const existingId = formElement.dataset.projectId || "";
+      let project;
+      if (existingId) {
+        project = state.projects.find(item => item.id === existingId);
+        if (!project) throw new Error("Your existing website project could not be found. Refresh and try again.");
+      } else {
+        const created = await api("/api/website-builder", {
+          action: "create", businessName, businessType, description, style
+        });
+        project = created.project;
+        state.projects.unshift(project);
+        state.activeId = project.id;
+      }
+      state.activeId = project.id;
+      state.pageIndex = 0;
+      state.sectionId = project.siteData.pages[0]?.sections[0]?.id || null;
+      $("wb-create-panel").hidden = true;
+      await runGeneration(project, businessName, businessType, description, style, button, true);
+      delete formElement.dataset.projectId;
+      formElement.reset();
+    } catch (error) {
+      notice(error.message, "error");
+    } finally {
+      setBusy(button, false);
+      drawEditor();
+    }
   });
   $("wb-project-list").addEventListener("click", e => {
     const target = e.target.closest("[data-project-id]"); if (!target) return;
@@ -248,11 +365,21 @@
   });
   $("wb-inspector-fields").addEventListener("input", e => {
     const s = section(), key = e.target.dataset.field; if (!s || !key) return;
-    if (key === "itemsText") s.items = e.target.value.split("\n").slice(0, 8).map(line => { const parts = line.split("|"); return { title: (parts.shift() || "").trim().slice(0, 90), body: parts.join("|").trim().slice(0, 320) }; }).filter(x => x.title || x.body);
-    else if (key === "buttonUrl") s.buttonUrl = /^(https:\/\/|mailto:|tel:|#|\/)/i.test(e.target.value) && !e.target.value.startsWith("//") ? e.target.value.slice(0, 500) : "";
-    else s[key] = e.target.value.slice(0, key === "body" ? 700 : 500);
+    if (key === "itemsText") s.items = e.target.value.split("\n").slice(0, 8).map(line => {
+      const parts = line.split("|").map(part => part.trim());
+      const imageUrl = /^https:\/\/images\.unsplash\.com\//i.test(parts[2] || "") ? parts[2].slice(0, 1000) : "";
+      return { title: (parts[0] || "").slice(0, 100), body: (parts[1] || "").slice(0, 420), imageUrl, label: (parts[3] || "").slice(0, 60), meta: (parts[4] || "").slice(0, 100) };
+    }).filter(x => x.title || x.body || x.imageUrl);
+    else if (key === "buttonUrl" || key === "secondaryButtonUrl") s[key] = /^(https:\/\/|mailto:|tel:|#|\/)/i.test(e.target.value) && !e.target.value.startsWith("//") ? e.target.value.slice(0, 500) : "";
+    else if (key === "imageUrl") s.imageUrl = /^https:\/\/images\.unsplash\.com\//i.test(e.target.value) ? e.target.value.slice(0, 1000) : "";
+    else if (key === "layout") s.layout = ["split","center","wide","cards","masonry","steps","list","quote","overlay"].includes(e.target.value) ? e.target.value : "";
+    else if (key === "background") s.background = ["plain","soft","dark","primary","accent"].includes(e.target.value) ? e.target.value : "";
+    else s[key] = e.target.value.slice(0, key === "body" || key === "quote" ? 1100 : 500);
     drawPreview();
   });
+  $("wb-device-desktop")?.addEventListener("click", () => { state.device = "desktop"; drawPreview(); drawButtons(); });
+  $("wb-device-mobile")?.addEventListener("click", () => { state.device = "mobile"; drawPreview(); drawButtons(); });
+  $("wb-font-family")?.addEventListener("change", e => { const p = active(); if (p) { p.siteData.brand.fontFamily = e.target.value; drawPreview(); } });
   $("wb-primary-color").addEventListener("input", e => { const p = active(); if (p) { p.siteData.brand.primary = e.target.value; drawPreview(); } });
   $("wb-accent-color").addEventListener("input", e => { const p = active(); if (p) { p.siteData.brand.accent = e.target.value; drawPreview(); } });
   async function saveDraft(showMessage = true) {
@@ -279,17 +406,16 @@
     finally { state.busy = false; drawButtons(); }
   });
   $("wb-generate").addEventListener("click", async () => {
-    const p = active(); if (!p || !confirm("Use 20 AI credits to create a complete multi-page draft? Your current draft will be replaced, but the generated draft will remain editable.")) return;
-    const button = $("wb-generate"); setBusy(button, true, "Creating your website…"); state.busy = true; drawButtons();
-    try {
-      const data = await api("/api/website-builder", { action: "generate", mode: "website", projectId: p.id, idempotencyKey: window.crypto?.randomUUID?.() || "wb_" + Date.now() + "_" + Math.random().toString(36).slice(2) });
-      p.siteData = data.siteData; state.pageIndex = 0; state.sectionId = p.siteData.pages[0]?.sections[0]?.id || null;
-      if (data.credits) state.credits = { ...state.credits, ...data.credits };
-      drawCredits(); drawEditor(); notice("Your AI website draft is ready. Review each page, edit the content and publish when you are happy.", "success");
-    } catch (e) {
-      if (e.status === 402) { notice(e.message + " View the plans below.", "info"); $("wb-plans").scrollIntoView({ behavior: "smooth" }); }
-      else notice(e.message, "error");
-    } finally { state.busy = false; setBusy(button, false); drawButtons(); }
+    const project = active();
+    if (!project) return;
+    const prompt = $("wb-site-prompt")?.value || project.businessDescription || "";
+    const button = $("wb-generate");
+    if (!prompt.trim() || prompt.trim().length < 3) {
+      notice("Describe the website in a few words before generating.", "error");
+      return;
+    }
+    if (!confirm("Create a new complete website from this brief? This uses 20 AI credits. Your current saved draft stays in place until the new build succeeds.")) return;
+    await runGeneration(project, project.businessName || project.name, project.businessType || "General business", prompt.trim(), project.designStyle || "modern", button, true);
   });
   async function buyPlan(plan, button) {
     if (!confirm("Purchase the " + plan.name + " plan for " + money(plan.priceMinor) + " from your VerifyFlow wallet? It lasts 30 days and does not auto-renew.")) return;

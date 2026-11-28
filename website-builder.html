@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/website-renderer.css">
 <link rel="stylesheet" href="/website-builder.css">
 </head>
 <body class="wb-body">
@@ -32,13 +33,13 @@
   </section>
 
   <section class="wb-create-panel" id="wb-create-panel" hidden>
-    <div class="wb-section-heading"><div><span class="wb-eyebrow">LET'S GET STARTED</span><h2>Tell us about your business</h2><p>We'll prepare a starter project. You can generate the full site with AI or continue editing it yourself.</p></div><button class="wb-icon-button" id="wb-close-create" aria-label="Close">×</button></div>
+    <div class="wb-section-heading"><div><span class="wb-eyebrow">YOUR IDEA TO A COMPLETE WEBSITE</span><h2>Describe it in a few words. AI builds it.</h2><p>VerifyFlow writes the site, creates the pages, chooses the brand direction and adds relevant imagery. You review and edit after the first draft is built.</p></div><button class="wb-icon-button" id="wb-close-create" aria-label="Close">×</button></div>
     <form id="wb-create-form" class="wb-form-grid">
       <label>Business name<input name="businessName" maxlength="100" placeholder="e.g. Northstar Studio" required></label>
-      <label>What kind of business?<input name="businessType" maxlength="80" placeholder="e.g. Photography, bakery, consulting" required></label>
-      <label class="wb-wide">What do you offer?<textarea name="description" maxlength="2000" rows="3" placeholder="Describe your products, services, ideal customers and what makes you different."></textarea></label>
-      <label>Visual style<select name="style"><option value="modern">Modern & clean</option><option value="minimal">Minimal</option><option value="bold">Bold & vibrant</option><option value="elegant">Elegant</option><option value="playful">Playful</option><option value="professional">Professional</option></select></label>
-      <div class="wb-form-actions"><button class="wb-button wb-button-primary" type="submit" id="wb-create-submit">Create project</button><span>Free plan includes one website project.</span></div>
+      <label>Business category <small>(optional)</small><input name="businessType" maxlength="80" placeholder="e.g. Restaurant, fashion, consulting"></label>
+      <label class="wb-wide">What should your website be about?<textarea name="description" maxlength="2000" rows="3" required placeholder="Example: A premium furniture shop selling modern sofas and dining sets, with room inspiration and WhatsApp enquiries."></textarea></label>
+      <label>Design direction<select name="style"><option value="modern">Let AI choose a premium style</option><option value="elegant">Elegant & editorial</option><option value="bold">Bold & expressive</option><option value="professional">Professional & polished</option><option value="playful">Playful & colourful</option><option value="minimal">Minimal & refined</option></select></label>
+      <div class="wb-form-actions"><button class="wb-button wb-button-primary" type="submit" id="wb-create-submit">Generate my website · 20 credits</button><span>One complete multi-page AI build. You approve before credits are used.</span></div>
     </form>
   </section>
 
@@ -56,12 +57,12 @@
       </div>
       <div class="wb-workbench" id="wb-workbench">
         <div class="wb-canvas-column">
-          <div class="wb-canvas-toolbar"><label>Page <select id="wb-page-select" disabled></select></label><div class="wb-device-switch"><span>Live preview</span><span class="wb-device-chip">Desktop</span></div></div>
+          <div class="wb-canvas-toolbar"><label>Page <select id="wb-page-select" disabled></select></label><div class="wb-device-switch"><span>Preview</span><button type="button" id="wb-device-desktop" class="wb-device-button active">Desktop</button><button type="button" id="wb-device-mobile" class="wb-device-button">Mobile</button></div></div>
           <div class="wb-preview-frame"><div id="wb-preview" class="wb-preview-site"><div class="wb-preview-empty">Your website preview will appear here.</div></div></div>
           <div class="wb-page-actions"><button class="wb-button wb-button-light" id="wb-add-page" disabled>＋ Add page</button><button class="wb-button wb-button-light" id="wb-remove-page" disabled>Remove page</button></div>
         </div>
         <aside class="wb-inspector">
-          <div class="wb-ai-card"><div class="wb-ai-card-title"><span>✦</span><div><strong>Automatic website builder</strong><small>AI creates your complete first draft</small></div></div><p>Generate a structured multi-page website from your business details. You can then change every part.</p><button class="wb-button wb-button-ai" id="wb-generate" disabled>✦ Generate my website · 20 credits</button><button class="wb-button wb-button-ai wb-button-refine" id="wb-rewrite-section" disabled>✦ Improve selected section · 3 credits</button><small id="wb-ai-status">AI generation availability is checking…</small><p class="wb-ai-privacy-note">VerifyFlow uses Google Gemini for AI drafts. Google lists content submitted through its free API tier as data used to improve its products. Please do not enter passwords, payment details or confidential customer information. AI availability is subject to Google's rate limits; failed AI requests return reserved credits. <a href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" rel="noopener noreferrer">See Google's data-use and pricing details</a>.</p></div>
+          <div class="wb-ai-card"><div class="wb-ai-card-title"><span>✦</span><div><strong>AI website designer</strong><small>One brief → complete multi-page website</small></div></div><p>Tell AI what to build. It writes your pages and copy, chooses the brand system, and lays out the images and sections.</p><label class="wb-site-prompt-label" for="wb-site-prompt">Your website brief</label><textarea id="wb-site-prompt" rows="4" maxlength="2000" placeholder="A premium furniture store for modern sofas, beds and dining sets."></textarea><button class="wb-button wb-button-ai" id="wb-generate" disabled>✦ Build my complete website · 20 credits</button><button class="wb-button wb-button-ai wb-button-refine" id="wb-rewrite-section" disabled>✦ Improve selected section · 3 credits</button><small id="wb-ai-status">AI generation availability is checking…</small><p class="wb-ai-privacy-note">VerifyFlow uses Google Gemini for AI drafts. Google lists content submitted through its free API tier as data used to improve its products. Please do not enter passwords, payment details or confidential customer information. AI availability is subject to Google's rate limits; failed AI requests return reserved credits. <a href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" rel="noopener noreferrer">See Google's data-use and pricing details</a>.</p></div>
           <div class="wb-inspector-heading"><span>DESIGN EDITOR</span><h3>Selected section</h3></div>
           <div id="wb-section-list" class="wb-section-list"><p class="wb-inspector-empty">Choose a project to edit its sections.</p></div>
           <div class="wb-section-controls"><button class="wb-button wb-button-light" id="wb-add-section" disabled>＋ Add section</button></div>
@@ -70,6 +71,7 @@
             <div class="wb-inspector-heading"><span>BRAND STYLE</span><h3>Website colours</h3></div>
             <label>Primary colour<input type="color" id="wb-primary-color" value="#15243a" disabled></label>
             <label>Accent colour<input type="color" id="wb-accent-color" value="#b8ec74" disabled></label>
+            <label>Website font<select id="wb-font-family" disabled><option>Inter</option><option>Manrope</option><option>DM Sans</option><option>Poppins</option><option>Playfair Display</option><option>Space Grotesk</option><option>Lora</option></select></label>
           </div>
         </aside>
       </div>
@@ -83,6 +85,7 @@
   </section>
 </main>
 <footer class="wb-footer"><a href="/dashboard.html">VerifyFlow</a><span>Build something brilliant.</span><a href="/faq.html">Help & support</a></footer>
+<script src="/website-renderer.js" defer></script>
 <script src="/website-builder.js" defer></script>
 <script src="/panel-shell.js" defer></script>
 </body>

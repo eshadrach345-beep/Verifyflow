@@ -138,3 +138,28 @@
 @media(max-width:520px){.wb-shell{padding:25px 13px 50px}.wb-account-strip,.wb-plan-grid,.wb-form-grid{grid-template-columns:1fr}.wb-credit-rules,.wb-form-grid .wb-wide{grid-column:auto}.wb-toolbar-actions{width:100%}.wb-toolbar-actions .wb-button{flex:1}.wb-editor-toolbar{align-items:flex-start;flex-direction:column}.wb-preview-nav{align-items:flex-start;flex-direction:column}.wb-preview-items{grid-template-columns:1fr}.wb-footer{flex-direction:column}}
 
 .wb-ai-privacy-note{margin:12px 0 0;color:#9ba9bb;font-size:11px;line-height:1.55}.wb-ai-privacy-note a{color:#c7e89a;text-decoration:underline;text-underline-offset:2px}
+
+
+/* Full visual website preview, including the Wix-style responsive canvas. */
+.wb-canvas-toolbar{gap:10px;flex-wrap:wrap}
+.wb-device-switch{display:flex;align-items:center;gap:6px}
+.wb-device-switch>span{margin-right:5px}
+.wb-device-button{border:1px solid #dce3eb;border-radius:7px;padding:7px 10px;background:#fff;color:#53637a;font:700 10px Inter,Arial,sans-serif;cursor:pointer}
+.wb-device-button.active{background:#17243b;border-color:#17243b;color:#e7ffad}
+.wb-preview-site{transition:max-width .2s ease}
+.wb-preview-site.is-mobile{max-width:390px;min-height:700px;border-radius:24px;border:8px solid #17243b;box-shadow:0 18px 45px #1420332b}
+.wb-preview-site.is-mobile .vf-site-nav{position:relative;align-items:flex-start;flex-direction:column;padding:13px 14px}
+.wb-preview-site.is-mobile .vf-site-nav-links{justify-content:flex-start;gap:8px}
+.wb-preview-site.is-mobile .vf-site-nav-links a,.wb-preview-site.is-mobile .vf-site-nav-links button{font-size:9px}
+.wb-preview-site.is-mobile .vf-site-section{padding:34px 17px}
+.wb-preview-site.is-mobile .vf-site-section h1{font-size:36px}
+.wb-preview-site.is-mobile .vf-site-section h2{font-size:27px}
+.wb-preview-site.is-mobile .vf-site-cards,.wb-preview-site.is-mobile .vf-site-section.type-gallery .vf-site-cards{grid-template-columns:1fr}
+.wb-preview-site.is-mobile .vf-site-hero-image{height:220px}
+.wb-site-prompt-label{display:block;margin:14px 0 6px;font-size:10px;font-weight:800;color:#e5ebf3}
+#wb-site-prompt{width:100%;min-height:90px;resize:vertical;border:1px solid #637189;border-radius:9px;padding:11px;background:#fff;color:#17243b;font:12px/1.6 Inter,Arial,sans-serif}
+#wb-site-prompt:focus{outline:2px solid #c5eb7c;outline-offset:2px}
+.wb-ai-card .wb-button{white-space:normal;line-height:1.4;padding:12px 10px}
+.wb-inspector-fields .wb-field textarea{min-height:64px}
+.wb-preview-frame{background:linear-gradient(135deg,#dfe4ec,#eef1f5);padding:clamp(8px,2vw,18px)}
+@media(max-width:520px){.wb-device-switch{width:100%;justify-content:flex-end}.wb-preview-site.is-mobile{max-width:100%}}
