@@ -63,41 +63,82 @@ async function readProxyCheap() {
 
 async function readFiveSim() {
   if (!process.env.FIVESIM_API_KEY) {
-    return { provider: "fivesim", label: "FiveSIM", connected: false, supportsFundingSettings: false,
-      message: "FiveSIM API credentials are not configured.", balance: null, currency: "USD",
-      eligibleCount: 0, totalServices: null, catalogueLabel: "OTP offers" };
+    return { provider: "fivesim", label: "FiveSIM", connected: false, catalogueConnected: false,
+      authenticationVerified: false, statusLabel: "API key missing", statusClass: "failed",
+      supportsFundingSettings: false, message: "FIVESIM_API_KEY is not available to this deployment.",
+      balance: null, currency: "USD", eligibleCount: 0, totalServices: null, catalogueLabel: "OTP offers" };
   }
-  try {
-    // Authenticated profile + read-only live catalogue checks. No number is purchased.
-    const [profilePayload, countries] = await Promise.all([
-      fivesim.request("/user/profile"),
-      fivesim.getCountries()
-    ]);
+
+  // Keep the authenticated account/profile check separate from the public
+  // guest catalogue. A guest-catalogue success must never be reported as proof
+  // that the private account credential works, and a profile network failure
+  // must not hide the fact that the public OTP catalogue is reachable.
+  const [profileResult, countriesResult] = await Promise.allSettled([
+    fivesim.request("/user/profile"),
+    fivesim.getCountries()
+  ]);
+
+  const profileError = profileResult.status === "rejected" ? profileResult.reason : null;
+  const countriesError = countriesResult.status === "rejected" ? countriesResult.reason : null;
+  const countries = countriesResult.status === "fulfilled" ? countriesResult.value : [];
+  const market = countries.find(country => country.code === "ng") || countries[0] || null;
+
+  let offers = [];
+  let catalogueError = countriesError;
+  if (!catalogueError && market) {
+    try {
+      offers = await fivesim.getOtpOffers(market.providerCountry);
+    } catch (error) {
+      catalogueError = error;
+    }
+  } else if (!catalogueError && !market) {
+    catalogueError = Object.assign(new Error("FiveSIM returned no usable countries."), {
+      code: "FIVESIM_COUNTRIES_EMPTY"
+    });
+  }
+
+  const authenticationVerified = profileResult.status === "fulfilled";
+  const catalogueConnected = !catalogueError;
+  let profile = null;
+  if (authenticationVerified) {
+    const profilePayload = profileResult.value;
     const profileData = profilePayload?.data && typeof profilePayload.data === "object"
       ? profilePayload.data : profilePayload;
-    const profile = profileData?.user && typeof profileData.user === "object"
+    profile = profileData?.user && typeof profileData.user === "object"
       ? profileData.user : profileData;
-    const balanceValue = Number(profile?.balance);
-    const market = countries.find(country => country.code === "ng") || countries[0] || null;
-    const offers = market ? await fivesim.getOtpOffers(market.providerCountry) : [];
-    const balanceAvailable = Number.isFinite(balanceValue);
-    return {
-      provider: "fivesim", label: "FiveSIM", connected: true, supportsFundingSettings: false,
-      message: balanceAvailable
-        ? "FiveSIM authentication, account balance and live OTP catalogue verified."
-        : "FiveSIM authentication and live OTP catalogue verified; no numeric balance was returned.",
-      balance: balanceAvailable ? balanceValue : null, currency: "USD",
-      eligibleCount: offers.length, totalServices: offers.length,
-      catalogueLabel: market?.code === "ng" ? "Nigeria OTP offers" : "OTP offers"
-    };
-  } catch (error) {
-    const code = String(error?.code || "FIVESIM_CONNECTION_FAILED").slice(0, 80);
-    return {
-      provider: "fivesim", label: "FiveSIM", connected: false, supportsFundingSettings: false,
-      message: "FiveSIM connection check failed (" + code + ").",
-      balance: null, currency: "USD", eligibleCount: 0, totalServices: null, catalogueLabel: "OTP offers"
-    };
   }
+
+  const balanceValue = Number(profile?.balance);
+  const balanceAvailable = authenticationVerified && Number.isFinite(balanceValue);
+  const eligibleCount = offers.length;
+  let message;
+  if (authenticationVerified && catalogueConnected) {
+    message = balanceAvailable
+      ? "FiveSIM account authentication, balance and live OTP catalogue verified."
+      : "FiveSIM account authentication and live OTP catalogue verified; no numeric balance was returned.";
+  } else if (authenticationVerified) {
+    const code = String(catalogueError?.code || "FIVESIM_CATALOGUE_UNAVAILABLE").slice(0, 80);
+    message = "FiveSIM account authentication verified, but the public OTP catalogue check failed (" + code + ").";
+  } else if (catalogueConnected) {
+    const code = String(profileError?.code || "FIVESIM_PROFILE_CHECK_FAILED").slice(0, 80);
+    message = "Public OTP catalogue reachable (" + eligibleCount + " Nigeria offers); authenticated account/profile check failed (" + code + "). The catalogue response does not verify that the API key can purchase numbers.";
+  } else {
+    const profileCode = String(profileError?.code || "FIVESIM_PROFILE_CHECK_FAILED").slice(0, 80);
+    const catalogueCode = String(catalogueError?.code || "FIVESIM_CATALOGUE_UNAVAILABLE").slice(0, 80);
+    message = "FiveSIM account authentication failed (" + profileCode + ") and the OTP catalogue check failed (" + catalogueCode + ").";
+  }
+
+  return {
+    provider: "fivesim", label: "FiveSIM", connected: authenticationVerified,
+    catalogueConnected, authenticationVerified,
+    statusLabel: authenticationVerified ? "Account verified" : catalogueConnected ? "Catalogue only" : "Not connected",
+    statusClass: authenticationVerified ? "completed" : catalogueConnected ? "warning" : "failed",
+    supportsFundingSettings: false,
+    message,
+    balance: balanceAvailable ? balanceValue : null, currency: "USD",
+    eligibleCount, totalServices: catalogueConnected ? eligibleCount : null,
+    catalogueLabel: market?.code === "ng" ? "Nigeria OTP offers" : "OTP offers"
+  };
 }
 
 async function readNameSilo() {
