@@ -1,6 +1,18 @@
 "use strict";
 const assert=require("node:assert/strict");
 const {fulfilmentEnabledForOrder,enqueuePaidOrder,isFiveSimUncertainError}=require("../lib/fulfilment");
+const {normalizeProfile}=require("../lib/fivesim");
+const {normalizeSmmBalance}=require("../lib/smm-service");
+assert.deepEqual(normalizeProfile({balance:12.34,frozen_balance:2.34}),{
+ balanceCents:1234,frozenBalanceCents:234,availableBalanceCents:1000,currency:"USD"
+});
+assert.deepEqual(normalizeProfile({data:{balance:"0.00"}}),{
+ balanceCents:0,frozenBalanceCents:0,availableBalanceCents:0,currency:"USD"
+});
+assert.throws(()=>normalizeProfile({balance:"bad"}),error=>error.code==="FIVESIM_PROFILE_INVALID");
+assert.deepEqual(normalizeSmmBalance({balance:"18.50",currency:"USD"}),{balance:18.5,currency:"USD"});
+assert.deepEqual(normalizeSmmBalance({data:{balance:"25000",currency:"NGN"}}),{balance:25000,currency:"NGN"});
+assert.throws(()=>normalizeSmmBalance({balance:"unknown",currency:"USD"}),error=>error.code==="SMM_BALANCE_RESPONSE_INVALID");
 assert.equal(isFiveSimUncertainError({code:"FIVESIM_TIMEOUT"}),true);
 assert.equal(isFiveSimUncertainError({code:"FIVESIM_NETWORK_ERROR"}),true);
 assert.equal(isFiveSimUncertainError({code:"FIVESIM_NETWORK_ERROR_ENOTFOUND"}),true);
