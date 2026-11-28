@@ -192,6 +192,7 @@ module.exports = async function handler(req, res) {
 
   let countries = [], items = [], esimItems = [], hlrItems = [], rentalItems = [], dedicatedItems = [], proxyItems = [];
   const warnings = [];
+  let fivesimAvailableBalanceCents = null;
 
   // Kick off independent supplier requests before waiting for the OTP provider.
   const rentalPromise=process.env.VOIDMOB_API_KEY?voidmob.getServices("us"):Promise.resolve(null);
@@ -205,6 +206,15 @@ module.exports = async function handler(req, res) {
     const selectedCountry = countries.find(row => row.code === country);
     if (selectedCountry) {
       const offers = await fivesim.getOtpOffers(selectedCountry.providerCountry);
+      if (fivesimReady()) {
+        try {
+          const profile = await fivesim.getProfile();
+          fivesimAvailableBalanceCents = profile.availableBalanceCents;
+        } catch (error) {
+          console.error("[catalog/fivesim-balance]", JSON.stringify({ code: error.code || "FIVESIM_PROFILE_ERROR", status: error.status || null }));
+          warnings.push("OTP ordering is paused because supplier funding could not be verified.");
+        }
+      }
       // Collapse equivalent supplier pools into one customer-facing service.
       // Keep the cheapest in-stock option; retain the supplier operator only
       // inside the signed product token used by the server at purchase time.
@@ -237,7 +247,7 @@ module.exports = async function handler(req, res) {
         available: availableCount > 0,
         availableCount,
         deliveryRate: Number(offer.deliveryRate) || 0,
-        orderingEnabled: fivesimReady(),
+        orderingEnabled: fivesimReady() && fivesimAvailableBalanceCents !== null && fivesimAvailableBalanceCents >= offer.supplierPriceCents,
         supportsVerificationMethods: false,
         priceCents: retailPriceCents,
         currency: "USD"
