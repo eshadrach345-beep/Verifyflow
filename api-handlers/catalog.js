@@ -306,7 +306,7 @@ module.exports = async function handler(req, res) {
   const body = {
     ok: true, country, updatedAt: new Date().toISOString(), currency: "USD",
     countries: countries.map(({ code, name }) => ({ code, name })),
-    taxNote: "Displayed prices are before applicable VAT or local sales taxes. Applicable taxes are added separately at checkout based on the customer's billing location.",
+    taxNote: "VerifyFlow is not currently calculating or collecting VAT or other transaction taxes at checkout. Displayed prices are not tax-inclusive; taxes may apply depending on the customer's location. Live orders remain paused while tax obligations are assessed.",
     sections: {
       sms: { ok: true, items, message: items.length ? null : warnings.find(w => /FiveSIM/.test(w)) || "No in-stock FiveSIM OTP offers were returned for this country." },
       rentals: { ok: true, items: rentalItems, message: rentalItems.length ? "VoidMob long-term SMS number rentals are listed for the United States. Choose a 3, 7, 14 or 30 day term." : "VoidMob long-term SMS rentals are available for the United States only." },

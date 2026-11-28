@@ -259,11 +259,11 @@ document.body.insertAdjacentHTML("beforeend", `
           <label><input type="radio" name="vf-payment-method" value="wallet" checked> <span>Pay from my VerifyFlow wallet <small id="vf-wallet-balance" class="vf-wallet-balance">Checking wallet balance…</small></span></label>
           <a href="/account.html?panel=wallet" class="account-text-link">Add funds to your wallet ↗</a>
         </fieldset>
-        <p class="vf-checkout-note">VerifyFlow confirms the server-side price and applicable tax before payment. Live supplier quotes are refreshed where required; VPS and RDP plans are manually fulfilled by VerifyFlow after payment.</p>
+        <p class="vf-checkout-note">VerifyFlow confirms the server-side price before payment. VAT and other transaction taxes are not currently calculated or collected at checkout, and displayed prices are not tax-inclusive. Live orders remain paused while tax obligations are assessed. Live supplier quotes are refreshed where required; VPS and RDP plans are manually fulfilled by VerifyFlow after payment.</p>
         <label id="vf-duration-wrap" class="catalog-duration" hidden>Rental period<select id="vf-duration-select"></select></label>
         <label id="vf-herosms-method-wrap" class="catalog-duration" hidden>Verification method<select id="vf-herosms-method-select"><option value="sms">SMS</option></select></label>
         <label id="vf-hlr-numbers-wrap" class="catalog-duration" hidden>Phone numbers for lookup<textarea id="vf-hlr-numbers" rows="4" placeholder="+2348012345678&#10;+447700900123" autocomplete="off"></textarea><small>Enter international-format numbers, one per line. Up to 100 numbers per order.</small></label>
-        <p class="vf-checkout-note">All product orders are paid from your USD VerifyFlow wallet. Add funds to your wallet before checkout. Your wallet is credited only after your deposit payment is verified. VerifyFlow currently collects no VAT until the applicable tax treatment is confirmed.</p>
+        <p class="vf-checkout-note">All product orders are paid from your USD VerifyFlow wallet. Add funds to your wallet before checkout. Your wallet is credited only after your deposit payment is verified. VerifyFlow does not currently calculate or collect VAT or other transaction taxes at checkout.</p>
         <p id="vf-checkout-message" class="vf-checkout-message" role="status" aria-live="polite"></p>
         <button id="vf-checkout-submit" class="vf-buy-button" type="submit">Pay from wallet</button>
       </form>

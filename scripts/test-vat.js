@@ -10,4 +10,10 @@ assert.throws(() => calculateVat(10000, {
   VERIFYFLOW_VAT_ENABLED: "true", VERIFYFLOW_VAT_REGISTERED: "true"
 }), error => error.code === "VAT_JURISDICTION_REQUIRED");
 assert.throws(() => calculateVat(0, disabled), error => error.code === "VAT_SUBTOTAL_INVALID");
+const fs = require("node:fs");
+const catalogSource = fs.readFileSync(require.resolve("../api-handlers/catalog"), "utf8");
+const checkoutSource = fs.readFileSync(require.resolve("../dashboard-checkout.js"), "utf8");
+assert.match(catalogSource, /not currently calculating or collecting VAT or other transaction taxes at checkout/i);
+assert.match(checkoutSource, /not currently calculated or collected at checkout/i);
+assert.doesNotMatch(checkoutSource, /confirms the server-side price and applicable tax before payment/i);
 console.log("VAT safety tests passed.");
