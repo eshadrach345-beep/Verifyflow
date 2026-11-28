@@ -1,0 +1,65 @@
+"use strict";
+const assert = require("node:assert/strict");
+const builder = require("../lib/website-builder");
+assert.equal(builder.PLANS.starter.priceMinor, 500);
+assert.equal(builder.PLANS.pro.priceMinor, 1500);
+assert.equal(builder.PLANS.business.priceMinor, 3000);
+assert.equal(builder.PLANS.business.monthlyCredits, 2500);
+assert.equal(builder.PLANS.business.removeBranding, true);
+assert.equal(builder.PLANS.pro.removeBranding, false);
+assert.equal(builder.FREE_CREDITS, 25);
+assert.equal(builder.WEBSITE_GENERATION_COST, 20);
+assert.equal(builder.SECTION_REWRITE_COST, 3);
+assert.deepEqual(builder.allocateCredits(25, 0, 20), { freeUsed: 20, paidUsed: 0, source: "free" });
+assert.deepEqual(builder.allocateCredits(0, 200, 20), { freeUsed: 0, paidUsed: 20, source: "paid" });
+assert.deepEqual(builder.allocateCredits(10, 15, 20), { freeUsed: 10, paidUsed: 10, source: "mixed" });
+assert.deepEqual(builder.allocateCredits(2, 1, 3), { freeUsed: 2, paidUsed: 1, source: "mixed" });
+assert.equal(builder.allocateCredits(10, 9, 20), null);
+assert.throws(() => builder.allocateCredits(-1, 5, 3));
+assert.throws(() => builder.allocateCredits(5, 5, 0));
+assert.equal(builder.slugify("Café & Co."), "cafe-co");
+assert.equal(builder.safeUrl("javascript:alert(1)"), "");
+assert.equal(builder.safeUrl("https://example.com"), "https://example.com");
+assert.equal(builder.safeUrl("//evil.test"), "");
+const site = builder.normalizeSite({
+  siteName: "Test Biz",
+  brand: { primary: "#123456", accent: "#abcdef", background: "red" },
+  pages: [{ title: "Home", sections: [{ id: "x", type: "hero", heading: "Hello <script>", body: "Welcome", buttonUrl: "javascript:alert(1)", items: [{ title: "One", body: "Two" }] }] }]
+});
+assert.equal(site.siteName, "Test Biz");
+assert.equal(site.brand.primary, "#123456");
+assert.equal(site.brand.background, "#ffffff");
+assert.equal(site.pages[0].sections[0].buttonUrl, "");
+assert.equal(site.pages[0].sections[0].heading, "Hello <script>");
+const duplicateIds = builder.normalizeSite({
+  pages: [
+    { title: "Home", sections: [{ id: "hero", type: "hero" }] },
+    { title: "About", sections: [{ id: "hero", type: "hero" }] }
+  ]
+});
+assert.notEqual(duplicateIds.pages[0].sections[0].id, duplicateIds.pages[1].sections[0].id);
+assert.throws(() => builder.normalizeSite({ pages: [] }));
+assert.throws(() => builder.normalizeSite({ pages: [{ title: "1" }, { title: "2" }] }, { maxPages: 1 }));
+assert.equal(builder.safeImageUrl("https://images.unsplash.com/photo-123?auto=format"), "https://images.unsplash.com/photo-123?auto=format");
+assert.equal(builder.safeImageUrl("https://evil.example/photo.jpg"), "");
+assert.equal(builder.safeImageUrl("javascript:alert(1)"), "");
+const curated = builder.stockImagesForBrief("Premium furniture and interior design");
+assert.ok(curated.length >= 3);
+assert.ok(curated.every(item => item.url.startsWith("https://images.unsplash.com/") && item.alt));
+const visualSite = builder.normalizeSite({
+  siteName: "Visual Studio", tagline: "A considered creative studio",
+  brand: { primary: "#123456", accent: "#abcdef", fontFamily: "Playfair Display" },
+  pages: [{ title: "Home", sections: [{
+    id: "hero", type: "hero", layout: "split", background: "dark",
+    imageUrl: "https://images.unsplash.com/photo-123?auto=format", imageAlt: "Studio interior",
+    secondaryButtonLabel: "Our work", secondaryButtonUrl: "#work",
+    items: [{ title: "Design", body: "Beautiful design", imageUrl: "https://images.unsplash.com/photo-456", label: "Featured" }]
+  }, { id: "process", type: "process", layout: "steps", items: [{ title: "Discover", body: "Understand the brief." }] }] }]
+});
+assert.equal(visualSite.brand.fontFamily, "Playfair Display");
+assert.equal(visualSite.pages[0].sections[0].layout, "split");
+assert.equal(visualSite.pages[0].sections[0].background, "dark");
+assert.equal(visualSite.pages[0].sections[0].imageUrl, "https://images.unsplash.com/photo-123?auto=format");
+assert.equal(visualSite.pages[0].sections[0].items[0].imageUrl, "https://images.unsplash.com/photo-456");
+assert.equal(visualSite.pages[0].sections[1].type, "process");
+console.log("Website Builder pricing, visual schema, image safety and credit tests passed.");

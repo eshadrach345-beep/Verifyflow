@@ -5,6 +5,7 @@ const { getCheckoutAmount } = require("../../lib/checkout-currency");
 const { initiateSquadPayment } = require("../../lib/squad");
 const { createInvoice } = require("../../lib/nowpayments");
 const { enforceAuthRateLimit, pruneExpiredRateLimits } = require("../../lib/rate-limit");
+const { validateWalletFundingAmount } = require("../../lib/wallet-funding-rules");
 
 async function getCustomerBillingProfile(userId) {
   const result = await getPool().query(
@@ -36,9 +37,15 @@ module.exports = async function handler(req,res) {
         String(process.env.SQUAD_ENVIRONMENT || "").trim().toLowerCase() !== "live") {
       return sendJson(res, 503, { ok: false, error: "Wallet funding is temporarily unavailable while the production payment gateway is not in LIVE mode." });
     }
-    const walletAmountMinor=Number(body.amountUsdCents);
-    if(!Number.isSafeInteger(walletAmountMinor)||walletAmountMinor<500||walletAmountMinor>100000)
-      return sendJson(res,400,{ok:false,error:"Wallet funding must be between $5 and $1,000 per deposit."});
+    const walletAmountMinor = Number(body.amountUsdCents);
+    const fundingValidation = validateWalletFundingAmount(walletAmountMinor, paymentMethod);
+    if (!fundingValidation.ok) {
+      return sendJson(res, 400, {
+        ok: false,
+        error: fundingValidation.message,
+        minimumAmountMinor: fundingValidation.minimumAmountMinor
+      });
+    }
     let checkout={currency:"USD",amountMinor:walletAmountMinor};
     if(paymentMethod==="squad"){
       const selectedCountryCode=String(body.countryCode||"").trim().toUpperCase();

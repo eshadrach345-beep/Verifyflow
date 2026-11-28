@@ -225,9 +225,14 @@ assert.ok(orderCreate.includes('paymentMethod === "wallet"') &&
   !checkout.includes('value="squad"') &&
   !checkout.includes('value="nowpayments"'),
   "Every product checkout must use the wallet; direct Squad and Crypto order payments must be unavailable");
-assert.ok(walletDepositApi.includes("walletAmountMinor<500") &&
-  accountPage.includes('id="wallet-fund-amount" type="number" min="5"'),
-  "Wallet top-ups must enforce the $5 minimum in the API and account form");
+const walletFundingRules = fs.readFileSync("lib/wallet-funding-rules.js", "utf8");
+assert.ok(walletDepositApi.includes("validateWalletFundingAmount") &&
+  walletFundingRules.includes("WALLET_USD_MINIMUM_MINOR = 500") &&
+  walletFundingRules.includes("SQUAD_WALLET_MINIMUM_MINOR = 1000"),
+  "Wallet API must enforce the $5 minimum and the $10 Squad provider minimum");
+assert.ok(accountPage.includes('id="wallet-fund-amount" type="number" min="5"') &&
+  walletAccount.includes('provider === "squad" ? 10 : 5'),
+  "Wallet form must enforce $5 for Crypto and $10 for Squad");
 assert.ok(orderCreate.includes('await businessEmail.persistCheckoutSelection(client, { userId: user.id, orderId, quote });'),
   "Wallet-paid Business Email orders must persist mailbox selections before fulfilment");
 const walletPaymentMigration = fs.readFileSync("db/migrations/026_wallet_payment_provider.sql", "utf8");
@@ -397,8 +402,8 @@ assert.ok(domainsPage.includes("verifyflow.domain-price-catalogue.v1") &&
   "Domain extension prices must render from a recent saved catalogue immediately and cap a live refresh wait.");
 assert.ok(domainCatalog.includes("getPriceCacheInfo") &&
   domainCatalog.includes("priceDataStale") &&
-  domainCatalog.includes("cacheInfo.stale !== true") && domainCatalog.includes('supplier === "namesilo"'),
-  "A stale domain price snapshot must be labelled and prevent checkout until refreshed.");
+  domainCatalog.includes("cacheInfo.stale !== true") && domainCatalog.includes('supplier: "namesilo"'),
+  "A stale NameSilo price snapshot must be labelled and prevent checkout until refreshed.");
 console.log("VerifyFlow marketplace, SMM product manager, supplier order wiring and SEO checks passed.");
 
 assert.ok(dashboard.includes('active==="marketing"?results:results.slice(0,renderedCount)') && dashboard.includes('loadMore.hidden=active==="marketing"'), "All SMM platforms and services must render together without pagination.");

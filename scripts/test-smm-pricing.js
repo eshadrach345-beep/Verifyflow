@@ -10,7 +10,8 @@ assert.equal(calculateSmmRetailRateMinorPer1000({supplierRate:1.01,supplierCurre
 assert.equal(calculateSmmRetailRateMinorPer1000({supplierRate:1.50,supplierCurrency:"USD"}),375);
 assert.equal(calculateSmmRetailRateMinorPer1000({supplierRate:1.962,supplierCurrency:"USD"}),491);
 assert.equal(calculateSmmRetailRateMinorPer1000({supplierRate:1.999,supplierCurrency:"USD"}),500);
-assert.equal(calculateSmmRetailRateMinorPer1000({supplierRate:2,supplierCurrency:"USD"}),500);
+assert.equal(calculateSmmRetailRateMinorPer1000({supplierRate:2,supplierCurrency:"USD"}),360);
+assert.equal(calculateSmmRetailRateMinorPer1000({supplierRate:2.001,supplierCurrency:"USD"}),361);
 assert.equal(calculateSmmRetailRateMinorPer1000({supplierRate:2.01,supplierCurrency:"USD"}),362);
 assert.equal(calculateSmmRetailRateMinorPer1000({supplierRate:2.20,supplierCurrency:"USD"}),396);
 assert.equal(calculateSmmRetailRateMinorPer1000({supplierRate:2.251,supplierCurrency:"USD"}),406);
@@ -21,9 +22,10 @@ assert.deepEqual(calculateSmmOrderPrice({supplierRate:0.40,supplierCurrency:"USD
 assert.deepEqual(calculateSmmOrderPrice({supplierRate:0.40,supplierCurrency:"USD",quantity:2000}),{supplierPriceCents:80,salePriceCents:200,retailRateMinorPer1000:100});
 assert.deepEqual(calculateSmmOrderPrice({supplierRate:1.962,supplierCurrency:"USD",quantity:1000}),{supplierPriceCents:197,salePriceCents:491,retailRateMinorPer1000:491});
 const tiny=calculateSmmOrderPrice({supplierRate:0.40,supplierCurrency:"USD",quantity:1});assert.ok(tiny.salePriceCents>tiny.supplierPriceCents);
+assert.deepEqual(calculateSmmOrderPrice({supplierRate:2,supplierCurrency:"USD",quantity:1000}),{supplierPriceCents:200,salePriceCents:360,retailRateMinorPer1000:360});
 assert.deepEqual(calculateSmmOrderPrice({supplierRate:2.01,supplierCurrency:"USD",quantity:1000}),{supplierPriceCents:201,salePriceCents:362,retailRateMinorPer1000:362});
-assert.equal(otpRetailPriceCents(50,{VERIFYFLOW_USD_NGN_RATE:"1400"}),125);
-assert.equal(otpRetailPriceCents(10,{VERIFYFLOW_USD_NGN_RATE:"1400"}),82);
+assert.equal(otpRetailPriceCents(50,{VERIFYFLOW_USD_NGN_RATE:"1480"}),150);
+assert.equal(otpRetailPriceCents(10,{VERIFYFLOW_USD_NGN_RATE:"1480"}),110);
 const order=fs.readFileSync("api-handlers/orders/create.js","utf8"),fulfilment=fs.readFileSync("lib/fulfilment.js","utf8"),admin=fs.readFileSync("api-handlers/admin/smm-products.js","utf8");
 assert.match(order,/calculateSmmOrderPrice/);assert.match(order,/supplierPriceCents = smmPrice\.supplierPriceCents/);assert.match(order,/retailRateMinorPer1000: smmPrice\.retailRateMinorPer1000/);assert.match(fulfilment,/metadata\.checkout\.supplierPriceCents/);
 assert.ok(!admin.includes("?? Number(row.retail_rate_minor_per_1000)"));

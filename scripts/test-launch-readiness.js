@@ -8,6 +8,9 @@ const { REQUIRED_MIGRATIONS, REQUIRED_TABLES, buildLaunchChecks } = require("../
 function makeEnv(overrides = {}) {
   return {
     VERIFYFLOW_ADMIN_EMAILS: "owner@example.com",
+    WEBSITE_BUILDER_AI_API_KEY: "builder-secret-present",
+    WEBSITE_BUILDER_AI_BASE_URL: "https://generativelanguage.googleapis.com/v1beta/openai",
+    WEBSITE_BUILDER_AI_MODEL: "gemini-3.1-flash-lite",
     SQUAD_SECRET_KEY: "squad-secret-present",
     SQUAD_API_BASE_URL: "https://sandbox-api-d.squadco.com",
     SQUAD_WEBHOOK_URL: "https://verifyflow.us.ci/api/payments/squad-webhook",
@@ -47,6 +50,13 @@ assert.match(get(squadUsdFlagOff, "usd_checkout").message, /USD.*every billing c
 
 assert.equal(complete.some(item => item.required && item.status === "needs_action"), true);
 assert.equal(get(complete, "database").status, "ready");
+assert.equal(get(complete, "website_builder_ai").status, "review");
+const missingWebsiteBuilderAi = buildLaunchChecks(makeEnv({
+  WEBSITE_BUILDER_AI_API_KEY: undefined,
+  WEBSITE_BUILDER_AI_BASE_URL: "http://example.com",
+  WEBSITE_BUILDER_AI_MODEL: undefined
+}), readyDatabase());
+assert.equal(get(missingWebsiteBuilderAi, "website_builder_ai").status, "needs_action");
 assert.equal(get(complete, "squad_credentials").status, "review");
 assert.equal(get(complete, "squad_api_endpoint").status, "review");
 const keyOnlySquad = buildLaunchChecks(makeEnv({ SQUAD_API_BASE_URL: undefined }), readyDatabase());
@@ -68,6 +78,19 @@ assert.ok(REQUIRED_MIGRATIONS.includes("026_manual_hosting_ssl_checkout"));
 assert.ok(REQUIRED_MIGRATIONS.includes("025_business_email"));
 assert.ok(REQUIRED_MIGRATIONS.includes("031_prelaunch_index_maintenance"));
 assert.ok(REQUIRED_MIGRATIONS.includes("034_revoke_public_internal_data_grants"));
+assert.ok(REQUIRED_MIGRATIONS.includes("035_website_builder"));
+assert.ok(REQUIRED_TABLES.includes("vf_website_builder_projects"));
+assert.ok(REQUIRED_TABLES.includes("vf_website_builder_credit_accounts"));
+assert.ok(REQUIRED_TABLES.includes("vf_website_builder_subscriptions"));
+assert.ok(REQUIRED_TABLES.includes("vf_website_builder_usage"));
+const missingBuilderSchema = buildLaunchChecks(makeEnv(), {
+  connected: true,
+  migrations: REQUIRED_MIGRATIONS.filter(item => item !== "035_website_builder"),
+  tables: REQUIRED_TABLES.filter(item => item !== "vf_website_builder_usage")
+});
+assert.equal(get(missingBuilderSchema, "schema").status, "needs_action");
+assert.match(get(missingBuilderSchema, "schema").message, /035_website_builder/);
+assert.match(get(missingBuilderSchema, "schema").message, /vf_website_builder_usage/);
 assert.ok(REQUIRED_TABLES.includes("vf_business_email_subscriptions"));
 assert.ok(REQUIRED_TABLES.includes("vf_business_email_mailboxes"));
 assert.equal(get(complete, "namesilo_api").status, "review");
@@ -169,6 +192,7 @@ assert.equal(noSecretsReturned.includes("proxy-secret-present"), false);
 assert.equal(noSecretsReturned.includes("proxy-webhook-secret-present"), false);
 assert.equal(noSecretsReturned.includes("namesilo-key-present"), false);
 assert.equal(noSecretsReturned.includes("squad-secret-present"), false);
+assert.equal(noSecretsReturned.includes("builder-secret-present"), false);
 assert.equal(noSecretsReturned.includes("nowpayments-key-present"), false);
 assert.equal(noSecretsReturned.includes("nowpayments-ipn-secret-present"), false);
 assert.equal(noSecretsReturned.includes("telegram-bot-token-present"), false);
@@ -176,6 +200,17 @@ assert.equal(noSecretsReturned.includes("telegram-chat-id-present"), false);
 assert.equal(configuredNoSecretsReturned.includes("cloudzy-token-present"), false);
 assert.equal(JSON.stringify(configuredOperations).includes("fivesim-key-present"), false);
 const readinessSource = fs.readFileSync(path.join(__dirname, "../api-handlers/admin/readiness.js"), "utf8");
+const websiteBuilderHandler = fs.readFileSync(path.join(__dirname, "../api-handlers/website-builder.js"), "utf8");
+const snapshotStart = websiteBuilderHandler.indexOf("async function snapshot(userId) {");
+const snapshotEnd = websiteBuilderHandler.indexOf("\nfunction aiConfig()", snapshotStart);
+assert.ok(snapshotStart >= 0 && snapshotEnd > snapshotStart, "Website Builder snapshot handler must remain present.");
+const snapshotSource = websiteBuilderHandler.slice(snapshotStart, snapshotEnd);
+assert.doesNotMatch(snapshotSource, /Promise\.all\(/,
+  "A single checked-out PostgreSQL client must not receive concurrent snapshot queries.");
+assert.match(snapshotSource, /const credits = await db\.query/);
+assert.match(snapshotSource, /const subs = await db\.query/);
+assert.match(snapshotSource, /const projects = await db\.query/);
+assert.match(snapshotSource, /const usage = await db\.query/);
 assert.match(readinessSource, /getDatabaseUrl\(\)/,
   "Admin readiness must use the same database URL resolver as the API pool.");
 assert.equal(
