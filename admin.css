@@ -44,6 +44,7 @@
 .admin-table-wrap .muted,.muted{color:#607589!important}
 .status{display:inline-flex!important;align-items:center!important;padding:5px 9px!important;border:1px solid #d9e2e8!important;border-radius:999px!important;background:#eef3f6!important;color:#344e62!important;font-size:11px!important;font-weight:850!important;text-transform:capitalize!important;white-space:nowrap!important}
 .status.paid,.status.completed{background:#e6f5ed!important;border-color:#c5e8d4!important;color:#17643c!important}
+.status.warning{background:#fff6e5!important;border-color:#f0dfb7!important;color:#825a18!important}
 .status.failed,.status.refunded{background:#fff0ed!important;border-color:#f3d0c8!important;color:#9c3e30!important}
 .empty{padding:25px!important;text-align:center!important;color:#63788a!important;font-size:14px!important;line-height:1.6!important}
 .admin-foot{margin-top:15px!important;font-size:13px!important}

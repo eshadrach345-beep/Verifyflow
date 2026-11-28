@@ -25,10 +25,11 @@
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || "Supplier report unavailable.");
       host.innerHTML = data.providers.map(provider => {
-        const status = provider.connected ? "Connected" : "Not connected";
+        const status = provider.statusLabel || (provider.connected ? "Connected" : "Not connected");
+        const statusClass = provider.statusClass === "warning" ? "warning" : provider.connected ? "completed" : "failed";
         const services = Number(provider.eligibleCount || 0);
         const checked = data.updatedAt ? new Date(data.updatedAt).toLocaleString() : "Not checked";
-        return '<article class="admin-card supplier-card"><div class="supplier-card-head"><strong>' + esc(provider.label) + '</strong><span class="status ' + (provider.connected ? 'completed' : 'failed') + '">' + esc(status) + '</span></div>' +
+        return '<article class="admin-card supplier-card"><div class="supplier-card-head"><strong>' + esc(provider.label) + '</strong><span class="status ' + statusClass + '">' + esc(status) + '</span></div>' +
           '<div class="supplier-balance-label">Available supplier balance</div><div class="big">' + esc(walletLabel(provider)) + '</div>' +
           (provider.reserved == null ? '' : '<small>Reserved funds: <b>' + esc(Number(provider.reserved).toLocaleString("en-US", { maximumFractionDigits: 6 })) + ' ' + esc(provider.currency || '') + '</b></small>') +
           '<small>' + esc(provider.catalogueLabel || "Catalogue entries") + ': <b>' + esc(provider.totalServices ?? services) + '</b></small>' +
