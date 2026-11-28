@@ -115,6 +115,7 @@
     const allowed = ["hero", "features", "services", "about", "process", "stats", "testimonial", "contact", "cta", "faq", "gallery", "team", "pricing", "logos", "portfolio", "products", "newsletter", "banner", "locations", "menu", "timeline"];
     const type = allowed.indexOf(section.type) >= 0 ? section.type : "features";
     const block = el("section", "vf-site-section type-" + type + (section.layout ? " layout-" + section.layout : "") + (section.background ? " bg-" + section.background : ""));
+    block.id = ["about","services","contact","products","gallery","faq"].includes(type) ? type : String(section.id || "");
     const inner = el("div", "vf-site-container");
     if (type === "hero") {
       const copy = el("div", "vf-site-hero-copy");

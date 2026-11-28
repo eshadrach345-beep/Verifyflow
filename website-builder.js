@@ -187,6 +187,7 @@
     $("wb-remove-page").disabled = !p || p.siteData.pages.length <= 1;
     $("wb-add-section").disabled = !p;
     $("wb-primary-color").disabled = !p; $("wb-accent-color").disabled = !p;
+    if ($("wb-font-family")) $("wb-font-family").disabled = !p;
     $("wb-editor-title").textContent = p ? p.name : "No website selected";
     $("wb-save-state").textContent = p ? (p.publishedAt ? "Published website · unsaved changes are private" : "Saved draft") : "Create a project to begin";
     if (p) {
