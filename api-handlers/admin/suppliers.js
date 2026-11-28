@@ -69,17 +69,32 @@ async function readFiveSim() {
   }
   try {
     // Authenticated profile + read-only live catalogue checks. No number is purchased.
-    const [profilePayload, countries] = await Promise.all([
+    // Keep catalogue reachability separate from the authenticated account
+    // profile check. Public catalogue endpoints can be healthy even when the
+    // supplier account endpoint has a transient network problem.
+    const [profileResult, countriesResult] = await Promise.allSettled([
       fivesim.request("/user/profile"),
       fivesim.getCountries()
     ]);
+    if (countriesResult.status === "rejected") throw countriesResult.reason;
+    const countries = countriesResult.value;
+    const market = countries.find(country => country.code === "ng") || countries[0] || null;
+    const offers = market ? await fivesim.getOtpOffers(market.providerCountry) : [];
+    if (profileResult.status === "rejected") {
+      const code = String(profileResult.reason?.code || "FIVESIM_PROFILE_CHECK_FAILED").slice(0, 80);
+      return {
+        provider: "fivesim", label: "FiveSIM", connected: false, supportsFundingSettings: false,
+        message: "FiveSIM catalogue is reachable (" + offers.length + " live offers), but authenticated account verification failed (" + code + ").",
+        balance: null, currency: "USD", eligibleCount: offers.length, totalServices: offers.length,
+        catalogueLabel: market?.code === "ng" ? "Nigeria OTP offers" : "OTP offers"
+      };
+    }
+    const profilePayload = profileResult.value;
     const profileData = profilePayload?.data && typeof profilePayload.data === "object"
       ? profilePayload.data : profilePayload;
     const profile = profileData?.user && typeof profileData.user === "object"
       ? profileData.user : profileData;
     const balanceValue = Number(profile?.balance);
-    const market = countries.find(country => country.code === "ng") || countries[0] || null;
-    const offers = market ? await fivesim.getOtpOffers(market.providerCountry) : [];
     const balanceAvailable = Number.isFinite(balanceValue);
     return {
       provider: "fivesim", label: "FiveSIM", connected: true, supportsFundingSettings: false,
