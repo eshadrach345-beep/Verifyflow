@@ -99,12 +99,25 @@ async function snapshot(userId) {
     await ensureCredits(db, userId);
     await recoverStaleUsage(db, userId);
     await expirePlan(db, userId);
-    const [credits, subs, projects, usage] = await Promise.all([
-      db.query("SELECT free_credits_remaining,paid_credits_remaining,paid_credits_expires_at FROM vf_website_builder_credit_accounts WHERE user_id=$1", [userId]),
-      db.query("SELECT plan_code,status,starts_at,ends_at,auto_renew,price_minor FROM vf_website_builder_subscriptions WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1", [userId]),
-      db.query("SELECT id,name,business_name,business_type,business_description,design_style,publish_slug,published_at,created_at,updated_at,site_data FROM vf_website_builder_projects WHERE user_id=$1 ORDER BY updated_at DESC LIMIT 30", [userId]),
-      db.query("SELECT action,credits_used,status,created_at FROM vf_website_builder_usage WHERE user_id=$1 ORDER BY created_at DESC LIMIT 12", [userId])
-    ]);
+    // node-postgres Client connections execute one query at a time. Keep these
+    // reads sequential on the transaction's checked-out client; Promise.all on
+    // one client queues queries and triggers pg deprecation warnings.
+    const credits = await db.query(
+      "SELECT free_credits_remaining,paid_credits_remaining,paid_credits_expires_at FROM vf_website_builder_credit_accounts WHERE user_id=$1",
+      [userId]
+    );
+    const subs = await db.query(
+      "SELECT plan_code,status,starts_at,ends_at,auto_renew,price_minor FROM vf_website_builder_subscriptions WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1",
+      [userId]
+    );
+    const projects = await db.query(
+      "SELECT id,name,business_name,business_type,business_description,design_style,publish_slug,published_at,created_at,updated_at,site_data FROM vf_website_builder_projects WHERE user_id=$1 ORDER BY updated_at DESC LIMIT 30",
+      [userId]
+    );
+    const usage = await db.query(
+      "SELECT action,credits_used,status,created_at FROM vf_website_builder_usage WHERE user_id=$1 ORDER BY created_at DESC LIMIT 12",
+      [userId]
+    );
     await db.query("COMMIT");
     const c = credits.rows[0] || { free_credits_remaining: FREE_CREDITS, paid_credits_remaining: 0 };
     const sub = subs.rows[0] || null;
