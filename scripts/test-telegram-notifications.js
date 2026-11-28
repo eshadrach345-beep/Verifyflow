@@ -18,6 +18,8 @@ assert.match(telegram, /SUPPLIER RESULT UNKNOWN/);
 assert.match(telegram, /held for reconciliation/);
 assert.match(fulfilment, /notifySupplierOrder\(orderId, uncertain \? "unknown" : "failed"/);
 assert.match(telegram, /readLiveSupplierBalance/);
+assert.match(telegram, /fivesim.getProfile/);
+assert.match(telegram, /add funds to .* then retry this pending order/);
 assert.match(telegram, /Live supplier balance at alert time/);
 assert.match(telegram, /Not available — a verified Cloudzy account-balance endpoint is not configured/);
 assert.match(squad, /notifyWalletDeposit\(topup, "Squad"\)/);
