@@ -51,6 +51,10 @@ async function main() {
   assert.equal(smmAdmin.status, 401);
   assert.equal(smmAdmin.body.ok, false);
 
+  const suppliers = await request("admin/suppliers");
+  assert.equal(suppliers.status, 401);
+  assert.equal(suppliers.body.ok, false, "supplier diagnostics must remain admin-only");
+
   const support = await request("support/chat");
   assert.equal(support.status, 200);
   assert.equal(support.body.ok, true);

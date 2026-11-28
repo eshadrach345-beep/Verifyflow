@@ -11,6 +11,7 @@
   const amount = document.getElementById("wallet-fund-amount");
   const paymentMethod = document.getElementById("wallet-fund-method");
   const country = document.getElementById("wallet-fund-country");
+  const countryField = document.getElementById("wallet-fund-country-field");
   if (country) {
     const countryCodes = "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(" ");
     const labels = new Intl.DisplayNames(["en"], { type: "region" });
@@ -70,17 +71,33 @@
     }
   }
 
+  function updateFundingRequirements() {
+    const provider = paymentMethod?.value || "squad";
+    const minimum = provider === "squad" ? 10 : 5;
+    if (amount) amount.min = String(minimum);
+    const hint = amount?.closest(".profile-field")?.querySelector("small");
+    if (hint) hint.textContent = "Minimum $" + minimum + " with " +
+      (provider === "squad" ? "Squad" : "Crypto") + " · Maximum $1,000 per deposit";
+    if (countryField) countryField.hidden = provider !== "squad";
+    if (country) country.required = provider === "squad";
+    if (submit && !submit.disabled) submit.textContent =
+      provider === "nowpayments" ? "Fund wallet with Crypto ↗" : "Fund wallet with Squad ↗";
+  }
+
   form?.addEventListener("submit", async event => {
     event.preventDefault();
     fundMessage.textContent = "";
+    updateFundingRequirements();
     if (!form.reportValidity()) return;
     const usd = Number(amount.value);
-    if (!Number.isFinite(usd) || usd < 5 || usd > 1000) {
-      fundMessage.textContent = "Enter an amount between $5 and $1,000.";
+    const provider = paymentMethod?.value || "squad";
+    const minimum = provider === "squad" ? 10 : 5;
+    if (!Number.isFinite(usd) || usd < minimum || usd > 1000) {
+      fundMessage.textContent = "Enter an amount between $" + minimum + " and $1,000 for " +
+        (provider === "squad" ? "Squad" : "Crypto") + ".";
       return;
     }
     submit.disabled = true;
-    const provider = paymentMethod?.value || "squad";
     const countryCode = country?.value || "";
     if (provider === "squad" && !/^[A-Z]{2}$/.test(countryCode)) {
       fundMessage.textContent = "Select the country you are paying from before continuing.";
@@ -113,9 +130,8 @@
     }
   });
 
-  paymentMethod?.addEventListener("change", () => {
-    if (submit && !submit.disabled) submit.textContent = paymentMethod.value === "nowpayments" ? "Fund wallet with Crypto ↗" : "Fund wallet with Squad ↗";
-  });
+  paymentMethod?.addEventListener("change", updateFundingRequirements);
+  updateFundingRequirements();
 
   document.getElementById("wallet-refresh")?.addEventListener("click", load);
   window.VerifyFlowWallet = { load };

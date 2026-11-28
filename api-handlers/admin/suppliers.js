@@ -3,6 +3,8 @@
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
 const { readProvider } = require("../../lib/smm-catalog");
 const proxycheap = require("../../lib/proxycheap");
+const fivesim = require("../../lib/fivesim");
+const namesilo = require("../../lib/namesilo");
 const SUPPLIERS = new Set(["justanotherpanel"]);
 
 function adminEmails() {
@@ -58,6 +60,75 @@ async function readProxyCheap() {
     message, balance: balanceAvailable ? balance : null, currency: "USD",
     eligibleCount: rows.length, totalServices: rows.length, catalogueLabel: "Proxy services" };
 }
+
+async function readFiveSim() {
+  if (!process.env.FIVESIM_API_KEY) {
+    return { provider: "fivesim", label: "FiveSIM", connected: false, supportsFundingSettings: false,
+      message: "FiveSIM API credentials are not configured.", balance: null, currency: "USD",
+      eligibleCount: 0, totalServices: null, catalogueLabel: "OTP offers" };
+  }
+  try {
+    // Authenticated profile + read-only live catalogue checks. No number is purchased.
+    const [profilePayload, countries] = await Promise.all([
+      fivesim.request("/user/profile"),
+      fivesim.getCountries()
+    ]);
+    const profileData = profilePayload?.data && typeof profilePayload.data === "object"
+      ? profilePayload.data : profilePayload;
+    const profile = profileData?.user && typeof profileData.user === "object"
+      ? profileData.user : profileData;
+    const balanceValue = Number(profile?.balance);
+    const market = countries.find(country => country.code === "ng") || countries[0] || null;
+    const offers = market ? await fivesim.getOtpOffers(market.providerCountry) : [];
+    const balanceAvailable = Number.isFinite(balanceValue);
+    return {
+      provider: "fivesim", label: "FiveSIM", connected: true, supportsFundingSettings: false,
+      message: balanceAvailable
+        ? "FiveSIM authentication, account balance and live OTP catalogue verified."
+        : "FiveSIM authentication and live OTP catalogue verified; no numeric balance was returned.",
+      balance: balanceAvailable ? balanceValue : null, currency: "USD",
+      eligibleCount: offers.length, totalServices: offers.length,
+      catalogueLabel: market?.code === "ng" ? "Nigeria OTP offers" : "OTP offers"
+    };
+  } catch (error) {
+    const code = String(error?.code || "FIVESIM_CONNECTION_FAILED").slice(0, 80);
+    return {
+      provider: "fivesim", label: "FiveSIM", connected: false, supportsFundingSettings: false,
+      message: "FiveSIM connection check failed (" + code + ").",
+      balance: null, currency: "USD", eligibleCount: 0, totalServices: null, catalogueLabel: "OTP offers"
+    };
+  }
+}
+
+async function readNameSilo() {
+  if (!namesilo.configured()) {
+    return { provider: "namesilo", label: "NameSilo", connected: false, supportsFundingSettings: false,
+      message: "The domain registrar connection is not configured.", balance: null, currency: "USD",
+      eligibleCount: 0, totalServices: null, catalogueLabel: "Domain extensions" };
+  }
+  try {
+    const prices = await namesilo.getPrices();
+    const cacheInfo = namesilo.getPriceCacheInfo();
+    const registrationCount = prices.filter(item => Number(item.registrationUsd) > 0).length;
+    return {
+      provider: "namesilo", label: "NameSilo", connected: Array.isArray(prices) && prices.length > 0,
+      supportsFundingSettings: false,
+      message: cacheInfo.stale
+        ? "Domain pricing loaded from the last verified cache; refresh the live registrar connection."
+        : "Domain registrar authentication and pricing catalogue verified.",
+      balance: null, currency: "USD", eligibleCount: registrationCount,
+      totalServices: prices.length, catalogueLabel: "Domain extensions"
+    };
+  } catch (error) {
+    const code = String(error?.code || "NAMESILO_CONNECTION_FAILED").slice(0, 80);
+    return {
+      provider: "namesilo", label: "NameSilo", connected: false, supportsFundingSettings: false,
+      message: "Domain registrar connection check failed (" + code + ").",
+      balance: null, currency: "USD", eligibleCount: 0, totalServices: null, catalogueLabel: "Domain extensions"
+    };
+  }
+}
+
 module.exports = async function handler(req, res) {
   if (req.method !== "GET" && req.method !== "POST") {
     res.setHeader("Allow", "GET, POST");
@@ -83,20 +154,27 @@ module.exports = async function handler(req, res) {
       );
       return sendJson(res, 200, { ok: true, provider, minimumDepositMinor: minor });
     }
-    const [jap, proxycheapProvider, settings] = await Promise.all([
+    const [jap, proxycheapProvider, fivesimProvider, namesiloProvider, settings] = await Promise.all([
       readProvider("justanotherpanel"),
       readProxyCheap(),
+      readFiveSim(),
+      readNameSilo(),
       pool.query(
         "SELECT provider, minimum_deposit_minor FROM vf_supplier_funding_settings WHERE provider = ANY($1::text[])",
         [["justanotherpanel"]]
       )
     ]);
-    const providers = [{
-      provider: "justanotherpanel", label: "JustAnotherPanel", connected: jap.connected, supportsFundingSettings: true,
-      message: jap.message, balance: jap.balance, currency: jap.currency,
-      eligibleCount: jap.eligibleCount, totalServices: jap.totalServices,
-      catalogueLabel: "SMM services"
-    }, proxycheapProvider];
+    const providers = [
+      fivesimProvider,
+      namesiloProvider,
+      {
+        provider: "justanotherpanel", label: "JustAnotherPanel", connected: jap.connected, supportsFundingSettings: true,
+        message: jap.message, balance: jap.balance, currency: jap.currency,
+        eligibleCount: jap.eligibleCount, totalServices: jap.totalServices,
+        catalogueLabel: "SMM services"
+      },
+      proxycheapProvider
+    ];
     const minimumDeposits = Object.fromEntries(settings.rows.map(row => [
       row.provider, row.minimum_deposit_minor == null ? null : Number(row.minimum_deposit_minor)
     ]));

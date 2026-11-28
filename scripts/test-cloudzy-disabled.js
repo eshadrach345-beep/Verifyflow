@@ -21,7 +21,8 @@ const vercel = JSON.parse(read("vercel.json"));
 for (const source of [catalog, quote, app, orders, fulfilment, renewal, cron, lifecycle]) {
   assert.ok(source.includes("VERIFYFLOW_CLOUDZY_ENABLED"), "Every Cloudzy entry point must require explicit opt-in");
 }
-assert.ok(catalog.includes("items:[]"), "Disabled Cloudzy catalogue must not expose RDP plans");
+assert.match(catalog,/items\s*:\s*\[\]/,"Disabled Cloudzy catalogue must not expose RDP plans");
+assert.doesNotMatch(catalog,/getCloudzyCatalog|CLOUDZY_TOKEN/,"Disabled Cloudzy catalogue must not contact or depend on the retired supplier");
 assert.ok(orders.includes("Cloud server and RDP services are not currently offered"), "Direct RDP checkout must be rejected");
 assert.ok(fulfilment.includes("env.VERIFYFLOW_CLOUDZY_ENABLED === \"true\""), "Cloudzy fulfilment must remain disabled without explicit opt-in");
 assert.ok(renewal.includes("VERIFYFLOW_CLOUDZY_ENABLED"), "Customer renewal controls must be disabled");
