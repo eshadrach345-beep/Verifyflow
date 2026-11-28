@@ -25,6 +25,8 @@ assert.match(telegram, /Not available — a verified Cloudzy account-balance end
 assert.match(squad, /notifyWalletDeposit\(topup, "Squad"\)/);
 assert.match(crypto, /notifyWalletDeposit\(topup, "Crypto \(NOWPayments\)"\)/);
 assert.match(fulfilment, /notifySupplierOrder\(orderId, "funding_required"/);
+assert.match(fulfilment, /balanceUnverified: code === "SUPPLIER_BALANCE_UNVERIFIED"/);
+assert.match(telegram, /No supplier purchase was attempted/);
 assert.match(fulfilment, /notifySupplierOrder\(orderId, state === "completed" \? "completed" : "processing"\)/);
 assert.match(fulfilment, /supplier_funding_required/);
 assert.match(fulfilment, /sms_otp/);
