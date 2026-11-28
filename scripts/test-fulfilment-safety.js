@@ -19,6 +19,10 @@ assert.equal(isFiveSimUncertainError({code:"FIVESIM_NETWORK_ERROR_ENOTFOUND"}),t
 assert.equal(isFiveSimUncertainError({code:"FIVESIM_NETWORK_ERROR_TLS"}),true);
 assert.equal(isFiveSimUncertainError({code:"FIVESIM_HTTP_401",status:401}),false);
 assert.equal(isFiveSimUncertainError({code:"FIVESIM_HTTP_503",status:503}),true);
+const fulfilmentSource=require("node:fs").readFileSync(require.resolve("../lib/fulfilment"),"utf8");
+assert.match(fulfilmentSource,/SUPPLIER_INSUFFICIENT_BALANCE/);
+assert.match(fulfilmentSource,/SUPPLIER_BALANCE_UNVERIFIED/);
+assert.match(fulfilmentSource,/supplierInput\.supplierRate\s*\*\s*quantity\s*\/\s*1000/);
 const approved={
  SQUAD_ENVIRONMENT:"LIVE",VERIFYFLOW_LIVE_ORDERS_ENABLED:"true",
  FIVESIM_API_KEY:"fivesim-key",FIVESIM_FULFILMENT_ENABLED:"true",FIVESIM_AUTOBUY_CONFIRMED:"true",
