@@ -1,6 +1,12 @@
 "use strict";
 const assert=require("node:assert/strict");
-const {fulfilmentEnabledForOrder,enqueuePaidOrder}=require("../lib/fulfilment");
+const {fulfilmentEnabledForOrder,enqueuePaidOrder,isFiveSimUncertainError}=require("../lib/fulfilment");
+assert.equal(isFiveSimUncertainError({code:"FIVESIM_TIMEOUT"}),true);
+assert.equal(isFiveSimUncertainError({code:"FIVESIM_NETWORK_ERROR"}),true);
+assert.equal(isFiveSimUncertainError({code:"FIVESIM_NETWORK_ERROR_ENOTFOUND"}),true);
+assert.equal(isFiveSimUncertainError({code:"FIVESIM_NETWORK_ERROR_TLS"}),true);
+assert.equal(isFiveSimUncertainError({code:"FIVESIM_HTTP_401",status:401}),false);
+assert.equal(isFiveSimUncertainError({code:"FIVESIM_HTTP_503",status:503}),true);
 const approved={
  SQUAD_ENVIRONMENT:"LIVE",VERIFYFLOW_LIVE_ORDERS_ENABLED:"true",
  FIVESIM_API_KEY:"fivesim-key",FIVESIM_FULFILMENT_ENABLED:"true",FIVESIM_AUTOBUY_CONFIRMED:"true",
