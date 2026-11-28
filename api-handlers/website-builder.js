@@ -64,14 +64,21 @@ async function verifyAiProvider(config) {
   }
   let ready = false;
   try {
-    const response = await fetch(config.base + "/models/" + encodeURIComponent(config.model), {
-      method: "GET",
-      headers: { Authorization: "Bearer " + config.key, Accept: "application/json" },
-      signal: AbortSignal.timeout(5000)
+    // Verify the same OpenAI-compatible chat endpoint used for real builds.
+    // Gemini's model metadata route is not a reliable test of chat-completion access.
+    const response = await fetch(config.endpoint, {
+      method: "POST",
+      headers: { Authorization: "Bearer " + config.key, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: config.model,
+        messages: [{ role: "user", content: "Reply OK." }],
+        max_tokens: 1
+      }),
+      signal: AbortSignal.timeout(12000)
     });
     if (response.ok) {
-      const model = await response.json();
-      ready = model?.id === config.model;
+      const result = await response.json();
+      ready = Boolean(result?.choices?.[0]?.message);
     }
   } catch {}
   aiProbeCache = {

@@ -138,26 +138,3 @@
 @media(max-width:520px){.wb-shell{padding:25px 13px 50px}.wb-account-strip,.wb-plan-grid,.wb-form-grid{grid-template-columns:1fr}.wb-credit-rules,.wb-form-grid .wb-wide{grid-column:auto}.wb-toolbar-actions{width:100%}.wb-toolbar-actions .wb-button{flex:1}.wb-editor-toolbar{align-items:flex-start;flex-direction:column}.wb-preview-nav{align-items:flex-start;flex-direction:column}.wb-preview-items{grid-template-columns:1fr}.wb-footer{flex-direction:column}}
 
 .wb-ai-privacy-note{margin:12px 0 0;color:#9ba9bb;font-size:11px;line-height:1.55}.wb-ai-privacy-note a{color:#c7e89a;text-decoration:underline;text-underline-offset:2px}
-
-/* AI website layouts with real photos and distinct section treatments */
-.wb-preview-container{max-width:900px;margin:auto}
-.wb-preview-section.type-hero{background:radial-gradient(circle at 82% 25%,color-mix(in srgb,var(--site-accent) 24%,transparent),transparent 34%),linear-gradient(125deg,var(--site-primary),#263d56);color:#fff;padding-top:52px;padding-bottom:52px}
-.wb-preview-section.type-hero .wb-preview-container{display:grid;grid-template-columns:1fr .85fr;align-items:center;gap:24px}
-.wb-preview-hero-copy h1{font-size:clamp(27px,4vw,48px);max-width:560px}
-.wb-preview-hero-image{height:300px;border-radius:18px;overflow:hidden;box-shadow:0 22px 50px #0004}
-.wb-preview-hero-image img,.wb-preview-items article img{width:100%;height:100%;display:block;object-fit:cover}
-.wb-preview-section.type-services,.wb-preview-section.type-features{background:#f7f8fa}
-.wb-preview-section.type-about .wb-preview-container{display:grid;grid-template-columns:.8fr 1.2fr;gap:24px;align-items:center}
-.wb-preview-section.type-cta{background:var(--site-primary);color:#fff}
-.wb-preview-section.type-gallery{background:#f3f5f7}
-.wb-preview-items{grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
-.wb-preview-items article{overflow:hidden;background:#fff;border:1px solid #e5eaf0;border-radius:12px;padding:0;box-shadow:0 8px 24px #1c2d4710}
-.wb-preview-items article img{height:145px}
-.wb-preview-items article strong,.wb-preview-items article span{display:block;padding:12px 14px 0}
-.wb-preview-items article span{padding-top:6px;padding-bottom:14px}
-.wb-preview-faq{display:grid;gap:8px;margin-top:18px}
-.wb-preview-faq details{padding:13px 15px;border:1px solid #e1e7ef;border-radius:9px;background:#fff}
-.wb-preview-faq summary{font-size:11px;font-weight:800;cursor:pointer}
-.wb-preview-section.type-contact{background:#f7f8fa}
-@media(max-width:700px){.wb-preview-section.type-hero .wb-preview-container,.wb-preview-section.type-about .wb-preview-container{grid-template-columns:1fr}.wb-preview-hero-image{height:190px}.wb-preview-items{grid-template-columns:1fr 1fr}}
-@media(max-width:520px){.wb-preview-items{grid-template-columns:1fr}.wb-preview-section.type-hero{padding-top:35px;padding-bottom:35px}}
