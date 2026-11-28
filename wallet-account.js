@@ -73,7 +73,7 @@
 
   function updateFundingRequirements() {
     const provider = paymentMethod?.value || "squad";
-    const minimum = provider === "squad" ? 10 : 5;
+    const minimum = 5;
     if (amount) amount.min = String(minimum);
     const hint = amount?.closest(".profile-field")?.querySelector("small");
     if (hint) hint.textContent = "Minimum $" + minimum + " with " +
