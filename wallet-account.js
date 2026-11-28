@@ -73,7 +73,7 @@
 
   function updateFundingRequirements() {
     const provider = paymentMethod?.value || "squad";
-    const minimum = provider === "squad" ? 10 : 5;
+    const minimum = 5;
     if (amount) amount.min = String(minimum);
     const hint = amount?.closest(".profile-field")?.querySelector("small");
     if (hint) hint.textContent = "Minimum $" + minimum + " with " +
@@ -91,7 +91,7 @@
     if (!form.reportValidity()) return;
     const usd = Number(amount.value);
     const provider = paymentMethod?.value || "squad";
-    const minimum = provider === "squad" ? 10 : 5;
+    const minimum = 5;
     if (!Number.isFinite(usd) || usd < minimum || usd > 1000) {
       fundMessage.textContent = "Enter an amount between $" + minimum + " and $1,000 for " +
         (provider === "squad" ? "Squad" : "Crypto") + ".";
