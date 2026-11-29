@@ -192,7 +192,6 @@ module.exports = async function handler(req, res) {
 
   let countries = [], items = [], esimItems = [], hlrItems = [], rentalItems = [], dedicatedItems = [], proxyItems = [];
   const warnings = [];
-  let fivesimAvailableBalanceCents = null;
 
   // Kick off independent supplier requests before waiting for the OTP provider.
   // Catalogue discovery must not hold the entire customer catalogue for the supplier purchase timeout.
@@ -209,15 +208,9 @@ module.exports = async function handler(req, res) {
     const selectedCountry = countries.find(row => row.code === country);
     if (selectedCountry) {
       const offers = await fivesim.getOtpOffers(selectedCountry.providerCountry);
-      if (fivesimReady()) {
-        try {
-          const profile = await fivesim.getProfile();
-          fivesimAvailableBalanceCents = profile.availableBalanceCents;
-        } catch (error) {
-          console.error("[catalog/fivesim-balance]", JSON.stringify({ code: error.code || "FIVESIM_PROFILE_ERROR", status: error.status || null }));
-          warnings.push("OTP ordering is paused because supplier funding could not be verified.");
-        }
-      }
+      // Do not hide an in-stock offer just because the supplier wallet is low.
+      // Paid customer orders are preflighted before supplier purchase and held
+      // in the admin funding queue until the supplier balance covers the quote.
       // Collapse equivalent supplier pools into one customer-facing service.
       // Keep the cheapest in-stock option; retain the supplier operator only
       // inside the signed product token used by the server at purchase time.
@@ -250,7 +243,7 @@ module.exports = async function handler(req, res) {
         available: availableCount > 0,
         availableCount,
         deliveryRate: Number(offer.deliveryRate) || 0,
-        orderingEnabled: fivesimReady() && fivesimAvailableBalanceCents !== null && fivesimAvailableBalanceCents >= offer.supplierPriceCents,
+        orderingEnabled: fivesimReady(),
         supportsVerificationMethods: false,
         priceCents: retailPriceCents,
         currency: "USD"
