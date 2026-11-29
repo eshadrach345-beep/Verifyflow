@@ -308,7 +308,7 @@ document.body.insertAdjacentHTML("beforeend", `
     document.getElementById("vf-checkout-price").textContent = money(total);
     exportServiceConfirmWrap.hidden = !country || isNigeria;
     if (!isNigeria && exportServiceConfirm) {
-      exportServiceConfirm.required = Boolean(country);
+      exportServiceConfirm.required = false;
       if (!country) exportServiceConfirm.checked = false;
     }
     if (isNigeria) {
