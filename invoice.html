@@ -69,7 +69,7 @@ a{color:#176a48}
     '<section class="invoice-totals"><div class="invoice-total-row"><span>Subtotal</span><b>'+esc(money(i.subtotal_minor,i.currency))+'</b></div>'+
     '<div class="invoice-total-row"><span>'+ (standard?'VAT ('+(rate*100).toFixed(1)+'%)':'VAT (0%)')+'</span><b>'+esc(money(i.vat_minor,i.currency))+'</b></div>'+
     '<div class="invoice-total-row grand"><span>Total paid</span><b>'+esc(money(i.total_minor,i.currency))+'</b></div></section>'+
-    '<p class="invoice-tax-note">'+(standard?'Standard-rated Nigerian VAT has been included in the amount paid.':'Zero-rated Nigerian VAT is recorded on the basis of the customer export-service declaration. Destination-country taxes are not assessed on this invoice.')+' This invoice was generated electronically by VerifyFlow.</p>';
+    '<p class="invoice-tax-note">'+(standard?'Standard-rated Nigerian VAT has been included in the amount paid.':'Zero-rated Nigerian VAT is recorded on the customer's declaration that the recipient is a non-resident person outside Nigeria and the service is not supplied to a Nigerian permanent establishment. Destination-country taxes are not assessed on this invoice.')+' This invoice was generated electronically by VerifyFlow.</p>';
    button.disabled=false;
   }catch(error){root.textContent=error.message||"Invoice not available.";}
  }
