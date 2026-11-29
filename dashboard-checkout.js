@@ -1139,13 +1139,8 @@ document.body.insertAdjacentHTML("beforeend", `
       return;
     }
     billingCountryInput.setCustomValidity("");
-    if (!/^nigeria$/i.test(billingCountry) && !exportServiceConfirmed) {
-      message.textContent = "Confirm that you are a non-resident person outside Nigeria and the service is supplied to you outside Nigeria, not to a Nigerian permanent establishment, before continuing with 0% Nigerian VAT.";
-      exportServiceConfirm?.focus();
-      submit.disabled = false;
-      submit.textContent = "Pay from wallet";
-      return;
-    }
+    // Nigerian VAT is not collected for this account while it is configured as not VAT-registered.
+    // The server remains authoritative and rejects VAT/configuration conflicts.
     if (selected.productType === "hlr_lookup") {
       const rawNumbers = String(document.getElementById("vf-hlr-numbers")?.value || "");
       const numbers = rawNumbers.split(/[\r\n,;]+/).map(value => value.trim()).filter(Boolean);
