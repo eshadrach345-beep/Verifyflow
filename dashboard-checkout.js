@@ -252,18 +252,20 @@ document.body.insertAdjacentHTML("beforeend", `
       <form id="vf-checkout-form">
         <div class="vf-checkout-head"><div><span class="catalog-eyebrow">SECURE CHECKOUT</span><h2 id="vf-checkout-title">Review your order</h2></div><button type="button" id="vf-checkout-close" aria-label="Close checkout">×</button></div>
         <p id="vf-checkout-product" class="vf-checkout-product"></p>
-        <label class="catalog-duration vf-billing-country" for="vf-billing-country">Billing country<select id="vf-billing-country" name="billingCountry" autocomplete="country-name" required><option value="" selected disabled>Choose your billing country</option>${billingCountryOptions}</select></label>
+        <label class="catalog-duration vf-billing-country" for="vf-billing-country">Billing / service-use country<select id="vf-billing-country" name="billingCountry" autocomplete="country-name" required><option value="" selected disabled>Choose your billing country</option>${billingCountryOptions}</select></label>
         <div class="vf-checkout-price"><span>Estimated total</span><strong id="vf-checkout-price">—</strong></div>
+        <p id="vf-checkout-tax-breakdown" class="vf-checkout-note">Choose your billing country to calculate applicable Nigerian VAT.</p>
+        <label id="vf-export-service-confirm-wrap" class="vf-checkout-note" hidden><input id="vf-export-service-confirm" type="checkbox"> I confirm that I am a non-resident person outside Nigeria and this service is supplied to me outside Nigeria, not to a Nigerian permanent establishment.</label>
         <fieldset class="vf-payment-choice">
           <legend>Payment method</legend>
           <label><input type="radio" name="vf-payment-method" value="wallet" checked> <span>Pay from my VerifyFlow wallet <small id="vf-wallet-balance" class="vf-wallet-balance">Checking wallet balance…</small></span></label>
           <a href="/account.html?panel=wallet" class="account-text-link">Add funds to your wallet ↗</a>
         </fieldset>
-        <p class="vf-checkout-note">VerifyFlow confirms the server-side price before payment. VAT and other transaction taxes are not currently calculated or collected at checkout, and displayed prices are not tax-inclusive. Live orders remain paused while tax obligations are assessed. Live supplier quotes are refreshed where required; VPS and RDP plans are manually fulfilled by VerifyFlow after payment.</p>
+        <p class="vf-checkout-note">Prices are shown before tax. Nigerian billing is subject to 7.5% VAT, added to the total. For supplies to a non-resident person outside Nigeria, Nigerian VAT is zero-rated only when the exported-service declaration above applies. Taxes or duties in the customer's country may still apply. Live supplier quotes are refreshed where required; VPS and RDP plans are manually fulfilled by VerifyFlow after payment.</p>
         <label id="vf-duration-wrap" class="catalog-duration" hidden>Rental period<select id="vf-duration-select"></select></label>
         <label id="vf-herosms-method-wrap" class="catalog-duration" hidden>Verification method<select id="vf-herosms-method-select"><option value="sms">SMS</option></select></label>
         <label id="vf-hlr-numbers-wrap" class="catalog-duration" hidden>Phone numbers for lookup<textarea id="vf-hlr-numbers" rows="4" placeholder="+2348012345678&#10;+447700900123" autocomplete="off"></textarea><small>Enter international-format numbers, one per line. Up to 100 numbers per order.</small></label>
-        <p class="vf-checkout-note">All product orders are paid from your USD VerifyFlow wallet. Add funds to your wallet before checkout. Your wallet is credited only after your deposit payment is verified. VerifyFlow does not currently calculate or collect VAT or other transaction taxes at checkout.</p>
+        <p class="vf-checkout-note">All product orders are paid from your USD VerifyFlow wallet. Wallet deposits are not taxed at deposit time; applicable tax is calculated on the product or service purchase.</p>
         <p id="vf-checkout-message" class="vf-checkout-message" role="status" aria-live="polite"></p>
         <button id="vf-checkout-submit" class="vf-buy-button" type="submit">Pay from wallet</button>
       </form>
@@ -271,6 +273,10 @@ document.body.insertAdjacentHTML("beforeend", `
   `);
   const dialog = document.getElementById("vf-checkout-dialog");
   const form = document.getElementById("vf-checkout-form");
+  const billingCountryInput = document.getElementById("vf-billing-country");
+  const exportServiceConfirm = document.getElementById("vf-export-service-confirm");
+  const exportServiceConfirmWrap = document.getElementById("vf-export-service-confirm-wrap");
+  const taxBreakdown = document.getElementById("vf-checkout-tax-breakdown");
   const message = document.getElementById("vf-checkout-message");
   const submit = document.getElementById("vf-checkout-submit");
   const walletBalanceLabel = document.getElementById("vf-wallet-balance");
@@ -289,15 +295,36 @@ document.body.insertAdjacentHTML("beforeend", `
       walletBalanceLabel.textContent = "Available: " + money(walletBalanceMinor);
     } catch {
       walletBalanceMinor = null;
-      walletBalanceLabel.textContent = "Wallet balance could not be loaded. Other payment methods are available.";
+      walletBalanceLabel.textContent = "Wallet balance could not be loaded. Refresh your account or reopen the wallet before checkout.";
     }
   }
 
   function renderEstimate(subtotal) {
-    const total = Number(subtotal);
+    const base = Number(subtotal);
+    const country = String(billingCountryInput?.value || "").trim();
+    const isNigeria = /^nigeria$/i.test(country);
+    const vat = isNigeria ? Math.round(base * 750 / 10000) : 0;
+    const total = base + vat;
     document.getElementById("vf-checkout-price").textContent = money(total);
-    return { vat: 0, total };
+    exportServiceConfirmWrap.hidden = !country || isNigeria;
+    if (!isNigeria && exportServiceConfirm) {
+      exportServiceConfirm.required = false;
+      if (!country) exportServiceConfirm.checked = false;
+    }
+    if (isNigeria) {
+      taxBreakdown.textContent = "Subtotal " + money(base) + " · Nigeria VAT (7.5%) " + money(vat) + " · Total " + money(total);
+    } else if (country) {
+      taxBreakdown.textContent = "Nigerian VAT is 0% only for a qualifying supply to a non-resident person outside Nigeria after you confirm the declaration. Destination-country taxes may still apply.";
+    } else {
+      taxBreakdown.textContent = "Choose your billing country to calculate applicable Nigerian VAT.";
+    }
+    return { vat, total };
   }
+
+  billingCountryInput.addEventListener("change", () => {
+    if (exportServiceConfirm) exportServiceConfirm.checked = false;
+    if (selected) renderEstimate(selected.estimate);
+  });
 
   function key() {
     if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID().replaceAll("-", "");
@@ -1102,8 +1129,8 @@ document.body.insertAdjacentHTML("beforeend", `
     submit.disabled = true;
     submit.textContent = "Preparing secure checkout…";
     message.textContent = "";
-    const billingCountryInput = document.getElementById("vf-billing-country");
     const billingCountry = String(billingCountryInput?.value || "").trim();
+    const exportServiceConfirmed = exportServiceConfirm?.checked === true;
     if (!billingCountry || !/^[\p{L}][\p{L} .’'()-]{1,78}$/u.test(billingCountry)) {
       billingCountryInput?.setCustomValidity("Enter the country for your billing address.");
       billingCountryInput?.reportValidity();
@@ -1112,6 +1139,13 @@ document.body.insertAdjacentHTML("beforeend", `
       return;
     }
     billingCountryInput.setCustomValidity("");
+    if (!/^nigeria$/i.test(billingCountry) && !exportServiceConfirmed) {
+      message.textContent = "Confirm that you are a non-resident person outside Nigeria and the service is supplied to you outside Nigeria, not to a Nigerian permanent establishment, before continuing with 0% Nigerian VAT.";
+      exportServiceConfirm?.focus();
+      submit.disabled = false;
+      submit.textContent = "Pay from wallet";
+      return;
+    }
     if (selected.productType === "hlr_lookup") {
       const rawNumbers = String(document.getElementById("vf-hlr-numbers")?.value || "");
       const numbers = rawNumbers.split(/[\r\n,;]+/).map(value => value.trim()).filter(Boolean);
@@ -1146,6 +1180,7 @@ document.body.insertAdjacentHTML("beforeend", `
       productId: selected.productId,
       paymentMethod,
       billingCountry,
+      exportServiceConfirmed,
       ...(selected.supportsVerificationMethods ? { verificationType: selected.verificationType || "sms" } : {})
     };
     if (selected.productType === "long_term_number") payload.durationDays = Number(document.getElementById("vf-duration-select").value);

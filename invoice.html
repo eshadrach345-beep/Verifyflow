@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#10281f">
+<title>Tax Invoice — VerifyFlow</title>
+<link rel="stylesheet" href="/styles.css">
+<style>
+body{background:#f3f5f6;color:#17232a;font-family:Inter,Arial,sans-serif;margin:0}
+.invoice-shell{max-width:850px;margin:32px auto;padding:0 16px 48px}
+.invoice-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.invoice-btn{border:0;border-radius:8px;background:#143b2d;color:#fff;padding:12px 18px;font-weight:700;cursor:pointer}
+.invoice-btn.secondary{background:#e7ece9;color:#18372a}
+.invoice-sheet{background:#fff;border:1px solid #dce3df;border-radius:14px;padding:36px;box-shadow:0 8px 28px rgba(15,30,22,.06)}
+.invoice-header{display:flex;justify-content:space-between;gap:24px;align-items:flex-start;border-bottom:2px solid #183b2c;padding-bottom:22px}
+.invoice-brand{font-size:26px;font-weight:850;letter-spacing:-.7px;color:#163b2d}
+.invoice-kicker{font-size:11px;letter-spacing:1.5px;font-weight:800;color:#65776d}
+.invoice-title{text-align:right}.invoice-title h1{font-size:26px;margin:4px 0}.invoice-title p{margin:4px 0;color:#65736c;font-size:13px}
+.invoice-parties{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:24px 0}
+.invoice-party small{display:block;text-transform:uppercase;letter-spacing:1px;font-weight:800;color:#66756d;margin-bottom:8px}
+.invoice-party strong{display:block;font-size:15px;margin-bottom:5px}
+.invoice-party p{white-space:pre-line;color:#5d6a63;font-size:13px;line-height:1.6;margin:4px 0}
+.invoice-table{width:100%;border-collapse:collapse;margin:12px 0 20px}
+.invoice-table th,.invoice-table td{padding:12px 10px;border-bottom:1px solid #e8eeea;text-align:left;font-size:14px}
+.invoice-table th{font-size:11px;text-transform:uppercase;letter-spacing:.6px;background:#f7faf8;color:#637169}
+.invoice-table td:last-child,.invoice-table th:last-child{text-align:right}
+.invoice-totals{width:min(100%,340px);margin-left:auto}
+.invoice-total-row{display:flex;justify-content:space-between;gap:18px;padding:8px 0;color:#536158;font-size:14px}
+.invoice-total-row.grand{border-top:2px solid #183b2c;margin-top:6px;padding-top:14px;font-weight:850;font-size:18px;color:#173b2d}
+.invoice-tax-note{margin-top:24px;padding:14px 16px;background:#f5f8f6;border-radius:8px;color:#56665d;font-size:12px;line-height:1.65}
+.invoice-status{padding:36px;text-align:center;background:#fff;border-radius:12px;border:1px solid #dce3df;color:#536158}
+a{color:#176a48}
+@media(max-width:600px){.invoice-shell{margin:16px auto}.invoice-sheet{padding:20px}.invoice-header{flex-direction:column}.invoice-title{text-align:left}.invoice-parties{grid-template-columns:1fr;gap:14px}.invoice-table th,.invoice-table td{font-size:12px;padding:9px 6px}}
+@media print{body{background:#fff}.invoice-shell{max-width:none;margin:0;padding:0}.invoice-actions{display:none}.invoice-sheet{border:0;border-radius:0;box-shadow:none;padding:0}.invoice-status{border:0}}
+</style>
+</head>
+<body>
+<main class="invoice-shell">
+<div class="invoice-actions">
+<a href="/account.html">← Back to account</a>
+<button class="invoice-btn" id="invoice-print" type="button" disabled>Print / Save PDF</button>
+</div>
+<div id="invoice-content" class="invoice-status" role="status" aria-live="polite">Loading your tax invoice…</div>
+</main>
+<script>
+(()=>{
+ const root=document.getElementById("invoice-content"),button=document.getElementById("invoice-print");
+ const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const date=value=>{const d=new Date(value);return Number.isNaN(d.getTime())?"—":d.toLocaleString("en-GB",{dateStyle:"long",timeStyle:"short"});};
+ const money=(minor,currency)=>{try{return new Intl.NumberFormat("en-US",{style:"currency",currency:currency||"USD"}).format(Number(minor||0)/100);}catch{return (currency||"USD")+" "+(Number(minor||0)/100).toFixed(2);}};
+ async function load(){
+  const orderId=new URLSearchParams(location.search).get("orderId")||"";
+  if(!/^[0-9a-f-]{36}$/i.test(orderId)){root.textContent="This invoice link is invalid.";return;}
+  try{
+   const response=await fetch("/api/account/invoice?orderId="+encodeURIComponent(orderId),{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});
+   const data=await response.json().catch(()=>({}));
+   if(response.status===401){root.innerHTML='Please sign in to view this invoice. <a href="/account.html">Open your account</a>';return;}
+   if(!response.ok||!data.ok||!data.invoice)throw new Error(data.error||"Invoice not available.");
+   const i=data.invoice,rate=Number(i.vat_rate||0);
+   const standard=i.tax_treatment==="standard_rated_ng";
+   root.className="invoice-sheet";
+   root.innerHTML=
+    '<header class="invoice-header"><div><div class="invoice-brand">VerifyFlow</div><p class="invoice-kicker">A SERVICE BY '+esc(i.supplier_name).toUpperCase()+'</p></div><div class="invoice-title"><h1>Tax invoice</h1><p><b>'+esc(i.invoice_number)+'</b></p><p>Issued '+esc(date(i.issued_at))+'</p><p>Order '+esc(i.order_number)+'</p></div></header>'+
+    '<section class="invoice-parties"><div class="invoice-party"><small>Supplier</small><strong>'+esc(i.supplier_name)+'</strong><p>'+esc(i.supplier_address)+'</p><p>Tax ID: '+esc(i.supplier_tax_id)+'</p><p>Business registration: '+esc(i.supplier_registration_number)+'</p></div>'+
+    '<div class="invoice-party"><small>Bill to</small><strong>'+esc(i.customer_name)+'</strong><p>'+esc(i.customer_email)+'</p><p>Billing country: '+esc(i.billing_country)+'</p></div></section>'+
+    '<table class="invoice-table"><thead><tr><th>Description</th><th>Tax treatment</th><th>Amount</th></tr></thead><tbody><tr><td>'+esc(i.product_name)+'</td><td>'+ (standard?'Nigeria VAT 7.5%':'Nigeria VAT 0% · Export service')+'</td><td>'+esc(money(i.subtotal_minor,i.currency))+'</td></tr></tbody></table>'+
+    '<section class="invoice-totals"><div class="invoice-total-row"><span>Subtotal</span><b>'+esc(money(i.subtotal_minor,i.currency))+'</b></div>'+
+    '<div class="invoice-total-row"><span>'+ (standard?'VAT ('+(rate*100).toFixed(1)+'%)':'VAT (0%)')+'</span><b>'+esc(money(i.vat_minor,i.currency))+'</b></div>'+
+    '<div class="invoice-total-row grand"><span>Total paid</span><b>'+esc(money(i.total_minor,i.currency))+'</b></div></section>'+
+    '<p class="invoice-tax-note">'+(standard?'Standard-rated Nigerian VAT has been included in the amount paid.':'Zero-rated Nigerian VAT is recorded on the customer's declaration that the recipient is a non-resident person outside Nigeria and the service is not supplied to a Nigerian permanent establishment. Destination-country taxes are not assessed on this invoice.')+' This invoice was generated electronically by VerifyFlow.</p>';
+   button.disabled=false;
+  }catch(error){root.textContent=error.message||"Invoice not available.";}
+ }
+ button.addEventListener("click",()=>window.print());
+ load();
+})();
+</script>
+</body>
+</html>

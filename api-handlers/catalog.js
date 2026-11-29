@@ -192,7 +192,6 @@ module.exports = async function handler(req, res) {
 
   let countries = [], items = [], esimItems = [], hlrItems = [], rentalItems = [], dedicatedItems = [], proxyItems = [];
   const warnings = [];
-  let fivesimAvailableBalanceCents = null;
 
   // Kick off independent supplier requests before waiting for the OTP provider.
   // Catalogue discovery must not hold the entire customer catalogue for the supplier purchase timeout.
@@ -209,15 +208,9 @@ module.exports = async function handler(req, res) {
     const selectedCountry = countries.find(row => row.code === country);
     if (selectedCountry) {
       const offers = await fivesim.getOtpOffers(selectedCountry.providerCountry);
-      if (fivesimReady()) {
-        try {
-          const profile = await fivesim.getProfile();
-          fivesimAvailableBalanceCents = profile.availableBalanceCents;
-        } catch (error) {
-          console.error("[catalog/fivesim-balance]", JSON.stringify({ code: error.code || "FIVESIM_PROFILE_ERROR", status: error.status || null }));
-          warnings.push("OTP ordering is paused because supplier funding could not be verified.");
-        }
-      }
+      // Do not hide an in-stock offer just because the supplier wallet is low.
+      // Paid customer orders are preflighted before supplier purchase and held
+      // in the admin funding queue until the supplier balance covers the quote.
       // Collapse equivalent supplier pools into one customer-facing service.
       // Keep the cheapest in-stock option; retain the supplier operator only
       // inside the signed product token used by the server at purchase time.
@@ -250,7 +243,7 @@ module.exports = async function handler(req, res) {
         available: availableCount > 0,
         availableCount,
         deliveryRate: Number(offer.deliveryRate) || 0,
-        orderingEnabled: fivesimReady() && fivesimAvailableBalanceCents !== null && fivesimAvailableBalanceCents >= offer.supplierPriceCents,
+        orderingEnabled: fivesimReady(),
         supportsVerificationMethods: false,
         priceCents: retailPriceCents,
         currency: "USD"
@@ -319,7 +312,7 @@ module.exports = async function handler(req, res) {
   const body = {
     ok: true, country, updatedAt: new Date().toISOString(), currency: "USD",
     countries: countries.map(({ code, name }) => ({ code, name })),
-    taxNote: "VerifyFlow is not currently calculating or collecting VAT or other transaction taxes at checkout. Displayed prices are before any applicable taxes; tax treatment may vary by the customer's location. No separate tax is added at checkout at this time.",
+    taxNote: "Prices are shown before tax. Nigeria VAT at 7.5% is added at checkout for Nigerian service-use/billing. Non-Nigerian billing is zero-rated for Nigerian VAT only where the exported-service declaration applies; destination-country taxes may still apply.",
     sections: {
       sms: { ok: true, items, message: items.length ? null : warnings.find(w => /FiveSIM/.test(w)) || "No in-stock FiveSIM OTP offers were returned for this country." },
       rentals: { ok: true, items: rentalItems, message: rentalItems.length ? "VoidMob long-term SMS number rentals are listed for the United States. Choose a 3, 7, 14 or 30 day term." : "VoidMob long-term SMS rentals are available for the United States only." },

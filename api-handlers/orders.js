@@ -15,6 +15,7 @@ module.exports = async function handler(req, res) {
               (EXISTS (SELECT 1 FROM vf_fulfilment_jobs delivery_job WHERE delivery_job.order_id = o.id AND delivery_job.status IN ('submitted','completed','unknown')) OR (o.provider='namesilo' AND o.product_type IN ('domain_transfer','domain_renewal') AND o.status='processing')) AS has_active_delivery,
               o.metadata->'fulfilment'->'customerDelivery' AS customer_delivery,
               o.metadata->'walletRefund' AS wallet_refund,
+              (SELECT i.invoice_number FROM vf_tax_invoices i WHERE i.order_id=o.id LIMIT 1) AS tax_invoice_number,
               jsonb_strip_nulls(jsonb_build_object(
                 'status', o.metadata->'fulfilment'->>'status',
                 'phone_number', COALESCE(o.metadata#>>'{fulfilment,customerDelivery,phoneNumber}', o.metadata#>>'{fulfilment,serviceData,phoneNumber}', o.metadata#>>'{fulfilment,serviceData,phone_number}', o.metadata#>>'{fulfilment,serviceData,phone}', o.metadata#>>'{fulfilment,serviceData,number}'),

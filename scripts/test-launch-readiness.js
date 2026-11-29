@@ -18,6 +18,7 @@ function makeEnv(overrides = {}) {
     NOWPAYMENTS_IPN_SECRET: "nowpayments-ipn-secret-present",
     TELEGRAM_BOT_TOKEN: "telegram-bot-token-present",
     TELEGRAM_ADMIN_CHAT_ID: "telegram-chat-id-present",
+    VERIFYFLOW_TELEGRAM_TEST_CONFIRMED: "true",
     VERIFYFLOW_LIVE_ORDERS_ENABLED: "true",
     NAMESILO_API_KEY: "namesilo-key-present",
     PROXYCHEAP_API_KEY: "proxy-key-present",
@@ -33,6 +34,12 @@ function makeEnv(overrides = {}) {
     VERIFYFLOW_BUSINESS_ADDRESS: "Business address supplied by owner",
     VERIFYFLOW_SUPPORT_EMAIL: "support@example.com",
     VERIFYFLOW_POLICIES_REVIEWED: "true",
+    VERIFYFLOW_VAT_ENABLED: "true",
+    VERIFYFLOW_VAT_REGISTERED: "true",
+    VERIFYFLOW_VAT_COUNTRY: "NG",
+    VERIFYFLOW_VAT_RATE: "0.075",
+    VERIFYFLOW_TAX_ID: "TIN-TEST-123",
+    VERIFYFLOW_BUSINESS_REGISTRATION_NUMBER: "BN-TEST-123",
     VERIFYFLOW_TAX_SETUP_CONFIRMED: "true",
     VERIFYFLOW_REFUND_PROCESS_CONFIRMED: "true",
     ...overrides
@@ -64,7 +71,9 @@ assert.equal(get(keyOnlySquad, "squad_credentials").status, "review", "a configu
 assert.equal(get(keyOnlySquad, "squad_api_endpoint").status, "needs_action");
 assert.equal(get(complete, "squad_webhook").status, "review");
 assert.equal(get(complete, "nowpayments_credentials").status, "review");
-assert.equal(get(complete, "telegram_notifications").status, "review");
+assert.equal(get(complete, "telegram_notifications").status, "ready");
+const telegramNotYetTested = buildLaunchChecks(makeEnv({ VERIFYFLOW_TELEGRAM_TEST_CONFIRMED: "false" }), readyDatabase());
+assert.equal(get(telegramNotYetTested, "telegram_notifications").status, "review");
 assert.equal(get(complete, "schema").status, "ready");
 assert.ok(REQUIRED_MIGRATIONS.includes("010_smm_categories"));
 assert.ok(REQUIRED_MIGRATIONS.includes("011_squad_payment_provider"));
@@ -79,18 +88,29 @@ assert.ok(REQUIRED_MIGRATIONS.includes("025_business_email"));
 assert.ok(REQUIRED_MIGRATIONS.includes("031_prelaunch_index_maintenance"));
 assert.ok(REQUIRED_MIGRATIONS.includes("034_revoke_public_internal_data_grants"));
 assert.ok(REQUIRED_MIGRATIONS.includes("035_website_builder"));
+assert.ok(REQUIRED_MIGRATIONS.includes("036_vat_invoices_and_builder_usage_index"));
 assert.ok(REQUIRED_TABLES.includes("vf_website_builder_projects"));
 assert.ok(REQUIRED_TABLES.includes("vf_website_builder_credit_accounts"));
 assert.ok(REQUIRED_TABLES.includes("vf_website_builder_subscriptions"));
 assert.ok(REQUIRED_TABLES.includes("vf_website_builder_usage"));
+assert.ok(REQUIRED_TABLES.includes("vf_tax_invoices"));
+assert.equal(get(complete, "tax").status, "review");
+const taxIdentifiersMissing = buildLaunchChecks(makeEnv({
+  VERIFYFLOW_TAX_ID: undefined,
+  VERIFYFLOW_BUSINESS_REGISTRATION_NUMBER: undefined
+}), readyDatabase());
+assert.equal(get(taxIdentifiersMissing, "tax").status, "needs_action");
+assert.match(get(taxIdentifiersMissing, "tax").message, /tax invoice identity details are incomplete/i);
 const missingBuilderSchema = buildLaunchChecks(makeEnv(), {
   connected: true,
-  migrations: REQUIRED_MIGRATIONS.filter(item => item !== "035_website_builder"),
-  tables: REQUIRED_TABLES.filter(item => item !== "vf_website_builder_usage")
+  migrations: REQUIRED_MIGRATIONS.filter(item => !["035_website_builder","036_vat_invoices_and_builder_usage_index"].includes(item)),
+  tables: REQUIRED_TABLES.filter(item => !["vf_website_builder_usage","vf_tax_invoices"].includes(item))
 });
 assert.equal(get(missingBuilderSchema, "schema").status, "needs_action");
 assert.match(get(missingBuilderSchema, "schema").message, /035_website_builder/);
 assert.match(get(missingBuilderSchema, "schema").message, /vf_website_builder_usage/);
+assert.match(get(missingBuilderSchema, "schema").message, /036_vat_invoices_and_builder_usage_index/);
+assert.match(get(missingBuilderSchema, "schema").message, /vf_tax_invoices/);
 assert.ok(REQUIRED_TABLES.includes("vf_business_email_subscriptions"));
 assert.ok(REQUIRED_TABLES.includes("vf_business_email_mailboxes"));
 assert.equal(get(complete, "namesilo_api").status, "review");
