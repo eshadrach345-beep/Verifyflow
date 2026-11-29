@@ -49,6 +49,8 @@ assert.throws(
 );
 assert.throws(() => calculateVat(0, "Nigeria", false, configured), error => error.code === "VAT_SUBTOTAL_INVALID");
 assert.throws(() => calculateVat(10000, "", false, configured), error => error.code === "VAT_COUNTRY_REQUIRED");
+assert.throws(() => calculateVat(10000, "Atlantis", true, configured), error => error.code === "VAT_COUNTRY_REQUIRED");
+assert.equal(calculateVat(10000, "NG", false, configured).billingCountry, "Nigeria");
 
 const catalogSource = fs.readFileSync(require.resolve("../api-handlers/catalog"), "utf8");
 const checkoutSource = fs.readFileSync(require.resolve("../dashboard-checkout.js"), "utf8");
