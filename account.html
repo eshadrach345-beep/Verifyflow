@@ -618,7 +618,10 @@
     const refundNote=order.wallet_refund?.status==="credited"
      ?'<p class="profile-message">Refund credited to your VerifyFlow wallet: '+esc(currencyLabel(order.wallet_refund.amountMinor,"USD"))+'.</p>'
      :"";
-    return '<article class="order-card"><div class="order-card-head"><div><p class="order-name">'+esc(order.product_name||"VerifyFlow service")+'</p><div class="order-meta">Order '+esc(order.order_number||"—")+' · '+esc(dateLabel(order.created_at))+'</div></div><div class="order-price">'+esc(currencyLabel(order.total_minor,order.currency))+'</div></div><span class="order-status '+esc(status)+'">'+esc(nice(status))+'</span>'+serviceDetailsHtml(order)+processingNote+refundNote+refreshButton+'</article>';
+    const invoiceNote=order.tax_invoice_number
+     ?'<p class="profile-message"><a class="account-text-link" href="/invoice.html?orderId='+encodeURIComponent(order.id)+'">View tax invoice · '+esc(order.tax_invoice_number)+' ↗</a></p>'
+     :"";
+    return '<article class="order-card"><div class="order-card-head"><div><p class="order-name">'+esc(order.product_name||"VerifyFlow service")+'</p><div class="order-meta">Order '+esc(order.order_number||"—")+' · '+esc(dateLabel(order.created_at))+'</div></div><div class="order-price">'+esc(currencyLabel(order.total_minor,order.currency))+'</div></div><span class="order-status '+esc(status)+'">'+esc(nice(status))+'</span>'+invoiceNote+serviceDetailsHtml(order)+processingNote+refundNote+refreshButton+'</article>';
    }).join("");
   }
   const activity=buildActivity(currentOrders);
