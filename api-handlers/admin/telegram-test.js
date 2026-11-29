@@ -22,10 +22,17 @@ module.exports = async function handler(req, res) {
     if (!telegram.isConfigured()) {
       return sendJson(res, 503, { ok: false, error: "TELEGRAM_NOT_CONFIGURED" });
     }
-    const delivered = await telegram.sendAdminTelegram(
+    const delivery = await telegram.sendAdminTelegramDetailed(
       "✅ VERIFYFLOW — TELEGRAM CONNECTION TEST\n\nAdmin notification delivery is working."
     );
-    if (!delivered) return sendJson(res, 502, { ok: false, error: "TELEGRAM_DELIVERY_FAILED" });
+    if (!delivery.ok) {
+      return sendJson(res, delivery.httpStatus || 502, {
+        ok: false,
+        error: delivery.code || "TELEGRAM_DELIVERY_FAILED",
+        details: delivery.message || "Telegram did not confirm delivery.",
+        ...(delivery.telegramErrorCode == null ? {} : { telegramErrorCode: delivery.telegramErrorCode })
+      });
+    }
     return sendJson(res, 200, { ok: true, delivered: true });
   } catch (error) {
     console.error("[admin/telegram-test]", error.code || "TELEGRAM_TEST_FAILED");
