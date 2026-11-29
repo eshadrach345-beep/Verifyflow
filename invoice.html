@@ -70,7 +70,7 @@ a{color:#176a48}
     '<div class="invoice-party"><small>Bill to</small><strong>'+esc(i.customer_name)+'</strong><p>'+esc(i.customer_email)+'</p><p>Billing country: '+esc(i.billing_country)+'</p></div></section>'+
     '<table class="invoice-table"><thead><tr><th>Description</th><th>Tax treatment</th><th>Amount</th></tr></thead><tbody><tr><td>'+esc(i.product_name)+'</td><td>'+ taxTreatmentLabel+'</td><td>'+esc(money(i.subtotal_minor,i.currency))+'</td></tr></tbody></table>'+
     '<section class="invoice-totals"><div class="invoice-total-row"><span>Subtotal</span><b>'+esc(money(i.subtotal_minor,i.currency))+'</b></div>'+
-    '<div class="invoice-total-row"><span>'+ (ordinary?'VAT charged':('VAT ('+(rate*100).toFixed(1)+'%)'))+'</span><b>'+esc(money(i.vat_minor,i.currency))+'</b></div>'+
+    '<div class="invoice-total-row"><span>'+ (ordinary?'No VAT charged':('VAT ('+(rate*100).toFixed(1)+'%)'))+'</span><b>'+esc(money(i.vat_minor,i.currency))+'</b></div>'+
     '<div class="invoice-total-row grand"><span>Total paid</span><b>'+esc(money(i.total_minor,i.currency))+'</b></div></section>'+
     '<p class="invoice-tax-note">'+(ordinary?'EMPLA (Eloquent Marketplace) is not configured as VAT-registered for this sale. No VAT has been charged.':(standard?'Standard-rated Nigerian VAT has been included in the amount paid.':'Zero-rated Nigerian VAT is recorded on the applicable export-service declaration. Destination-country taxes are not assessed on this invoice.'))+' This invoice was generated electronically by VerifyFlow.</p>';
    button.disabled=false;
