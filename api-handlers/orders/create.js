@@ -118,7 +118,7 @@ async function createWalletOrder({ user, checkoutKey, productType, selectedProvi
       "VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'NG',$11,'USD',$12,$13,$14,$15,$16,$17)",
       [orderId,user.id,invoiceNumber,tax.invoiceDetails.supplierName,tax.invoiceDetails.supplierAddress,
        tax.invoiceDetails.supplierTaxId,tax.invoiceDetails.supplierRegistrationNumber,
-       String(user.full_name || ""),String(user.email || ""),billingCountry,tax.taxStatus,
+       String(user.full_name || user.email || "Customer"),String(user.email || ""),billingCountry,tax.taxStatus,
        quote.salePriceCents,tax.rate,tax.vatMinor,tax.totalUsdMinor,tax.exportServiceConfirmed,issuedAt]
     );
     if (productType === "business_email") {
