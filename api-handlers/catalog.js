@@ -195,8 +195,11 @@ module.exports = async function handler(req, res) {
   let fivesimAvailableBalanceCents = null;
 
   // Kick off independent supplier requests before waiting for the OTP provider.
-  const rentalPromise=process.env.VOIDMOB_API_KEY?voidmob.getServices("us"):Promise.resolve(null);
-  const dedicatedPromise=process.env.VOIDMOB_API_KEY?voidmob.getDedicatedCountries():Promise.resolve(null);
+  // Catalogue discovery must not hold the entire customer catalogue for the supplier purchase timeout.
+  // Paid-order quotes and supplier purchases keep the default longer timeout.
+  const voidmobCatalogOptions = { timeoutMs: 6500 };
+  const rentalPromise=process.env.VOIDMOB_API_KEY?voidmob.getServices("us",voidmobCatalogOptions):Promise.resolve(null);
+  const dedicatedPromise=process.env.VOIDMOB_API_KEY?voidmob.getDedicatedCountries(voidmobCatalogOptions):Promise.resolve(null);
   const proxyPromise=process.env.PROXYCHEAP_API_KEY&&process.env.PROXYCHEAP_API_SECRET?mobileProxyRows():Promise.resolve(null);
 
 
