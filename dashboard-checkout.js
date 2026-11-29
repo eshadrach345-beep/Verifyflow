@@ -295,7 +295,7 @@ document.body.insertAdjacentHTML("beforeend", `
       walletBalanceLabel.textContent = "Available: " + money(walletBalanceMinor);
     } catch {
       walletBalanceMinor = null;
-      walletBalanceLabel.textContent = "Wallet balance could not be loaded. Other payment methods are available.";
+      walletBalanceLabel.textContent = "Wallet balance could not be loaded. Refresh your account or reopen the wallet before checkout.";
     }
   }
 
@@ -322,6 +322,7 @@ document.body.insertAdjacentHTML("beforeend", `
   }
 
   billingCountryInput.addEventListener("change", () => {
+    if (exportServiceConfirm) exportServiceConfirm.checked = false;
     if (selected) renderEstimate(selected.estimate);
   });
 
