@@ -8,7 +8,6 @@ const fivesim = require("../../lib/fivesim");
 const voidmob = require("../../lib/voidmob");
 const { getCheckoutAmount } = require("../../lib/checkout-currency");
 const { calculateSmmOrderPrice } = require("../../lib/smm-pricing");
-const { getSmmBalance } = require("../../lib/smm-service");
 const { applySquadMinimum } = require("../../lib/squad-minimum");
 const { calculateVat } = require("../../lib/vat");
 const { ensureWalletAccount, postWalletTransaction } = require("../../lib/wallet");
@@ -414,23 +413,6 @@ module.exports = async function handler(req, res) {
       if (!smmPrice) {
         return sendJson(res, 503, { ok: false, error: "The supplier price for this service could not be verified. Please contact support." });
       }
-      let supplierBalance;
-      try {
-        supplierBalance = await getSmmBalance(selectedProvider);
-      } catch (error) {
-        console.error("[checkout/smm-balance]", error.code || "SMM_BALANCE_UNAVAILABLE");
-        return sendJson(res, 503, { ok: false, error: "Social media ordering is temporarily unavailable because the supplier account balance could not be verified. Your wallet has not been charged." });
-      }
-      const supplierAccountCurrency = String(product.supplier_currency || "").trim().toUpperCase();
-      const supplierAccountCost = supplierRate * quantity / 1000;
-      if (supplierBalance.currency !== supplierAccountCurrency ||
-          !Number.isFinite(supplierAccountCost) || supplierAccountCost <= 0) {
-        console.error("[checkout/smm-balance-currency]", JSON.stringify({ expected: supplierAccountCurrency, received: supplierBalance.currency }));
-        return sendJson(res, 503, { ok: false, error: "Social media ordering is temporarily unavailable because the supplier price and balance currencies could not be matched. Your wallet has not been charged." });
-      }
-      if (supplierBalance.balance + 1e-9 < supplierAccountCost) {
-        return sendJson(res, 503, { ok: false, error: "This social media service is temporarily unavailable while supplier funds are replenished. Your wallet has not been charged." });
-      }
       const salePriceCents = smmPrice.salePriceCents;
       const supplierPriceCents = smmPrice.supplierPriceCents;
       const productName = String(product.platform) + " " + String(product.product_name);
@@ -484,18 +466,6 @@ module.exports = async function handler(req, res) {
             ? await voidmob.quoteDedicatedNumber(selection.country)
             : null;
       if (!quote) return sendJson(res, 400, { ok: false, error: "That supplier is no longer supported. Refresh the catalogue and choose an available product." });
-    }
-    if (selectedProvider === "fivesim" && productType === "sms_otp" && process.env.VERCEL_ENV === "production") {
-      let profile;
-      try {
-        profile = await fivesim.getProfile();
-      } catch (error) {
-        console.error("[checkout/fivesim-balance]", error.code || "FIVESIM_PROFILE_ERROR");
-        return sendJson(res, 503, { ok: false, error: "OTP ordering is temporarily unavailable because supplier funding could not be verified. Your wallet has not been charged." });
-      }
-      if (profile.availableBalanceCents < quote.supplierPriceCents) {
-        return sendJson(res, 503, { ok: false, error: "This OTP service is temporarily unavailable while supplier funds are replenished. Your wallet has not been charged." });
-      }
     }
     traceCheckout("supplier_quote_ready");
 
