@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#10281f">
-<title>Tax Invoice — VerifyFlow</title>
+<title>Invoice — VerifyFlow</title>
 <link rel="stylesheet" href="/styles.css">
 <style>
 body{background:#f3f5f6;color:#17232a;font-family:Inter,Arial,sans-serif;margin:0}
@@ -42,7 +42,7 @@ a{color:#176a48}
 <a href="/account.html">← Back to account</a>
 <button class="invoice-btn" id="invoice-print" type="button" disabled>Print / Save PDF</button>
 </div>
-<div id="invoice-content" class="invoice-status" role="status" aria-live="polite">Loading your tax invoice…</div>
+<div id="invoice-content" class="invoice-status" role="status" aria-live="polite">Loading your invoice…</div>
 </main>
 <script>
 (()=>{
@@ -59,17 +59,20 @@ a{color:#176a48}
    if(response.status===401){root.innerHTML='Please sign in to view this invoice. <a href="/account.html">Open your account</a>';return;}
    if(!response.ok||!data.ok||!data.invoice)throw new Error(data.error||"Invoice not available.");
    const i=data.invoice,rate=Number(i.vat_rate||0);
+   const ordinary=i.tax_treatment==="not_vat_registered";
    const standard=i.tax_treatment==="standard_rated_ng";
+   const documentTitle=ordinary?"Invoice":"Tax invoice";
+   const taxTreatmentLabel=ordinary?"Not VAT-registered · no VAT charged":(standard?"Nigeria VAT 7.5%":"Nigeria VAT 0% · Export service");
    root.className="invoice-sheet";
    root.innerHTML=
-    '<header class="invoice-header"><div><div class="invoice-brand">VerifyFlow</div><p class="invoice-kicker">A SERVICE BY '+esc(i.supplier_name).toUpperCase()+'</p></div><div class="invoice-title"><h1>Tax invoice</h1><p><b>'+esc(i.invoice_number)+'</b></p><p>Issued '+esc(date(i.issued_at))+'</p><p>Order '+esc(i.order_number)+'</p></div></header>'+
-    '<section class="invoice-parties"><div class="invoice-party"><small>Supplier</small><strong>'+esc(i.supplier_name)+'</strong><p>'+esc(i.supplier_address)+'</p><p>Tax ID: '+esc(i.supplier_tax_id)+'</p><p>Business registration: '+esc(i.supplier_registration_number)+'</p></div>'+
+    '<header class="invoice-header"><div><div class="invoice-brand">VerifyFlow</div><p class="invoice-kicker">A SERVICE BY '+esc(i.supplier_name).toUpperCase()+'</p></div><div class="invoice-title"><h1>'+documentTitle+'</h1><p><b>'+esc(i.invoice_number)+'</b></p><p>Issued '+esc(date(i.issued_at))+'</p><p>Order '+esc(i.order_number)+'</p></div></header>'+
+    '<section class="invoice-parties"><div class="invoice-party"><small>Supplier</small><strong>'+esc(i.supplier_name)+'</strong><p>'+esc(i.supplier_address)+'</p>'+(ordinary?"":'<p>Tax ID: '+esc(i.supplier_tax_id)+'</p><p>Business registration: '+esc(i.supplier_registration_number)+'</p>')+'</div>'+
     '<div class="invoice-party"><small>Bill to</small><strong>'+esc(i.customer_name)+'</strong><p>'+esc(i.customer_email)+'</p><p>Billing country: '+esc(i.billing_country)+'</p></div></section>'+
-    '<table class="invoice-table"><thead><tr><th>Description</th><th>Tax treatment</th><th>Amount</th></tr></thead><tbody><tr><td>'+esc(i.product_name)+'</td><td>'+ (standard?'Nigeria VAT 7.5%':'Nigeria VAT 0% · Export service')+'</td><td>'+esc(money(i.subtotal_minor,i.currency))+'</td></tr></tbody></table>'+
+    '<table class="invoice-table"><thead><tr><th>Description</th><th>Tax treatment</th><th>Amount</th></tr></thead><tbody><tr><td>'+esc(i.product_name)+'</td><td>'+ taxTreatmentLabel+'</td><td>'+esc(money(i.subtotal_minor,i.currency))+'</td></tr></tbody></table>'+
     '<section class="invoice-totals"><div class="invoice-total-row"><span>Subtotal</span><b>'+esc(money(i.subtotal_minor,i.currency))+'</b></div>'+
-    '<div class="invoice-total-row"><span>'+ (standard?'VAT ('+(rate*100).toFixed(1)+'%)':'VAT (0%)')+'</span><b>'+esc(money(i.vat_minor,i.currency))+'</b></div>'+
+    '<div class="invoice-total-row"><span>'+ (ordinary?'VAT charged':('VAT ('+(rate*100).toFixed(1)+'%)'))+'</span><b>'+esc(money(i.vat_minor,i.currency))+'</b></div>'+
     '<div class="invoice-total-row grand"><span>Total paid</span><b>'+esc(money(i.total_minor,i.currency))+'</b></div></section>'+
-    '<p class="invoice-tax-note">'+(standard?'Standard-rated Nigerian VAT has been included in the amount paid.':'Zero-rated Nigerian VAT is recorded on the customer's declaration that the recipient is a non-resident person outside Nigeria and the service is not supplied to a Nigerian permanent establishment. Destination-country taxes are not assessed on this invoice.')+' This invoice was generated electronically by VerifyFlow.</p>';
+    '<p class="invoice-tax-note">'+(ordinary?'EMPLA (Eloquent Marketplace) is not configured as VAT-registered for this sale. No VAT has been charged.':(standard?'Standard-rated Nigerian VAT has been included in the amount paid.':'Zero-rated Nigerian VAT is recorded on the applicable export-service declaration. Destination-country taxes are not assessed on this invoice.'))+' This invoice was generated electronically by VerifyFlow.</p>';
    button.disabled=false;
   }catch(error){root.textContent=error.message||"Invoice not available.";}
  }
