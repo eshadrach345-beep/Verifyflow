@@ -8,6 +8,7 @@ const configured = {
   VERIFYFLOW_VAT_REGISTERED: "true",
   VERIFYFLOW_VAT_COUNTRY: "NG",
   VERIFYFLOW_VAT_RATE: "0.075",
+  VERIFYFLOW_TAX_SETUP_CONFIRMED: "true",
   VERIFYFLOW_LEGAL_BUSINESS_NAME: "EMPLA",
   VERIFYFLOW_BUSINESS_ADDRESS: "Elepe Royal Estate, Aga, Ikorodu, Lagos, Nigeria",
   VERIFYFLOW_TAX_ID: "TIN-TEST-123",
@@ -47,6 +48,10 @@ assert.throws(
   () => calculateVat(10000, "Nigeria", false, { ...configured, VERIFYFLOW_VAT_ENABLED: "false" }),
   error => error.code === "VAT_SETUP_INCOMPLETE"
 );
+assert.throws(
+  () => calculateVat(10000, "Nigeria", false, { ...configured, VERIFYFLOW_TAX_SETUP_CONFIRMED: "false" }),
+  error => error.code === "VAT_SETUP_INCOMPLETE"
+);
 assert.throws(() => calculateVat(0, "Nigeria", false, configured), error => error.code === "VAT_SUBTOTAL_INVALID");
 assert.throws(() => calculateVat(10000, "", false, configured), error => error.code === "VAT_COUNTRY_REQUIRED");
 assert.throws(() => calculateVat(10000, "Atlantis", true, configured), error => error.code === "VAT_COUNTRY_REQUIRED");
@@ -67,6 +72,7 @@ assert.match(catalogSource, /Nigeria VAT at 7\.5%/i);
 assert.match(checkoutSource, /Nigeria VAT \(7\.5%\)/i);
 assert.match(checkoutSource, /exportServiceConfirmed/);
 assert.match(orderSource, /calculateVat\(quote\.salePriceCents, billingCountry, exportServiceConfirmed\)/);
+assert.match(orderSource, /VERIFYFLOW_POLICIES_REVIEWED !== "true"/);
 assert.match(orderSource, /INSERT INTO vf_tax_invoices/);
 assert.match(orderSource, /nextval\('vf_tax_invoice_number_seq'\)/);
 assert.match(ordersApiSource, /AS tax_invoice_number/);
