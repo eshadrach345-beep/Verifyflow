@@ -17,7 +17,7 @@ const ready = {
 };
 
 assert.equal(paidCheckoutGateReason(ready), null);
-assert.match(paidCheckoutGateReason({ ...ready, VERIFYFLOW_POLICIES_REVIEWED: "false" }), /Policies.*reviewed/i);
+assert.match(paidCheckoutGateReason({ ...ready, VERIFYFLOW_POLICIES_REVIEWED: "false" }), /Policy.*reviewed/i);
 assert.match(paidCheckoutGateReason({ ...ready, VERIFYFLOW_TAX_ID: "" }), /tax ID.*business registration number/i);
 assert.match(paidCheckoutGateReason({ ...ready, VERIFYFLOW_TAX_SETUP_CONFIRMED: "false" }), /VAT registration/i);
 assert.match(paidCheckoutGateReason({ ...ready, VERIFYFLOW_LIVE_ORDERS_ENABLED: "false" }), /product checkout is enabled/i);
