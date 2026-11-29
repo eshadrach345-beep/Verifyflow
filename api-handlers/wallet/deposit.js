@@ -6,6 +6,7 @@ const { initiateSquadPayment } = require("../../lib/squad");
 const { createInvoice } = require("../../lib/nowpayments");
 const { enforceAuthRateLimit, pruneExpiredRateLimits } = require("../../lib/rate-limit");
 const { validateWalletFundingAmount } = require("../../lib/wallet-funding-rules");
+const { paidCheckoutGateReason } = require("../../lib/paid-checkout-gate");
 
 async function getCustomerBillingProfile(userId) {
   const result = await getPool().query(
@@ -22,6 +23,10 @@ module.exports = async function handler(req,res) {
   if(process.env.VERCEL_ENV==="preview") return sendJson(res,503,{ok:false,error:"Wallet funding is available only on the live VerifyFlow website."});
   if (process.env.VERCEL_ENV === "production" && process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED !== "true") {
     return sendJson(res, 503, { ok: false, error: "Wallet funding is temporarily paused until VerifyFlow finishes live payment and supplier verification." });
+  }
+  if (process.env.VERCEL_ENV === "production") {
+    const fundingGateReason = paidCheckoutGateReason(process.env);
+    if (fundingGateReason) return sendJson(res, 503, { ok: false, error: fundingGateReason });
   }
   let body; try{body=await readJson(req);}catch{return sendJson(res,400,{ok:false,error:"Enter a valid wallet amount."});}
   try{
