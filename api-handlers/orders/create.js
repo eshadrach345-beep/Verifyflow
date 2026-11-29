@@ -10,6 +10,7 @@ const { getCheckoutAmount } = require("../../lib/checkout-currency");
 const { calculateSmmOrderPrice } = require("../../lib/smm-pricing");
 const { applySquadMinimum } = require("../../lib/squad-minimum");
 const { calculateVat } = require("../../lib/vat");
+const { normalizeCountryName } = require("../../lib/countries");
 const { ensureWalletAccount, postWalletTransaction } = require("../../lib/wallet");
 const { enqueuePaidOrder, processFulfilmentForOrder } = require("../../lib/fulfilment");
 const { notifySupplierOrder } = require("../../lib/telegram");
@@ -24,9 +25,7 @@ function validCheckoutKey(value) {
 }
 
 function normalizeBillingCountry(value) {
-  const country = String(value || "").trim().replace(/\s+/g, " ");
-  if (country.length < 2 || country.length > 80 || !/^[\p{L}][\p{L} .’'()-]{1,78}$/u.test(country)) return null;
-  return /^nigeria$/i.test(country) ? "Nigeria" : country;
+  return normalizeCountryName(value);
 }
 
 async function createWalletOrder({ user, checkoutKey, productType, selectedProvider, quote, tax, sandboxMode, billingCountry }) {
