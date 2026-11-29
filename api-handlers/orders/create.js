@@ -12,6 +12,7 @@ const { applySquadMinimum } = require("../../lib/squad-minimum");
 const { calculateVat } = require("../../lib/vat");
 const { ensureWalletAccount, postWalletTransaction } = require("../../lib/wallet");
 const { enqueuePaidOrder, processFulfilmentForOrder } = require("../../lib/fulfilment");
+const { notifySupplierOrder } = require("../../lib/telegram");
 const { openCatalogProductToken } = require("../../lib/catalog-token");
 const { getRdpCatalog, getCloudzyApp, validateCloudzyAppParameters, quotePlan: quoteCloudzyPlan, BILLING_CYCLES } = require("../../lib/cloudzy");
 const proxycheap = require("../../lib/proxycheap");
@@ -150,6 +151,10 @@ async function createWalletOrder({ user, checkoutKey, productType, selectedProvi
     client.release();
   }
 
+  if (!sandboxMode && selectedProvider === "manual") {
+    try { await notifySupplierOrder(orderId, "manual_required"); }
+    catch (error) { console.error("[orders/create/manual-telegram]", error.code || error.message); }
+  }
   if (!sandboxMode) {
     try { await processFulfilmentForOrder(orderId); }
     catch (error) { console.error("[orders/create/wallet-fulfilment]", error.code || error.message); }
