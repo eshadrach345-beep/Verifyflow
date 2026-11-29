@@ -35,8 +35,6 @@ assert.equal(calculateVat(10000, "Nigeria", false, configured).vatMinor, 750);
 assert.equal(calculateVat(1, "Nigeria", false, configured).vatMinor, 0);
 assert.equal(calculateVat(10000, "United States", true, configured).vatMinor, 0);
 assert.equal(calculateVat(10000, "United States", true, configured).taxStatus, "export_zero_rated_ng");
-assert.match(checkoutSource, /non-resident person outside Nigeria/);
-assert.match(checkoutSource, /not to a Nigerian permanent establishment/);
 assert.throws(
   () => calculateVat(10000, "United States", false, configured),
   error => error.code === "EXPORT_SERVICE_DECLARATION_REQUIRED"
@@ -56,6 +54,8 @@ assert.equal(calculateVat(10000, "NG", false, configured).billingCountry, "Niger
 
 const catalogSource = fs.readFileSync(require.resolve("../api-handlers/catalog"), "utf8");
 const checkoutSource = fs.readFileSync(require.resolve("../dashboard-checkout.js"), "utf8");
+assert.match(checkoutSource, /non-resident person outside Nigeria/);
+assert.match(checkoutSource, /not to a Nigerian permanent establishment/);
 const orderSource = fs.readFileSync(require.resolve("../api-handlers/orders/create"), "utf8");
 const ordersApiSource = fs.readFileSync(require.resolve("../api-handlers/orders"), "utf8");
 const invoiceApiSource = fs.readFileSync(require.resolve("../api-handlers/account/invoice"), "utf8");
