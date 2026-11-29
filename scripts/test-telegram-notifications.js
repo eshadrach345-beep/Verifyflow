@@ -8,11 +8,20 @@ const crypto = fs.readFileSync("api-handlers/payments/nowpayments-webhook.js", "
 const fulfilment = fs.readFileSync("lib/fulfilment.js", "utf8");
 const proxycheap = fs.readFileSync("lib/proxycheap.js", "utf8");
 const account = fs.readFileSync("account.html", "utf8");
+const admin = fs.readFileSync("admin.html", "utf8");
+const apiRouter = fs.readFileSync("api/index.js", "utf8");
+const telegramTestHandler = fs.readFileSync("api-handlers/admin/telegram-test.js", "utf8");
 
 assert.match(telegram, /TELEGRAM_BOT_TOKEN/);
 assert.match(telegram, /TELEGRAM_ADMIN_CHAT_ID/);
 assert.match(telegram, /notifyWalletDeposit/);
 assert.match(telegram, /notifySupplierOrder/);
+assert.match(telegram, /sendAdminTelegramDetailed/);
+assert.match(telegramTestHandler, /sendAdminTelegramDetailed/);
+assert.match(apiRouter, /"admin\/telegram-test": require\("\.\.\/api-handlers\/admin\/telegram-test"\)/);
+assert.match(admin, /id="telegram-alerts-panel"/);
+assert.match(admin, /id="telegram-test"/);
+assert.match(admin, /\/api\/admin\/telegram-test/);
 assert.match(telegram, /SUPPLIER ORDER FAILED/);
 assert.match(telegram, /SUPPLIER RESULT UNKNOWN/);
 assert.match(telegram, /held for reconciliation/);
