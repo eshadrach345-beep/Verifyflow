@@ -319,7 +319,7 @@ module.exports = async function handler(req, res) {
   const body = {
     ok: true, country, updatedAt: new Date().toISOString(), currency: "USD",
     countries: countries.map(({ code, name }) => ({ code, name })),
-    taxNote: "Prices are shown before tax. Nigerian billing attracts 7.5% VAT, added at checkout. Non-Nigerian billing is zero-rated for Nigerian VAT only where the exported-service declaration applies; destination-country taxes may still apply.",
+    taxNote: "Prices are shown before tax. Nigeria VAT at 7.5% is added to Nigerian billing, added at checkout. Non-Nigerian billing is zero-rated for Nigerian VAT only where the exported-service declaration applies; destination-country taxes may still apply.",
     sections: {
       sms: { ok: true, items, message: items.length ? null : warnings.find(w => /FiveSIM/.test(w)) || "No in-stock FiveSIM OTP offers were returned for this country." },
       rentals: { ok: true, items: rentalItems, message: rentalItems.length ? "VoidMob long-term SMS number rentals are listed for the United States. Choose a 3, 7, 14 or 30 day term." : "VoidMob long-term SMS rentals are available for the United States only." },
