@@ -24,7 +24,7 @@ module.exports = async function handler(req, res) {
       "WHERE i.order_id=$1 AND i.user_id=$2 LIMIT 1",
       [orderId,user.id]
     );
-    if (!result.rowCount) return sendJson(res, 404, { ok: false, error: "No tax invoice was found for this order." });
+    if (!result.rowCount) return sendJson(res, 404, { ok: false, error: "No invoice was found for this order." });
     return sendJson(res, 200, { ok: true, invoice: result.rows[0] });
   } catch (error) {
     console.error("[account/invoice]", error.code || "INVOICE_LOAD_FAILED");
