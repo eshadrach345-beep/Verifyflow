@@ -216,6 +216,9 @@ module.exports = async function handler(req, res) {
     if (process.env.VERCEL_ENV === "production" && process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED !== "true") {
       return sendJson(res, 503, { ok: false, error: "Customer orders are temporarily locked while VerifyFlow completes its live payment and supplier verification." });
     }
+    if (process.env.VERCEL_ENV === "production" && process.env.VERIFYFLOW_POLICIES_REVIEWED !== "true") {
+      return sendJson(res, 503, { ok: false, error: "Product checkout is paused until the Terms, Privacy Policy and Acceptable Use Policy are reviewed and approved for EMPLA and its customer markets." });
+    }
     const productType = String(body.productType || "");
     let selectedProvider = String(body.provider || "").toLowerCase();
     let quote;
