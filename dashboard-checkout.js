@@ -252,16 +252,16 @@ document.body.insertAdjacentHTML("beforeend", `
       <form id="vf-checkout-form">
         <div class="vf-checkout-head"><div><span class="catalog-eyebrow">SECURE CHECKOUT</span><h2 id="vf-checkout-title">Review your order</h2></div><button type="button" id="vf-checkout-close" aria-label="Close checkout">×</button></div>
         <p id="vf-checkout-product" class="vf-checkout-product"></p>
-        <label class="catalog-duration vf-billing-country" for="vf-billing-country">Billing country<select id="vf-billing-country" name="billingCountry" autocomplete="country-name" required><option value="" selected disabled>Choose your billing country</option>${billingCountryOptions}</select></label>
+        <label class="catalog-duration vf-billing-country" for="vf-billing-country">Billing / service-use country<select id="vf-billing-country" name="billingCountry" autocomplete="country-name" required><option value="" selected disabled>Choose your billing country</option>${billingCountryOptions}</select></label>
         <div class="vf-checkout-price"><span>Estimated total</span><strong id="vf-checkout-price">—</strong></div>
         <p id="vf-checkout-tax-breakdown" class="vf-checkout-note">Choose your billing country to calculate applicable Nigerian VAT.</p>
-        <label id="vf-export-service-confirm-wrap" class="vf-checkout-note" hidden><input id="vf-export-service-confirm" type="checkbox"> I confirm that I am a non-resident of Nigeria and this service is purchased for use outside Nigeria, not for a Nigerian permanent establishment.</label>
+        <label id="vf-export-service-confirm-wrap" class="vf-checkout-note" hidden><input id="vf-export-service-confirm" type="checkbox"> I confirm that I am a non-resident person outside Nigeria and this service is supplied to me outside Nigeria, not to a Nigerian permanent establishment.</label>
         <fieldset class="vf-payment-choice">
           <legend>Payment method</legend>
           <label><input type="radio" name="vf-payment-method" value="wallet" checked> <span>Pay from my VerifyFlow wallet <small id="vf-wallet-balance" class="vf-wallet-balance">Checking wallet balance…</small></span></label>
           <a href="/account.html?panel=wallet" class="account-text-link">Add funds to your wallet ↗</a>
         </fieldset>
-        <p class="vf-checkout-note">Prices are shown before tax. Nigerian billing is subject to 7.5% VAT, added to the total. For non-Nigerian billing, Nigerian VAT is zero-rated only when the exported-service declaration above applies. Taxes or duties in the customer's country may still apply. Supplier quotes are refreshed before payment; hosting and server plans are manually fulfilled by VerifyFlow.</p>
+        <p class="vf-checkout-note">Prices are shown before tax. Nigerian billing is subject to 7.5% VAT, added to the total. For supplies to a non-resident person outside Nigeria, Nigerian VAT is zero-rated only when the exported-service declaration above applies. Taxes or duties in the customer's country may still apply. Supplier quotes are refreshed before payment; hosting and server plans are manually fulfilled by VerifyFlow.</p>
         <label id="vf-duration-wrap" class="catalog-duration" hidden>Rental period<select id="vf-duration-select"></select></label>
         <label id="vf-herosms-method-wrap" class="catalog-duration" hidden>Verification method<select id="vf-herosms-method-select"><option value="sms">SMS</option></select></label>
         <label id="vf-hlr-numbers-wrap" class="catalog-duration" hidden>Phone numbers for lookup<textarea id="vf-hlr-numbers" rows="4" placeholder="+2348012345678&#10;+447700900123" autocomplete="off"></textarea><small>Enter international-format numbers, one per line. Up to 100 numbers per order.</small></label>
@@ -314,7 +314,7 @@ document.body.insertAdjacentHTML("beforeend", `
     if (isNigeria) {
       taxBreakdown.textContent = "Subtotal " + money(base) + " · Nigeria VAT (7.5%) " + money(vat) + " · Total " + money(total);
     } else if (country) {
-      taxBreakdown.textContent = "Nigerian VAT is 0% only for qualifying exported services after you confirm the declaration. Destination-country taxes may still apply.";
+      taxBreakdown.textContent = "Nigerian VAT is 0% only for a qualifying supply to a non-resident person outside Nigeria after you confirm the declaration. Destination-country taxes may still apply.";
     } else {
       taxBreakdown.textContent = "Choose your billing country to calculate applicable Nigerian VAT.";
     }
@@ -1140,7 +1140,7 @@ document.body.insertAdjacentHTML("beforeend", `
     }
     billingCountryInput.setCustomValidity("");
     if (!/^nigeria$/i.test(billingCountry) && !exportServiceConfirmed) {
-      message.textContent = "Confirm that you are a non-resident and the service is supplied for use outside Nigeria before continuing with 0% Nigerian VAT.";
+      message.textContent = "Confirm that you are a non-resident person outside Nigeria and the service is supplied to you outside Nigeria, not to a Nigerian permanent establishment, before continuing with 0% Nigerian VAT.";
       exportServiceConfirm?.focus();
       submit.disabled = false;
       submit.textContent = "Pay from wallet";
