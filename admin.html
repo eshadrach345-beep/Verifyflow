@@ -135,7 +135,7 @@ fetch("/api/admin/access",{credentials:"same-origin",cache:"no-store",headers:{A
 <main class="admin-shell"><div class="admin-wrap">
 <div class="admin-top"><div><div class="muted">VERIFYFLOW OPERATIONS</div><h1>Admin control centre</h1><p>Orders, supplier funding, payments and fulfilment in one secure workspace.</p></div><div class="admin-top-actions"><button class="admin-btn" id="refresh" type="button">↻ Refresh</button><button class="admin-btn" id="admin-logout" type="button">Sign out</button></div></div>
 <div class="admin-overview" id="admin-overview" aria-label="Order overview"><article class="admin-stat"><span>Recent orders</span><strong id="admin-stat-orders">—</strong><small>Latest order records</small></article><article class="admin-stat"><span>Paid orders</span><strong id="admin-stat-paid">—</strong><small>Payment confirmed</small></article><article class="admin-stat"><span>Awaiting payment</span><strong id="admin-stat-pending">—</strong><small>Not yet confirmed</small></article><article class="admin-stat"><span>Supplier attention</span><strong id="admin-stat-attention">—</strong><small>Jobs needing review</small></article></div>
-<nav class="admin-workspace-nav" aria-label="Admin sections"><a href="#admin-overview">⌂<span>Home</span></a><a href="#orders-panel">▣<span>Orders</span></a><a href="#smm-products-manager">◇<span>Products</span></a><a href="#supplier-connections-panel">◉<span>Suppliers</span></a><a href="#payments-panel">☰<span>More</span></a></nav>
+<nav class="admin-workspace-nav" aria-label="Admin sections"><a href="#admin-overview">⌂<span>Home</span></a><a href="#orders-panel">▣<span>Orders</span></a><a href="#smm-products-manager">◇<span>Products</span></a><a href="#supplier-connections-panel">◉<span>Suppliers</span></a><a href="#telegram-alerts-panel">✉<span>Alerts</span></a><a href="#payments-panel">☰<span>More</span></a></nav>
 <div class="admin-quick-actions"><a class="admin-quick-action" href="#smm-products-manager"><b>＋ Add or edit products</b><span>Manage JAP services, pricing and customer-facing SMM products</span></a><button class="admin-quick-action" id="smm-select-all-top" type="button"><b>Bulk select services</b><span>Select JAP catalogue services for publishing</span></button><a class="admin-quick-action" href="#orders-panel"><b>Customer orders</b><span>Payment status, supplier references and delivery progress</span></a><a class="admin-quick-action" href="#supplier-connections-panel"><b>Supplier balances</b><span>Check approved supplier connections and account balances</span></a><a class="admin-quick-action" href="#payments-panel"><b>Payment activity</b><span>NOWPayments transactions and webhook events</span></a><a class="admin-quick-action" href="#fulfilment-queue-panel"><b>Fulfilment queue</b><span>Review paid orders awaiting supplier processing</span></a><a class="admin-quick-action" href="#business-email-queue-panel"><b>Business Email fallback</b><span>Review paid orders needing manual mailbox setup</span></a></div>
 <div class="admin-alert" id="message" role="status" aria-live="polite">Checking admin access…</div>
 <section class="admin-section" id="smm-products-manager">
@@ -186,6 +186,13 @@ fetch("/api/admin/access",{credentials:"same-origin",cache:"no-store",headers:{A
 <form class="vf-support-reply-form" id="vf-support-reply-form"><textarea rows="2" maxlength="4000" placeholder="Write a reply to the selected customer…" required></textarea><button class="admin-btn" type="submit">Send reply</button></form>
 <p class="admin-foot">Customers receive your reply in the same chat window. The automatic help replies stop after a human agent takes over.</p>
 </section>
+<section class="admin-section" id="telegram-alerts-panel">
+<h2>Telegram admin notifications</h2>
+<p class="muted">Send a test message to the Telegram chat configured for VerifyFlow admin alerts. This checks delivery without placing an order or spending supplier funds.</p>
+<div class="admin-alert" id="telegram-test-status" role="status" aria-live="polite">Telegram delivery has not been tested from this dashboard yet.</div>
+<button class="admin-btn" id="telegram-test" type="button">Send Telegram test</button>
+<p class="admin-foot">The test uses the server-side TELEGRAM_BOT_TOKEN and TELEGRAM_ADMIN_CHAT_ID. If Telegram rejects the message, the result below will show its safe diagnostic response. Never paste your bot token into this page or a chat.</p>
+</section>
 <section class="admin-section" id="payments-panel"><h2>Payment transactions</h2><p class="muted">Recent wallet deposits and product checkouts across Squad and historical payment records.</p><div class="admin-table-wrap"><table><thead><tr><th>Reference</th><th>Customer</th><th>Gateway</th><th>Type</th><th>Amount</th><th>Wallet credit</th><th>Status</th><th>Date</th></tr></thead><tbody id="admin-payments"><tr><td colspan="8" class="empty">Loading payment records…</td></tr></tbody></table></div><div class="admin-table-wrap"><table><thead><tr><th>Gateway</th><th>Event</th><th>Payment reference</th><th>Received</th></tr></thead><tbody id="admin-webhook-events"><tr><td colspan="4" class="empty">Loading webhook events…</td></tr></tbody></table></div></section>
 <section class="admin-section" id="orders-panel"><h2>Latest customer orders</h2><p class="muted">Up to 200 recent orders. Supplier cost uses the actual supplier charge when returned, otherwise the saved quote. Gross profit is shown in USD before VAT, gateway fees, refunds and operating costs.</p><div class="admin-table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Product / platform</th><th>Supplier</th><th>Payment</th><th>Customer paid</th><th>Supplier cost</th><th>Gross profit (USD)</th><th>Order status</th><th>Supplier ref</th><th>Date</th></tr></thead><tbody id="orders"><tr><td colspan="11" class="empty">Loading…</td></tr></tbody></table></div></section>
 <section class="admin-section" id="launch-readiness"><details class="admin-report-details"><summary><span>Launch readiness and owner confirmations</span><small>Expand to review payment, supplier, legal and operational launch requirements</small></summary><p class="muted">Server-side configuration, required database migrations and owner launch confirmations. A configured flag is not proof of provider approval or legal compliance.</p><div class="admin-alert" id="readiness-summary">Checking launch requirements…</div><div class="admin-grid" id="readiness-checks"><div class="empty">Loading launch checks…</div></div></details></section>
@@ -235,5 +242,48 @@ document.getElementById("admin-logout")?.addEventListener("click",async()=>{cons
 <script src="/admin-business-email.js" defer></script>
 <script src="/admin-readiness.js" defer></script>
 <script src="/admin-support.js" defer></script>
+<script>
+(()=>{
+ const button=document.getElementById("telegram-test");
+ const status=document.getElementById("telegram-test-status");
+ if(!button||!status)return;
+ button.addEventListener("click",async()=>{
+  button.disabled=true;
+  button.textContent="Sending test…";
+  status.classList.remove("readiness-good","readiness-warn");
+  status.textContent="Sending a test message to the configured Telegram admin chat…";
+  try{
+   const response=await fetch("/api/admin/telegram-test",{
+    method:"POST",credentials:"same-origin",cache:"no-store",
+    headers:{Accept:"application/json"}
+   });
+   const data=await response.json().catch(()=>({}));
+   if(response.ok&&data.ok&&data.delivered){
+    status.classList.add("readiness-good");
+    status.textContent="Telegram accepted the test message. Check the configured admin chat for “VERIFYFLOW — TELEGRAM CONNECTION TEST”.";
+   }else{
+    status.classList.add("readiness-warn");
+    if(response.status===401){
+     status.textContent="Your admin session has expired. Sign in again and retry.";
+    }else if(response.status===403){
+     status.textContent="This account is signed in but is not on the VerifyFlow admin allowlist.";
+    }else if(data.error==="TELEGRAM_NOT_CONFIGURED"){
+     status.textContent="Telegram is not configured in Vercel Production. Add TELEGRAM_BOT_TOKEN and TELEGRAM_ADMIN_CHAT_ID, then redeploy.";
+    }else if(data.error==="TELEGRAM_DELIVERY_FAILED"){
+     status.textContent="Telegram rejected the test: "+(data.details||"Check the bot token, admin chat ID, and whether the bot has been started in Telegram.")+(data.telegramErrorCode?" (Telegram error "+data.telegramErrorCode+")":"");
+    }else{
+     status.textContent=data.details||"Telegram test failed ("+(data.error||response.status)+"). Refresh the page and retry.";
+    }
+   }
+  }catch(error){
+   status.classList.add("readiness-warn");
+   status.textContent="A network error prevented the Telegram test. Refresh Admin and try again.";
+  }finally{
+   button.disabled=false;
+   button.textContent="Send Telegram test";
+  }
+ });
+})();
+</script>
 <script src="/admin-webcall.js" defer></script>
 </body></html>
