@@ -85,6 +85,9 @@ async function createWalletOrder({ user, checkoutKey, productType, selectedProvi
         retailTotalCents: tax.totalUsdMinor,
         vatRate: tax.rate,
         vatAmountMinor: tax.vatMinor,
+        taxCountry: tax.taxCountry,
+        taxStatus: tax.taxStatus,
+        exportServiceConfirmed: tax.exportServiceConfirmed,
         vatCurrency: "USD",
         retailCurrency: "USD",
         paymentAmountMinor: tax.totalUsdMinor,
@@ -99,6 +102,23 @@ async function createWalletOrder({ user, checkoutKey, productType, selectedProvi
       "VALUES ($1, $2, $3, $4, $5, $6, 'paid', 'USD', $7, $8, $9, $10, $11::jsonb)",
       [orderId, user.id, orderNumber, quote.provider || selectedProvider, productType, quote.productName,
         quote.salePriceCents, tax.totalUsdMinor, orderIdempotencyKey, checkoutKey, JSON.stringify(metadata)]
+    );
+    const invoiceSequenceResult = await client.query(
+      "SELECT nextval('vf_tax_invoice_number_seq') AS sequence"
+    );
+    const invoiceSequence = Number(invoiceSequenceResult.rows[0]?.sequence);
+    if (!Number.isSafeInteger(invoiceSequence) || invoiceSequence <= 0) {
+      throw Object.assign(new Error("A sequential tax invoice number could not be allocated."), { code: "TAX_INVOICE_NUMBER_FAILED" });
+    }
+    const issuedAt = new Date();
+    const invoiceNumber = "VF-" + issuedAt.getUTCFullYear() + "-" + String(invoiceSequence).padStart(8, "0");
+    await client.query(
+      "INSERT INTO vf_tax_invoices (order_id,user_id,invoice_number,supplier_name,supplier_address,supplier_tax_id,supplier_registration_number,customer_name,customer_email,billing_country,tax_country,tax_treatment,currency,subtotal_minor,vat_rate,vat_minor,total_minor,export_service_confirmed,issued_at) " +
+      "VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'NG',$11,'USD',$12,$13,$14,$15,$16,$17)",
+      [orderId,user.id,invoiceNumber,tax.invoiceDetails.supplierName,tax.invoiceDetails.supplierAddress,
+       tax.invoiceDetails.supplierTaxId,tax.invoiceDetails.supplierRegistrationNumber,
+       String(user.full_name || ""),String(user.email || ""),billingCountry,tax.taxStatus,
+       quote.salePriceCents,tax.rate,tax.vatMinor,tax.totalUsdMinor,tax.exportServiceConfirmed,issuedAt]
     );
     if (productType === "business_email") {
       await businessEmail.persistCheckoutSelection(client, { userId: user.id, orderId, quote });
@@ -497,7 +517,8 @@ module.exports = async function handler(req, res) {
       return sendJson(res, 503, { ok: false, error: "A current price could not be confirmed for this product." });
     }
 
-    const tax = calculateVat(quote.salePriceCents);
+    const exportServiceConfirmed = body.exportServiceConfirmed === true;
+    const tax = calculateVat(quote.salePriceCents, billingCountry, exportServiceConfirmed);
     if (productType === "rdp_server") {
       // Current renewal worker only supports monthly billing. Non-monthly Cloudzy
       // terms are prepaid for their selected cycle and never enter monthly renewal.
@@ -696,6 +717,8 @@ module.exports = async function handler(req, res) {
   } catch (error) {
     console.error("[orders/create]", error.code || error.message);
     const status = error.status === 400 ? 400 : error.status === 403 ? 403 : error.status === 404 ? 404 : error.status === 409 ? 409 :
+      ["VAT_SETUP_INCOMPLETE","VAT_INVOICE_CONFIGURATION_REQUIRED","TAX_INVOICE_NUMBER_FAILED"].includes(error.code) ? 503 :
+      ["VAT_COUNTRY_REQUIRED","EXPORT_SERVICE_DECLARATION_REQUIRED"].includes(error.code) ? 400 :
       error.code === "SUPPLIER_NOT_CONFIGURED" ? 503 :
       error.code === "COUNTRY_UNAVAILABLE" || error.code === "INVALID_DURATION" ? 400 : 503;
     const messages = {
@@ -705,6 +728,11 @@ module.exports = async function handler(req, res) {
       INVALID_DURATION: "Choose one of the available rental periods.",
       SQUAD_CONFIG_MISSING: "Squad checkout is not fully configured yet.",
       CHECKOUT_BILLING_COUNTRY_REQUIRED: "Choose a billing country before continuing to USD checkout.",
+      VAT_SETUP_INCOMPLETE: "Nigerian VAT settings are incomplete. Checkout is paused until the registered business tax details are configured.",
+      VAT_INVOICE_CONFIGURATION_REQUIRED: "Checkout is paused until the business TIN and registration number are configured for compliant invoicing.",
+      VAT_COUNTRY_REQUIRED: "Choose your billing country so VerifyFlow can calculate the correct tax.",
+      EXPORT_SERVICE_DECLARATION_REQUIRED: "Confirm that you are a non-resident and the service is for use outside Nigeria to apply the Nigerian exported-service VAT treatment.",
+      TAX_INVOICE_NUMBER_FAILED: "A tax invoice could not be created. No wallet payment was taken.",
       SUPPLIER_NOT_CONFIGURED: "The supplier catalogue is temporarily unavailable.",
       SUPPLIER_PRICE_INVALID: "A current product price could not be confirmed.",
       INVALID_PRODUCT: "Please select a valid product from the catalogue.",
