@@ -735,7 +735,7 @@ module.exports = async function handler(req, res) {
       VAT_SETUP_INCOMPLETE: "Nigerian VAT settings are incomplete. Checkout is paused until the registered business tax details are configured.",
       VAT_INVOICE_CONFIGURATION_REQUIRED: "Checkout is paused until the business TIN and registration number are configured for compliant invoicing.",
       VAT_COUNTRY_REQUIRED: "Choose your billing country so VerifyFlow can calculate the correct tax.",
-      EXPORT_SERVICE_DECLARATION_REQUIRED: "Confirm that you are a non-resident and the service is for use outside Nigeria to apply the Nigerian exported-service VAT treatment.",
+      EXPORT_SERVICE_DECLARATION_REQUIRED: "Confirm that you are a non-resident person outside Nigeria and the service is supplied to you outside Nigeria, not to a Nigerian permanent establishment, to apply the Nigerian exported-service VAT treatment.",
       TAX_INVOICE_NUMBER_FAILED: "A tax invoice could not be created. No wallet payment was taken.",
       SUPPLIER_NOT_CONFIGURED: "The supplier catalogue is temporarily unavailable.",
       SUPPLIER_PRICE_INVALID: "A current product price could not be confirmed.",
