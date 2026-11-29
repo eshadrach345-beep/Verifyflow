@@ -17,6 +17,7 @@ assert.match(telegram, /TELEGRAM_ADMIN_CHAT_ID/);
 assert.match(telegram, /notifyWalletDeposit/);
 assert.match(telegram, /notifySupplierOrder/);
 assert.match(telegram, /sendAdminTelegramDetailed/);
+assert.match(telegram, /module\.exports\s*=\s*\{[^}]*sendAdminTelegramDetailed/s, "the protected test handler must be able to call the detailed sender");
 assert.match(telegramTestHandler, /sendAdminTelegramDetailed/);
 assert.match(apiRouter, /"admin\/telegram-test": require\("\.\.\/api-handlers\/admin\/telegram-test"\)/);
 assert.match(admin, /id="telegram-alerts-panel"/);
