@@ -11,7 +11,7 @@ const base = {
   VERIFYFLOW_BUSINESS_ADDRESS: "Elepe Royal Estate, Aga, Ikorodu, Lagos, Nigeria"
 };
 assert.equal(paidCheckoutGateReason(base), null);
-assert.match(paidCheckoutGateReason({ ...base, VERIFYFLOW_POLICIES_REVIEWED: "false" }), /Policies.*reviewed/i);
+assert.match(paidCheckoutGateReason({ ...base, VERIFYFLOW_POLICIES_REVIEWED: "false" }), /Terms.*Privacy Policy.*Acceptable Use Policy.*reviewed/i);
 assert.match(paidCheckoutGateReason({ ...base, VERIFYFLOW_VAT_ENABLED: "true" }), /not VAT-registered/i);
 assert.match(paidCheckoutGateReason({ ...base, VERIFYFLOW_LEGAL_BUSINESS_NAME: "" }), /business identity/i);
 
