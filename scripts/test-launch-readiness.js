@@ -18,6 +18,7 @@ function makeEnv(overrides = {}) {
     NOWPAYMENTS_IPN_SECRET: "nowpayments-ipn-secret-present",
     TELEGRAM_BOT_TOKEN: "telegram-bot-token-present",
     TELEGRAM_ADMIN_CHAT_ID: "telegram-chat-id-present",
+    VERIFYFLOW_TELEGRAM_TEST_CONFIRMED: "true",
     VERIFYFLOW_LIVE_ORDERS_ENABLED: "true",
     NAMESILO_API_KEY: "namesilo-key-present",
     PROXYCHEAP_API_KEY: "proxy-key-present",
@@ -70,7 +71,9 @@ assert.equal(get(keyOnlySquad, "squad_credentials").status, "review", "a configu
 assert.equal(get(keyOnlySquad, "squad_api_endpoint").status, "needs_action");
 assert.equal(get(complete, "squad_webhook").status, "review");
 assert.equal(get(complete, "nowpayments_credentials").status, "review");
-assert.equal(get(complete, "telegram_notifications").status, "review");
+assert.equal(get(complete, "telegram_notifications").status, "ready");
+const telegramNotYetTested = buildLaunchChecks(makeEnv({ VERIFYFLOW_TELEGRAM_TEST_CONFIRMED: "false" }), readyDatabase());
+assert.equal(get(telegramNotYetTested, "telegram_notifications").status, "review");
 assert.equal(get(complete, "schema").status, "ready");
 assert.ok(REQUIRED_MIGRATIONS.includes("010_smm_categories"));
 assert.ok(REQUIRED_MIGRATIONS.includes("011_squad_payment_provider"));
