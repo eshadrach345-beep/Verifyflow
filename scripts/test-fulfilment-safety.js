@@ -23,11 +23,15 @@ const fulfilmentSource=require("node:fs").readFileSync(require.resolve("../lib/f
 assert.match(fulfilmentSource,/SUPPLIER_INSUFFICIENT_BALANCE/);
 assert.match(fulfilmentSource,/SUPPLIER_BALANCE_UNVERIFIED/);
 assert.match(fulfilmentSource,/const required = rate \* quantity \/ 1000/);
+assert.match(fulfilmentSource,/job\.provider === "proxycheap" && job\.product_type === "mobile_proxy"/);
+assert.match(fulfilmentSource,/proxycheap\.getBalance\(\)/);
+assert.match(fulfilmentSource,/availableBalance \* 100/);
 const approved={
  SQUAD_ENVIRONMENT:"LIVE",VERIFYFLOW_LIVE_ORDERS_ENABLED:"true",
  FIVESIM_API_KEY:"fivesim-key",FIVESIM_FULFILMENT_ENABLED:"true",FIVESIM_AUTOBUY_CONFIRMED:"true",
  VOIDMOB_API_KEY:"voidmob-key",VOIDMOB_FULFILMENT_ENABLED:"true",VOIDMOB_AUTOBUY_CONFIRMED:"true",
- JUSTANOTHERPANEL_API_KEY:"jap-test-key",JUSTANOTHERPANEL_FULFILMENT_ENABLED:"true",JUSTANOTHERPANEL_AUTOBUY_CONFIRMED:"true"
+ JUSTANOTHERPANEL_API_KEY:"jap-test-key",JUSTANOTHERPANEL_FULFILMENT_ENABLED:"true",JUSTANOTHERPANEL_AUTOBUY_CONFIRMED:"true",
+ PROXYCHEAP_API_KEY:"proxycheap-key",PROXYCHEAP_API_SECRET:"proxycheap-secret",PROXYCHEAP_FULFILMENT_ENABLED:"true",PROXYCHEAP_AUTOBUY_CONFIRMED:"true"
 };
 assert.equal(fulfilmentEnabledForOrder("fivesim",{},approved,"sms_otp"),true);
 assert.equal(fulfilmentEnabledForOrder("fivesim",{}, {...approved,FIVESIM_AUTOBUY_CONFIRMED:"false"},"sms_otp"),false);
@@ -36,6 +40,8 @@ assert.equal(fulfilmentEnabledForOrder("voidmob",{},approved,"dedicated_number")
 assert.equal(fulfilmentEnabledForOrder("voidmob",{}, {...approved,VOIDMOB_FULFILMENT_ENABLED:"false"},"long_term_number"),false);
 assert.equal(fulfilmentEnabledForOrder("bitcall",{},approved,"sms_otp"),false,"retired Bitcall must never perform supplier purchases");
 assert.equal(fulfilmentEnabledForOrder("justanotherpanel",{},approved,"smm_service"),true);
+assert.equal(fulfilmentEnabledForOrder("proxycheap",{},approved,"mobile_proxy"),true);
+assert.equal(fulfilmentEnabledForOrder("proxycheap",{}, {...approved,PROXYCHEAP_AUTOBUY_CONFIRMED:"false"},"mobile_proxy"),false);
 assert.equal(fulfilmentEnabledForOrder("justanotherpanel",{}, {...approved,JUSTANOTHERPANEL_FULFILMENT_ENABLED:"false"},"smm_service"),false);
 assert.equal(fulfilmentEnabledForOrder("justanotherpanel",{}, {...approved,JUSTANOTHERPANEL_API_KEY:""},"smm_service"),false);
 assert.equal(fulfilmentEnabledForOrder("justanotherpanel",{},approved,"sms_otp"),false);
