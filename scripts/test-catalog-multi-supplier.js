@@ -5,6 +5,9 @@ const {openCatalogProductToken}=require("../lib/catalog-token");
 function response(){return{statusCode:0,headers:{},setHeader(k,v){this.headers[k]=v;},end(body){this.body=body;}};}
 async function main(){
   const oldFetch=global.fetch;
+  const oldSetTimeout=global.setTimeout;
+  const observedTimeouts=[];
+  global.setTimeout=(callback,delay,...args)=>{observedTimeouts.push(Number(delay));return oldSetTimeout(callback,delay,...args);};
   const names=[
     "VERIFYFLOW_USD_NGN_RATE","VERIFYFLOW_SMS_MARKUP_PERCENT","VERIFYFLOW_SMS_MIN_MARKUP_CENTS",
     "FIVESIM_FULFILMENT_ENABLED","FIVESIM_AUTOBUY_CONFIRMED","VOIDMOB_FULFILMENT_ENABLED",
@@ -78,6 +81,7 @@ async function main(){
     const body=JSON.parse(res.body);
     assert.equal(res.statusCode,200);
     assert.equal(body.ok,true);
+    assert.equal(observedTimeouts.filter(delay=>delay===6500).length,2,"VoidMob rental and dedicated catalogue lookups use the short catalogue timeout");
     assert.equal(body.sections.sms.items.length,2,"equivalent FiveSIM operator pools should collapse into one row per service");
     assert.equal(body.sections.sms.items.every(item=>item.orderingEnabled===false),true,"FiveSIM fulfilment must remain disabled until explicitly approved");
     assert.equal(body.sections.sms.items.every(item=>!Object.prototype.hasOwnProperty.call(item,"poolLabel")&&!/virtual[0-9]/i.test(item.name)),true,
@@ -126,6 +130,7 @@ async function main(){
     console.log("VerifyFlow multi-supplier catalogue tests passed (deduplicated FiveSIM OTP, VoidMob rentals/dedicated numbers, eSIM/HLR Coming soon, and live-priced rotating/static proxy families).");
   }finally{
     global.fetch=oldFetch;
+    global.setTimeout=oldSetTimeout;
     for(const name of names){if(saved[name]===undefined)delete process.env[name];else process.env[name]=saved[name];}
   }
 }
