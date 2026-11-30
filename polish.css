@@ -480,3 +480,5 @@ html body .auth-tabs button{color:#b9c3bf!important;background:transparent!impor
 html body .auth-tabs button.active,html body .auth-tabs button[aria-selected="true"]{background:#c8f000!important;color:#111!important;box-shadow:0 8px 20px -10px #c8f000b3!important}
 html body #auth-view a{color:#c8f000!important}
 html body .account-summary>.account-stat:not(:first-child){grid-column:auto!important}
+html body .wallet-method-option[hidden]{display:none!important}
+html body .wallet-method-paused{display:block;margin-top:10px;color:#dfe8c0!important;font-size:12.5px;line-height:1.5}

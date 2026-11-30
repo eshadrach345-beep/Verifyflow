@@ -48,6 +48,9 @@ assert.deepEqual(paymentOptionsFor("NG").squadChannels, ["card", "bank", "ussd",
 assert.deepEqual(paymentOptionsFor("GB").squadChannels, ["card"], "outside Nigeria: card only");
 assert.deepEqual(paymentOptionsFor("US").methods, ["card", "nowpayments"], "outside Nigeria: card and crypto");
 assert.equal(paymentOptionsFor(null).nigeria, true, "undetected country keeps every method");
+assert.deepEqual(paymentOptionsFor("NG", { VERIFYFLOW_SQUAD_PAUSED: "true" }).methods, ["nowpayments"], "Squad can be paused: crypto only");
+assert.equal(paymentOptionsFor("NG", {}).squadPaused, false);
+assert.match(depositSource, /if\(paymentMethod==="squad"&&squadOptions\.squadPaused\)/, "paused Squad is refused on the server too");
 const squadSource = fs.readFileSync(path.join(__dirname, "../lib/squad.js"), "utf8");
 assert.match(squadSource, /payment_channels: Array\.isArray\(channels\)/);
 assert.match(depositSource, /checkout=\{currency:"NGN",amountMinor:usdCentsToNgnKobo\(walletAmountMinor,fx\.rate\)/);
