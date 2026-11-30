@@ -8,7 +8,7 @@
 <style>
 .payment-result{min-height:65vh;background:#eaeded;padding:48px 16px}.payment-result-card{width:min(620px,100%);margin:0 auto;padding:30px;background:#fff;border:1px solid #d5d9d9;border-radius:14px;box-shadow:0 8px 28px rgba(15,17,17,.08)}.payment-result-card h1{font-size:28px;margin:0 0 12px;color:#131921}.payment-result-card p{color:#565959;line-height:1.65}.payment-result-status{font-weight:800;margin:20px 0}.payment-result-links{display:flex;gap:18px;flex-wrap:wrap;margin-top:24px}.payment-result-links a{color:#007185;font-weight:700}
 </style>
-  <link rel="stylesheet" href="/premium.css">
+  <link rel="stylesheet" href="/premium.css"><link rel="stylesheet" href="/brand-pages.css?v=1">
 </head>
 <body>
 <div class="announcement">VerifyFlow secure checkout</div>
@@ -25,8 +25,10 @@
  const reference=query.get("paymentReference")||query.get("paymentreference")||query.get("transaction_ref")||query.get("TransactionRef")||"";
  const status=document.getElementById("payment-result-status");
  const copy=document.getElementById("payment-result-copy");
+ const card=document.querySelector(".payment-result-card");
+ const setState=value=>{if(card)card.dataset.state=value;};
  async function verify(attempt=0){
-  if(!reference){status.textContent="Payment reference missing";copy.textContent="Return to the payment test page and start a new sandbox checkout.";return}
+  if(!reference){setState("attention");status.textContent="Payment reference missing";copy.textContent="Return to the payment test page and start a new sandbox checkout.";return}
   try{
    const response=await fetch("/api/payments/verify",{method:"POST",headers:{"Accept":"application/json","Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({paymentReference:reference})});
    const data=await response.json().catch(()=>({}));
@@ -39,6 +41,7 @@
     return;
    }
    const walletDeposit=reference.startsWith("VFWALLET_");
+   setState(state==="paid"?"paid":state==="pending"?"pending":"attention");
    status.textContent=state==="paid"?(walletDeposit?"Wallet funded successfully":"Payment verified"):state==="pending"?"Payment is still pending":state==="amount_mismatch"?"Payment needs manual review":"Payment status: "+state;
    copy.textContent=state==="paid"
     ?(walletDeposit?"Your payment provider confirmed your deposit. Your VerifyFlow wallet has been credited and is ready to use for product purchases.":"Your payment provider confirmed your payment. Your order is being processed and its latest status will appear in your account.")
@@ -47,7 +50,7 @@
     const accountLink=document.querySelector('.payment-result-links a[href="/account.html"]');
     if(accountLink){accountLink.href="/account.html?panel=wallet";accountLink.textContent="Open my wallet";}
    }
-  }catch(error){status.textContent="Could not verify yet";copy.textContent=error.message||"Please sign in to the same VerifyFlow account and refresh this page."}
+  }catch(error){setState("attention");status.textContent="Could not verify yet";copy.textContent=error.message||"Please sign in to the same VerifyFlow account and refresh this page."}
  }
  verify();
 })();
