@@ -347,7 +347,7 @@
     </article>
     <article class="account-card">
      <h2>Fund your wallet</h2>
-     <p class="account-card-intro">Choose your deposit amount and billing country. Squad charges every wallet deposit in USD, regardless of country. Your wallet is credited after payment verification.</p>
+     <p class="account-card-intro">Choose your deposit amount and billing country. Payments from Nigeria are charged in Naira at the rate shown before you pay; other countries are charged in USD. Your wallet is credited in USD after payment verification.</p>
      <form id="wallet-fund-form" class="profile-form wallet-fund-form">
       <div class="profile-field"><label for="wallet-fund-amount">Amount to add (USD)</label><input id="wallet-fund-amount" type="number" min="5" max="1000" step="1" value="10" required><small>Minimum $10 with Squad or $5 with Crypto · Maximum $1,000 per deposit</small></div>
       <fieldset class="profile-field wallet-method-choice" id="wallet-fund-method">
@@ -357,7 +357,7 @@
         <label class="wallet-method-option"><input type="radio" name="wallet-fund-method" value="nowpayments"><span class="wallet-method-mark" aria-hidden="true"></span><span class="wallet-method-copy"><strong>Crypto</strong><small>BTC, USDT and supported coins</small></span></label>
        </div>
       </fieldset>
-      <div class="profile-field" id="wallet-fund-country-field"><label for="wallet-fund-country">Country you are paying from</label><select id="wallet-fund-country" required><option value="">Loading countries…</option></select><small>Choose the country where you are making this payment, not your nationality.</small></div>
+      <div class="profile-field" id="wallet-fund-country-field"><label for="wallet-fund-country">Country you are paying from</label><select id="wallet-fund-country" required><option value="">Loading countries…</option></select><small>Choose the country where you are making this payment, not your nationality.</small><p class="wallet-ngn-quote" id="wallet-fund-ngn" aria-live="polite" hidden></p></div>
       <div class="profile-actions"><button class="profile-save" id="wallet-fund-submit" type="submit">Fund wallet with Squad ↗</button></div>
      </form>
      <p class="profile-message" id="wallet-fund-message" role="status" aria-live="polite"></p>

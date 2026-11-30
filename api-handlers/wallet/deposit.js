@@ -1,4 +1,5 @@
 "use strict";
+const { getUsdNgnRate, usdCentsToNgnKobo } = require("../../lib/fx");
 const { randomBytes } = require("node:crypto");
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
 const { getCheckoutAmount } = require("../../lib/checkout-currency");
@@ -63,6 +64,17 @@ module.exports = async function handler(req,res) {
       }
       const billingCountry=countryCode==="NG"?"Nigeria":countryCode;
       checkout=getCheckoutAmount(walletAmountMinor,billingCountry);
+      // Payments from Nigeria are charged in Naira (Squad's card, bank, USSD and
+      // transfer channels settle in NGN). The wallet is still credited in USD.
+      if(countryCode==="NG"){
+        let fx;
+        try{fx=await getUsdNgnRate();}
+        catch(error){
+          console.error("[wallet/deposit/fx]",error.code||"FX_RATE_UNAVAILABLE");
+          return sendJson(res,503,{ok:false,error:"Naira payments are temporarily unavailable. Please try again shortly or pay with crypto. No wallet balance has been added."});
+        }
+        checkout={currency:"NGN",amountMinor:usdCentsToNgnKobo(walletAmountMinor,fx.rate),usdAmountMinor:walletAmountMinor,usdNgnRate:fx.rate};
+      }
     }
     const paymentReference="VFWALLET_"+randomBytes(12).toString("hex").toUpperCase();
     const base=(process.env.PUBLIC_APP_URL||"https://verifyflow.us.ci").replace(/\/+$/,"");
@@ -85,7 +97,7 @@ module.exports = async function handler(req,res) {
       }
       const checkoutUrl=initialized.invoiceUrl||initialized.checkoutUrl;
       await pool.query("UPDATE vf_wallet_topups SET checkout_url=$2,status='pending',transaction_reference=$3,provider_response=$4::jsonb,updated_at=NOW() WHERE payment_reference=$1",
-        [paymentReference,checkoutUrl,paymentMethod==="nowpayments"?initialized.invoiceId:null,JSON.stringify({provider:paymentMethod,environment:process.env.SQUAD_ENVIRONMENT||"sandbox"})]);
+        [paymentReference,checkoutUrl,paymentMethod==="nowpayments"?initialized.invoiceId:null,JSON.stringify({provider:paymentMethod,environment:process.env.SQUAD_ENVIRONMENT||"sandbox",usdNgnRate:checkout.usdNgnRate||null})]);
       return sendJson(res,200,{ok:true,checkoutUrl,paymentReference,walletAmountMinor,paymentAmountMinor:checkout.amountMinor,currency:checkout.currency,provider:paymentMethod,note:"Wallet funds are credited only after the provider payment is verified."});
     }catch(error){
       await pool.query("UPDATE vf_wallet_topups SET status='failed',provider_status='INITIALIZATION_FAILED',updated_at=NOW() WHERE payment_reference=$1",[paymentReference]).catch(()=>{});
