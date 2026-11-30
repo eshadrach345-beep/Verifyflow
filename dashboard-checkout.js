@@ -565,8 +565,8 @@ document.body.insertAdjacentHTML("beforeend", `
             buy.dataset.productName = item.name || (shared ? "Rotating proxy" : "Static proxy");
             if (rateLabel) rateLabel.textContent = money(shared && perGb > 0 ? perGb : total);
             if (priceNote) priceNote.textContent = shared
-              ? "PER GB · " + dataGb + " GB starting allowance · live quote · before VAT/tax"
-              : "1 IP · " + durationLabel + " · live supplier quote · before VAT/tax";
+              ? "PER GB · " + dataGb + " GB starting allowance · live quote"
+              : "1 IP · " + durationLabel + " · live supplier quote";
             const summary = area.querySelector("[data-proxy-price-summary]");
             const discountNote = Number(option.discountPercent) > 0
               ? " · Save " + Number(option.discountPercent) + "% vs " + String(option.discountBasis || "the comparison package")
@@ -620,7 +620,7 @@ document.body.insertAdjacentHTML("beforeend", `
               buy.dataset.productName=(item.name||"Mobile proxy")+(shared?" · "+config.traffic+" GB":"");
               if(rateLabel)rateLabel.textContent=money(total);
               if(priceNote)priceNote.textContent=shared
-                ? "TOTAL · "+config.traffic+" GB · live supplier quote · before VAT/tax"
+                ? "TOTAL · "+config.traffic+" GB · live supplier quote"
                 : "TOTAL · "+config.quantity+" IP · "+config.period.value+" month(s) · live quote";
               if(summary)summary.textContent=money(total)+" total for this configuration. Price confirmed by VerifyFlow.";
               buy.disabled=item.orderingEnabled!==true;
@@ -702,7 +702,7 @@ document.body.insertAdjacentHTML("beforeend", `
           const note = card.querySelector(".catalog-price-row small");
           const selectedLabel = card.querySelector("[data-rental-selected-price]");
           if (price) price.textContent = money(chosen.price);
-          if (note) note.textContent = "for " + chosen.days + " days · before VAT/tax";
+          if (note) note.textContent = "for " + chosen.days + " days";
           if (selectedLabel) selectedLabel.textContent = "Selected period: " + money(chosen.price) + " for " + chosen.days + " days";
         };
         durationSelect.addEventListener("change", updateRentalPrice);
@@ -763,8 +763,19 @@ document.body.insertAdjacentHTML("beforeend", `
     if (!/^[a-z]{2}$/.test(country)) return;
     if (countryInput) countryInput.disabled = false;
     try {
-      const response = await fetch("/api/catalog?country=" + country, { credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" } });
-      const data = await response.json();
+      // Shares the page's in-flight catalogue request instead of downloading it twice.
+      const url = "/api/catalog?country=" + country;
+      const store = window.__vfCatalogueRequests || (window.__vfCatalogueRequests = new Map());
+      let entry = store.get(url);
+      if (!entry || Date.now() - entry.at > 15000) {
+        entry = { at: Date.now(), promise: fetch(url, { credentials: "same-origin", headers: { Accept: "application/json" } })
+          .then(async r => ({ status: r.status, text: await r.text() })) };
+        store.set(url, entry);
+        entry.promise.catch(() => store.delete(url));
+      }
+      const shared = await entry.promise;
+      const response = { ok: shared.status >= 200 && shared.status < 300 };
+      const data = JSON.parse(shared.text);
       if (!response.ok || !data.sections) throw new Error("Catalogue unavailable");
       catalogue = data;
       await loadMarketingCatalogue();
@@ -1218,6 +1229,11 @@ document.body.insertAdjacentHTML("beforeend", `
       payload.proxyConfig = selected.proxyConfig;
       payload.expectedPriceCents = selected.expectedPriceCents;
     }
+    // The server never charges more than the price shown here.
+    if (["sms_otp", "long_term_number", "dedicated_number"].includes(selected.productType) &&
+        Number.isSafeInteger(Number(selected.estimate)) && Number(selected.estimate) > 0) {
+      payload.expectedPriceCents = Number(selected.estimate);
+    }
     try {
       const response = await fetch("/api/orders/create", {
         method: "POST", credentials: "same-origin",
@@ -1228,6 +1244,11 @@ document.body.insertAdjacentHTML("beforeend", `
       if (response.status === 401) { window.location.href = "/account.html"; return; }
       if (!response.ok || !data.ok) {
         if (response.status === 502) selected.checkoutKey = key();
+        if (response.status === 409 && data.code === "PRICE_CHANGED" && Number.isSafeInteger(Number(data.priceCents))) {
+          // Show the new live price; the customer confirms by tapping pay again.
+          selected.estimate = Number(data.priceCents);
+          renderEstimate(selected.estimate);
+        }
         throw new Error(data.error || "Secure checkout could not be prepared.");
       }
       if (data.walletPaid) {

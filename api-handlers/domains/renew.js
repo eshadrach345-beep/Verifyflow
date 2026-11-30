@@ -5,6 +5,7 @@ const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../
 const { ensureWalletAccount, postWalletTransaction } = require("../../lib/wallet");
 const { calculateVat } = require("../../lib/vat");
 const namesilo = require("../../lib/namesilo");
+const { queueOrderEmail } = require("../../lib/customer-emails");
 
 function clean(value, max) { return String(value || "").trim().replace(/\s+/g, " ").slice(0, max); }
 function validDomain(value) {
@@ -139,6 +140,7 @@ module.exports = async function handler(req, res) {
       await client.query("ROLLBACK").catch(()=>{});
       throw error;
     } finally { client.release(); }
+    queueOrderEmail(orderId,"confirmed");
 
     try {
       const renewal = await namesilo.renewDomain({domain,years});
@@ -165,6 +167,7 @@ module.exports = async function handler(req, res) {
         [orderId,domain,JSON.stringify({status:"completed",supplierStatus:"renewed",serviceData:{domain,years,status:"completed",previousExpiry:expiry.toISOString(),expiresAt:newExpiry.toISOString(),renewedAt:new Date().toISOString(),supplierAmountMismatch:amountMismatch}})]
       );
       renewalCompleted = true;
+      queueOrderEmail(orderId,"completed");
       await pool.query(
         "INSERT INTO vf_order_events (order_id,event_type,message,details) VALUES ($1,'domain_renewal_completed','NameSilo confirmed the domain expiration date was extended.',$2::jsonb)",
         [orderId,JSON.stringify({domain,previousExpiry:expiry.toISOString(),expiresAt:newExpiry.toISOString(),amountMismatch})]
@@ -205,6 +208,7 @@ module.exports = async function handler(req, res) {
           [orderId,JSON.stringify({domain,refunded:refund.applied,amountMinor:paymentMinor,currency:"USD"})]
         );
         await refundClient.query("COMMIT");
+        if (refund.applied) queueOrderEmail(orderId,"refunded",{refundMinor:paymentMinor});
       } catch(refundError) { await refundClient.query("ROLLBACK").catch(()=>{}); throw refundError; }
       finally { refundClient.release(); }
       return sendJson(res,502,{ok:false,error:"NameSilo rejected the renewal. Your wallet refund was processed.",orderNumber});

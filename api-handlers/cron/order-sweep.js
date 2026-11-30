@@ -2,6 +2,7 @@
 
 const { sendJson } = require("../../lib/auth");
 const { sweepStaleSupplierOrders, sweepPendingSquadPayments } = require("../../lib/order-sweeper");
+const { retryHeldSupplierOrders } = require("../../lib/fulfilment");
 
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store, private");
@@ -17,14 +18,18 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 503, { ok: false, error: "The order sweep runs only on the live deployment." });
   }
   try {
-    // Payments first: a newly confirmed payment queues its order for fulfilment.
+    // 1. Paid orders waiting on supplier funds (never sent to a supplier yet).
+    let heldOrders = null;
+    try { heldOrders = await retryHeldSupplierOrders({ limit: 10, budgetMs: 120000 }); }
+    catch (error) { console.error("[cron/held-orders]", error.code || error.message); heldOrders = { error: true }; }
+    // 2. Payments: a newly confirmed payment queues its order for fulfilment.
     let payments = null;
     if (String(process.env.SQUAD_ENVIRONMENT || "").toUpperCase() === "LIVE") {
       try { payments = await sweepPendingSquadPayments(); }
       catch (error) { console.error("[cron/payment-sweep]", error.code || error.message); payments = { error: true }; }
     }
     const summary = await sweepStaleSupplierOrders();
-    return sendJson(res, 200, { ok: true, summary, payments });
+    return sendJson(res, 200, { ok: true, summary, payments, heldOrders });
   } catch (error) {
     console.error("[cron/order-sweep]", error.code || error.message);
     return sendJson(res, 503, { ok: false, error: "The order sweep could not run." });

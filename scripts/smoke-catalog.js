@@ -25,7 +25,7 @@ async function main() {
     await handler({ method: "GET", query: { country: "us" } }, res);
     const body = JSON.parse(res.body);
     assert.equal(res.statusCode, 200);
-    assert.equal(res.headers["Cache-Control"], "public, s-maxage=30, stale-while-revalidate=120");
+    assert.equal(res.headers["Cache-Control"], "public, s-maxage=60, stale-while-revalidate=1800");
     assert.equal(body.ok, true);
     assert.equal(body.country, "us");
     for (const category of ["sms", "rentals", "esim", "hlr", "webphone", "proxies", "dedicated"]) {

@@ -236,7 +236,8 @@
 @media(prefers-reduced-motion:reduce){.account-welcome-toast{transition:none}}
 </style>
   <link rel="stylesheet" href="/panel-theme.css">
-<link rel="stylesheet" href="/empla-storefront.css?v=4">
+<link rel="stylesheet" href="/empla-storefront.css?v=5">
+<link rel="stylesheet" href="/polish.css?v=5">
 </head>
 <body>
 <div class="announcement">Your VerifyFlow account <span class="announce-divider">/</span> Profile, orders and activity</div>
@@ -349,8 +350,14 @@
      <p class="account-card-intro">Choose your deposit amount and billing country. Squad charges every wallet deposit in USD, regardless of country. Your wallet is credited after payment verification.</p>
      <form id="wallet-fund-form" class="profile-form wallet-fund-form">
       <div class="profile-field"><label for="wallet-fund-amount">Amount to add (USD)</label><input id="wallet-fund-amount" type="number" min="5" max="1000" step="1" value="10" required><small>Minimum $10 with Squad or $5 with Crypto · Maximum $1,000 per deposit</small></div>
+      <fieldset class="profile-field wallet-method-choice" id="wallet-fund-method">
+       <legend>Payment method</legend>
+       <div class="wallet-method-options">
+        <label class="wallet-method-option"><input type="radio" name="wallet-fund-method" value="squad" checked><span class="wallet-method-mark" aria-hidden="true"></span><span class="wallet-method-copy"><strong>Squad</strong><small>Card, bank, USSD or transfer</small></span></label>
+        <label class="wallet-method-option"><input type="radio" name="wallet-fund-method" value="nowpayments"><span class="wallet-method-mark" aria-hidden="true"></span><span class="wallet-method-copy"><strong>Crypto</strong><small>BTC, USDT and supported coins</small></span></label>
+       </div>
+      </fieldset>
       <div class="profile-field" id="wallet-fund-country-field"><label for="wallet-fund-country">Country you are paying from</label><select id="wallet-fund-country" required><option value="">Loading countries…</option></select><small>Choose the country where you are making this payment, not your nationality.</small></div>
-      <div class="profile-field"><label for="wallet-fund-method">Payment method</label><select id="wallet-fund-method"><option value="squad">Squad · Card, bank, USSD or transfer</option><option value="nowpayments">Crypto · BTC, USDT and supported coins</option></select></div>
       <div class="profile-actions"><button class="profile-save" id="wallet-fund-submit" type="submit">Fund wallet with Squad ↗</button></div>
      </form>
      <p class="profile-message" id="wallet-fund-message" role="status" aria-live="polite"></p>

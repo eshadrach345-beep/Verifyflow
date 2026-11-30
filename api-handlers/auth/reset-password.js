@@ -1,5 +1,6 @@
 "use strict";
 const {getPool,sendJson,readJson,sameOrigin,hashToken,hashPassword,issueSession,publicUser}=require("../../lib/auth");
+const {queuePasswordChangedEmail}=require("../../lib/customer-emails");
 module.exports=async function handler(req,res){
  if(req.method!=="POST"){res.setHeader("Allow","POST");return sendJson(res,405,{ok:false,error:"Method not allowed."});}
  if(!sameOrigin(req))return sendJson(res,403,{ok:false,error:"Request could not be verified."});
@@ -17,6 +18,7 @@ module.exports=async function handler(req,res){
   await client.query("UPDATE vf_password_reset_tokens SET consumed_at=NOW() WHERE user_id=$1 AND consumed_at IS NULL",[user.id]);
   await client.query("DELETE FROM vf_sessions WHERE user_id=$1",[user.id]);
   await issueSession(client,user.id,res);await client.query("COMMIT");
+  queuePasswordChangedEmail(user);
   return sendJson(res,200,{ok:true,user:publicUser(user),message:"Your password has been updated."});
  }catch(error){if(client)await client.query("ROLLBACK").catch(()=>{});console.error("[auth/reset-password]",error.code||"PASSWORD_RESET_FAILED");return sendJson(res,503,{ok:false,error:"Your password could not be updated right now. Please try again."});}
  finally{client?.release();}

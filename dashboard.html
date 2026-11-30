@@ -686,7 +686,8 @@ html,body{background:var(--vfr-bg)!important}
 @media(min-width:760px){.dash-shell{padding-top:28px!important}.dash-wrap{max-width:760px!important}.vf-topbar{max-width:760px!important}.vf-reference-quick-card{min-height:86px!important}.vf-reference-panel p{min-height:32px!important}}
 @media(max-width:360px){.vf-reference-quick-card{grid-template-columns:30px minmax(0,1fr) 10px!important;padding:9px!important}.vf-quick-icon{width:29px!important;height:29px!important}.vf-reference-panel{padding:10px!important}.vf-reference-panel p{font-size:9px!important}}
 </style>  <link rel="stylesheet" href="/panel-theme.css">
-<link rel="stylesheet" href="/empla-storefront.css?v=1">
+<link rel="stylesheet" href="/empla-storefront.css?v=5">
+<link rel="stylesheet" href="/polish.css?v=5">
 <style id="vf-catalog-card-text-fit">
 /* Keep long supplier names and descriptions inside their product cards. */
 .catalog-item{min-width:0;overflow:hidden}
@@ -953,6 +954,17 @@ html.vf-direct-service-view #catalogue {
  const esc=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
  const icons={sms:"✉",rentals:"◉",esim:"⌁",proxies:"◎",dedicated:"▣",hlr:"⌕",webphone:"☎",marketing:"✦"};
  const appBrands=[
+  ["youtube","youtube.com"],["pinterest","pinterest.com"],["threads","threads.net"],["soundcloud","soundcloud.com"],
+  ["audiomack","audiomack.com"],["boomplay","boomplay.com"],["deezer","deezer.com"],["apple music","music.apple.com"],
+  ["tidal","tidal.com"],["mixcloud","mixcloud.com"],["napster","napster.com"],["shazam","shazam.com"],
+  ["tik tok","tiktok.com"],["kick.com","kick.com"],["kick followers","kick.com"],["kick viewers","kick.com"],["rumble","rumble.com"],
+  ["vimeo","vimeo.com"],["dailymotion","dailymotion.com"],["quora","quora.com"],["tumblr","tumblr.com"],
+  ["bluesky","bsky.app"],["mastodon","joinmastodon.org"],["clubhouse","clubhouse.com"],["vkontakte","vk.com"],
+  ["odnoklassniki","ok.ru"],["likee","likee.video"],["kwai","kwai.com"],["trustpilot","trustpilot.com"],
+  ["google review","google.com"],["google maps","maps.google.com"],["tripadvisor","tripadvisor.com"],["yelp","yelp.com"],
+  ["imdb","imdb.com"],["goodreads","goodreads.com"],["product hunt","producthunt.com"],["producthunt","producthunt.com"],
+  ["patreon","patreon.com"],["onlyfans","onlyfans.com"],["roblox","roblox.com"],["behance","behance.net"],
+  ["dribbble","dribbble.com"],["shopee","shopee.com"],["etsy","etsy.com"],["opensea","opensea.io"],
   ["whatsapp","whatsapp.com"],["telegram","telegram.org"],["google","google.com"],["gmail","gmail.com"],
   ["instagram","instagram.com"],["facebook","facebook.com"],["tiktok","tiktok.com"],["discord","discord.com"],
   ["microsoft","microsoft.com"],["outlook","outlook.live.com"],["amazon","amazon.com"],["apple","apple.com"],
@@ -980,11 +992,27 @@ html.vf-direct-service-view #catalogue {
   marketing:'<path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-7"/>',
   rdp:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4m-5-12h10m-10 4h6"/>'
  };
- const categoryLogoFor=category=>{
-  const path=categorySvg[category]||categorySvg.sms;
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#08767c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg>';
+ // Simple service-type pictograms for products without a brand (traffic, reviews, likes...).
+ const serviceSvg=[
+  [/traffic|visitor|website|seo|backlink|domain authority|\bweb\b/,'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.6 3.6 5.4 3.6 8.5s-1 5.9-3.6 8.5c-2.6-2.6-3.6-5.4-3.6-8.5s1-5.9 3.6-8.5z"/>'],
+  [/review|rating|stars?\b/,'<path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>'],
+  [/like|heart|favou?rite|reaction/,'<path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10z"/>'],
+  [/live|stream viewer/,'<circle cx="12" cy="12" r="2.4"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4m8.4 0a6 6 0 0 0 0-8.4M5 5a10 10 0 0 0 0 14m14 0a10 10 0 0 0 0-14"/>'],
+  [/view|watch|impression|reach/,'<path d="M2.8 12S6.2 5.8 12 5.8 21.2 12 21.2 12 17.8 18.2 12 18.2 2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.8"/>'],
+  [/subscriber|\bsubs\b|notification/,'<path d="M18 16.5H6l1.3-1.8V10a4.7 4.7 0 0 1 9.4 0v4.7zM10 19a2 2 0 0 0 4 0"/>'],
+  [/follower|member|audience|friend|group|community|join/,'<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.6-3.2 2.7-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.5" cy="9.5" r="2.4"/><path d="M15.6 14.2c2.4 0 4.2 1.6 4.9 4.8"/>'],
+  [/play|music|song|audio|podcast|listen/,'<path d="M9 18V5.5l10-2v12.5"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>'],
+  [/comment|repl/,'<path d="M4.5 5.5h15v10h-9l-4.5 3.5v-3.5h-1.5z"/><path d="M8 9.5h8M8 12.5h5"/>'],
+  [/share|repost|retweet/,'<circle cx="17.5" cy="6" r="2.5"/><circle cx="6.5" cy="12" r="2.5"/><circle cx="17.5" cy="18" r="2.5"/><path d="m8.7 10.8 6.6-3.6m-6.6 6 6.6 3.6"/>'],
+  [/save|bookmark/,'<path d="M7 3.8h10v16.4l-5-3.6-5 3.6z"/>']
+ ];
+ const pictogram=path=>{
+  // Lime brand tile with a charcoal pictogram, readable on light and dark cards.
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="6.5" fill="#c8f000"/><g transform="translate(4.2 4.2) scale(.65)" fill="none" stroke="#101212" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">'+path+'</g></svg>';
   return "data:image/svg+xml,"+encodeURIComponent(svg);
  };
+ const categoryLogoFor=category=>pictogram(categorySvg[category]||categorySvg.sms);
+ const serviceLogoFor=name=>{const hit=serviceSvg.find(([pattern])=>pattern.test(name));return hit?pictogram(hit[1]):"";};
  const countryNames={us:"United States",gb:"United Kingdom",uk:"United Kingdom",ca:"Canada",ng:"Nigeria",de:"Germany",fr:"France",in:"India",au:"Australia",br:"Brazil",mx:"Mexico",jp:"Japan",kr:"South Korea",sg:"Singapore",id:"Indonesia",tr:"Turkey",ru:"Russia",ua:"Ukraine",es:"Spain",it:"Italy",nl:"Netherlands",za:"South Africa",ph:"Philippines",pk:"Pakistan",bd:"Bangladesh",vn:"Vietnam",th:"Thailand",ar:"Argentina",cl:"Chile",co:"Colombia",pl:"Poland",se:"Sweden",ch:"Switzerland",ae:"United Arab Emirates"};
  const flagFor=value=>{
   const raw=String(value||"").trim();if(!raw)return "";
@@ -999,7 +1027,7 @@ html.vf-direct-service-view #catalogue {
  const logoFor=(title,category)=>{
   const name=String(title||"").toLowerCase();
   const match=appBrands.find(([key])=>name.includes(key));
-  const fallback=categoryLogoFor(category);
+  const fallback=(category==="marketing"&&serviceLogoFor(name))||categoryLogoFor(category);
   return {
    url:match?"https://www.google.com/s2/favicons?domain="+encodeURIComponent(match[1])+"&sz=128":fallback,
    fallback
@@ -1075,7 +1103,7 @@ html.vf-direct-service-view #catalogue {
    const specifications=Array.isArray(x.specifications)?x.specifications.join(" · "):"";
    const description=String(x.description||"Prices include the VerifyFlow retail margin. Payment is followed by manual order fulfilment.");
    return card("hosting",x.name||"VerifyFlow hosting service",String(x.category||"Hosting")+" · "+String(x.billingLabel||"one-time"),description+(specifications?" · "+specifications:""),
-    x.priceCents,x.billingLabel||"before applicable tax",x.orderingEnabled===true?"AVAILABLE":"ORDERS PAUSED","USD","",key,productDataAttribute);
+    x.priceCents,x.billingLabel||"one-time payment",x.orderingEnabled===true?"AVAILABLE":"ORDERS PAUSED","USD","",key,productDataAttribute);
   }
   if(category==="rdp"){
    const specs=[x.cpuCores?x.cpuCores+" vCPU":null,x.memoryMb?Math.round(x.memoryMb/1024*10)/10+" GB RAM":null,x.diskGb?x.diskGb+" GB NVMe":null,x.bandwidthTb?x.bandwidthTb+" TB transfer":null].filter(Boolean).join(" · ");
@@ -1087,7 +1115,7 @@ html.vf-direct-service-view #catalogue {
    const title=x.name||"SMS verification";
    return card("sms",title,"One-time verification · "+String(catalogue.country||"us").toUpperCase(),
     "Receive an SMS code on a temporary number for this service. The lowest-priced available offer is shown.",
-    x.priceCents,"per activation · before VAT/tax",x.orderingEnabled===false?"ORDERS PAUSED":x.available?"AVAILABLE":"OUT OF STOCK",x.currency,catalogue.country,key,productDataAttribute);
+    x.priceCents,"per activation",x.orderingEnabled===false?"ORDERS PAUSED":x.available?"AVAILABLE":"OUT OF STOCK",x.currency,catalogue.country,key,productDataAttribute);
   }
   if(category==="esim"){
    const data=x.unlimited?"Unlimited data":(x.dataGb==null?"Data plan":x.dataGb+" GB");
@@ -1103,10 +1131,10 @@ html.vf-direct-service-view #catalogue {
    const planType=capabilities.voice||capabilities.sms
     ?(x.orderingEnabled===false?"ORDERS PAUSED":included.join(" + ").toUpperCase())
     :dataOnlyBadge;
-   return card("esim",x.title||"eSIM plan",data+" · "+(x.validityDays||"Flexible")+" days"+(features?" · "+features:""),detail,x.priceCents,"per plan · before VAT/tax",planType,x.currency,countries[0]||"",key,productDataAttribute);
+   return card("esim",x.title||"eSIM plan",data+" · "+(x.validityDays||"Flexible")+" days"+(features?" · "+features:""),detail,x.priceCents,"per plan",planType,x.currency,countries[0]||"",key,productDataAttribute);
   }
   if(category==="hlr"){
-   return card("hlr",x.title||"HLR number lookup","Number intelligence","Check connectivity status, current network and number portability.",x.priceCents,"per number · before VAT/tax",x.orderingEnabled===false?"ORDERS PAUSED":"AVAILABLE",x.currency,"",key,productDataAttribute);
+   return card("hlr",x.title||"HLR number lookup","Number intelligence","Check connectivity status, current network and number portability.",x.priceCents,"per number",x.orderingEnabled===false?"ORDERS PAUSED":"AVAILABLE",x.currency,"",key,productDataAttribute);
   }
   if(category==="proxies"){
    const type=String(x.type||"shared").toLowerCase();
@@ -1129,7 +1157,7 @@ html.vf-direct-service-view #catalogue {
    const priceNote=shared&&rate>0
     ? "per GB · "+duration+" · total "+money(selected.priceCents,"USD")+discountNote
     : shared?volume+" · "+duration
-    : "1 IP · "+duration+" · live supplier quote · before VAT/tax";
+    : "1 IP · "+duration+" · live supplier quote";
    const proxyOptionsAttribute=' data-proxy-options="'+esc(JSON.stringify(options))+'"'+(shared?' data-proxy-metered="true"':"");
    const productTitle=String(x.name|| (shared?"Rotating Proxy":"Static Proxy"));
    return card("proxies",productTitle,(shared?"Pay per GB · ":"Static proxy · ")+volume+" · "+duration,
@@ -1138,7 +1166,7 @@ html.vf-direct-service-view #catalogue {
   }
   if(category==="dedicated"){
    const detail="Private number for ongoing SMS and verification. Check that your intended service accepts dedicated numbers.";
-   return card("dedicated",x.name||x.country||"Dedicated number",(x.name||x.country||"Country option")+" · Monthly",detail,x.priceCents,"per month · before VAT/tax",x.orderingEnabled===true?(x.inStock?"IN STOCK":"OUT OF STOCK"):"ORDERS PAUSED",x.currency,x.country,key,productDataAttribute);
+   return card("dedicated",x.name||x.country||"Dedicated number",(x.name||x.country||"Country option")+" · Monthly",detail,x.priceCents,"per month",x.orderingEnabled===true?(x.inStock?"IN STOCK":"OUT OF STOCK"):"ORDERS PAUSED",x.currency,x.country,key,productDataAttribute);
   }
   if(category==="rentals"){
    const durations=Array.isArray(x.durations)?x.durations:[];
@@ -1147,7 +1175,7 @@ html.vf-direct-service-view #catalogue {
    const from=prices.length?Math.min(...prices):null;
    const description="Keep the same number for a selected period and receive follow-up SMS on supported services.";
    const rentalCountry=String(x.country||"us").toUpperCase();
-   return card("rentals",x.name||"Long-term number",rentalCountry+" · Choose your rental period",description,from,"from · before VAT/tax",x.orderingEnabled===true?(x.available&&durations.length?"AVAILABLE":"OUT OF STOCK"):"ORDERS PAUSED","USD",rentalCountry,key,productDataAttribute);
+   return card("rentals",x.name||"Long-term number",rentalCountry+" · Choose your rental period",description,from,"from",x.orderingEnabled===true?(x.available&&durations.length?"AVAILABLE":"OUT OF STOCK"):"ORDERS PAUSED","USD",rentalCountry,key,productDataAttribute);
   }
   if(category==="marketing"){
    const platform=String(x.platform||"Social media").trim();
@@ -1155,7 +1183,7 @@ html.vf-direct-service-view #catalogue {
    const serviceName=displayName.toLowerCase().startsWith(platform.toLowerCase())?displayName:platform+" "+displayName;
    const description=String(x.description||displayName).trim();
    const detail=String(x.fullDescription||description||displayName).trim()+" · Order this service for a public profile or post. Quantity limits apply. Check the service specifications before choosing.";
-   return card("marketing",serviceName,description+" · Quantity "+Number(x.min||0).toLocaleString()+"–"+Number(x.max||0).toLocaleString()+" · per 1,000",detail,x.pricePer1000Minor,"per 1,000 · USD · before applicable tax","AVAILABLE","USD","",key,productDataAttribute);
+   return card("marketing",serviceName,description+" · Quantity "+Number(x.min||0).toLocaleString()+"–"+Number(x.max||0).toLocaleString()+" · per 1,000",detail,x.pricePer1000Minor,"per 1,000 · USD","AVAILABLE","USD","",key,productDataAttribute);
   }
   return "";
  }
@@ -1418,6 +1446,8 @@ html.vf-direct-service-view #catalogue {
  function writeCatalogueCache(country,data){
   try{localStorage.setItem(CATALOG_CACHE_PREFIX+country,JSON.stringify({savedAt:Date.now(),data}));}catch{}
  }
+ // One shared request for the catalogue between this page and the checkout script.
+ const vfCatalogueFetch=url=>{const store=window.__vfCatalogueRequests||(window.__vfCatalogueRequests=new Map());let entry=store.get(url);if(!entry||Date.now()-entry.at>15000){entry={at:Date.now(),promise:fetch(url,{credentials:"same-origin",headers:{Accept:"application/json"}}).then(async r=>({status:r.status,text:await r.text()}))};store.set(url,entry);entry.promise.catch(()=>store.delete(url));}return entry.promise.then(r=>new Response(r.text,{status:r.status,headers:{"Content-Type":"application/json"}}));};
  async function load(){
   if(loading){reloadRequested=true;return;}
   const country=String(countryInput?.value||"US").trim().toLowerCase();
@@ -1440,11 +1470,15 @@ html.vf-direct-service-view #catalogue {
   loading=true;refresh.disabled=true;refresh.textContent="↻ Refreshing…";
   if(!cached)status.textContent="Updating live prices and availability…";
   try{
-   const response=await fetch("/api/catalog?country="+encodeURIComponent(country),{headers:{Accept:"application/json"},cache:"default"});
+   const response=await vfCatalogueFetch("/api/catalog?country="+encodeURIComponent(country));
    const data=await response.json();
    if(!response.ok||!data.sections)throw new Error("Please refresh again shortly.");
    catalogue=data;
-   writeCatalogueCache(country,data);
+   if(Array.isArray(data.pendingSections)&&data.pendingSections.length&&!window.__vfCataloguePendingRetry){
+    window.__vfCataloguePendingRetry=true;
+    setTimeout(()=>{window.__vfCatalogueRequests?.clear?.();load();},6000);
+   }
+   if(!(Array.isArray(data.pendingSections)&&data.pendingSections.length))writeCatalogueCache(country,data);
    populateCountryOptions(data.countries);
    updateCategoryFilters();
    render();

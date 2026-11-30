@@ -10,6 +10,9 @@
   const form = document.getElementById("wallet-fund-form");
   const amount = document.getElementById("wallet-fund-amount");
   const paymentMethod = document.getElementById("wallet-fund-method");
+  // Both payment methods are shown as visible choices; read the selected one.
+  const selectedProvider = () =>
+    paymentMethod?.querySelector('input[name="wallet-fund-method"]:checked')?.value || "squad";
   const country = document.getElementById("wallet-fund-country");
   const countryField = document.getElementById("wallet-fund-country-field");
   if (country) {
@@ -72,7 +75,7 @@
   }
 
   function updateFundingRequirements() {
-    const provider = paymentMethod?.value || "squad";
+    const provider = selectedProvider();
     const minimum = provider === "squad" ? 10 : 5;
     if (amount) amount.min = String(minimum);
     const hint = amount?.closest(".profile-field")?.querySelector("small");
@@ -90,7 +93,7 @@
     updateFundingRequirements();
     if (!form.reportValidity()) return;
     const usd = Number(amount.value);
-    const provider = paymentMethod?.value || "squad";
+    const provider = selectedProvider();
     const minimum = provider === "squad" ? 10 : 5;
     if (!Number.isFinite(usd) || usd < minimum || usd > 1000) {
       fundMessage.textContent = "Enter an amount between $" + minimum + " and $1,000 for " +
@@ -126,7 +129,7 @@
     } catch (error) {
       fundMessage.textContent = error.message || "Please try again.";
       submit.disabled = false;
-      submit.textContent = (paymentMethod?.value === "nowpayments" ? "Fund wallet with Crypto ↗" : "Fund wallet with Squad ↗");
+      submit.textContent = (selectedProvider() === "nowpayments" ? "Fund wallet with Crypto ↗" : "Fund wallet with Squad ↗");
     }
   });
 

@@ -4,7 +4,8 @@ const fs=require("node:fs");
 const dashboard=fs.readFileSync("dashboard.html","utf8");
 const loadStart=dashboard.indexOf("async function load(){",dashboard.indexOf("function writeCatalogueCache"));
 const request=dashboard.indexOf("const marketingRequest=requestMarketingCatalogue();",loadStart);
-const main=dashboard.indexOf('fetch("/api/catalog?country=',loadStart);
+// The catalogue request goes through the shared de-duplicating fetch helper.
+const main=dashboard.indexOf('vfCatalogueFetch("/api/catalog?country=',loadStart);
 const helper=dashboard.indexOf("async function requestMarketingCatalogue()");
 const attach=dashboard.indexOf("loadMarketingCatalogue(marketingRequest);",main);
 assert.ok(loadStart>=0&&request>loadStart&&main>request&&helper>loadStart&&attach>main,
