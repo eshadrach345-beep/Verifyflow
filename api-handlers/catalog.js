@@ -8,7 +8,7 @@ const voidmob = require("../lib/voidmob");
 const proxycheap = require("../lib/proxycheap");
 const { listManualServices } = require("../lib/manual-services");
 const { cached, withDeadline } = require("../lib/memo-cache");
-const { triggerHeldOrderRetry } = require("../lib/order-sweeper");
+const { triggerHeldOrderRetry, triggerPaymentReminders } = require("../lib/order-sweeper");
 
 function json(res, status, body, cacheControl = "private, no-store") {
   res.statusCode = status;
@@ -208,6 +208,7 @@ module.exports = async function handler(req, res) {
   // While visitors browse, paid orders waiting on supplier funds are retried in
   // the background (live site only, at most every 3 minutes per server).
   triggerHeldOrderRetry("catalog");
+  triggerPaymentReminders();
 
   let countries = [], items = [], esimItems = [], hlrItems = [], rentalItems = [], dedicatedItems = [], proxyItems = [];
   const warnings = [];

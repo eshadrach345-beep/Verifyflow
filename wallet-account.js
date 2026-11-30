@@ -70,6 +70,16 @@
       })
       .catch(() => {});
   }
+  // Links in invoice and reminder emails reopen the same top-up: ?amount=10.00&method=squad
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const requested = Number(params.get("amount"));
+    if (amount && Number.isFinite(requested) && requested >= 1 && requested <= 1000) amount.value = String(requested);
+    const method = params.get("method");
+    const radio = (method === "squad" || method === "nowpayments") &&
+      paymentMethod?.querySelector('input[name="wallet-fund-method"][value="' + method + '"]');
+    if (radio) radio.checked = true;
+  } catch {}
   loadPaymentOptions().finally(renderNgnQuote);
   amount?.addEventListener("input", renderNgnQuote);
   country?.addEventListener("change", renderNgnQuote);
