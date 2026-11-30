@@ -55,5 +55,11 @@
       "maxDuration": 60
     }
   },
-  "installCommand": "npm install && node scripts/run-production-migrations.js"
+  "installCommand": "npm install && node scripts/run-production-migrations.js",
+  "crons": [
+    {
+      "path": "/api/cron/order-sweep",
+      "schedule": "20 2 * * *"
+    }
+  ]
 }

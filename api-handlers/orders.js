@@ -20,7 +20,7 @@ module.exports = async function handler(req, res) {
                 'status', o.metadata->'fulfilment'->>'status',
                 'phone_number', COALESCE(o.metadata#>>'{fulfilment,customerDelivery,phoneNumber}', o.metadata#>>'{fulfilment,serviceData,phoneNumber}', o.metadata#>>'{fulfilment,serviceData,phone_number}', o.metadata#>>'{fulfilment,serviceData,phone}', o.metadata#>>'{fulfilment,serviceData,number}'),
                 'code', o.metadata#>>'{fulfilment,customerDelivery,code}',
-                'expires_at', COALESCE(o.metadata#>>'{fulfilment,serviceData,expires_at}', o.metadata#>>'{fulfilment,serviceData,activationEndTime}', o.metadata#>>'{fulfilment,serviceData,endDate}'),
+                'expires_at', COALESCE(o.metadata#>>'{fulfilment,serviceData,expires_at}', o.metadata#>>'{fulfilment,serviceData,activationEndTime}', o.metadata#>>'{fulfilment,serviceData,endDate}', o.metadata#>>'{fulfilment,serviceData,expiresAt}', o.metadata#>>'{fulfilment,serviceData,expires}'),
                 'activation_code', COALESCE(o.metadata#>>'{fulfilment,serviceData,activation_code}', o.metadata#>>'{fulfilment,serviceData,activationCode}', o.metadata#>>'{fulfilment,serviceData,qr_code}'),
                 'iccid', COALESCE(o.metadata#>>'{fulfilment,serviceData,iccid}', o.metadata#>>'{fulfilment,serviceData,esims,0,iccid}'),
                 'apple_install_url', COALESCE(o.metadata#>>'{fulfilment,serviceData,appleInstallUrl}', o.metadata#>>'{fulfilment,serviceData,esims,0,appleInstallUrl}'),
@@ -44,7 +44,6 @@ module.exports = async function handler(req, res) {
                 'transfer_status', o.metadata#>>'{fulfilment,serviceData,transferStatus}',
                 'transfer_message', o.metadata#>>'{fulfilment,serviceData,transferMessage}',
                 'last_checked_at', o.metadata#>>'{fulfilment,serviceData,lastCheckedAt}',
-                'expires_at', o.metadata#>>'{fulfilment,serviceData,expiresAt}',
                 'previous_expiry', o.metadata#>>'{fulfilment,serviceData,previousExpiry}'
               )) AS customer_service,
               (SELECT j.status FROM vf_fulfilment_jobs j WHERE j.order_id = o.id LIMIT 1) AS fulfilment_status,

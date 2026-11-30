@@ -1,6 +1,6 @@
 "use strict";
 
-const { getSessionUser, sendJson } = require("../../lib/auth");
+const { getSessionUser, sendJson, sameOrigin } = require("../../lib/auth");
 const telegram = require("../../lib/telegram");
 
 function isAdmin(user) {
@@ -15,6 +15,7 @@ module.exports = async function handler(req, res) {
     res.setHeader("Allow", "POST");
     return sendJson(res, 405, { ok: false, error: "Method not allowed." });
   }
+  if (!sameOrigin(req)) return sendJson(res, 403, { ok: false, error: "Request could not be verified." });
   try {
     const user = await getSessionUser(req);
     if (!user) return sendJson(res, 401, { ok: false, error: "Please sign in." });

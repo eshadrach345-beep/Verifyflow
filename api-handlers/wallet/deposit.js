@@ -98,6 +98,6 @@ module.exports = async function handler(req,res) {
       CHECKOUT_BILLING_COUNTRY_REQUIRED:"Choose the country you are paying from in the wallet funding form.",
       SQUAD_CONFIG_MISSING:"Squad payment credentials are not configured in Vercel."
     };
-    return sendJson(res,503,{ok:false,error:messages[error.code]||"Wallet funding is temporarily unavailable."});
+    return sendJson(res,error.code==="CHECKOUT_BILLING_COUNTRY_REQUIRED"?400:503,{ok:false,error:messages[error.code]||"Wallet funding is temporarily unavailable."});
   }
 };
