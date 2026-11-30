@@ -57,6 +57,21 @@
         if (!data || !data.ok) return;
         if (Number(data.usdNgnRate) > 0) usdNgnRate = Number(data.usdNgnRate);
         outsideNigeria = data.nigeria === false;
+        if (data.squadPaused) {
+          // Squad / card is switched off for now: show crypto only.
+          const squadOption = paymentMethod?.querySelector('input[value="squad"]')?.closest(".wallet-method-option");
+          const cryptoRadio = paymentMethod?.querySelector('input[value="nowpayments"]');
+          if (squadOption) squadOption.hidden = true;
+          if (cryptoRadio) cryptoRadio.checked = true;
+          if (paymentMethod && !paymentMethod.querySelector(".wallet-method-paused")) {
+            const note = document.createElement("small");
+            note.className = "wallet-method-paused";
+            note.textContent = "Card and bank payments are coming soon. Pay with crypto (BTC, USDT and more) for now.";
+            paymentMethod.append(note);
+          }
+          updateFundingRequirements();
+          return;
+        }
         const option = paymentMethod?.querySelector('input[value="squad"]')?.closest(".wallet-method-option");
         if (option && outsideNigeria) {
           const title = option.querySelector(".wallet-method-copy strong");

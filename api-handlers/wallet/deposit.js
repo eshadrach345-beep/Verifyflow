@@ -57,6 +57,9 @@ module.exports = async function handler(req,res) {
       });
     }
     const squadOptions=paymentOptionsFor(visitorCountry(req));
+    if(paymentMethod==="squad"&&squadOptions.squadPaused){
+      return sendJson(res,503,{ok:false,code:"SQUAD_PAUSED",error:"Card and bank payments are coming soon. Please fund your wallet with Crypto for now. No wallet balance has been added."});
+    }
     let checkout={currency:"USD",amountMinor:walletAmountMinor};
     if(paymentMethod==="squad"){
       const selectedCountryCode=String(body.countryCode||"").trim().toUpperCase();
