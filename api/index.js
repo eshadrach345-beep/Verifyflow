@@ -80,6 +80,7 @@ const routes = {
   "orders/refresh": require("../api-handlers/orders/refresh"),
   "orders/rdp-renewal": require("../api-handlers/orders/rdp-renewal"),
   "cron/cloudzy-renewals": require("../api-handlers/cron/cloudzy-renewals"),
+  "cron/order-sweep": require("../api-handlers/cron/order-sweep"),
   "support/chat": require("../api-handlers/support-chat"),
   "website-builder": require("../api-handlers/website-builder"),
   "wallet": require("../api-handlers/wallet/index"),

@@ -178,6 +178,25 @@ async function mobileProxyRows() {
   if (skipped.length) console.warn("[catalog/proxycheap-skipped]", JSON.stringify({ count: skipped.length, options: skipped.slice(0, 12) }));
   return results.filter(Boolean);
 }
+// Keep the last good VoidMob listing for a short time so a brief supplier
+// slowdown does not empty the storefront. Listings are display-only: every
+// checkout re-quotes the live VoidMob price before the wallet is charged.
+const VOIDMOB_LAST_GOOD_MS = 30 * 60 * 1000;
+const voidmobLastGood = new Map();
+async function withLastGood(key, load) {
+  try {
+    const value = await load();
+    if (Array.isArray(value) && value.length) voidmobLastGood.set(key, { at: Date.now(), value });
+    return value;
+  } catch (error) {
+    const cached = voidmobLastGood.get(key);
+    if (cached && Date.now() - cached.at < VOIDMOB_LAST_GOOD_MS) {
+      console.warn("[catalog/voidmob-" + key + "] serving last good listing", error.code || "VOIDMOB_ERROR");
+      return cached.value;
+    }
+    throw error;
+  }
+}
 function validCountry(value) {
   const code = String(value || "").trim().toLowerCase();
   return /^[a-z]{2}$/.test(code) ? code : "";
@@ -196,9 +215,9 @@ module.exports = async function handler(req, res) {
   // Kick off independent supplier requests before waiting for the OTP provider.
   // Catalogue discovery must not hold the entire customer catalogue for the supplier purchase timeout.
   // Paid-order quotes and supplier purchases keep the default longer timeout.
-  const voidmobCatalogOptions = { timeoutMs: 6500 };
-  const rentalPromise=process.env.VOIDMOB_API_KEY?voidmob.getServices("us",voidmobCatalogOptions):Promise.resolve(null);
-  const dedicatedPromise=process.env.VOIDMOB_API_KEY?voidmob.getDedicatedCountries(voidmobCatalogOptions):Promise.resolve(null);
+  const voidmobCatalogOptions = { timeoutMs: 6500, retries: 0 };
+  const rentalPromise=process.env.VOIDMOB_API_KEY?withLastGood("rentals",()=>voidmob.getServices("us",voidmobCatalogOptions)):Promise.resolve(null);
+  const dedicatedPromise=process.env.VOIDMOB_API_KEY?withLastGood("dedicated",()=>voidmob.getDedicatedCountries(voidmobCatalogOptions)):Promise.resolve(null);
   const proxyPromise=process.env.PROXYCHEAP_API_KEY&&process.env.PROXYCHEAP_API_SECRET?mobileProxyRows():Promise.resolve(null);
 
 

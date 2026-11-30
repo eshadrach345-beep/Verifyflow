@@ -1,3 +1,4 @@
+@import url("/polish.css");
 /* EMPLA-inspired VerifyFlow storefront system. Retains VerifyFlow's own service catalogue and flows. */
 :root{--vf-empla-ink:#111;--vf-empla-dark:#0b0b0b;--vf-empla-lime:#c8f000;--vf-empla-muted:#626b70;--vf-empla-line:#e1e5e5;--vf-empla-paper:#f4f5f5;--vf-empla-white:#fff}
 html,body{background:#f4f5f5!important;color:#111!important;font-family:"Plus Jakarta Sans",Inter,Arial,sans-serif!important}
