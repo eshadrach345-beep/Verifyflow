@@ -29,7 +29,11 @@ module.exports = async function handler(req, res) {
       catch (error) { console.error("[cron/payment-sweep]", error.code || error.message); payments = { error: true }; }
     }
     const summary = await sweepStaleSupplierOrders();
-    return sendJson(res, 200, { ok: true, summary, payments, heldOrders });
+    // 3. Reminders for wallet payments that were started but not completed.
+    let reminders = null;
+    try { reminders = await require("../../lib/payment-reminders").sendDuePaymentReminders({ limit: 25, budgetMs: 60000 }); }
+    catch (error) { console.error("[cron/payment-reminders]", error.code || error.message); reminders = { error: true }; }
+    return sendJson(res, 200, { ok: true, summary, payments, heldOrders, reminders });
   } catch (error) {
     console.error("[cron/order-sweep]", error.code || error.message);
     return sendJson(res, 503, { ok: false, error: "The order sweep could not run." });

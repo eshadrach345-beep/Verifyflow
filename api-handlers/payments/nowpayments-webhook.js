@@ -64,7 +64,7 @@ module.exports = async function handler(req, res) {
         const paid = status === "finished" && amountMatches && topup.status !== "reversed";
         const next = refunded ? "reversed" : paid ? "paid" : status === "failed" || status === "expired" ? status : "pending";
         await client.query(
-          "UPDATE vf_wallet_topups SET status=CASE WHEN status='reversed' THEN 'reversed' WHEN $7 THEN 'reversed' WHEN status='paid' THEN 'paid' ELSE $2 END, provider_status=$3, transaction_reference=$4, provider_response=$5::jsonb, verified_at=CASE WHEN $6 THEN NOW() ELSE verified_at END, updated_at=NOW() WHERE id=$1",
+          "UPDATE vf_wallet_topups SET status=CASE WHEN status='reversed' THEN 'reversed' WHEN $7 THEN 'reversed' WHEN status='paid' THEN 'paid' ELSE $2 END, provider_status=$3, transaction_reference=$4, provider_response=COALESCE(provider_response,'{}'::jsonb) || $5::jsonb, verified_at=CASE WHEN $6 THEN NOW() ELSE verified_at END, updated_at=NOW() WHERE id=$1",
           [topup.id, amountMatches ? next : "amount_mismatch", status, paymentId, JSON.stringify(safePayload), paid, refunded]
         );
         const depositCredited = paid && topup.status !== "paid";

@@ -1,6 +1,7 @@
 "use strict";
 const { getUsdNgnRate, usdCentsToNgnKobo } = require("../../lib/fx");
 const { visitorCountry, paymentOptionsFor } = require("../../lib/payment-options");
+const { queueInvoiceEmail } = require("../../lib/customer-emails");
 const { randomBytes } = require("node:crypto");
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
 const { getCheckoutAmount } = require("../../lib/checkout-currency");
@@ -103,6 +104,7 @@ module.exports = async function handler(req,res) {
       const checkoutUrl=initialized.invoiceUrl||initialized.checkoutUrl;
       await pool.query("UPDATE vf_wallet_topups SET checkout_url=$2,status='pending',transaction_reference=$3,provider_response=$4::jsonb,updated_at=NOW() WHERE payment_reference=$1",
         [paymentReference,checkoutUrl,paymentMethod==="nowpayments"?initialized.invoiceId:null,JSON.stringify({provider:paymentMethod,environment:process.env.SQUAD_ENVIRONMENT||"sandbox",usdNgnRate:checkout.usdNgnRate||null,ipCountry:squadOptions.country,channels:paymentMethod==="squad"?squadOptions.squadChannels:null})]);
+      queueInvoiceEmail(user,{reference:paymentReference,walletAmountMinor,paymentAmountMinor:checkout.amountMinor,paymentCurrency:checkout.currency,method:paymentMethod,payUrl:checkoutUrl});
       return sendJson(res,200,{ok:true,checkoutUrl,paymentReference,walletAmountMinor,paymentAmountMinor:checkout.amountMinor,currency:checkout.currency,provider:paymentMethod,note:"Wallet funds are credited only after the provider payment is verified."});
     }catch(error){
       await pool.query("UPDATE vf_wallet_topups SET status='failed',provider_status='INITIALIZATION_FAILED',updated_at=NOW() WHERE payment_reference=$1",[paymentReference]).catch(()=>{});
