@@ -1,0 +1,92 @@
+/* VerifyFlow brand layer for the standalone pages: legal pages, email
+   verification, password reset and the payment result page.
+   Black + lime, same as the storefront. Visual only; no copy changes. */
+:root{--bp-lime:#c8f000;--bp-lime-hi:#dcff3d;--bp-bg:#0b0d0d;--bp-card:#151818;--bp-card-2:#1b1f1f;--bp-line:#2a3030;--bp-text:#e9eeeb;--bp-muted:#a2aca8}
+html{background:var(--bp-bg)!important}
+html body{background:radial-gradient(70% 50% at 85% -10%,#c8f00014,transparent 60%),radial-gradient(60% 40% at 0% 100%,#2f3d0e33,transparent 70%),var(--bp-bg)!important;color:var(--bp-text)!important;font-family:Inter,Roboto,"Segoe UI",Arial,sans-serif!important;min-height:100vh;-webkit-font-smoothing:antialiased}
+html body ::selection{background:#c8f00059;color:#fff}
+html body a{color:var(--bp-lime)}
+html body :focus-visible{outline:2px solid var(--bp-lime)!important;outline-offset:3px!important}
+
+/* ---------- Brand mark + header ---------- */
+html body .brand,html body .vf-store-brand{display:inline-flex!important;align-items:center!important;gap:9px!important;color:#fff!important;font:800 22px/1 Inter,Arial,sans-serif!important;letter-spacing:-.03em!important;text-decoration:none!important}
+html body :is(.brand-symbol,.brand-mark){display:inline-grid!important;place-items:center!important;width:34px!important;height:34px!important;border-radius:10px!important;background:var(--bp-lime)!important;color:#111!important;font:900 17px/1 Inter,Arial,sans-serif!important;box-shadow:0 0 22px -6px #c8f000b3!important;border:0!important;margin:0!important}
+html body .brand>span:not(.brand-symbol):not(.brand-mark),html body .brand-light{color:inherit!important}
+html body .brand .brand-light,html body .brand>span:last-child>span{color:var(--bp-lime)!important}
+html body :is(.topbar,.site-header){position:sticky!important;top:0;z-index:30;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:16px!important;height:auto!important;min-height:66px!important;padding:12px clamp(16px,4vw,48px)!important;background:#0b0d0de6!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid #ffffff12!important;box-shadow:none!important}
+html body .topbar .brand{font-size:22px!important}
+html body .topbar .brand>span.brand-mark+*{color:#fff}
+html body :is(.nav-cta,.header-action){display:inline-flex!important;align-items:center!important;gap:6px!important;min-height:40px!important;padding:0 16px!important;border-radius:11px!important;background:transparent!important;border:1px solid #c8f00073!important;color:#eaf7b5!important;font:700 14px/1 Inter,Arial,sans-serif!important;text-decoration:none!important;transition:background-color .18s,box-shadow .2s}
+html body :is(.nav-cta,.header-action):hover{background:#c8f0001f!important;box-shadow:0 0 0 1px #c8f00066,0 10px 24px -12px #c8f000a6}
+
+/* ---------- Legal pages ---------- */
+html body>main:has(.legal-meta){max-width:860px!important;margin:0 auto!important;padding:42px clamp(16px,4vw,32px) 64px!important;background:transparent!important;color:var(--bp-text)!important}
+html body main:has(.legal-meta) .eyebrow{display:inline-block;color:var(--bp-lime)!important;font:800 12px/1 Inter,Arial,sans-serif!important;letter-spacing:.16em!important;margin-bottom:12px}
+html body main:has(.legal-meta) h1{margin:0 0 10px!important;color:#fff!important;font:800 clamp(32px,5vw,46px)/1.08 Inter,Arial,sans-serif!important;letter-spacing:-.03em!important}
+html body .legal-meta{display:inline-flex;align-items:center;gap:8px;margin:0 0 22px!important;padding:6px 12px;border-radius:999px;background:#c8f00014;border:1px solid #c8f00040;color:#dfe8c0!important;font-size:13px!important;font-weight:700}
+html body .legal-operator{margin:0 0 26px!important;padding:18px 20px!important;border-radius:16px!important;background:linear-gradient(160deg,#1a1e1e,#141717)!important;border:1px solid var(--bp-line)!important;border-left:4px solid var(--bp-lime)!important;color:var(--bp-muted)!important;line-height:1.65!important;box-shadow:0 18px 40px -26px #000}
+html body .legal-operator strong{color:#fff!important}
+html body main:has(.legal-meta) h2{margin:38px 0 12px!important;padding-top:22px!important;border-top:1px solid #ffffff12;color:#fff!important;font:800 21px/1.3 Inter,Arial,sans-serif!important;letter-spacing:-.01em}
+html body main:has(.legal-meta) h3{color:#fff!important;font:800 17px/1.35 Inter,Arial,sans-serif!important;margin:24px 0 8px!important}
+html body main:has(.legal-meta) :is(p,li){color:#c3ccc8!important;font-size:15.5px!important;line-height:1.75!important}
+html body main:has(.legal-meta) :is(ul,ol){padding-left:22px!important}
+html body main:has(.legal-meta) li::marker{color:var(--bp-lime)}
+html body main:has(.legal-meta) strong{color:#f2f5f3}
+html body main:has(.legal-meta) a{color:var(--bp-lime)!important;text-underline-offset:3px}
+
+/* ---------- Email verification and password pages ---------- */
+html body .auth-email-page{min-height:calc(100vh - 66px)!important;display:grid!important;place-items:center!important;padding:40px 16px 64px!important;background:transparent!important}
+html body .auth-email-card{position:relative;width:min(460px,100%)!important;padding:34px 30px 28px!important;border-radius:22px!important;background:linear-gradient(165deg,#1a1e1e,#121515)!important;border:1px solid var(--bp-line)!important;box-shadow:0 30px 70px -34px #000,0 0 0 1px #ffffff08,0 0 60px -40px #c8f000!important;overflow:hidden}
+html body .auth-email-card::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#c8f000,#9fe870,#c8f000)}
+html body .auth-email-card h1{margin:0 0 10px!important;color:#fff!important;font:800 28px/1.15 Inter,Arial,sans-serif!important;letter-spacing:-.02em!important}
+html body .auth-email-card>p{color:var(--bp-muted)!important;font-size:15px!important;line-height:1.6!important}
+html body .auth-email-card form{display:grid!important;gap:14px!important;margin:20px 0 6px!important}
+html body .auth-email-card label{display:block!important;margin-bottom:7px!important;color:#e6ece9!important;font-weight:700!important;font-size:13.5px!important}
+html body .auth-email-card input{width:100%!important;min-height:50px!important;padding:0 15px!important;border-radius:12px!important;background:#0e1111!important;border:1px solid #333a3a!important;color:#fff!important;font-size:16px!important;box-shadow:none!important;transition:border-color .18s,box-shadow .18s}
+html body .auth-email-card input::placeholder{color:#76817d!important}
+html body .auth-email-card input:focus{outline:0!important;border-color:var(--bp-lime)!important;box-shadow:0 0 0 4px #c8f00026!important}
+html body .auth-email-card button{width:100%;min-height:52px!important;margin-top:4px!important;border:0!important;border-radius:13px!important;background:var(--bp-lime)!important;color:#111!important;font:800 16px/1 Inter,Arial,sans-serif!important;cursor:pointer;box-shadow:0 14px 30px -14px #c8f000cc!important;transition:background-color .18s,transform .15s}
+html body .auth-email-card button:hover{background:var(--bp-lime-hi)!important;transform:translateY(-1px)}
+html body .auth-email-card button:disabled{opacity:.6;cursor:progress;transform:none}
+html body .auth-email-message{margin:14px 0 0!important;color:#dfe8c0!important;font-weight:600!important;font-size:14px!important;line-height:1.55!important}
+html body .auth-email-message:empty{display:none}
+html body .auth-email-card>p:last-child{margin:18px 0 0!important;padding-top:16px;border-top:1px solid #ffffff12}
+html body .auth-email-card>p:last-child a{color:var(--bp-lime)!important;font-weight:700;text-decoration:none}
+
+/* ---------- Payment result ---------- */
+html body .announcement{display:flex!important;align-items:center!important;justify-content:center!important;min-height:34px!important;height:auto!important;background:linear-gradient(90deg,#0a0b0b,#141a0a 50%,#0a0b0b)!important;color:#dfe8c0!important;border-bottom:1px solid #c8f0002e!important;font:700 12px/1.3 Inter,Arial,sans-serif!important;letter-spacing:.06em!important;text-transform:uppercase}
+html body .vf-store-header{background:#0b0d0de6!important;border-bottom:1px solid #ffffff12!important;backdrop-filter:blur(14px)}
+html body .vf-store-header .vf-topbar{display:flex!important;justify-content:space-between!important;align-items:center!important;max-width:1200px;margin:0 auto;padding:12px clamp(16px,4vw,32px)!important;background:transparent!important}
+html body .vf-store-header .vf-account{display:inline-flex!important;flex-direction:column;justify-content:center;min-height:44px;padding:4px 14px!important;border-radius:12px!important;background:#151818!important;border:1px solid #ffffff1a!important;color:#fff!important;text-decoration:none!important}
+html body .vf-store-header .vf-account small{color:var(--bp-muted)!important;font-size:11px!important}
+html body .vf-store-header .vf-account strong{color:#fff!important;font-size:14px!important}
+html body .payment-result{min-height:calc(100vh - 110px)!important;display:grid!important;place-items:center!important;padding:40px 16px 64px!important;background:transparent!important}
+html body .payment-result-card{position:relative;width:min(520px,100%)!important;padding:36px 30px 30px!important;border-radius:22px!important;text-align:center;background:linear-gradient(165deg,#1a1e1e,#121515)!important;border:1px solid var(--bp-line)!important;box-shadow:0 30px 70px -34px #000,0 0 60px -40px #c8f000!important;overflow:hidden}
+html body .payment-result-card::before{content:"";display:block;width:64px;height:64px;margin:0 auto 18px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#c8f000 0 7px,transparent 8px),conic-gradient(from 0deg,#c8f000,#c8f00000 70%);-webkit-mask:radial-gradient(circle,transparent 21px,#000 22px);mask:radial-gradient(circle,transparent 21px,#000 22px);animation:bp-spin 1.2s linear infinite}
+html body .payment-result-card::after{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#c8f000,#9fe870,#c8f000)}
+html body .payment-result-card h1{margin:0 0 10px!important;color:#fff!important;font:800 clamp(26px,4vw,32px)/1.15 Inter,Arial,sans-serif!important;letter-spacing:-.02em!important}
+html body #payment-result-copy{color:var(--bp-muted)!important;font-size:15.5px!important;line-height:1.6!important}
+html body .payment-result-status{display:inline-flex!important;align-items:center;gap:8px;margin:14px auto 4px!important;padding:8px 14px!important;border-radius:999px!important;background:#c8f00014!important;border:1px solid #c8f0004d!important;color:#e9f8b0!important;font-weight:800!important;font-size:14px!important}
+html body .payment-result-status::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--bp-lime);box-shadow:0 0 10px var(--bp-lime)}
+html body .payment-result-links{display:grid!important;gap:10px!important;margin-top:22px!important}
+html body .payment-result-links a{display:flex!important;align-items:center;justify-content:center;min-height:50px;border-radius:13px!important;font:800 15px/1 Inter,Arial,sans-serif!important;text-decoration:none!important;background:transparent!important;border:1px solid #ffffff2b!important;color:#fff!important;transition:border-color .18s,background-color .18s}
+html body .payment-result-links a:first-child{background:var(--bp-lime)!important;color:#111!important;border-color:#b6db00!important;box-shadow:0 14px 30px -14px #c8f000cc}
+html body .payment-result-links a:hover{border-color:var(--bp-lime)!important}
+html body .payment-result-links a:first-child:hover{background:var(--bp-lime-hi)!important}
+@keyframes bp-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){html body .payment-result-card::before{animation:none}}
+@media(max-width:560px){
+  html body .auth-email-card,html body .payment-result-card{padding:28px 20px 24px!important;border-radius:18px!important}
+  html body :is(.topbar,.site-header){min-height:58px!important}
+  html body :is(.nav-cta,.header-action){min-height:36px!important;padding:0 12px!important;font-size:13px!important}
+}
+/* Result states: a lime check when paid, an amber mark when it needs attention. */
+html body .payment-result-card:is([data-state="paid"],[data-state="attention"])::before{animation:none;-webkit-mask:none;mask:none;display:grid;place-items:center;font:900 30px/64px Inter,Arial,sans-serif;color:#111}
+html body .payment-result-card[data-state="paid"]::before{content:"✓";background:var(--bp-lime);box-shadow:0 0 0 8px #c8f0001f,0 0 40px -6px #c8f000}
+html body .payment-result-card[data-state="attention"]::before{content:"!";background:#ffb547;box-shadow:0 0 0 8px #ffb5471f}
+html body .payment-result-card[data-state="attention"] .payment-result-status{background:#ffb54714!important;border-color:#ffb54766!important;color:#ffe2b0!important}
+html body .payment-result-card[data-state="attention"] .payment-result-status::before{background:#ffb547;box-shadow:0 0 10px #ffb547}
+html body .topbar .brand>span:not(.brand-mark){color:var(--bp-lime)!important;margin:0!important;padding:0!important}
+html body .topbar .brand{gap:0!important}
+html body .topbar .brand>.brand-mark{margin-right:9px!important}
+html body .vf-store-header .vf-account::after{background:var(--bp-lime)!important;box-shadow:0 0 8px var(--bp-lime)!important}

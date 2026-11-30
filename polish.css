@@ -411,3 +411,72 @@ html body .catalog-compact .catalog-item-visual{align-self:stretch!important}
 html body .wallet-ngn-quote{margin:10px 0 0!important;padding:11px 13px;border-radius:11px;background:#c8f00012;border:1px solid #c8f0004d;color:#e8edeb!important;font-size:14px;line-height:1.45}
 html body .wallet-ngn-quote strong{color:var(--vfp-lime)!important}
 html body .wallet-ngn-quote small{display:block;margin-top:3px;color:var(--vfp-on-dark-muted)!important;font-size:12px}
+
+/* =====================================================================
+   In-app polish: catalogue, domain renewal, account and global details.
+   ===================================================================== */
+/* Global interaction details */
+html{scroll-behavior:smooth}
+html body ::selection{background:#c8f00059;color:#fff}
+html body :is(a,button,input,select,textarea,summary):focus-visible{outline:2px solid #c8f000!important;outline-offset:2px!important}
+html body :is(input,select,textarea):focus{border-color:#a9cc00!important;box-shadow:0 0 0 4px #c8f00026!important}
+html body button:not(:disabled):active,html body .vf-btn:active{transform:translateY(1px) scale(.99)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+html body *{scrollbar-color:#3a4242 transparent}
+html body ::-webkit-scrollbar{width:10px;height:10px}
+html body ::-webkit-scrollbar-thumb{background:#3a4242;border-radius:10px;border:2px solid transparent;background-clip:padding-box}
+html body ::-webkit-scrollbar-thumb:hover{background:#4c5656;background-clip:padding-box}
+
+/* Catalogue: filters sit in one tidy row on wider screens */
+html body .catalog-control[hidden]{display:none!important}
+@media(min-width:900px){
+  html body .catalog-controls{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))!important;gap:14px 16px!important;align-items:start!important}
+  html body .catalog-controls .catalog-search-control{grid-column:span 2}
+}
+html body .catalog-toolbar h2{letter-spacing:-.02em}
+html body .catalog-refresh{border-radius:11px!important;transition:background-color .18s,box-shadow .2s,transform .15s}
+html body .catalog-refresh:hover{box-shadow:0 0 0 1px #c8f00066,0 10px 24px -12px #c8f000a6}
+/* Category pills */
+html body [data-catalog-tab]{transition:background-color .18s,border-color .18s,color .18s,box-shadow .2s!important}
+html body [data-catalog-tab][aria-selected="true"],html body [data-catalog-tab].is-active{box-shadow:0 8px 20px -10px #c8f000b3!important}
+
+/* Domain renewal card: copy on the left, form on the right on wide screens */
+@media(min-width:900px){
+  html body .vf-dashboard-domain-renew:not([hidden]){display:grid!important;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);column-gap:44px;align-items:start}
+  html body .vf-dashboard-domain-renew>.orders-heading{grid-column:1}
+  html body .vf-dashboard-domain-renew>.vf-dashboard-domain-renew-copy{grid-column:1;font-size:14.5px!important;max-width:46ch}
+  html body .vf-dashboard-domain-renew>form{grid-column:2;grid-row:1/span 3;max-width:none!important;padding:20px;border-radius:16px;background:#f6f8f3;border:1px solid #e2e7df}
+}
+html body #vf-dashboard-renew-submit:disabled{opacity:.55;cursor:not-allowed}
+html body #vf-dashboard-renew-status:empty{display:none}
+
+/* Account summary: icon badges and tighter cards on phones */
+html body .account-stat{position:relative;overflow:hidden}
+html body .account-stat::after{content:"";position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:10px;background:#c8f00014 center/18px no-repeat;border:1px solid #c8f00040}
+html body .account-summary>.account-stat:nth-child(1)::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c8f000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 4.5 6v5.5c0 4.6 3.1 8 7.5 9.5 4.4-1.5 7.5-4.9 7.5-9.5V6z'/%3E%3Cpath d='m8.8 12 2.2 2.2 4.4-4.6'/%3E%3C/svg%3E")}
+html body .account-summary>.account-stat:nth-child(2)::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c8f000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 4.5h2.3l2.2 10.5h10l2-7.5H7'/%3E%3Ccircle cx='9.5' cy='19' r='1.4'/%3E%3Ccircle cx='16.5' cy='19' r='1.4'/%3E%3C/svg%3E")}
+html body .account-summary>.account-stat:nth-child(3)::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c8f000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15' rx='2.5'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E")}
+html body .account-stat strong{font-size:26px!important;letter-spacing:-.02em}
+@media(max-width:760px){
+  html body .account-summary{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+  html body .account-summary>.account-stat{padding:14px!important;margin:0!important;min-height:0!important}
+  html body .account-summary>.account-stat:first-child{grid-column:1/-1}
+  html body .account-stat::after{top:12px;right:12px;width:30px;height:30px;background-size:16px}
+  html body .account-stat strong{font-size:21px!important;margin:4px 0 2px!important}
+  html body .account-stat span{font-size:12px!important}
+}
+/* Account tabs: pill bar that scrolls sideways on small phones */
+html body .account-nav{scrollbar-width:none}
+html body .account-nav::-webkit-scrollbar{display:none}
+html body .account-nav button{transition:background-color .18s,color .18s,box-shadow .2s!important}
+html body .account-nav button[aria-selected="true"]{box-shadow:0 8px 20px -10px #c8f000b3!important}
+/* Profile rows and activity timeline */
+html body .account-card{transition:border-color .2s}
+html body .account-card:hover{border-color:#c8f00040!important}
+html body .activity-item,html body .activity-list li{position:relative}
+/* Sign-in / create-account switch in brand lime */
+html body .auth-tabs{background:#0e1111!important;border:1px solid #2c3232!important;border-radius:13px!important;padding:4px!important}
+html body .auth-tabs button{color:#b9c3bf!important;background:transparent!important;border-radius:10px!important;font-weight:800!important;transition:background-color .18s,color .18s,box-shadow .2s!important}
+html body .auth-tabs button.active,html body .auth-tabs button[aria-selected="true"]{background:#c8f000!important;color:#111!important;box-shadow:0 8px 20px -10px #c8f000b3!important}
+html body #auth-view a{color:#c8f000!important}
+html body .account-summary>.account-stat:not(:first-child){grid-column:auto!important}

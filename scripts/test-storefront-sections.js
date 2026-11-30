@@ -31,4 +31,13 @@ assert.doesNotMatch(script, /\$\d+\.\d\d/, "no hard-coded prices");
 assert.match(read("domains.js"), /params\.get\("domain"\)/, "the domain page runs searches started from the home page");
 const vercel = JSON.parse(read("vercel.json"));
 for (const file of ["/storefront.css", "/vf-storefront.js"]) assert.ok(vercel.headers.some(rule => rule.source === file), file + " has cache headers");
+for (const page of ["domains.html", "hosting.html", "business-email.html"]) {
+  const html = read(page);
+  assert.equal((html.match(/<header class="vf-mini-header">/g) || []).length, 1, page + ": brand header");
+  assert.ok(html.includes('href="/' + page + '" aria-current="page"'), page + ": current page marked in the header");
+}
+for (const page of ["terms.html", "privacy.html", "acceptable-use.html", "payment-return.html", "verify-email.html", "reset-password.html", "forgot-password.html"])
+  assert.ok(read(page).includes('<link rel="stylesheet" href="/brand-pages.css?v=1">'), page + ": brand layer");
+for (const page of ["terms.html", "privacy.html", "acceptable-use.html"]) assert.ok(read(page).includes('<footer class="vf-mega-footer">'), page + ": full footer");
+assert.match(read("payment-return.html"), /setState\(state==="paid"\?"paid"/, "payment result shows a paid / attention state");
 console.log("Storefront section tests passed (announcement, domain search hero, live-price service tiles, why/how/payments, full footer on every page).");

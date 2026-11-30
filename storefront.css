@@ -238,3 +238,20 @@ body .vf-hosting-price{letter-spacing:-.02em}
 /* Domain page: popular extension chips under the search form. */
 body .vf-domain-hero .vf-dhb-tlds{justify-content:flex-start;margin-top:16px}
 body [data-ng-only][hidden]{display:none!important}
+
+/* ---------- Slim header for the domains, hosting and business email pages ---------- */
+body .vf-mini-header{position:sticky;top:0;z-index:40;background:#0b0d0d;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid #ffffff12}
+body .vf-mini-inner{max-width:1320px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:22px}
+body .vf-mini-brand{display:inline-flex;align-items:center;gap:0;color:#fff!important;font:800 22px/1 Inter,Arial,sans-serif;letter-spacing:-.03em;text-decoration:none!important}
+body .vf-mini-brand>span:last-child{color:var(--sf-lime)}
+body .vf-mini-mark{margin-right:9px;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--sf-lime);color:#111;font:900 17px/1 Inter,Arial,sans-serif;box-shadow:0 0 22px -6px #c8f000b3}
+body .vf-mini-nav{display:flex;gap:4px;flex:1 1 auto;justify-content:center}
+body .vf-mini-nav a{padding:9px 13px;border-radius:10px;color:#cfd7d3!important;font:700 14px/1 Inter,Arial,sans-serif;text-decoration:none!important;transition:background-color .18s,color .18s}
+body .vf-mini-nav a:hover{background:#ffffff0d;color:#fff!important}
+body .vf-mini-nav a[aria-current="page"]{background:#c8f0001a;color:var(--sf-lime)!important;box-shadow:inset 0 0 0 1px #c8f0004d}
+body .vf-mini-account{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:11px;background:var(--sf-lime);color:#111!important;font:800 14px/1 Inter,Arial,sans-serif;text-decoration:none!important;box-shadow:0 10px 24px -12px #c8f000cc}
+body .vf-mini-account:hover{background:var(--sf-lime-hi)}
+@media(max-width:900px){body .vf-mini-nav{display:none}body .vf-mini-inner{justify-content:space-between;padding:10px 14px}body .vf-mini-brand{font-size:20px}body .vf-mini-mark{width:31px;height:31px}body .vf-mini-account{min-height:36px;padding:0 13px;font-size:13px}}
+
+/* Desktop pages that already have the top navigation don't need the floating dock. */
+@media(min-width:1100px){body:has(.vf-subnav) .vf-panel-nav{display:none!important}body:has(.vf-subnav) .vf-mega-footer{padding-bottom:0}}
