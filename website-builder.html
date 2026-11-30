@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800;900&family=Lora:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700;800&family=Poppins:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/website-renderer.css?v=2">
-<link rel="stylesheet" href="/website-builder.css?v=2">
+<link rel="stylesheet" href="/website-builder.css?v=3">
 <link rel="canonical" href="https://verifyflow.us.ci/website-builder"><meta property="og:type" content="website"><meta property="og:site_name" content="VerifyFlow"><meta property="og:locale" content="en_US"><meta property="og:title" content="AI Website Builder — VerifyFlow"><meta property="og:description" content="Describe your business and get a complete, professional multi-page website. Edit every section and publish on your own link."><meta property="og:url" content="https://verifyflow.us.ci/website-builder"><meta name="twitter:title" content="AI Website Builder — VerifyFlow"><meta name="twitter:description" content="Describe your business and get a complete, professional multi-page website. Edit every section and publish on your own link."><meta property="og:image" content="https://verifyflow.us.ci/assets/og-image.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:image" content="https://verifyflow.us.ci/assets/og-image.jpg"><meta name="twitter:card" content="summary_large_image">
 </head>
 <body class="wb-body">
@@ -33,12 +33,7 @@
 
   <div class="wb-message" id="wb-message" role="status" aria-live="polite" hidden></div>
 
-  <section class="wb-progress" id="wb-progress" hidden aria-live="polite">
-    <div class="wb-progress-head"><span class="wb-spinner" aria-hidden="true"></span><div><strong id="wb-progress-title">Building your website…</strong><small id="wb-progress-label">Planning your pages and brand</small></div><span class="wb-progress-time" id="wb-progress-time">0:00</span></div>
-    <div class="wb-progress-bar"><span id="wb-progress-bar"></span></div>
-    <ol class="wb-progress-steps" id="wb-progress-steps"><li data-step="plan">Plan pages &amp; brand</li><li data-step="pages">Write every page</li><li data-step="finish">Images &amp; final polish</li></ol>
-    <p>This usually takes one to three minutes. You can leave this page — the build keeps going and appears here when it's ready.</p>
-  </section>
+
 
   <section class="wb-account-strip" id="wb-account-strip">
     <div class="wb-stat-card"><span>AI CREDITS</span><strong id="wb-credit-count">Loading…</strong><div class="wb-meter"><span id="wb-credit-meter"></span></div><p id="wb-credit-note">Your free starter credits are ready when you are.</p></div>
@@ -141,9 +136,46 @@
     <p class="wb-plan-footnote">A full AI website build costs 20 credits and improving one section costs 3. Manual editing, saving and publishing never use credits. Paid credits expire at the end of the 30-day plan; unused free credits stay. Custom domains, forms, online payments, analytics and team seats are not part of this release.</p>
   </section>
 </main>
+<div class="wb-build" id="wb-build" hidden role="dialog" aria-modal="true" aria-labelledby="wb-build-title">
+  <div class="wb-build-card" tabindex="-1">
+    <button class="wb-build-min" id="wb-build-min" type="button">Keep browsing <span aria-hidden="true">↘</span></button>
+    <div class="wb-build-ring" role="progressbar" aria-label="Website build progress" aria-valuemin="0" aria-valuemax="100">
+      <svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="wb-ring-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6ff6a"/><stop offset="1" stop-color="#9fcf00"/></linearGradient></defs><circle class="wb-ring-track" cx="60" cy="60" r="52"/><circle class="wb-ring-bar" id="wb-build-arc" cx="60" cy="60" r="52"/></svg>
+      <div class="wb-build-pct"><strong id="wb-build-pct">0</strong><span>%</span></div>
+      <span class="wb-build-check" aria-hidden="true">✓</span>
+    </div>
+    <div id="wb-build-progress">
+      <span class="wb-build-kicker"><i></i>AI IS BUILDING</span>
+      <h2 id="wb-build-title">Building your website</h2>
+      <p class="wb-build-status" id="wb-build-status" aria-live="polite">Getting things ready…</p>
+      <div class="wb-build-sketch" id="wb-build-sketch" aria-hidden="true">
+        <div class="sk-nav" data-at="6"><i></i><b></b><b></b><b></b><em></em></div>
+        <div class="sk-hero" data-at="16"><div><b class="l1" data-at="20"></b><b class="l2" data-at="24"></b><b class="l3" data-at="28"></b><span data-at="32"></span></div><figure data-at="94"></figure></div>
+        <div class="sk-cards"><i data-at="40"></i><i data-at="48"></i><i data-at="56"></i></div>
+        <div class="sk-rows"><b data-at="64"></b><b data-at="72"></b><b data-at="80"></b></div>
+        <div class="sk-foot" data-at="88"></div>
+      </div>
+      <ol class="wb-build-steps" id="wb-build-steps"><li data-step="plan">Plan pages &amp; brand</li><li data-step="pages">Write every page</li><li data-step="finish">Photos &amp; polish</li></ol>
+      <p class="wb-build-foot"><span id="wb-build-time">0:00</span> · Usually 1–3 minutes. You can leave this page — the build keeps going.</p>
+    </div>
+    <div class="wb-build-result" id="wb-build-done" hidden>
+      <span class="wb-build-kicker"><i></i>DONE</span>
+      <h2>Your website is ready!</h2>
+      <p id="wb-build-done-text">Your pages are written, styled and ready to edit.</p>
+      <button class="wb-button wb-button-primary" id="wb-build-open" type="button">See my website <span aria-hidden="true">→</span></button>
+    </div>
+    <div class="wb-build-result" id="wb-build-failed" hidden>
+      <span class="wb-build-kicker is-error"><i></i>BUILD STOPPED</span>
+      <h2>That build didn't finish</h2>
+      <p id="wb-build-failed-text">Your credits were returned. Please try again.</p>
+      <button class="wb-button wb-button-primary" id="wb-build-close" type="button">Close</button>
+    </div>
+  </div>
+</div>
+<button class="wb-build-pill" id="wb-build-pill" type="button" hidden aria-label="Show website build progress"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="wb-ring-track" cx="20" cy="20" r="16"/><circle class="wb-ring-bar" id="wb-build-pill-arc" cx="20" cy="20" r="16"/></svg><span><small>Building</small><strong id="wb-build-pill-pct">0%</strong></span></button>
 <footer class="wb-footer"><a href="/">VerifyFlow</a><span>Websites, domains, email and hosting in one place.</span><nav><a href="/domains.html">Get a domain</a><a href="/business-email.html">Business email</a><a href="/faq.html">Help &amp; support</a></nav></footer>
 <script src="/website-renderer.js?v=2" defer></script>
-<script src="/website-builder.js?v=2" defer></script>
+<script src="/website-builder.js?v=3" defer></script>
 <script src="/panel-shell.js" defer></script>
 </body>
 </html>

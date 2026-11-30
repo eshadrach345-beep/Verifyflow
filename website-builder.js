@@ -316,31 +316,120 @@
       } else notice(e.message, "error");
     }
   }
-  function drawProgress() {
-    const box = $("wb-progress");
-    const job = state.job;
-    box.hidden = !job;
-    if (!job) return;
-    const progress = job.progress || {};
-    const total = Math.max(1, Number(progress.total) || 1), done = Math.min(total, Number(progress.done) || 0);
-    const stage = progress.stage || "plan";
-    const elapsed = Math.max(0, Math.floor((Date.now() - (job.startedAt || Date.now())) / 1000));
-    const pct = stage === "finish" ? 96 : Math.max(6, Math.min(92, (done / total) * 90 + Math.min(8, elapsed / 12)));
-    $("wb-progress-bar").style.width = pct + "%";
-    $("wb-progress-label").textContent = progress.label || "Planning your pages and brand";
-    $("wb-progress-time").textContent = Math.floor(elapsed / 60) + ":" + String(elapsed % 60).padStart(2, "0");
-    const order = ["plan", "pages", "finish"];
-    document.querySelectorAll("#wb-progress-steps li").forEach(li => {
-      const i = order.indexOf(li.dataset.step), current = order.indexOf(stage);
+  // ---------- Build screen ----------
+  // A full-screen "building" view with a live percentage. The number follows
+  // real server progress (plan → each page → finish) and creeps smoothly
+  // between updates, but never claims more than the build has done.
+  const BUILD_MESSAGES = {
+    starting: ["Getting things ready", "Saving your brief", "Warming up the designer"],
+    plan: ["Reading your brief", "Planning your pages", "Choosing your brand colours", "Picking fonts that fit", "Mapping out your sections"],
+    pages: ["Writing your headline", "Describing what you offer", "Answering customer questions", "Adding your contact details", "Polishing every sentence", "Laying out your sections"],
+    finish: ["Placing your photos", "Checking every page", "Adding the final touches"]
+  };
+  const build = { open: false, minimized: false, shown: 0, stage: "starting", messageIndex: 0, messageAt: 0, timer: null, name: "" };
+  const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function buildRange() {
+    const job = state.job, progress = (job && job.progress) || {};
+    const stage = build.stage === "done" ? "done" : job ? (progress.stage || "plan") : "starting";
+    if (stage === "done") return [100, 100];
+    if (stage === "starting") return [2, 9];
+    if (stage === "plan") return [10, 24];
+    if (stage === "finish") return [92, 98];
+    const total = Math.max(2, Number(progress.total) || 5), pages = total - 1;
+    const written = Math.max(0, Math.min(pages, (Number(progress.done) || 1) - 1));
+    const floor = 25 + 65 * written / pages;
+    return [floor, Math.min(90, 25 + 65 * (written + 1) / pages - 1)];
+  }
+  function buildFrame() {
+    if (!build.open) return;
+    const [floor, ceiling] = buildRange();
+    if (build.shown < floor) build.shown += Math.max(0.6, (floor - build.shown) * 0.18);
+    else if (build.shown < ceiling) build.shown += (ceiling - build.shown) * 0.012;
+    build.shown = Math.min(build.stage === "done" ? 100 : 99, build.shown);
+    const pct = Math.floor(build.shown);
+    const job = state.job, stage = build.stage === "done" ? "done" : job ? ((job.progress && job.progress.stage) || "plan") : "starting";
+    $("wb-build-pct").textContent = String(pct);
+    $("wb-build-pill-pct").textContent = pct + "%";
+    const circumference = 2 * Math.PI * 52;
+    $("wb-build-arc").style.strokeDashoffset = String(circumference * (1 - pct / 100));
+    $("wb-build-pill-arc").style.strokeDashoffset = String(2 * Math.PI * 16 * (1 - pct / 100));
+    document.querySelectorAll("#wb-build-sketch [data-at]").forEach(node => node.classList.toggle("on", pct >= Number(node.dataset.at)));
+    const order = ["starting", "plan", "pages", "finish", "done"];
+    document.querySelectorAll("#wb-build-steps [data-step]").forEach(li => {
+      const i = order.indexOf(li.dataset.step), current = order.indexOf(stage === "starting" ? "plan" : stage);
       li.className = i < current ? "done" : i === current ? "current" : "";
     });
+    if (stage !== "done") {
+      const list = BUILD_MESSAGES[stage] || BUILD_MESSAGES.plan;
+      if (stage !== build.stageShown) { build.stageShown = stage; build.messageIndex = 0; build.messageAt = Date.now(); }
+      if (Date.now() - build.messageAt > 3200) { build.messageIndex = (build.messageIndex + 1) % list.length; build.messageAt = Date.now(); }
+      const serverLabel = job && job.progress && /^Wrote /.test(job.progress.label || "") && Date.now() - build.messageAt < 1600 ? job.progress.label.replace(/^Wrote /, "Finished the ") + " page" : "";
+      const text = (serverLabel || list[build.messageIndex]) + "…";
+      if ($("wb-build-status").textContent !== text) $("wb-build-status").textContent = text;
+    }
+    const started = job ? job.startedAt : build.startedAt;
+    const elapsed = Math.max(0, Math.floor((Date.now() - (started || Date.now())) / 1000));
+    $("wb-build-time").textContent = Math.floor(elapsed / 60) + ":" + String(elapsed % 60).padStart(2, "0");
+    if (stage !== "done") document.title = pct + "% · Building " + (build.name || "your website") + " — VerifyFlow";
   }
+  function openBuild(name) {
+    build.name = name || build.name || "your website";
+    build.startedAt = build.open ? build.startedAt : Date.now();
+    if (!build.open) { build.shown = 0; build.stage = "starting"; build.stageShown = ""; }
+    build.open = true;
+    $("wb-build-title").textContent = "Building " + build.name;
+    $("wb-build").classList.remove("is-done", "is-failed");
+    $("wb-build-done").hidden = true; $("wb-build-failed").hidden = true; $("wb-build-progress").hidden = false;
+    setBuildMinimized(build.minimized);
+    clearInterval(build.timer);
+    build.timer = setInterval(buildFrame, reduceMotion ? 500 : 80);
+    buildFrame();
+  }
+  function setBuildMinimized(value) {
+    build.minimized = value;
+    $("wb-build").hidden = !build.open || value;
+    $("wb-build-pill").hidden = !build.open || !value;
+    document.body.classList.toggle("wb-build-lock", build.open && !value);
+    if (build.open && !value) setTimeout(() => document.querySelector(".wb-build-card").focus({ preventScroll: true }), 50);
+  }
+  function closeBuild() {
+    build.open = false; clearInterval(build.timer);
+    $("wb-build").hidden = true; $("wb-build-pill").hidden = true;
+    document.body.classList.remove("wb-build-lock");
+    document.title = build.originalTitle;
+  }
+  function buildSucceeded(project) {
+    build.stage = "done"; build.shown = 100; buildFrame();
+    clearInterval(build.timer);
+    document.title = "✓ Website ready — VerifyFlow";
+    $("wb-build").classList.add("is-done");
+    $("wb-build-progress").hidden = true; $("wb-build-done").hidden = false;
+    $("wb-build-done-text").textContent = (project?.siteData?.pages?.length || 0) + " pages written, styled and ready to edit.";
+    setBuildMinimized(false);
+    setTimeout(() => $("wb-build-open").focus({ preventScroll: true }), 60);
+  }
+  function buildFailed(message) {
+    clearInterval(build.timer);
+    if (!build.open) { notice(message, "error"); return; }
+    $("wb-build").classList.add("is-failed");
+    $("wb-build-progress").hidden = true; $("wb-build-failed").hidden = false;
+    $("wb-build-failed-text").textContent = message;
+    setBuildMinimized(false);
+    document.title = build.originalTitle;
+  }
+  build.originalTitle = document.title;
+  $("wb-build-min").addEventListener("click", () => setBuildMinimized(true));
+  $("wb-build-pill").addEventListener("click", () => setBuildMinimized(false));
+  $("wb-build-open").addEventListener("click", () => { closeBuild(); document.querySelector(".wb-workspace").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" }); });
+  $("wb-build-close").addEventListener("click", closeBuild);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && build.open && !build.minimized) { if (build.stage === "done" || !$("wb-build-failed").hidden) closeBuild(); else setBuildMinimized(true); } });
+
   function startPolling(job) {
     state.job = job;
-    clearTimeout(pollTimer); clearInterval(clockTimer);
-    clockTimer = setInterval(drawProgress, 1000);
-    drawProgress(); drawButtons(); drawProjects();
-    $("wb-progress").scrollIntoView({ behavior: "smooth", block: "center" });
+    clearTimeout(pollTimer);
+    const project = state.projects.find(p => p.id === job.projectId);
+    openBuild(project ? project.name : "");
+    drawButtons(); drawProjects();
     let failures = 0;
     const tick = async () => {
       if (!state.job) return;
@@ -351,7 +440,6 @@
         const status = data.job.status;
         if (status === "processing") {
           state.job.progress = data.job.progress || state.job.progress;
-          drawProgress();
           pollTimer = setTimeout(tick, document.hidden ? 6000 : 2500);
           return;
         }
@@ -365,19 +453,19 @@
     pollTimer = setTimeout(tick, 1500);
   }
   function finishJob(status, data) {
-    const job = state.job; state.job = null;
-    clearTimeout(pollTimer); clearInterval(clockTimer);
-    $("wb-progress").hidden = true;
+    const job = state.job || { projectId: state.activeId }; state.job = null;
+    clearTimeout(pollTimer);
     const project = state.projects.find(p => p.id === job.projectId);
     if (status === "completed" && project && data.siteData) {
       project.siteData = data.siteData; project.name = data.siteData.siteName || project.name;
       state.activeId = project.id; state.pageIndex = 0; state.sectionId = project.siteData.pages[0]?.sections[0]?.id || null; state.dirty = false;
       drawAll();
       notice("Your website is ready — " + project.siteData.pages.length + " pages. Click any section to edit it, then press Publish.", "success");
-      document.querySelector(".wb-workspace").scrollIntoView({ behavior: "smooth", block: "start" });
+      if (build.open) buildSucceeded(project);
+      else document.querySelector(".wb-workspace").scrollIntoView({ behavior: "smooth", block: "start" });
     } else {
       drawAll();
-      notice((data.job && data.job.error) || "The build did not finish. Your credits were returned; please try again.", "error");
+      buildFailed((data.job && data.job.error) || "The build did not finish. Your credits were returned; please try again.");
     }
   }
 
@@ -408,8 +496,9 @@
   async function runGeneration(project, brief, button) {
     if (!project || !brief.description || brief.description.trim().length < 3) { notice("Describe your business in a few words first.", "error"); return false; }
     if (credits() < GENERATION_COST) { notice("A full AI website uses 20 credits and you have " + credits() + ". Your draft is safe.", "info", { label: "See plans", href: "#wb-plans" }); return false; }
-    setBusy(button, true, "Starting…");
+    setBusy(button, true, "Building…");
     state.busy = true; drawButtons();
+    openBuild(brief.businessName || project.name);
     try {
       const updated = await api({ action: "update_brief", projectId: project.id, businessName: brief.businessName, businessType: brief.businessType, description: brief.description, style: brief.style, contact: brief.contact || project.siteData?.contact || {} });
       Object.assign(project, { name: updated.project.name, businessName: updated.project.businessName, businessType: updated.project.businessType, businessDescription: updated.project.businessDescription, designStyle: updated.project.designStyle });
@@ -419,9 +508,11 @@
       drawCredits();
       if (data.status === "completed" && data.siteData) { finishJob("completed", { siteData: data.siteData }); return true; }
       notice("", "info");
+      build.stage = "plan";
       startPolling({ id: data.jobId, projectId: data.projectId || project.id, startedAt: Date.now(), progress: { stage: "plan", label: "Planning your pages and brand", done: 0, total: 5 } });
       return true;
     } catch (error) {
+      closeBuild();
       notice(error.message || "The build could not start. No credits were used.", "error", error.status === 402 ? { label: "See plans", href: "#wb-plans" } : null);
       return false;
     } finally { state.busy = false; setBusy(button, false); drawButtons(); }
@@ -442,7 +533,8 @@
     if (brief.description.length < 40) { notice("Add a little more detail — what you offer, who it's for and where you are. Better briefs make better websites.", "info"); return; }
     if (credits() < GENERATION_COST) { notice("You need 20 AI credits for a full website. No credits were used.", "info", { label: "See plans", href: "#wb-plans" }); return; }
     const button = $("wb-create-submit");
-    setBusy(button, true, "Preparing…");
+    setBusy(button, true, "Building…");
+    openBuild(brief.businessName);
     try {
       const existingId = formElement.dataset.projectId || "";
       let project = existingId ? state.projects.find(item => item.id === existingId) : null;
@@ -457,7 +549,7 @@
       setBusy(button, false);
       const started = await runGeneration(project, brief, button);
       if (started) { delete formElement.dataset.projectId; formElement.reset(); }
-    } catch (error) { notice(error.message, "error"); }
+    } catch (error) { closeBuild(); notice(error.message, "error"); }
     finally { setBusy(button, false); drawEditor(); }
   });
   $("wb-generate").addEventListener("click", async () => {
