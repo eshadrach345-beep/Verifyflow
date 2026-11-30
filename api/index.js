@@ -86,6 +86,7 @@ const routes = {
   "wallet": require("../api-handlers/wallet/index"),
   "wallet/deposit": require("../api-handlers/wallet/deposit"),
   "wallet/rate": require("../api-handlers/wallet/rate"),
+  "payment-options": require("../api-handlers/wallet/rate"),
   "payments/verify": require("../api-handlers/payments/verify"),
   "payments/squad-webhook": require("../api-handlers/payments/squad-webhook"),
   "webhooks/nowpayments": require("../api-handlers/payments/nowpayments-webhook")

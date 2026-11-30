@@ -55,6 +55,28 @@
     (window.requestIdleCallback || (fn => setTimeout(fn, 60)))(run);
   });
 
+  // ---- Payment methods by visitor country (IP): outside Nigeria, card + crypto only ----
+  const regional = document.querySelectorAll("[data-ng-only],[data-intl-text]");
+  if (regional.length) {
+    const applyRegion = options => {
+      if (!options || options.nigeria !== false) return;
+      document.querySelectorAll("[data-ng-only]").forEach(node => { node.hidden = true; });
+      document.querySelectorAll("[data-intl-text]").forEach(node => { node.textContent = node.dataset.intlText; });
+    };
+    let saved = null;
+    try { saved = JSON.parse(sessionStorage.getItem("vf:payment-options:v1") || "null"); } catch {}
+    if (saved && Date.now() - saved.at < 30 * 60 * 1000) applyRegion(saved.options);
+    else fetch("/api/payment-options", { headers: { Accept: "application/json" }, cache: "no-store" })
+      .then(response => response.json())
+      .then(data => {
+        if (!data || !data.ok) return;
+        const options = { nigeria: data.nigeria, country: data.country };
+        try { sessionStorage.setItem("vf:payment-options:v1", JSON.stringify({ at: Date.now(), options })); } catch {}
+        applyRegion(options);
+      })
+      .catch(() => {});
+  }
+
   // ---- Domain extension chips ----
   const chips = document.getElementById("vf-dhb-tlds");
   const wantsDomains = chips || document.querySelector('[data-price-for="domains"]');

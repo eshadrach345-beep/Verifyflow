@@ -1,5 +1,6 @@
 "use strict";
 const { getUsdNgnRate, usdCentsToNgnKobo } = require("../../lib/fx");
+const { visitorCountry, paymentOptionsFor } = require("../../lib/payment-options");
 const { randomBytes } = require("node:crypto");
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
 const { getCheckoutAmount } = require("../../lib/checkout-currency");
@@ -37,7 +38,9 @@ module.exports = async function handler(req,res) {
       scope: "wallet-deposit", identifier: user.id, ipLimit: 30, identityLimit: 10, windowSeconds: 3600
     })) return;
     await pruneExpiredRateLimits();
-    const paymentMethod=String(body.paymentMethod||"squad").toLowerCase();
+    // "card" is the Squad card-only option shown to visitors outside Nigeria.
+    const requestedMethod=String(body.paymentMethod||"squad").toLowerCase();
+    const paymentMethod=requestedMethod==="card"?"squad":requestedMethod;
     if(!["squad","nowpayments"].includes(paymentMethod)) return sendJson(res,400,{ok:false,error:"Choose Squad or Crypto as your payment method."});
     if (process.env.VERCEL_ENV === "production" && paymentMethod === "squad" &&
         String(process.env.SQUAD_ENVIRONMENT || "").trim().toLowerCase() !== "live") {
@@ -52,6 +55,7 @@ module.exports = async function handler(req,res) {
         minimumAmountMinor: fundingValidation.minimumAmountMinor
       });
     }
+    const squadOptions=paymentOptionsFor(visitorCountry(req));
     let checkout={currency:"USD",amountMinor:walletAmountMinor};
     if(paymentMethod==="squad"){
       const selectedCountryCode=String(body.countryCode||"").trim().toUpperCase();
@@ -64,9 +68,10 @@ module.exports = async function handler(req,res) {
       }
       const billingCountry=countryCode==="NG"?"Nigeria":countryCode;
       checkout=getCheckoutAmount(walletAmountMinor,billingCountry);
-      // Payments from Nigeria are charged in Naira (Squad's card, bank, USSD and
-      // transfer channels settle in NGN). The wallet is still credited in USD.
-      if(countryCode==="NG"){
+      // Squad payments are charged in Naira (the Squad account settles in NGN);
+      // the wallet is still credited in USD. Visitors outside Nigeria (by IP)
+      // can pay by card only; card payments from abroad are converted by the bank.
+      {
         let fx;
         try{fx=await getUsdNgnRate();}
         catch(error){
@@ -91,13 +96,13 @@ module.exports = async function handler(req,res) {
       }else{
         initialized=await initiateSquadPayment({
           email:user.email, customerName:user.full_name, amountMinor:checkout.amountMinor,
-          currency:checkout.currency, reference:paymentReference, callbackUrl,
+          currency:checkout.currency, reference:paymentReference, callbackUrl, channels:squadOptions.squadChannels,
           metadata:{type:"wallet_deposit",userId:user.id,walletAmountMinor}
         });
       }
       const checkoutUrl=initialized.invoiceUrl||initialized.checkoutUrl;
       await pool.query("UPDATE vf_wallet_topups SET checkout_url=$2,status='pending',transaction_reference=$3,provider_response=$4::jsonb,updated_at=NOW() WHERE payment_reference=$1",
-        [paymentReference,checkoutUrl,paymentMethod==="nowpayments"?initialized.invoiceId:null,JSON.stringify({provider:paymentMethod,environment:process.env.SQUAD_ENVIRONMENT||"sandbox",usdNgnRate:checkout.usdNgnRate||null})]);
+        [paymentReference,checkoutUrl,paymentMethod==="nowpayments"?initialized.invoiceId:null,JSON.stringify({provider:paymentMethod,environment:process.env.SQUAD_ENVIRONMENT||"sandbox",usdNgnRate:checkout.usdNgnRate||null,ipCountry:squadOptions.country,channels:paymentMethod==="squad"?squadOptions.squadChannels:null})]);
       return sendJson(res,200,{ok:true,checkoutUrl,paymentReference,walletAmountMinor,paymentAmountMinor:checkout.amountMinor,currency:checkout.currency,provider:paymentMethod,note:"Wallet funds are credited only after the provider payment is verified."});
     }catch(error){
       await pool.query("UPDATE vf_wallet_topups SET status='failed',provider_status='INITIALIZATION_FAILED',updated_at=NOW() WHERE payment_reference=$1",[paymentReference]).catch(()=>{});

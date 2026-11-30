@@ -28,18 +28,19 @@
 
   // Nigeria pays in Naira through Squad: show the Naira amount before checkout.
   const ngnQuote = document.getElementById("wallet-fund-ngn");
-  let usdNgnRate = null, rateRequest = null;
+  let usdNgnRate = null, rateRequest = null, outsideNigeria = false;
+  const squadButton = () => outsideNigeria ? "Pay by card ↗" : "Fund wallet with Squad ↗";
+  const squadName = () => outsideNigeria ? "card" : "Squad";
   const naira = kobo => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(kobo / 100);
   function renderNgnQuote() {
     if (!ngnQuote) return;
-    const show = selectedProvider() === "squad" && country?.value === "NG";
+    const show = selectedProvider() === "squad";
     const cents = Math.round(Number(amount?.value || 0) * 100);
     if (!show) { ngnQuote.hidden = true; return; }
     if (!usdNgnRate) {
       ngnQuote.hidden = false;
       ngnQuote.textContent = "Getting today's Naira rate…";
-      if (!rateRequest) rateRequest = fetch("/api/wallet/rate", { headers: { Accept: "application/json" } })
-        .then(response => response.json()).then(data => { if (data.ok && Number(data.usdNgnRate) > 0) usdNgnRate = Number(data.usdNgnRate); })
+      if (!rateRequest) rateRequest = loadPaymentOptions()
         .catch(() => {}).finally(() => { rateRequest = null; if (usdNgnRate) renderNgnQuote(); else ngnQuote.textContent = "You will see the Naira amount on the Squad payment page."; });
       return;
     }
@@ -48,6 +49,28 @@
     const kobo = Math.ceil(cents * usdNgnRate / 100) * 100;
     ngnQuote.innerHTML = "You pay <strong>" + esc(naira(kobo)) + "</strong> · your wallet gets <strong>" + esc(money(cents)) + "</strong><small>Rate: " + esc(naira(usdNgnRate * 100)) + " per $1</small>";
   }
+  // Visitors outside Nigeria (detected from their IP address) see card and crypto only.
+  function loadPaymentOptions() {
+    return fetch("/api/payment-options", { headers: { Accept: "application/json" }, cache: "no-store" })
+      .then(response => response.json())
+      .then(data => {
+        if (!data || !data.ok) return;
+        if (Number(data.usdNgnRate) > 0) usdNgnRate = Number(data.usdNgnRate);
+        outsideNigeria = data.nigeria === false;
+        const option = paymentMethod?.querySelector('input[value="squad"]')?.closest(".wallet-method-option");
+        if (option && outsideNigeria) {
+          const title = option.querySelector(".wallet-method-copy strong");
+          const detail = option.querySelector(".wallet-method-copy small");
+          if (title) title.textContent = "Card";
+          if (detail) detail.textContent = "Visa, Mastercard and Verve";
+          option.dataset.cardOnly = "true";
+        }
+        if (country && !country.value && /^[A-Z]{2}$/.test(String(data.country || ""))) country.value = data.country;
+        updateFundingRequirements();
+      })
+      .catch(() => {});
+  }
+  loadPaymentOptions().finally(renderNgnQuote);
   amount?.addEventListener("input", renderNgnQuote);
   country?.addEventListener("change", renderNgnQuote);
   paymentMethod?.addEventListener("change", renderNgnQuote);
@@ -106,11 +129,11 @@
     if (amount) amount.min = String(minimum);
     const hint = amount?.closest(".profile-field")?.querySelector("small");
     if (hint) hint.textContent = "Minimum $" + minimum + " with " +
-      (provider === "squad" ? "Squad" : "Crypto") + " · Maximum $1,000 per deposit";
+      (provider === "squad" ? squadName() : "Crypto") + " · Maximum $1,000 per deposit";
     if (countryField) countryField.hidden = provider !== "squad";
     if (country) country.required = provider === "squad";
     if (submit && !submit.disabled) submit.textContent =
-      provider === "nowpayments" ? "Fund wallet with Crypto ↗" : "Fund wallet with Squad ↗";
+      provider === "nowpayments" ? "Fund wallet with Crypto ↗" : squadButton();
   }
 
   form?.addEventListener("submit", async event => {
@@ -123,7 +146,7 @@
     const minimum = provider === "squad" ? 10 : 5;
     if (!Number.isFinite(usd) || usd < minimum || usd > 1000) {
       fundMessage.textContent = "Enter an amount between $" + minimum + " and $1,000 for " +
-        (provider === "squad" ? "Squad" : "Crypto") + ".";
+        (provider === "squad" ? squadName() : "Crypto") + ".";
       return;
     }
     submit.disabled = true;
@@ -131,11 +154,11 @@
     if (provider === "squad" && !/^[A-Z]{2}$/.test(countryCode)) {
       fundMessage.textContent = "Select the country you are paying from before continuing.";
       submit.disabled = false;
-      submit.textContent = "Fund wallet with Squad ↗";
+      submit.textContent = squadButton();
       country?.focus();
       return;
     }
-    submit.textContent = provider === "nowpayments" ? "Preparing crypto checkout…" : "Preparing Squad checkout…";
+    submit.textContent = provider === "nowpayments" ? "Preparing crypto checkout…" : outsideNigeria ? "Preparing card checkout…" : "Preparing Squad checkout…";
     try {
       const response = await fetch("/api/wallet/deposit", {
         method: "POST", credentials: "same-origin",
@@ -155,7 +178,7 @@
     } catch (error) {
       fundMessage.textContent = error.message || "Please try again.";
       submit.disabled = false;
-      submit.textContent = (selectedProvider() === "nowpayments" ? "Fund wallet with Crypto ↗" : "Fund wallet with Squad ↗");
+      submit.textContent = (selectedProvider() === "nowpayments" ? "Fund wallet with Crypto ↗" : squadButton());
     }
   });
 
