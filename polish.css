@@ -407,3 +407,7 @@ html body .catalog-compact .catalog-art-icon .catalog-brand-logo{display:block;w
 }
 html body .catalog-item.catalog-compact{align-items:start!important}
 html body .catalog-compact .catalog-item-visual{align-self:stretch!important}
+/* Naira amount preview for Squad payments from Nigeria. */
+html body .wallet-ngn-quote{margin:10px 0 0!important;padding:11px 13px;border-radius:11px;background:#c8f00012;border:1px solid #c8f0004d;color:#e8edeb!important;font-size:14px;line-height:1.45}
+html body .wallet-ngn-quote strong{color:var(--vfp-lime)!important}
+html body .wallet-ngn-quote small{display:block;margin-top:3px;color:var(--vfp-on-dark-muted)!important;font-size:12px}

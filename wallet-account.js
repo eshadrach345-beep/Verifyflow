@@ -26,6 +26,32 @@
   const submit = document.getElementById("wallet-fund-submit");
   const fundMessage = document.getElementById("wallet-fund-message");
 
+  // Nigeria pays in Naira through Squad: show the Naira amount before checkout.
+  const ngnQuote = document.getElementById("wallet-fund-ngn");
+  let usdNgnRate = null, rateRequest = null;
+  const naira = kobo => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(kobo / 100);
+  function renderNgnQuote() {
+    if (!ngnQuote) return;
+    const show = selectedProvider() === "squad" && country?.value === "NG";
+    const cents = Math.round(Number(amount?.value || 0) * 100);
+    if (!show) { ngnQuote.hidden = true; return; }
+    if (!usdNgnRate) {
+      ngnQuote.hidden = false;
+      ngnQuote.textContent = "Getting today's Naira rate…";
+      if (!rateRequest) rateRequest = fetch("/api/wallet/rate", { headers: { Accept: "application/json" } })
+        .then(response => response.json()).then(data => { if (data.ok && Number(data.usdNgnRate) > 0) usdNgnRate = Number(data.usdNgnRate); })
+        .catch(() => {}).finally(() => { rateRequest = null; if (usdNgnRate) renderNgnQuote(); else ngnQuote.textContent = "You will see the Naira amount on the Squad payment page."; });
+      return;
+    }
+    ngnQuote.hidden = false;
+    if (!Number.isSafeInteger(cents) || cents <= 0) { ngnQuote.textContent = "Rate: " + naira(usdNgnRate * 100) + " per $1."; return; }
+    const kobo = Math.ceil(cents * usdNgnRate / 100) * 100;
+    ngnQuote.innerHTML = "You pay <strong>" + esc(naira(kobo)) + "</strong> · your wallet gets <strong>" + esc(money(cents)) + "</strong><small>Rate: " + esc(naira(usdNgnRate * 100)) + " per $1</small>";
+  }
+  amount?.addEventListener("input", renderNgnQuote);
+  country?.addEventListener("change", renderNgnQuote);
+  paymentMethod?.addEventListener("change", renderNgnQuote);
+
   const money = minor => new Intl.NumberFormat("en-US", {
     style: "currency", currency: "USD"
   }).format(Number(minor || 0) / 100);
