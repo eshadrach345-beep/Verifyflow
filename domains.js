@@ -304,5 +304,29 @@
   if (typeof updateRenewEstimate === "function") updateRenewEstimate();
   loadSavedPriceCatalogue();
   loadPrices();
+  // Popular extension chips pick the extension for the next search.
+  document.querySelectorAll(".vf-dhb-tld[data-tld]").forEach(chip => chip.addEventListener("click", event => {
+    const value = "." + chip.dataset.tld;
+    if (!extensionSelect || ![...extensionSelect.options].some(option => option.value === value)) return;
+    event.preventDefault();
+    extensionSelect.value = value;
+    input?.focus();
+    if (input?.value.trim()) form.requestSubmit?.();
+  }));
+  // Searches started from the home page arrive as ?domain=name or ?extension=.com
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const requested = String(params.get("domain") || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0].slice(0, 80);
+    const extension = String(params.get("extension") || "").trim().toLowerCase();
+    if (extension && extensionSelect && [...extensionSelect.options].some(option => option.value === extension)) extensionSelect.value = extension;
+    if (requested && input) {
+      input.value = requested;
+      form.scrollIntoView({ block: "center" });
+      if (typeof form.requestSubmit === "function") form.requestSubmit(); else submit?.click();
+    } else if (extension && input) {
+      form.scrollIntoView({ block: "center" });
+      input.focus({ preventScroll: true });
+    }
+  } catch {}
 })();
 

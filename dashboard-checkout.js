@@ -650,7 +650,14 @@ document.body.insertAdjacentHTML("beforeend", `
         const min = Number(product.min), max = Number(product.max);
         const area = document.createElement("div");
         area.className = "vf-buy-area vf-smm-buy-area";
-        area.innerHTML = '<label>Target profile or post URL<input type="url" data-smm-link required placeholder="https://www.tiktok.com/@name/video/..."></label>' +
+        const platformKey = String(item.platform || item.name || "").toLowerCase();
+        const linkExample = [["youtube", "https://www.youtube.com/watch?v=..."], ["instagram", "https://www.instagram.com/p/..."],
+          ["facebook", "https://www.facebook.com/..."], ["twitter", "https://x.com/name/status/..."], ["telegram", "https://t.me/channel"],
+          ["spotify", "https://open.spotify.com/track/..."], ["pinterest", "https://www.pinterest.com/pin/..."], ["threads", "https://www.threads.net/@name/post/..."],
+          ["linkedin", "https://www.linkedin.com/posts/..."], ["twitch", "https://www.twitch.tv/name"], ["discord", "https://discord.gg/invite"],
+          ["snapchat", "https://www.snapchat.com/add/name"], ["tiktok", "https://www.tiktok.com/@name/video/..."]]
+          .find(([key]) => platformKey.includes(key))?.[1] || "https://...";
+        area.innerHTML = '<label>Target profile or post URL<input type="url" data-smm-link required placeholder="' + esc(linkExample) + '"></label>' +
           '<label>Quantity (min ' + esc(min) + ' · max ' + esc(max) + ')<input type="number" data-smm-quantity min="' + esc(min) + '" max="' + esc(max) + '" step="1" value="' + esc(min) + '" required></label>' +
           '<div class="vf-smm-live-total" aria-live="polite"><span>Estimated total</span><strong data-smm-total>' + esc(money(Math.ceil(Number(product.price) * min / 1000))) + '</strong></div>' +
           '<button class="vf-buy-button" type="button" data-vf-buy="true" data-product-type="smm_service" data-product-id="' + esc(product.id) + '" data-product-name="' + esc(item.name || "Social media service") + '" data-product-price="' + esc(product.price) + '" data-min="' + esc(min) + '" data-max="' + esc(max) + '">Continue to checkout →</button>';
