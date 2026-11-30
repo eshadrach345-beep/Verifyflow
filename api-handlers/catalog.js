@@ -197,6 +197,11 @@ async function withLastGood(key, load) {
     throw error;
   }
 }
+function vatChargedAtCheckout(env = process.env) {
+  const on = value => String(value || "").trim().toLowerCase() === "true";
+  return on(env.VERIFYFLOW_VAT_REGISTERED) && on(env.VERIFYFLOW_VAT_ENABLED);
+}
+
 function validCountry(value) {
   const code = String(value || "").trim().toLowerCase();
   return /^[a-z]{2}$/.test(code) ? code : "";
@@ -331,7 +336,11 @@ module.exports = async function handler(req, res) {
   const body = {
     ok: true, country, updatedAt: new Date().toISOString(), currency: "USD",
     countries: countries.map(({ code, name }) => ({ code, name })),
-    taxNote: "Prices are shown before tax. Nigeria VAT at 7.5% is added at checkout for Nigerian service-use/billing. Non-Nigerian billing is zero-rated for Nigerian VAT only where the exported-service declaration applies; destination-country taxes may still apply.",
+    // Mirrors lib/vat.js: VAT is charged only when the business is VAT-registered and VAT is enabled.
+    tax: vatChargedAtCheckout() ? { vatCharged: true, rate: 0.075, country: "NG" } : { vatCharged: false, rate: 0, country: "NG" },
+    taxNote: vatChargedAtCheckout()
+      ? "Prices are shown before tax. Nigeria VAT at 7.5% is added at checkout for Nigerian service-use/billing. Non-Nigerian billing is zero-rated for Nigerian VAT only where the exported-service declaration applies; destination-country taxes may still apply."
+      : "Prices are shown in USD. VerifyFlow is not VAT-registered, so no VAT is added at checkout. Taxes or duties in the customer's country may still apply.",
     sections: {
       sms: { ok: true, items, message: items.length ? null : warnings.find(w => /FiveSIM/.test(w)) || "No in-stock FiveSIM OTP offers were returned for this country." },
       rentals: { ok: true, items: rentalItems, message: rentalItems.length ? "VoidMob long-term SMS number rentals are listed for the United States. Choose a 3, 7, 14 or 30 day term." : "VoidMob long-term SMS rentals are available for the United States only." },
@@ -347,3 +356,4 @@ module.exports = async function handler(req, res) {
   };
   return json(res, 200, body, "public, s-maxage=30, stale-while-revalidate=120");
 };
+module.exports.vatChargedAtCheckout = vatChargedAtCheckout;

@@ -261,7 +261,7 @@ document.body.insertAdjacentHTML("beforeend", `
           <label><input type="radio" name="vf-payment-method" value="wallet" checked> <span>Pay from my VerifyFlow wallet <small id="vf-wallet-balance" class="vf-wallet-balance">Checking wallet balance…</small></span></label>
           <a href="/account.html?panel=wallet" class="account-text-link">Add funds to your wallet ↗</a>
         </fieldset>
-        <p class="vf-checkout-note">Prices are shown before tax. Nigerian billing is subject to 7.5% VAT, added to the total. For supplies to a non-resident person outside Nigeria, Nigerian VAT is zero-rated only when the exported-service declaration above applies. Taxes or duties in the customer's country may still apply. Live supplier quotes are refreshed where required; VPS and RDP plans are manually fulfilled by VerifyFlow after payment.</p>
+        <p id="vf-checkout-tax-note" class="vf-checkout-note">Prices are shown before tax. Nigerian billing is subject to 7.5% VAT, added to the total. For supplies to a non-resident person outside Nigeria, Nigerian VAT is zero-rated only when the exported-service declaration above applies. Taxes or duties in the customer's country may still apply. Live supplier quotes are refreshed where required; VPS and RDP plans are manually fulfilled by VerifyFlow after payment.</p>
         <label id="vf-duration-wrap" class="catalog-duration" hidden>Rental period<select id="vf-duration-select"></select></label>
         <label id="vf-herosms-method-wrap" class="catalog-duration" hidden>Verification method<select id="vf-herosms-method-select"><option value="sms">SMS</option></select></label>
         <label id="vf-hlr-numbers-wrap" class="catalog-duration" hidden>Phone numbers for lookup<textarea id="vf-hlr-numbers" rows="4" placeholder="+2348012345678&#10;+447700900123" autocomplete="off"></textarea><small>Enter international-format numbers, one per line. Up to 100 numbers per order.</small></label>
@@ -299,10 +299,28 @@ document.body.insertAdjacentHTML("beforeend", `
     }
   }
 
+  // The server decides whether VAT is charged (lib/vat.js) and reports it in the
+  // catalogue as tax.vatCharged. The estimate, the wallet-balance check and the
+  // amount actually charged must always agree, so nothing is assumed here.
+  function vatChargedAtCheckout() {
+    return catalogue?.tax?.vatCharged === true;
+  }
+
   function renderEstimate(subtotal) {
     const base = Number(subtotal);
     const country = String(billingCountryInput?.value || "").trim();
     const isNigeria = /^nigeria$/i.test(country);
+    if (!vatChargedAtCheckout()) {
+      document.getElementById("vf-checkout-price").textContent = money(base);
+      exportServiceConfirmWrap.hidden = true;
+      if (exportServiceConfirm) exportServiceConfirm.required = false;
+      const taxNote = document.getElementById("vf-checkout-tax-note");
+      if (taxNote) taxNote.textContent = "Prices are shown in USD. VerifyFlow is not VAT-registered, so no VAT is added to your order. Taxes or duties in your own country may still apply. Live supplier quotes are refreshed where required; VPS and RDP plans are manually fulfilled by VerifyFlow after payment.";
+      taxBreakdown.textContent = country
+        ? "Subtotal " + money(base) + " · VAT " + money(0) + " · Total " + money(base)
+        : "Choose your billing country to continue.";
+      return { vat: 0, total: base };
+    }
     const vat = isNigeria ? Math.round(base * 750 / 10000) : 0;
     const total = base + vat;
     document.getElementById("vf-checkout-price").textContent = money(total);
