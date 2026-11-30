@@ -8,11 +8,11 @@
     },
     {
       "source": "/s/:site",
-      "destination": "/site.html"
+      "destination": "/site"
     },
     {
       "source": "/s/:site/:page",
-      "destination": "/site.html"
+      "destination": "/site"
     },
     {
       "source": "/api/:path*",
