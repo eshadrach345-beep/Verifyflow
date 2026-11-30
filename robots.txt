@@ -2,6 +2,9 @@ User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /admin.html
+Disallow: /admin-login.html
 Disallow: /account.html
+Disallow: /invoice.html
+Disallow: /payment-return.html
 
 Sitemap: https://verifyflow.us.ci/sitemap.xml

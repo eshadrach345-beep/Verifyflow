@@ -1,6 +1,8 @@
 /* VerifyFlow brand layer for the standalone pages: legal pages, email
    verification, password reset and the payment result page.
    Black + lime, same as the storefront. Visual only; no copy changes. */
+*,*::before,*::after{box-sizing:border-box}
+html body{margin:0}
 :root{--bp-lime:#c8f000;--bp-lime-hi:#dcff3d;--bp-bg:#0b0d0d;--bp-card:#151818;--bp-card-2:#1b1f1f;--bp-line:#2a3030;--bp-text:#e9eeeb;--bp-muted:#a2aca8}
 html{background:var(--bp-bg)!important}
 html body{background:radial-gradient(70% 50% at 85% -10%,#c8f00014,transparent 60%),radial-gradient(60% 40% at 0% 100%,#2f3d0e33,transparent 70%),var(--bp-bg)!important;color:var(--bp-text)!important;font-family:Inter,Roboto,"Segoe UI",Arial,sans-serif!important;min-height:100vh;-webkit-font-smoothing:antialiased}
