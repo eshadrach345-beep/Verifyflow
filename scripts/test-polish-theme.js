@@ -9,7 +9,8 @@ for (const page of ["index.html", "dashboard.html", "account.html", "domains.htm
   const head = fs.readFileSync(page, "utf8").split("</head>")[0];
   const links = [...head.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(m => m[1]);
   assert.ok(links[links.length - 1].startsWith("/polish.css"), page + " must load the brand polish layer last");
-  assert.ok(links[links.length - 2].startsWith("/empla-storefront.css"), page + " must load the brand stylesheet before the polish layer");
+  assert.ok(links[links.length - 2].startsWith("/storefront.css"), page + " must load the storefront sections before the polish layer");
+  assert.ok(links[links.length - 3].startsWith("/empla-storefront.css"), page + " must load the brand stylesheet before the storefront sections");
 }
 assert.ok(fs.readFileSync("faq.html", "utf8").includes("/polish.css"), "FAQ help card must stay readable");
 assert.ok(!fs.readFileSync("admin.html", "utf8").includes("empla-storefront.css"), "Admin keeps its own high-contrast theme");

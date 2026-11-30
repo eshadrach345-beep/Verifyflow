@@ -1,0 +1,34 @@
+"use strict";
+// Storefront layout: announcement bar, domain search hero with live extension
+// prices, service tiles with live "from" prices, why/how/payment sections and
+// the full footer on every storefront page.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const read = file => fs.readFileSync(file, "utf8");
+const pages = ["index.html", "dashboard.html", "domains.html", "hosting.html", "business-email.html", "faq.html", "account.html"];
+for (const page of pages) {
+  const html = read(page);
+  assert.equal((html.match(/class="vf-announce"/g) || []).length, 1, page + ": one announcement bar");
+  assert.equal((html.match(/<footer class="vf-mega-footer">/g) || []).length, 1, page + ": one full footer");
+  assert.ok(!html.includes('<footer class="site-footer">'), page + ": the old footer is replaced");
+  const storefront = html.indexOf('href="/storefront.css'), polish = html.indexOf('href="/polish.css');
+  assert.ok(storefront > 0 && polish > storefront, page + ": storefront styles load before the final polish layer");
+  assert.ok(html.includes('<script src="/vf-storefront.js?v=1" defer></script>'), page + ": storefront script is deferred");
+  for (const href of ["/privacy.html", "/terms.html", "/acceptable-use.html", "/faq.html"]) assert.ok(html.includes('href="' + href + '"'), page + " footer links " + href);
+}
+const index = read("index.html");
+for (const marker of ['class="vf-domain-feature vf-dhb"', 'action="/domains.html"', 'name="domain"', 'class="vf-section vf-services"', 'class="vf-section vf-why"', 'class="vf-section vf-how"', 'class="vf-section vf-pay"'])
+  assert.ok(index.includes(marker), "home page includes " + marker);
+assert.equal((index.match(/class="vf-tile"/g) || []).length, 8, "eight service tiles");
+for (const category of ["sms", "rentals", "dedicated", "proxies", "marketing"]) assert.ok(index.includes('data-nav-category="' + category + '" data-tile="' + category + '"'), "tile opens the " + category + " catalogue");
+assert.ok(index.includes('document.dispatchEvent(new CustomEvent("vf:catalogue",{detail:catalogue}))'), "tiles follow the catalogue the page already loads");
+assert.ok(!/<img[^>]+src="https?:/i.test(index.split("<script")[0]), "no third-party images in the page markup");
+
+const script = read("vf-storefront.js");
+assert.match(script, /fetch\("\/api\/domains\/catalog"/, "extension prices come from the live registrar catalogue");
+assert.match(script, /item\.registrationSupported/, "only supported extensions show a price");
+assert.doesNotMatch(script, /\$\d+\.\d\d/, "no hard-coded prices");
+assert.match(read("domains.js"), /params\.get\("domain"\)/, "the domain page runs searches started from the home page");
+const vercel = JSON.parse(read("vercel.json"));
+for (const file of ["/storefront.css", "/vf-storefront.js"]) assert.ok(vercel.headers.some(rule => rule.source === file), file + " has cache headers");
+console.log("Storefront section tests passed (announcement, domain search hero, live-price service tiles, why/how/payments, full footer on every page).");
