@@ -237,3 +237,4 @@ body .vf-hosting-card li::before{content:"";position:absolute;left:0;top:.2em;wi
 body .vf-hosting-price{letter-spacing:-.02em}
 /* Domain page: popular extension chips under the search form. */
 body .vf-domain-hero .vf-dhb-tlds{justify-content:flex-start;margin-top:16px}
+body [data-ng-only][hidden]{display:none!important}

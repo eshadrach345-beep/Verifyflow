@@ -37,8 +37,19 @@ const depositSource = fs.readFileSync(
 );
 assert.ok(depositSource.includes("currency:checkout.currency"));
 assert.ok(!depositSource.includes("Squad wallet deposits currently require NGN"));
-// Squad payments from Nigeria are charged in Naira; the wallet is credited in USD.
-assert.match(depositSource, /if\(countryCode==="NG"\)\{/);
+// Squad payments are charged in Naira; the wallet is credited in USD.
+// Visitors outside Nigeria (by IP) may pay by card only.
+assert.match(depositSource, /const squadOptions=paymentOptionsFor\(visitorCountry\(req\)\);/);
+assert.match(depositSource, /channels:squadOptions\.squadChannels/);
+const { visitorCountry, paymentOptionsFor } = require("../lib/payment-options");
+assert.equal(visitorCountry({ headers: { "x-vercel-ip-country": "ng" } }), "NG");
+assert.equal(visitorCountry({ headers: {} }), null);
+assert.deepEqual(paymentOptionsFor("NG").squadChannels, ["card", "bank", "ussd", "transfer"], "Nigeria gets every Squad channel");
+assert.deepEqual(paymentOptionsFor("GB").squadChannels, ["card"], "outside Nigeria: card only");
+assert.deepEqual(paymentOptionsFor("US").methods, ["card", "nowpayments"], "outside Nigeria: card and crypto");
+assert.equal(paymentOptionsFor(null).nigeria, true, "undetected country keeps every method");
+const squadSource = fs.readFileSync(path.join(__dirname, "../lib/squad.js"), "utf8");
+assert.match(squadSource, /payment_channels: Array\.isArray\(channels\)/);
 assert.match(depositSource, /checkout=\{currency:"NGN",amountMinor:usdCentsToNgnKobo\(walletAmountMinor,fx\.rate\)/);
 
 (async () => {
@@ -49,5 +60,5 @@ assert.match(depositSource, /checkout=\{currency:"NGN",amountMinor:usdCentsToNgn
   await assert.rejects(fx.getUsdNgnRate({ VERIFYFLOW_USD_NGN_RATE: "14" }), { code: "FX_RATE_UNAVAILABLE" });
   const market = await fx.getUsdNgnRate({ VERIFYFLOW_NGN_RATE_MARGIN_PERCENT: "3" }, async () => 1500);
   assert.equal(market.rate, 1545, "live rate plus margin when no fixed rate is set");
-  console.log("Squad wallet deposit currency tests passed (Naira for Nigeria at the configured rate, USD elsewhere, wallet credited in USD).");
+  console.log("Squad wallet deposit currency tests passed (Naira at the configured rate, card and crypto only outside Nigeria, wallet credited in USD).");
 })().catch(error => { console.error(error); process.exit(1); });

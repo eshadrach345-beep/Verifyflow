@@ -13,7 +13,7 @@ for (const page of pages) {
   assert.ok(!html.includes('<footer class="site-footer">'), page + ": the old footer is replaced");
   const storefront = html.indexOf('href="/storefront.css'), polish = html.indexOf('href="/polish.css');
   assert.ok(storefront > 0 && polish > storefront, page + ": storefront styles load before the final polish layer");
-  assert.ok(html.includes('<script src="/vf-storefront.js?v=1" defer></script>'), page + ": storefront script is deferred");
+  assert.ok(html.includes('<script src="/vf-storefront.js?v=2" defer></script>'), page + ": storefront script is deferred");
   for (const href of ["/privacy.html", "/terms.html", "/acceptable-use.html", "/faq.html"]) assert.ok(html.includes('href="' + href + '"'), page + " footer links " + href);
 }
 const index = read("index.html");
