@@ -37,7 +37,7 @@ for (const page of ["domains.html", "hosting.html", "business-email.html"]) {
   assert.ok(html.includes('href="/' + page + '" aria-current="page"'), page + ": current page marked in the header");
 }
 for (const page of ["terms.html", "privacy.html", "acceptable-use.html", "payment-return.html", "verify-email.html", "reset-password.html", "forgot-password.html"])
-  assert.ok(read(page).includes('<link rel="stylesheet" href="/brand-pages.css?v=1">'), page + ": brand layer");
+  assert.ok(read(page).includes('<link rel="stylesheet" href="/brand-pages.css?v=2">'), page + ": brand layer");
 for (const page of ["terms.html", "privacy.html", "acceptable-use.html"]) assert.ok(read(page).includes('<footer class="vf-mega-footer">'), page + ": full footer");
 assert.match(read("payment-return.html"), /setState\(state==="paid"\?"paid"/, "payment result shows a paid / attention state");
 console.log("Storefront section tests passed (announcement, domain search hero, live-price service tiles, why/how/payments, full footer on every page).");
