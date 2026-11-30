@@ -107,6 +107,10 @@ module.exports = async function handler(req,res) {
     }catch(error){
       await pool.query("UPDATE vf_wallet_topups SET status='failed',provider_status='INITIALIZATION_FAILED',updated_at=NOW() WHERE payment_reference=$1",[paymentReference]).catch(()=>{});
       console.error("[wallet/deposit/"+paymentMethod+"]", { code:error.code||"PAYMENT_INITIATION_FAILED", status:error.status||null, providerCode:error.providerCode||null, providerMessage:error.providerMessage||"No provider response details" });
+      // Squad refuses all payments until the merchant account is approved for live payments.
+      if(paymentMethod==="squad"&&/unauthori[sz]ed to initiate/i.test(String(error.providerMessage||""))){
+        return sendJson(res,503,{ok:false,code:"SQUAD_MERCHANT_NOT_ENABLED",error:"Card and bank payments are temporarily unavailable. Please fund your wallet with Crypto for now. No wallet balance has been added."});
+      }
       return sendJson(res,502,{ok:false,error:"The selected payment provider could not start wallet funding. No wallet balance has been added."});
     }
   }catch(error){
