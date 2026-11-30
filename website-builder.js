@@ -267,6 +267,9 @@
     $("wb-generate").disabled = !p || busy || !state.aiReady || credits() < GENERATION_COST;
     $("wb-rewrite-section").disabled = !p || !section() || busy || !state.aiReady || credits() < REWRITE_COST;
     $("wb-new-project").disabled = Boolean(state.job);
+    $("wb-hero-rebuild").hidden = !state.projects.length;
+    $("wb-hero-rebuild").disabled = Boolean(state.job);
+    $("wb-toolbar-rebuild").disabled = !p || busy;
     $("wb-ai-status").textContent = !state.aiReady ? "AI building is temporarily unavailable. You can still edit and publish; please try AI again shortly."
       : credits() < REWRITE_COST ? "You're out of AI credits. Editing and publishing stay free; choose a plan for more AI help."
       : credits() < GENERATION_COST ? "You have enough credits for section improvements (3 each) but not a full rebuild (20)."
@@ -470,28 +473,52 @@
   }
 
   // ---------- Creating & generating ----------
-  function openCreate() {
-    if (state.signedOut) { location.href = "/account.html?returnTo=" + encodeURIComponent("/website-builder?start=1"); return; }
-    const current = active() || state.projects[0] || null;
-    const limit = Number(state.plan?.maxWebsites || 1);
-    const reuseExisting = Boolean(current && state.projects.length >= limit);
+  // "Create" always means a brand-new website; "Rebuild" means a new AI draft
+  // of the website that is open. They are separate buttons with separate forms.
+  const atWebsiteLimit = () => state.projects.length >= Number(state.plan?.maxWebsites || 1);
+  function showCreatePanel(mode, project) {
     const form = $("wb-create-form");
     form.reset();
-    form.dataset.projectId = reuseExisting ? current.id : "";
-    if (reuseExisting) {
-      form.elements.businessName.value = current.businessName || current.name || "";
-      form.elements.businessType.value = current.businessType || "";
-      form.elements.description.value = current.businessDescription || "";
-      form.elements.style.value = current.designStyle || "modern";
-      const contact = current.siteData?.contact || {};
+    form.dataset.mode = mode;
+    form.dataset.projectId = mode === "rebuild" && project ? project.id : "";
+    if (mode === "rebuild" && project) {
+      form.elements.businessName.value = project.businessName || project.name || "";
+      form.elements.businessType.value = project.businessType || "";
+      form.elements.description.value = project.businessDescription || "";
+      form.elements.style.value = project.designStyle || "modern";
+      const contact = project.siteData?.contact || {};
       ["phone", "whatsapp", "email", "address", "hours", "instagram", "facebook", "tiktok"].forEach(k => { form.elements[k].value = contact[k] || ""; });
     }
+    const limited = mode === "create" && atWebsiteLimit();
+    const limit = Number(state.plan?.maxWebsites || 1);
+    $("wb-create-kicker").lastChild.textContent = mode === "rebuild" ? "REBUILD WITH AI" : "CREATE A NEW WEBSITE";
+    $("wb-create-title").textContent = mode === "rebuild" ? "Rebuild “" + (project?.name || "your website") + "”" : "Tell us about your new business website";
+    $("wb-create-limit").hidden = !limited;
+    if (limited) {
+      $("wb-limit-title").textContent = "Your " + (state.plan?.name || "Free") + " plan includes " + limit + " website" + (limit === 1 ? "" : "s");
+      $("wb-limit-text").textContent = "You already have " + state.projects.length + ". Upgrade to create another website, or rebuild an existing one with a new brief — your credits are not used until a build starts.";
+      $("wb-limit-rebuild").textContent = "Rebuild “" + ((active() || state.projects[0])?.name || "my website") + "” instead";
+    }
+    form.hidden = limited;
     $("wb-brief-count").textContent = String(form.elements.description.value.length);
-    $("wb-create-submit").textContent = (reuseExisting ? "Rebuild this website" : "Build my website") + " · 20 credits";
-    if (reuseExisting) notice("Your " + (state.plan?.name || "Free") + " plan includes " + limit + " website" + (limit === 1 ? "" : "s") + ", so this will rebuild “" + current.name + "”. Upgrade for more websites.", "info");
+    $("wb-create-submit").textContent = (mode === "rebuild" ? "Rebuild this website" : "Create my website") + " · 20 credits";
     $("wb-create-panel").hidden = false;
+    $("wb-create-panel").dataset.mode = mode;
     $("wb-create-panel").scrollIntoView({ behavior: "smooth", block: "start" });
-    setTimeout(() => form.elements.businessName.focus({ preventScroll: true }), 350);
+    if (!limited) setTimeout(() => (mode === "rebuild" ? form.elements.description : form.elements.businessName).focus({ preventScroll: true }), 350);
+  }
+  function openCreate() {
+    if (state.signedOut) { location.href = "/account.html?returnTo=" + encodeURIComponent("/website-builder?start=1"); return; }
+    notice("", "info");
+    showCreatePanel("create");
+  }
+  function openRebuild() {
+    if (state.signedOut) { location.href = "/account.html?returnTo=" + encodeURIComponent("/website-builder?start=1"); return; }
+    const project = active() || state.projects[0];
+    if (!project) { openCreate(); return; }
+    state.activeId = project.id;
+    notice("", "info");
+    showCreatePanel("rebuild", project);
   }
   async function runGeneration(project, brief, button) {
     if (!project || !brief.description || brief.description.trim().length < 3) { notice("Describe your business in a few words first.", "error"); return false; }
@@ -519,6 +546,9 @@
   }
   $("wb-new-project").addEventListener("click", openCreate);
   $("wb-project-add").addEventListener("click", openCreate);
+  $("wb-hero-rebuild").addEventListener("click", openRebuild);
+  $("wb-toolbar-rebuild").addEventListener("click", openRebuild);
+  $("wb-limit-rebuild").addEventListener("click", openRebuild);
   $("wb-close-create").addEventListener("click", () => { $("wb-create-panel").hidden = true; });
   $("wb-create-form").elements.description.addEventListener("input", e => { $("wb-brief-count").textContent = String(e.target.value.length); });
   $("wb-create-form").addEventListener("submit", async event => {
@@ -536,7 +566,8 @@
     setBusy(button, true, "Building…");
     openBuild(brief.businessName);
     try {
-      const existingId = formElement.dataset.projectId || "";
+      const existingId = formElement.dataset.mode === "rebuild" ? (formElement.dataset.projectId || "") : "";
+      if (!existingId && atWebsiteLimit()) { showCreatePanel("create"); throw new Error("Your plan's website limit is reached. Upgrade to create another, or rebuild your current website."); }
       let project = existingId ? state.projects.find(item => item.id === existingId) : null;
       if (existingId && !project) throw new Error("That website could not be found. Refresh and try again.");
       if (!project) {

@@ -438,3 +438,15 @@
 .wb-build-card:focus{outline:none}
 .wb-body .wb-build-card:focus,.wb-body .wb-build-card:focus-visible{outline:none!important}
 .wb-body .wb-build button:focus-visible{outline:3px solid #c8f000!important;outline-offset:3px;box-shadow:none}
+
+/* Create vs rebuild */
+.wb-small-add{width:auto;padding:0 14px;font-size:14px}
+.wb-limit{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;padding:18px 20px;border:1px solid #dfeeb0;border-radius:16px;background:#f3fbd6}
+.wb-limit strong{font-size:16px}
+.wb-limit p{max-width:560px;margin:6px 0 0;color:#3d4a00;font-size:14px;line-height:1.55}
+.wb-limit-actions{display:flex;flex-wrap:wrap;gap:10px}
+.wb-create-panel[data-mode="rebuild"]{border-color:#cfe58a}
+#wb-create-form[hidden]{display:none}
+@media (max-width:620px){.wb-limit-actions{width:100%}.wb-limit-actions .wb-button{flex:1 1 100%}}
+.wb-limit[hidden]{display:none}
+.wb-body a.wb-button-primary,.wb-body a.wb-button-primary:hover,.wb-body a.wb-button-primary:focus{color:#111}
