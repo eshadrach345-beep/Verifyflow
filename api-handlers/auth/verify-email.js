@@ -1,5 +1,6 @@
 "use strict";
 const {getPool,sendJson,readJson,sameOrigin,hashToken,issueSession,publicUser}=require("../../lib/auth");
+const {queueWelcomeEmail}=require("../../lib/customer-emails");
 module.exports=async function handler(req,res){
  if(req.method!=="POST"){res.setHeader("Allow","POST");return sendJson(res,405,{ok:false,error:"Method not allowed."});}
  if(!sameOrigin(req))return sendJson(res,403,{ok:false,error:"Request could not be verified."});
@@ -15,6 +16,7 @@ module.exports=async function handler(req,res){
   await client.query("UPDATE vf_email_verification_tokens SET consumed_at=NOW() WHERE user_id=$1 AND consumed_at IS NULL",[user.id]);
   await client.query("UPDATE vf_users SET status='active',email_verified_at=NOW(),updated_at=NOW() WHERE id=$1",[user.id]);
   await issueSession(client,user.id,res);await client.query("COMMIT");
+  queueWelcomeEmail(user);
   return sendJson(res,200,{ok:true,verified:true,user:publicUser(user),message:"Your email is verified. Your account is ready."});
  }catch(error){if(client)await client.query("ROLLBACK").catch(()=>{});console.error("[auth/verify-email]",error.code||"VERIFY_EMAIL_FAILED");return sendJson(res,503,{ok:false,error:"Email verification is temporarily unavailable. Please try again."});}
  finally{client?.release();}

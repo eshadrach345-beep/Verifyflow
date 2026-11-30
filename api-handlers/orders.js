@@ -1,5 +1,6 @@
 const { getPool, getSessionUser, sendJson } = require("../lib/auth");
 const { decryptPassword } = require("../lib/cloudzy-credentials");
+const { triggerHeldOrderRetry } = require("../lib/order-sweeper");
 
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") {
@@ -9,6 +10,9 @@ module.exports = async function handler(req, res) {
   try {
     const user = await getSessionUser(req);
     if (!user) return sendJson(res, 401, { ok: false, error: "Please sign in to view your orders." });
+    // A customer checking their orders also nudges any of their paid orders
+    // still waiting on supplier funds (background, at most once a minute).
+    triggerHeldOrderRetry("user:" + user.id, { userId: user.id, minAgeMinutes: 2 }, 60 * 1000);
     const result = await getPool().query(
       `SELECT o.id, o.order_number, o.product_type, o.product_name, o.status, o.currency,
               o.total_minor, o.created_at, o.updated_at,

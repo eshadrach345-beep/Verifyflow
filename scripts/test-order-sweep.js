@@ -16,7 +16,8 @@ require.cache[fulfilmentPath] = { id: fulfilmentPath, filename: fulfilmentPath, 
     refreshed.push([orderId, userId]);
     if (orderId === "o2") throw Object.assign(new Error("down"), { code: "FIVESIM_TIMEOUT" });
     return { orderStatus: orderId === "o1" ? "failed" : "completed" };
-  }
+  },
+  retryHeldSupplierOrders: async () => ({ checked: 0, submitted: 0, stillWaiting: 0, failed: 0, errors: 0, skippedForTime: 0 })
 } };
 const squadPath = require.resolve(path.join(__dirname, "../lib/squad-payment-service"));
 const verified = [];

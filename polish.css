@@ -276,3 +276,134 @@ html body .activity-item:before{background:var(--vfp-lime)!important;border-colo
 html body .activity-item strong{color:#fff!important}
 html body .activity-item :is(span,small,p){color:var(--vfp-on-dark-muted)!important}
 html body .vf-support-toggle span{color:#111!important}
+
+/* ---------- Wallet funding: both payment methods visible as choice cards ---------- */
+html body .wallet-method-choice{border:0!important;margin:0!important;padding:0!important;min-width:0!important;display:block!important;background:transparent!important}
+html body .wallet-method-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+html body .wallet-method-choice legend{display:block;width:100%;padding:0!important;margin:0 0 9px!important;font-weight:700!important;color:#e8edeb!important}
+html body .wallet-method-option{position:relative!important;display:flex!important;align-items:flex-start!important;gap:11px!important;margin:0!important;padding:14px 14px 14px 13px!important;border-radius:13px!important;cursor:pointer!important;background:#0f1212!important;border:1px solid var(--vfp-char-line)!important;color:var(--vfp-on-dark)!important;font-weight:400!important;transition:border-color .18s ease,box-shadow .22s ease,background-color .18s ease!important;min-height:64px}
+html body .wallet-method-option:hover{border-color:#c8f00073!important}
+html body .wallet-method-option input[type=radio]{position:absolute!important;opacity:0!important;width:1px!important;height:1px!important;margin:0!important;padding:0!important;border:0!important;pointer-events:none!important;min-height:0!important}
+html body .wallet-method-mark{flex:0 0 auto;width:20px;height:20px;margin-top:1px;border-radius:50%;border:2px solid #5b6563;background:#0b0d0d;display:grid;place-items:center;transition:border-color .18s ease,box-shadow .2s ease}
+html body .wallet-method-mark::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--vfp-lime);transform:scale(0);transition:transform .16s ease}
+html body .wallet-method-copy{display:grid;gap:3px;min-width:0}
+html body .wallet-method-copy strong{color:#fff!important;font-size:15px;line-height:1.25}
+html body .wallet-method-copy small{color:var(--vfp-on-dark-muted)!important;font-size:12.5px;line-height:1.4}
+html body .wallet-method-option:has(input:checked){background:linear-gradient(160deg,#1c2212,#121512)!important;border-color:var(--vfp-lime)!important;box-shadow:0 0 0 1px #c8f00066,0 10px 26px -12px #c8f000a6!important}
+html body .wallet-method-option:has(input:checked) .wallet-method-mark{border-color:var(--vfp-lime);box-shadow:0 0 10px #c8f00080}
+html body .wallet-method-option:has(input:checked) .wallet-method-mark::after{transform:scale(1)}
+html body .wallet-method-option:has(input:focus-visible){outline:2px solid var(--vfp-lime)!important;outline-offset:2px!important}
+html body .activity-empty{background:#121515!important;border:1px dashed var(--vfp-char-line)!important;color:var(--vfp-on-dark-muted)!important}
+@media(max-width:340px){html body .wallet-method-options{grid-template-columns:1fr}}
+html body .account-welcome-toast{background:linear-gradient(120deg,#101212,#1b1f1f)!important;color:#fff!important;border:1px solid #c8f00066!important;border-left:4px solid var(--vfp-lime)!important;box-shadow:0 18px 40px -16px #000000cc,0 0 30px -12px #c8f00080!important}
+
+/* =====================================================================
+   Experience layer: holographic light, glass and motion touches.
+   Same black + lime palette; decoration only (no copy or layout order
+   changes). Every animation stops for visitors who prefer reduced motion.
+   ===================================================================== */
+@keyframes vfp-sweep{0%{transform:translateX(-120%) skewX(-18deg)}60%,100%{transform:translateX(260%) skewX(-18deg)}}
+@keyframes vfp-holo{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+@keyframes vfp-skeleton{0%{background-position:150% 0}100%{background-position:-50% 0}}
+@keyframes vfp-breathe{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes vfp-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* Hero slideshow: a slow holographic light sweep and an iridescent rim. */
+html body .vf-service-slideshow{isolation:isolate}
+html body .vf-service-slideshow::after{content:"";position:absolute;z-index:2;top:-10%;bottom:-10%;left:0;width:28%;pointer-events:none;
+  background:linear-gradient(90deg,transparent,#ffffff14 35%,#e9ffa21f 50%,#ffffff0d 65%,transparent);
+  mix-blend-mode:screen;animation:vfp-sweep 7.5s cubic-bezier(.45,.05,.3,1) infinite}
+html body .vf-service-slideshow::before{content:"";position:absolute;inset:0;z-index:4;border-radius:inherit;pointer-events:none;padding:1px;
+  background:linear-gradient(120deg,#c8f00099,#7fffd433 25%,#ffffff1a 45%,#c8f00073 70%,#b4ff6a33);background-size:200% 200%;animation:vfp-holo 9s linear infinite;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+html body .vf-slide-dots{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);background:#0a0c0cb3!important;border:1px solid #ffffff14}
+html body .vf-slide-arrow{background:#0a0c0c99!important;border:1px solid #ffffff1f!important;color:#fff!important}
+@media(max-width:700px){
+  /* Arrows move to the bottom corners so they never cover the slide headline. */
+  html body .vf-slide-arrow{top:auto!important;bottom:6px!important;transform:none!important;width:28px!important;height:28px!important;font-size:19px!important;line-height:1!important;display:grid!important;place-items:center!important;padding:0 0 2px!important}
+  html body .vf-slide-arrow.prev{left:8px!important}
+  html body .vf-slide-arrow.next{right:8px!important}
+}
+
+/* Glass + holographic edge on the dashboard quick cards and panels. */
+html body .vf-reference-quick-card{position:relative;overflow:hidden;transition:transform .22s ease,box-shadow .25s ease,border-color .22s ease!important}
+html body .vf-reference-quick-card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s ease;
+  background:linear-gradient(115deg,transparent 30%,#c8f00014 45%,#9effe014 52%,transparent 66%) 0 0/250% 100%}
+html body .vf-reference-quick-card:hover{transform:translateY(-3px);border-color:#c8f00066!important;box-shadow:0 18px 40px -20px #000c,0 0 0 1px #c8f00040,0 0 34px -12px #c8f00073!important}
+html body .vf-reference-quick-card:hover::after{opacity:1;animation:vfp-holo 2.4s linear infinite}
+
+/* Product cards: lime ring and a light sheen on hover / keyboard focus. */
+html body .catalog-item{position:relative}
+html body .catalog-item::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;pointer-events:none;opacity:0;
+  background:linear-gradient(90deg,transparent,#ffffff2e 45%,#e8ff9c26 55%,transparent);transform:translateX(-120%) skewX(-18deg)}
+html body .catalog-item:is(:hover,:focus-visible)::after{opacity:1;animation:vfp-sweep 1.1s ease-out 1}
+html body .catalog-item:is(:hover,:focus-visible){border-color:#b7dc00!important;box-shadow:0 0 0 1px #c8f00059,0 16px 34px -18px #0000008c,0 0 30px -14px #c8f00099!important}
+html body .catalog-brand-logo{border-radius:9px}
+
+/* Social media platform groups: brand charcoal instead of the old indigo. */
+html body .catalog-platform-group{background:linear-gradient(160deg,#1a1e1e,#131616)!important;border:1px solid var(--vfp-char-line)!important;box-shadow:0 10px 26px -18px #000000b3!important;transition:border-color .2s ease,box-shadow .25s ease}
+html body .catalog-platform-group>summary{background:transparent!important}
+html body .catalog-platform-group:hover{border-color:#c8f0004d!important}
+html body .catalog-platform-group[open]{border-color:#c8f00080!important;box-shadow:0 0 0 1px #c8f00033,0 18px 40px -22px #000,0 0 30px -16px #c8f00073!important}
+html body .catalog-platform-icon{background:#0d0f0f!important;border:1px solid #ffffff14!important;box-shadow:inset 0 0 0 1px #c8f0001a,0 0 18px -8px #c8f00066}
+html body .catalog-platform-icon img{border-radius:8px}
+html body .catalog-service-group{border-color:var(--vfp-char-line)!important}
+
+/* Loading: shimmering placeholders instead of an empty area. */
+html body .catalog-grid:empty{min-height:170px}
+html body .catalog-grid:empty::before,html body .catalog-grid:empty::after{content:"";display:block;min-height:150px;border-radius:12px;
+  background:linear-gradient(100deg,#8a949414 30%,#c8f0001f 50%,#8a949414 70%) 0 0/220% 100%;border:1px solid #8a949426;animation:vfp-skeleton 1.4s linear infinite}
+
+/* Live indicator dot breathes softly in brand lime. */
+html body .catalog-live-indicator i{background:var(--vfp-lime)!important;box-shadow:0 0 0 3px #c8f00026,0 0 10px #c8f000b3!important;animation:vfp-breathe 2.2s ease-in-out infinite}
+
+/* Section eyebrows get an iridescent lime finish. */
+html body :is(.eyebrow,.marketplace-eyebrow,.wallet-eyebrow){background:linear-gradient(90deg,#c8f000,#e9ff8f 40%,#9fe870 60%,#c8f000) 0 0/200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;animation:vfp-holo 6s linear infinite}
+html body :is(.eyebrow,.marketplace-eyebrow,.wallet-eyebrow).eyebrow-dark{background:none;-webkit-text-fill-color:currentColor;color:var(--vfp-lime-deep)!important;animation:none}
+
+/* Bottom navigation: one charcoal dock (the older navy bar no longer shows behind it). */
+html body:has(.vf-panel-nav) .vf-mobile-nav{display:none!important}
+html body .vf-mobile-nav{background:#0b0d0df2!important;border-top:1px solid #ffffff12!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+html body .vf-mobile-nav-item.is-active{color:var(--vfp-lime)!important}
+html body .vf-mobile-nav-item.is-active>span{background:#c8f0001f!important}
+html body .vf-panel-nav{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 -1px 0 #ffffff0d,0 18px 40px -12px #000000d9,0 0 30px -18px #c8f00059!important}
+
+/* Signed-in strip: keep "Sign out" on its own tidy line on phones. */
+@media(max-width:560px){
+  html body .customer-strip{flex-wrap:wrap!important}
+  html body .customer-strip-copy{flex:1 1 calc(100% - 60px)}
+  html body .customer-strip>:is(a,button):last-child,html body .customer-signout{margin-left:auto!important;white-space:nowrap!important;grid-column:1/-1!important;justify-self:end!important;align-self:center!important}
+}
+
+/* Cards rise gently into view as the page scrolls (where supported). */
+@supports (animation-timeline:view()){
+  html body :is(.vf-reference-quick-card,.catalog-item,.catalog-platform-group,.order-card){animation:vfp-rise linear both;animation-timeline:view();animation-range:entry 0% entry 40%}
+}
+
+@media(prefers-reduced-motion:reduce){
+  html body .vf-service-slideshow::after{display:none}
+  html body .vf-service-slideshow::before{animation:none!important}
+  html body .catalog-grid:empty::before,html body .catalog-grid:empty::after{animation:none!important}
+  html body :is(.eyebrow,.marketplace-eyebrow,.wallet-eyebrow,.vf-reference-quick-card,.catalog-item,.catalog-platform-group,.order-card,.catalog-live-indicator i){animation:none!important}
+  html body .vf-reference-quick-card::after,html body .catalog-item::after{display:none}
+}
+
+/* Phones: one roomy product card per row so names, prices and the
+   checkout button are never squeezed or cut off. */
+@media(max-width:560px){
+  html body .catalog-grid:has(>.catalog-compact){grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+  html body .catalog-item.catalog-compact{grid-template-columns:62px minmax(0,1fr)!important;min-height:0!important}
+  html body .catalog-compact .catalog-item-copy :is(h3,p){white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+  html body .catalog-compact .vf-buy-button{white-space:nowrap!important}
+}
+/* Product icon tiles: a clean glowing tile, no boxed outline. */
+html body .catalog-compact .catalog-art-icon:has(.catalog-brand-logo:not([hidden])){background:transparent!important;border:0!important;border-radius:12px!important;box-shadow:0 0 24px -6px #c8f00080!important;overflow:hidden}
+html body .catalog-compact .catalog-art-icon .catalog-brand-logo{display:block;width:100%;height:100%;object-fit:contain;border-radius:12px}
+/* Larger screens: products sit in a tidy multi-column grid instead of
+   stretched full-width rows. */
+@media(min-width:861px){
+  html body .catalog-grid:has(>.catalog-compact){grid-template-columns:repeat(auto-fill,minmax(330px,1fr))!important;gap:16px!important;align-items:stretch}
+  html body .catalog-grid:has(>.catalog-compact)>.catalog-empty{grid-column:1/-1}
+}
+html body .catalog-item.catalog-compact{align-items:start!important}
+html body .catalog-compact .catalog-item-visual{align-self:stretch!important}

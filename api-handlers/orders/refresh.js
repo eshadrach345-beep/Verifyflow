@@ -5,6 +5,7 @@ const { refreshOrderFromSupplier } = require("../../lib/fulfilment");
 const { refundFailedOrder } = require("../../lib/wallet");
 const namesilo = require("../../lib/namesilo");
 const { classifyTransferStatus } = require("../../lib/namesilo-commerce");
+const { queueOrderEmail } = require("../../lib/customer-emails");
 function expiryDate(value) {
   const raw = String(value || "").trim();
   if (!raw) return null;
@@ -93,6 +94,7 @@ async function refreshNameSiloTransfer(orderId, userId) {
   const message = String(supplier?.message || "NameSilo transfer status updated.");
   const checkedAt = new Date().toISOString();
   const client = await pool.connect();
+  let transferEmail = null;
   try {
     await client.query("BEGIN");
     const locked = await client.query(
@@ -127,6 +129,7 @@ async function refreshNameSiloTransfer(orderId, userId) {
     );
     if (classification === "failed") {
       const refund = await refundFailedOrder(client,orderId,"NameSilo transfer reached a terminal failure status: "+rawStatus);
+      if (refund.applied) transferEmail = { kind: "refunded", refundMinor: refund.amountMinor };
       await client.query(
         "INSERT INTO vf_order_events (order_id,event_type,message,details) VALUES ($1,'wallet_refund_credited',$2,$3::jsonb)",
         [orderId,refund.applied
@@ -135,6 +138,7 @@ async function refreshNameSiloTransfer(orderId, userId) {
           JSON.stringify({domain,transferStatus:rawStatus,refunded:refund.applied,amountMinor:refund.amountMinor||null})]
       );
     } else if (transferStatusChanged) {
+      if (classification === "completed") transferEmail = { kind: "completed" };
       await client.query(
         "INSERT INTO vf_order_events (order_id,event_type,message,details) VALUES ($1,$2,$3,$4::jsonb)",
         [orderId,classification === "completed" ? "domain_transfer_completed" : "domain_transfer_status_updated",
@@ -143,6 +147,7 @@ async function refreshNameSiloTransfer(orderId, userId) {
       );
     }
     await client.query("COMMIT");
+    if (transferEmail) queueOrderEmail(orderId, transferEmail.kind, { refundMinor: transferEmail.refundMinor });
     return { id:orderId,status:finalOrderStatus,domain,transferStatus:rawStatus,transferMessage:message };
   } catch(error) {
     await client.query("ROLLBACK").catch(()=>{});

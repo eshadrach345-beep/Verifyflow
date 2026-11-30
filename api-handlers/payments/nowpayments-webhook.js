@@ -5,6 +5,7 @@ const { verifyIpnSignature } = require("../../lib/nowpayments");
 const { postWalletTransaction } = require("../../lib/wallet");
 const { enqueuePaidOrder, processFulfilmentForOrder } = require("../../lib/fulfilment");
 const { notifyWalletDeposit } = require("../../lib/telegram");
+const { queueDepositEmail } = require("../../lib/customer-emails");
 
 async function readRawBody(req) {
   const chunks = []; let size = 0;
@@ -84,7 +85,10 @@ module.exports = async function handler(req, res) {
           });
         }
         await client.query("COMMIT");
-        if (depositCredited) await notifyWalletDeposit(topup, "Crypto (NOWPayments)");
+        if (depositCredited) {
+          queueDepositEmail(topup, "Crypto");
+          await notifyWalletDeposit(topup, "Crypto (NOWPayments)");
+        }
         return sendJson(res, 200, { ok: true, processed: paid, status: next });
       }
 

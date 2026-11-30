@@ -53,7 +53,7 @@
     priceEl.textContent = money(total);
     priceNote.textContent = money(discountedUnit) + " per mailbox" +
       (discountPercent ? " · " + discountPercent + "% quantity discount (saved " + money((unit - discountedUnit) * count) + ")" : "") +
-      " · before applicable VAT · Automatic Openprovider setup first, with manual fulfilment fallback";
+      " · Automatic Openprovider setup first, with manual fulfilment fallback";
     checkoutButton.disabled = !domainSelect.value;
   }
 

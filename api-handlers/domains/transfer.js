@@ -5,6 +5,7 @@ const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../
 const { ensureWalletAccount, postWalletTransaction } = require("../../lib/wallet");
 const { calculateVat } = require("../../lib/vat");
 const namesilo = require("../../lib/namesilo");
+const { queueOrderEmail } = require("../../lib/customer-emails");
 
 function clean(value, max) { return String(value || "").trim().replace(/\s+/g, " ").slice(0, max); }
 function validDomain(value) {
@@ -124,6 +125,7 @@ module.exports = async function handler(req, res) {
         [orderId,JSON.stringify({domain,amountMinor:paymentMinor,currency:"USD"})]
       );
       await client.query("COMMIT");
+      queueOrderEmail(orderId,"confirmed");
     } catch (error) {
       await client.query("ROLLBACK").catch(()=>{});
       throw error;
@@ -187,6 +189,7 @@ module.exports = async function handler(req, res) {
           [orderId,JSON.stringify({refunded:refund.applied,amountMinor:paymentMinor,currency:"USD",code:error.code||null})]
         );
         await refundClient.query("COMMIT");
+        if (refund.applied) queueOrderEmail(orderId,"refunded",{refundMinor:paymentMinor});
       } catch(refundError) { await refundClient.query("ROLLBACK").catch(()=>{}); throw refundError; }
       finally { refundClient.release(); }
       return sendJson(res,502,{ok:false,error:"NameSilo rejected the domain transfer. The wallet refund was processed.",orderNumber});

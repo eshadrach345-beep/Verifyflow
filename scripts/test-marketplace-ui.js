@@ -424,9 +424,11 @@ assert.ok(accountPage.includes('window.location.hash === "#panel-wallet"') &&
   "Every wallet top-up link must open the wallet panel rather than the account overview.");
 assert.ok(domainsPage.includes("15000") && domainsPage.includes("12000"),
   "Domain catalogue browser timeout must allow NameSilo's 12-second upstream request to complete.");
-assert.ok(slideshowSource.includes("const pageCount=Math.min(pdf.numPages,slides.length)") &&
-  slideshowSource.includes("for(let i=0;i<pageCount;i++)"),
-  "The slideshow must render available PDF pages even if the PDF has more pages than visible slides.");
+assert.ok(slideshowSource.includes("const ARTWORK_COUNT = 8") &&
+  slideshowSource.includes("Math.min(slides.length, ARTWORK_COUNT)") &&
+  !slideshowSource.includes("pdf.min.js") &&
+  require("node:fs").existsSync("assets/slides/slide-1-760.webp") && require("node:fs").existsSync("assets/slides/slide-8-1376.webp"),
+  "The slideshow must show the pre-rendered banner artwork for every available slide without loading PDF.js.");
 
 assert.ok(proxyCatalog.includes("fivesim.getCountries") && proxyCatalog.includes("fivesim.getOtpOffers") && proxyCatalog.includes("cheapestByService") && proxyCatalog.includes("operator: offer.operator") && orderCreate.includes("fivesim.quoteOtpProduct") && dashboard.includes("The lowest-priced available offer is shown.") && !dashboard.includes("const pool=String(x.poolLabel"),
   "FiveSIM must keep operator routing server-side while customers see one cheapest service offer");

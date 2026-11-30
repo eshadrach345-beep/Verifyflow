@@ -7,6 +7,8 @@ const fivesim = require("../lib/fivesim");
 const voidmob = require("../lib/voidmob");
 const proxycheap = require("../lib/proxycheap");
 const { listManualServices } = require("../lib/manual-services");
+const { cached, withDeadline } = require("../lib/memo-cache");
+const { triggerHeldOrderRetry } = require("../lib/order-sweeper");
 
 function json(res, status, body, cacheControl = "private, no-store") {
   res.statusCode = status;
@@ -106,8 +108,10 @@ function proxyPublicPlanName(planId, index) {
   const names = { basic: "Basic", standard: "Standard", premium: "Premium", dedicated: "Dedicated" };
   return names[String(planId || "").toLowerCase()] || "Package " + (index + 1);
 }
+const MINUTE = 60 * 1000;
+const nonEmptyArray = value => Array.isArray(value) && value.length > 0;
 async function mobileProxyRows() {
-  const raw = await proxycheap.getServices();
+  const raw = await cached("proxycheap:services", { ttlMs: 30 * MINUTE, staleMs: 6 * 60 * MINUTE }, () => proxycheap.getServices());
   const services = proxyServiceRows(raw);
   const choices = services.flatMap(service => {
     const serviceId = String(service?.id || service?.serviceId || "").trim();
@@ -128,46 +132,53 @@ async function mobileProxyRows() {
       const trafficBased = ["rotating-mobile", "rotating-residential"].includes(serviceId.toLowerCase());
       const configInput = trafficBased ? { traffic: 1 } : { quantity: 1, months: 1 };
       try {
-        const setup = await proxycheap.getSetup(serviceId, planId || undefined);
-        const proxySetup = {
-          countries: proxyChoiceRows(setup?.countries),
-          regions: proxyChoiceMap(setup?.regions),
-          cities: proxyChoiceMap(setup?.cities),
-          isps: proxyChoiceMap(setup?.isps)
-        };
-        if (!proxySetup.countries.length) {
-          const inferred = [...new Set([...Object.keys(proxySetup.regions), ...Object.keys(proxySetup.cities), ...Object.keys(proxySetup.isps)])];
-          proxySetup.countries = inferred.map(code => ({ id: code, label: code }));
-        }
-        const config = proxycheap.buildProxyConfig(serviceId, configInput, planId || undefined);
-        const rawPrice = await proxycheap.getPrice(serviceId, config);
-        const quote = proxycheap.quotePrice(rawPrice);
-        const customerName = serviceName + (planName ? " · " + planName : "");
-        const token = sealCatalogProductToken({
-          provider: "proxycheap", productType: "mobile_proxy", productId: serviceId,
-          planId: planId || undefined, productName: customerName
-        });
-        results[index] = {
-          id: token,
-          name: customerName,
-          familyName: serviceName,
-          familyId: serviceId,
-          planName,
-          description: trafficBased
-            ? "Rotating proxy with a supplier-priced traffic allowance. Change the GB amount to see a fresh price."
-            : "Static proxy package. The displayed price is a live quote for one IP and one month; quantity, term and supported location choices are configurable.",
-          type: trafficBased ? "shared" : "dedicated_standard",
-          dataGb: trafficBased ? 1 : null,
-          durationDays: 0,
-          period: trafficBased ? "traffic-based" : "1 month",
-          priceCents: quote.salePriceCents,
-          pricePerGbCents: trafficBased ? quote.salePriceCents : null,
-          proxyConfig: config,
-          proxySetup,
-          currency: "USD",
-          available: true,
-          orderingEnabled: proxycheapReady()
-        };
+        // Each option is quoted at most every 10 minutes. An option Proxy-Cheap
+        // rejects (for example HTTP 422) is skipped for 30 minutes instead of
+        // slowing down every catalogue request.
+        results[index] = await cached("proxycheap:option:" + serviceId + ":" + (planId || "default"),
+          { ttlMs: 10 * MINUTE, staleMs: 50 * MINUTE, staleOnErrorMs: 6 * 60 * MINUTE, failTtlMs: 30 * MINUTE },
+          async () => {
+            const setup = await proxycheap.getSetup(serviceId, planId || undefined);
+            const proxySetup = {
+              countries: proxyChoiceRows(setup?.countries),
+              regions: proxyChoiceMap(setup?.regions),
+              cities: proxyChoiceMap(setup?.cities),
+              isps: proxyChoiceMap(setup?.isps)
+            };
+            if (!proxySetup.countries.length) {
+              const inferred = [...new Set([...Object.keys(proxySetup.regions), ...Object.keys(proxySetup.cities), ...Object.keys(proxySetup.isps)])];
+              proxySetup.countries = inferred.map(code => ({ id: code, label: code }));
+            }
+            const config = proxycheap.buildProxyConfig(serviceId, configInput, planId || undefined);
+            const rawPrice = await proxycheap.getPrice(serviceId, config);
+            const quote = proxycheap.quotePrice(rawPrice);
+            const customerName = serviceName + (planName ? " · " + planName : "");
+            const token = sealCatalogProductToken({
+              provider: "proxycheap", productType: "mobile_proxy", productId: serviceId,
+              planId: planId || undefined, productName: customerName
+            });
+            return {
+              id: token,
+              name: customerName,
+              familyName: serviceName,
+              familyId: serviceId,
+              planName,
+              description: trafficBased
+                ? "Rotating proxy with a supplier-priced traffic allowance. Change the GB amount to see a fresh price."
+                : "Static proxy package. The displayed price is a live quote for one IP and one month; quantity, term and supported location choices are configurable.",
+              type: trafficBased ? "shared" : "dedicated_standard",
+              dataGb: trafficBased ? 1 : null,
+              durationDays: 0,
+              period: trafficBased ? "traffic-based" : "1 month",
+              priceCents: quote.salePriceCents,
+              pricePerGbCents: trafficBased ? quote.salePriceCents : null,
+              proxyConfig: config,
+              proxySetup,
+              currency: "USD",
+              available: true,
+              orderingEnabled: proxycheapReady()
+            };
+          });
       } catch (error) {
         skipped.push(serviceId + (planId ? ":" + planId : "") + ":" + (error.code || "QUOTE_UNAVAILABLE"));
         console.warn("[catalog/proxycheap-option]", serviceId, planId || "default", error.code || "QUOTE_UNAVAILABLE");
@@ -178,25 +189,11 @@ async function mobileProxyRows() {
   if (skipped.length) console.warn("[catalog/proxycheap-skipped]", JSON.stringify({ count: skipped.length, options: skipped.slice(0, 12) }));
   return results.filter(Boolean);
 }
-// Keep the last good VoidMob listing for a short time so a brief supplier
-// slowdown does not empty the storefront. Listings are display-only: every
-// checkout re-quotes the live VoidMob price before the wallet is charged.
-const VOIDMOB_LAST_GOOD_MS = 30 * 60 * 1000;
-const voidmobLastGood = new Map();
-async function withLastGood(key, load) {
-  try {
-    const value = await load();
-    if (Array.isArray(value) && value.length) voidmobLastGood.set(key, { at: Date.now(), value });
-    return value;
-  } catch (error) {
-    const cached = voidmobLastGood.get(key);
-    if (cached && Date.now() - cached.at < VOIDMOB_LAST_GOOD_MS) {
-      console.warn("[catalog/voidmob-" + key + "] serving last good listing", error.code || "VOIDMOB_ERROR");
-      return cached.value;
-    }
-    throw error;
-  }
+function vatChargedAtCheckout(env = process.env) {
+  const on = value => String(value || "").trim().toLowerCase() === "true";
+  return on(env.VERIFYFLOW_VAT_REGISTERED) && on(env.VERIFYFLOW_VAT_ENABLED);
 }
+
 function validCountry(value) {
   const code = String(value || "").trim().toLowerCase();
   return /^[a-z]{2}$/.test(code) ? code : "";
@@ -208,6 +205,9 @@ module.exports = async function handler(req, res) {
   }
   const country = validCountry(req.query?.country || "us");
   if (!country) return json(res, 400, { ok: false, error: "Enter a valid two-letter country code." });
+  // While visitors browse, paid orders waiting on supplier funds are retried in
+  // the background (live site only, at most every 3 minutes per server).
+  triggerHeldOrderRetry("catalog");
 
   let countries = [], items = [], esimItems = [], hlrItems = [], rentalItems = [], dedicatedItems = [], proxyItems = [];
   const warnings = [];
@@ -215,18 +215,31 @@ module.exports = async function handler(req, res) {
   // Kick off independent supplier requests before waiting for the OTP provider.
   // Catalogue discovery must not hold the entire customer catalogue for the supplier purchase timeout.
   // Paid-order quotes and supplier purchases keep the default longer timeout.
+  // Supplier listings are cached in memory and refreshed in the background, so
+  // a visitor normally gets an instant answer. Listings are display-only: every
+  // order re-quotes the live supplier price before the wallet is charged.
+  // A section with no cached copy waits at most a few seconds, so one slow
+  // supplier can never hold up the whole catalogue.
+  const SECTION_PENDING = Symbol("section-pending");
+  const pendingSections = [];
+  const listing = { ttlMs: MINUTE, staleMs: 15 * MINUTE, staleOnErrorMs: 60 * MINUTE, isUsable: nonEmptyArray };
   const voidmobCatalogOptions = { timeoutMs: 6500, retries: 0 };
-  const rentalPromise=process.env.VOIDMOB_API_KEY?withLastGood("rentals",()=>voidmob.getServices("us",voidmobCatalogOptions)):Promise.resolve(null);
-  const dedicatedPromise=process.env.VOIDMOB_API_KEY?withLastGood("dedicated",()=>voidmob.getDedicatedCountries(voidmobCatalogOptions)):Promise.resolve(null);
-  const proxyPromise=process.env.PROXYCHEAP_API_KEY&&process.env.PROXYCHEAP_API_SECRET?mobileProxyRows():Promise.resolve(null);
+  const rentalPromise=process.env.VOIDMOB_API_KEY?withDeadline(cached("voidmob:rentals",listing,()=>voidmob.getServices("us",voidmobCatalogOptions)),7000,SECTION_PENDING):Promise.resolve(null);
+  const dedicatedPromise=process.env.VOIDMOB_API_KEY?withDeadline(cached("voidmob:dedicated",listing,()=>voidmob.getDedicatedCountries(voidmobCatalogOptions)),7000,SECTION_PENDING):Promise.resolve(null);
+  const proxyPromise=process.env.PROXYCHEAP_API_KEY&&process.env.PROXYCHEAP_API_SECRET
+    ? withDeadline(cached("proxycheap:rows",{ ttlMs: 5 * MINUTE, staleMs: 55 * MINUTE, staleOnErrorMs: 6 * 60 * MINUTE, isUsable: nonEmptyArray },mobileProxyRows),4500,SECTION_PENDING)
+    : Promise.resolve(null);
 
 
   // FiveSIM is the customer-facing OTP catalogue and purchase supplier.
   try {
-    countries = await fivesim.getCountries();
+    countries = await cached("fivesim:countries", { ttlMs: 6 * 60 * MINUTE, staleMs: 18 * 60 * MINUTE, isUsable: nonEmptyArray },
+      () => fivesim.getCountries({ timeoutMs: 8000 }));
     const selectedCountry = countries.find(row => row.code === country);
     if (selectedCountry) {
-      const offers = await fivesim.getOtpOffers(selectedCountry.providerCountry);
+      const offers = await cached("fivesim:offers:" + selectedCountry.providerCountry,
+        { ttlMs: MINUTE, staleMs: 15 * MINUTE, staleOnErrorMs: 60 * MINUTE, isUsable: Array.isArray },
+        () => fivesim.getOtpOffers(selectedCountry.providerCountry, { timeoutMs: 9000 }));
       // Do not hide an in-stock offer just because the supplier wallet is low.
       // Paid customer orders are preflighted before supplier purchase and held
       // in the admin funding queue until the supplier balance covers the quote.
@@ -282,6 +295,9 @@ module.exports = async function handler(req, res) {
   // always requested for their supported US market, independent of OTP country.
   const [rentalResult,dedicatedResult,proxyResult]=await Promise.allSettled([rentalPromise,dedicatedPromise,proxyPromise]);
 
+  if(rentalResult.status==="fulfilled"&&rentalResult.value===SECTION_PENDING)pendingSections.push("rentals");
+  if(dedicatedResult.status==="fulfilled"&&dedicatedResult.value===SECTION_PENDING)pendingSections.push("dedicated");
+  if(proxyResult.status==="fulfilled"&&proxyResult.value===SECTION_PENDING)pendingSections.push("proxies");
   if(rentalResult.status==="fulfilled"&&Array.isArray(rentalResult.value)){
     rentalItems=rentalResult.value.map(service=>{
       const durations=[3,7,14,30].map(days=>{
@@ -331,19 +347,29 @@ module.exports = async function handler(req, res) {
   const body = {
     ok: true, country, updatedAt: new Date().toISOString(), currency: "USD",
     countries: countries.map(({ code, name }) => ({ code, name })),
-    taxNote: "Prices are shown before tax. Nigeria VAT at 7.5% is added at checkout for Nigerian service-use/billing. Non-Nigerian billing is zero-rated for Nigerian VAT only where the exported-service declaration applies; destination-country taxes may still apply.",
+    // Mirrors lib/vat.js: VAT is charged only when the business is VAT-registered and VAT is enabled.
+    tax: vatChargedAtCheckout() ? { vatCharged: true, rate: 0.075, country: "NG" } : { vatCharged: false, rate: 0, country: "NG" },
+    taxNote: vatChargedAtCheckout()
+      ? "Prices are shown before tax. Nigeria VAT at 7.5% is added at checkout for Nigerian service-use/billing. Non-Nigerian billing is zero-rated for Nigerian VAT only where the exported-service declaration applies; destination-country taxes may still apply."
+      : "Prices are shown in USD. VerifyFlow is not VAT-registered, so no VAT is added at checkout. Taxes or duties in the customer's country may still apply.",
     sections: {
       sms: { ok: true, items, message: items.length ? null : warnings.find(w => /FiveSIM/.test(w)) || "No in-stock FiveSIM OTP offers were returned for this country." },
-      rentals: { ok: true, items: rentalItems, message: rentalItems.length ? "VoidMob long-term SMS number rentals are listed for the United States. Choose a 3, 7, 14 or 30 day term." : "VoidMob long-term SMS rentals are available for the United States only." },
+      rentals: { ok: true, items: rentalItems, message: rentalItems.length ? "VoidMob long-term SMS number rentals are listed for the United States. Choose a 3, 7, 14 or 30 day term." : pendingSections.includes("rentals") ? "Long-term number rentals are loading. They will appear in a moment." : "VoidMob long-term SMS rentals are available for the United States only." },
       esim: { ok: true, items: esimItems, message: "Coming soon. We are preparing eSIM plans for VerifyFlow." },
       hlr: { ok: true, items: [], message: "Coming soon. HLR, MNP and number-type lookup are being prepared for VerifyFlow." },
       webphone: { ok: true, items: [], message: "Coming soon. The VerifyFlow WebPhone is being prepared." },
-      proxies: { ok: true, items: proxyItems, message: proxyItems.length ? null : "Mobile proxy offers are not currently available." },
-      dedicated: { ok: true, items: dedicatedItems, message: dedicatedItems.length ? "VoidMob monthly dedicated SMS number offers are listed." : "VoidMob has no dedicated SMS numbers listed at this time." },
+      proxies: { ok: true, items: proxyItems, message: proxyItems.length ? null : pendingSections.includes("proxies") ? "Mobile proxy offers are loading. They will appear in a moment." : "Mobile proxy offers are not currently available." },
+      dedicated: { ok: true, items: dedicatedItems, message: dedicatedItems.length ? "VoidMob monthly dedicated SMS number offers are listed." : pendingSections.includes("dedicated") ? "Dedicated numbers are loading. They will appear in a moment." : "VoidMob has no dedicated SMS numbers listed at this time." },
       hosting: { ok: true, items: manualServices, message: manualServices.length ? (manualServices.some(item => item.orderingEnabled) ? null : "VerifyFlow hosting, SSL, Linux VPS and Windows RDP plans are listed. Orders are temporarily unavailable while manual fulfilment readiness is checked.") : "VerifyFlow hosting, SSL, Linux VPS and Windows RDP services are temporarily unavailable." }
     },
     summary: { sms: items.length, rentals: rentalItems.length, esim: 0, proxies: proxyItems.length, dedicated: dedicatedItems.length, hosting: manualServices.length, hlr: 0, webphone: 0 },
     warnings
   };
-  return json(res, 200, body, "public, s-maxage=30, stale-while-revalidate=120");
+  if (pendingSections.length) body.pendingSections = pendingSections;
+  // The CDN answers repeat visitors instantly and refreshes in the background.
+  // A response missing a still-loading section is only cached briefly.
+  return json(res, 200, body, pendingSections.length
+    ? "public, s-maxage=5, stale-while-revalidate=30"
+    : "public, s-maxage=60, stale-while-revalidate=1800");
 };
+module.exports.vatChargedAtCheckout = vatChargedAtCheckout;

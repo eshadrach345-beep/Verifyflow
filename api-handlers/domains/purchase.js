@@ -4,6 +4,7 @@ const { randomBytes, randomUUID } = require("node:crypto");
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
 const { ensureWalletAccount, postWalletTransaction } = require("../../lib/wallet");
 const namesilo = require("../../lib/namesilo");
+const { queueOrderEmail } = require("../../lib/customer-emails");
 const { calculateVat } = require("../../lib/vat");
 const { validateRegistrationContact, registrationOutcome } = require("../../lib/namesilo-commerce");
 
@@ -119,6 +120,7 @@ module.exports = async function handler(req, res) {
         [orderId,JSON.stringify({domain,years,amountMinor:tax.totalUsdMinor,currency:"USD"})]
       );
       await client.query("COMMIT");
+      queueOrderEmail(orderId,"confirmed");
     } catch (error) {
       await client.query("ROLLBACK").catch(()=>{});
       throw error;
@@ -154,6 +156,7 @@ module.exports = async function handler(req, res) {
             "Your domain registration was confirmed by NameSilo.",
           JSON.stringify({domain,years,contactFallback,nameserverFallback,registrationCode:outcome.code,actualSupplierCents:outcome.actualSupplierCents,expectedSupplierCents:outcome.expectedSupplierCents,supplierPriceVarianceCents:outcome.supplierPriceVarianceCents,priceReconciliation:outcome.priceReconciliation})]
       );
+      if (finalStatus === "completed") queueOrderEmail(orderId,"completed");
       return sendJson(res,200,{ok:true,orderId,orderNumber,domain,status:finalStatus,
         message:contactFallback ? "The domain is registered, but NameSilo used its account contact profile. Support review is required." :
           nameserverFallback ? "The domain is registered. NameSilo used its default nameservers; review your DNS settings." :
@@ -187,6 +190,7 @@ module.exports = async function handler(req, res) {
           [orderId,JSON.stringify({refunded:refund.applied,amountMinor:tax.totalUsdMinor,currency:"USD"})]
         );
         await refundClient.query("COMMIT");
+        if (refund.applied) queueOrderEmail(orderId,"refunded",{refundMinor:tax.totalUsdMinor});
       } catch (refundError) { await refundClient.query("ROLLBACK").catch(()=>{}); throw refundError; }
       finally { refundClient.release(); }
       return sendJson(res,502,{ok:false,error:"NameSilo could not register this domain. The wallet refund has been processed.",orderNumber});

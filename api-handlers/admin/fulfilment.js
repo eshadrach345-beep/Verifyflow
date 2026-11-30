@@ -1,8 +1,10 @@
 "use strict";
 
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
+const { triggerHeldOrderRetry } = require("../../lib/order-sweeper");
 const { processFulfilmentForOrder } = require("../../lib/fulfilment");
 const businessEmail = require("../../lib/business-email");
+const { queueOrderEmail } = require("../../lib/customer-emails");
 
 function adminEmails() {
   return String(process.env.VERIFYFLOW_ADMIN_EMAILS || "")
@@ -38,6 +40,8 @@ module.exports = async function handler(req, res) {
   try {
     if (!await requireAdmin(req, res)) return;
     if (req.method === "GET") {
+      // Opening the fulfilment queue retries orders waiting on supplier funds.
+      triggerHeldOrderRetry("admin", { limit: 5, minAgeMinutes: 2 }, 60 * 1000);
       const result = await getPool().query(
         "SELECT o.id AS order_id, o.order_number, o.product_name, o.product_type, o.provider AS supplier, o.status AS order_status, " +
         "o.metadata#>>'{checkout,supplierInput,serviceDetails}' AS service_details, " +
@@ -122,6 +126,7 @@ module.exports = async function handler(req, res) {
           [orderId, JSON.stringify({ deliveryNote, deliveredAt: now, ...(hasActualCost ? { actualCostMinor } : {}) })]
         );
         await client.query("COMMIT");
+        queueOrderEmail(orderId, "completed");
         return sendJson(res, 200, { ok: true, result: { status: "completed" } });
       } catch (error) {
         await client.query("ROLLBACK").catch(() => {});
@@ -224,6 +229,7 @@ module.exports = async function handler(req, res) {
           [orderId, JSON.stringify({ domain: row.domain, mailboxCount: mailboxes.length, completedAt })]
         );
         await client.query("COMMIT");
+        queueOrderEmail(orderId, "completed");
         return sendJson(res, 200, { ok: true, result: { status: "completed", manualFulfilment: true } });
       } catch (error) {
         await client.query("ROLLBACK").catch(() => {});

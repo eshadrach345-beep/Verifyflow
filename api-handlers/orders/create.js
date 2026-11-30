@@ -14,6 +14,7 @@ const { normalizeCountryName } = require("../../lib/countries");
 const { ensureWalletAccount, postWalletTransaction } = require("../../lib/wallet");
 const { enqueuePaidOrder, processFulfilmentForOrder } = require("../../lib/fulfilment");
 const { notifySupplierOrder } = require("../../lib/telegram");
+const { queueOrderEmail } = require("../../lib/customer-emails");
 const { openCatalogProductToken } = require("../../lib/catalog-token");
 const { getRdpCatalog, getCloudzyApp, validateCloudzyAppParameters, quotePlan: quoteCloudzyPlan, BILLING_CYCLES } = require("../../lib/cloudzy");
 const proxycheap = require("../../lib/proxycheap");
@@ -150,6 +151,7 @@ async function createWalletOrder({ user, checkoutKey, productType, selectedProvi
     client.release();
   }
 
+  if (!sandboxMode) queueOrderEmail(orderId, "confirmed");
   if (!sandboxMode && selectedProvider === "manual") {
     try { await notifySupplierOrder(orderId, "manual_required"); }
     catch (error) { console.error("[orders/create/manual-telegram]", error.code || error.message); }
@@ -448,6 +450,7 @@ module.exports = async function handler(req, res) {
         supplierCurrency: "USD",
         supplierInput: {
           serviceId: String(product.supplier_service_id),
+          supplierRate,
           supplierRateCurrency: String(product.supplier_currency || "").toUpperCase(),
           link: target.toString(),
           quantity
@@ -493,6 +496,17 @@ module.exports = async function handler(req, res) {
             ? await voidmob.quoteDedicatedNumber(selection.country)
             : null;
       if (!quote) return sendJson(res, 400, { ok: false, error: "That supplier is no longer supported. Refresh the catalogue and choose an available product." });
+      // Never charge more than the price the customer was shown. A lower live
+      // price is passed on; a higher one is shown for the customer to confirm.
+      const shownPriceCents = Number(body.expectedPriceCents);
+      if (body.expectedPriceCents != null && Number.isSafeInteger(shownPriceCents) && shownPriceCents > 0 &&
+          quote.salePriceCents > shownPriceCents) {
+        const usd = cents => "$" + (cents / 100).toFixed(2);
+        return sendJson(res, 409, {
+          ok: false, code: "PRICE_CHANGED", priceCents: quote.salePriceCents,
+          error: "The price changed from " + usd(shownPriceCents) + " to " + usd(quote.salePriceCents) + " since you opened this product. Review the new price and tap pay again."
+        });
+      }
     }
     traceCheckout("supplier_quote_ready");
 
@@ -733,6 +747,10 @@ module.exports = async function handler(req, res) {
       PRODUCT_UNAVAILABLE: "That product is currently unavailable. Please refresh the catalogue.",
       PRODUCT_NOT_FOUND: "That product could not be found. Please refresh the catalogue.",
       INVALID_DURATION: "Choose one of the available rental periods.",
+      FIVESIM_PRODUCT_UNAVAILABLE: "That number is sold out right now. Refresh the catalogue or choose another service.",
+      VOIDMOB_RENTAL_UNAVAILABLE: "That rental period is no longer available. Refresh the catalogue and choose another option.",
+      VOIDMOB_DEDICATED_UNAVAILABLE: "Dedicated numbers are currently out of stock for that country.",
+      VOIDMOB_DURATION_INVALID: "Choose a 3, 7, 14 or 30 day rental.",
       SQUAD_CONFIG_MISSING: "Squad checkout is not fully configured yet.",
       CHECKOUT_BILLING_COUNTRY_REQUIRED: "Choose a billing country before continuing to USD checkout.",
       VAT_SETUP_INCOMPLETE: "Nigerian VAT settings are incomplete. Checkout is paused until the registered business tax details are configured.",
