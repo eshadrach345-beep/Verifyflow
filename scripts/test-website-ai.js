@@ -139,3 +139,14 @@ function pageFor(prompt) {
   global.setTimeout = realSetTimeout;
   console.log("Website Builder AI pipeline tests passed.");
 })().catch(error => { console.error(error); process.exit(1); });
+
+// Every element the builder script looks up must exist on the page.
+{
+  const fs = require("node:fs");
+  const js = fs.readFileSync(require("node:path").join(__dirname, "../website-builder.js"), "utf8");
+  const html = fs.readFileSync(require("node:path").join(__dirname, "../website-builder.html"), "utf8");
+  const ids = [...new Set([...js.matchAll(/\$\("([a-z0-9-]+)"\)/g)].map(m => m[1]))];
+  const missing = ids.filter(id => !html.includes('id="' + id + '"'));
+  assert.deepEqual(missing, [], "builder page is missing elements: " + missing.join(", "));
+  assert.match(html, /id="wb-build-pct"/, "build screen shows a percentage");
+}
