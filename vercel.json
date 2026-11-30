@@ -7,6 +7,14 @@
       "destination": "/payment-return.html"
     },
     {
+      "source": "/s/:site",
+      "destination": "/site.html"
+    },
+    {
+      "source": "/s/:site/:page",
+      "destination": "/site.html"
+    },
+    {
       "source": "/api/:path*",
       "destination": "/api?path=:path*"
     }
