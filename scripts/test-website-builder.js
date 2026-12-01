@@ -4,9 +4,31 @@ const builder = require("../lib/website-builder");
 assert.equal(builder.PLANS.starter.priceMinor, 500);
 assert.equal(builder.PLANS.pro.priceMinor, 1500);
 assert.equal(builder.PLANS.business.priceMinor, 3000);
-assert.equal(builder.PLANS.business.monthlyCredits, 2500);
+assert.equal(builder.PLANS.business.monthlyCredits, 1000);
 assert.equal(builder.PLANS.business.removeBranding, true);
-assert.equal(builder.PLANS.pro.removeBranding, false);
+assert.equal(builder.PLANS.pro.removeBranding, true);
+assert.equal(builder.PLANS.free.removeBranding, false);
+assert.equal(builder.PLANS.starter.removeBranding, false);
+// Every paid build must earn at least $0.50 so AI costs (about $0.10-$0.35) stay covered.
+for (const plan of Object.values(builder.PLANS).filter(p => p.priceMinor)) {
+  const perBuild = plan.priceMinor / (plan.monthlyCredits / builder.WEBSITE_GENERATION_COST);
+  assert.ok(perBuild >= 50, plan.code + " earns only " + perBuild + " cents per build");
+}
+for (const pack of Object.values(builder.CREDIT_PACKS)) {
+  assert.ok(pack.priceMinor / (pack.credits / builder.WEBSITE_GENERATION_COST) >= 70, pack.code + " pack is under-priced");
+}
+// Upgrade, renew and downgrade quotes.
+{
+  const now = Date.parse("2026-12-01T00:00:00Z");
+  const halfway = { plan_code: "starter", status: "active", ends_at: new Date(now + 15 * 864e5).toISOString(), price_minor: 500 };
+  assert.deepEqual(builder.planQuote("pro", null, now), { kind: "buy", chargeMinor: 1500 });
+  assert.deepEqual(builder.planQuote("starter", halfway, now), { kind: "renew", chargeMinor: 500 });
+  assert.deepEqual(builder.planQuote("pro", halfway, now), { kind: "upgrade", chargeMinor: 1250, creditMinor: 250 });
+  assert.equal(builder.planQuote("starter", { ...halfway, plan_code: "business", price_minor: 3000 }, now).kind, "downgrade");
+  assert.equal(builder.planQuote("free", null, now), null);
+  const expired = { ...halfway, ends_at: new Date(now - 1000).toISOString() };
+  assert.equal(builder.planQuote("pro", expired, now).kind, "buy");
+}
 assert.equal(builder.FREE_CREDITS, 25);
 assert.equal(builder.WEBSITE_GENERATION_COST, 20);
 assert.equal(builder.SECTION_REWRITE_COST, 3);

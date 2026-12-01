@@ -9,7 +9,10 @@ const path = require("node:path");
 const USER = { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" };
 const PROJECT_ID = "11111111-1111-4111-8111-111111111111";
 const db = {
-  credits: { free: 25, paid: 0 },
+  credits: { free: 25, paid: 0, paidExpires: null },
+  wallet: 5000,
+  subs: [],
+  ledger: [],
   usage: new Map(),
   project: {
     id: PROJECT_ID, business_name: "Ada's Kitchen", business_type: "Restaurant", design_style: "elegant",
@@ -26,7 +29,25 @@ function query(sql, params = []) {
   if (/INSERT INTO vf_website_builder_credit_accounts/.test(q)) return rows([]);
   if (/status='processing' AND created_at < NOW\(\)/.test(q)) return rows([]);
   if (/UPDATE vf_website_builder_subscriptions SET status='expired'/.test(q)) return rows([]);
-  if (/FROM vf_website_builder_subscriptions/.test(q)) return rows([]);
+  if (/SELECT id,plan_code,status,ends_at,price_minor FROM vf_website_builder_subscriptions/.test(q)) return rows(db.subs.filter(x => x.status === "active" && new Date(x.ends_at) > new Date()));
+  if (/UPDATE vf_website_builder_subscriptions SET status='cancelled'/.test(q)) { db.subs.find(x => x.id === params[0]).status = "cancelled"; return rows([]); }
+  if (/INSERT INTO vf_website_builder_subscriptions/.test(q)) {
+    const ends = new Date(new Date(params[4]).getTime() + 30 * 864e5);
+    db.subs.push({ id: params[0], plan_code: params[2], status: "active", price_minor: params[3], ends_at: ends.toISOString() });
+    return rows([{ starts_at: new Date(), ends_at: ends }]);
+  }
+  if (/FROM vf_website_builder_subscriptions/.test(q)) return rows(db.subs.slice(-1));
+  if (/INSERT INTO vf_wallet_accounts/.test(q)) return rows([]);
+  if (/SELECT balance_minor FROM vf_wallet_accounts/.test(q)) return rows([{ balance_minor: db.wallet }]);
+  if (/INSERT INTO vf_wallet_transactions/.test(q)) { db.ledger.push({ amount: params[1], type: params[3], description: params[5] }); return rows([{ id: db.ledger.length }]); }
+  if (/UPDATE vf_wallet_accounts SET balance_minor = balance_minor \+ \$2/.test(q)) { db.wallet += params[1]; return rows([{ balance_minor: db.wallet }]); }
+  if (/UPDATE vf_website_builder_credit_accounts SET paid_credits_remaining=\(CASE WHEN paid_credits_expires_at>NOW\(\)/.test(q)) {
+    const valid = db.credits.paidExpires && db.credits.paidExpires > Date.now();
+    db.credits.paid = (valid ? db.credits.paid : 0) + params[1];
+    const target = typeof params[2] === "number" ? Date.now() + params[2] * 864e5 : new Date(params[2]).getTime();
+    db.credits.paidExpires = Math.max(db.credits.paidExpires || 0, target);
+    return rows([{ free_credits_remaining: db.credits.free, paid_credits_remaining: db.credits.paid, paid_credits_expires_at: new Date(db.credits.paidExpires) }]);
+  }
   if (/SELECT id,business_name,business_type,business_description,design_style,site_data FROM vf_website_builder_projects/.test(q)) return rows([{ ...db.project }]);
   if (/SELECT id,status,result_json FROM vf_website_builder_usage WHERE user_id=\$1 AND idempotency_key=\$2/.test(q)) return rows([...db.usage.values()].filter(u => u.idempotency_key === params[1]));
   if (/action='generate_website' AND status='processing' LIMIT 1/.test(q)) return rows([...db.usage.values()].filter(u => u.status === "processing" && u.action === "generate_website"));
@@ -143,10 +164,41 @@ function call(method, { body, query: q = {} } = {}) {
   // 6. Unknown job ids are rejected cleanly.
   assert.equal((await call("GET", { query: { job: "not-a-uuid" } })).status, 400);
 
-  // 7. Publishing gives a clean /s/ address.
+  // 7. Credit packs: wallet is charged, credits are added and last 90 days.
+  process.env.VERCEL_ENV = "production";
+  const before = db.wallet;
+  const pack = await call("POST", { body: { action: "buy_credits", packCode: "medium" } });
+  assert.equal(pack.status, 200, JSON.stringify(pack.body));
+  assert.equal(db.wallet, before - 800);
+  assert.equal(db.credits.paid, 200);
+  assert.ok(db.credits.paidExpires > Date.now() + 89 * 864e5);
+  assert.equal((await call("POST", { body: { action: "buy_credits", packCode: "huge" } })).status, 400);
+
+  // 8. Plans: buy Starter, renew early (adds days), upgrade to Pro (prorated), no downgrade.
+  const starter = await call("POST", { body: { action: "subscribe", planCode: "starter" } });
+  assert.equal(starter.status, 200, JSON.stringify(starter.body));
+  assert.equal(db.credits.paid, 300, "pack credits kept when a plan starts");
+  const renew = await call("POST", { body: { action: "subscribe", planCode: "starter" } });
+  assert.equal(renew.status, 200);
+  assert.match(renew.body.message, /renewed/);
+  const active = db.subs.filter(x => x.status === "active");
+  assert.equal(active.length, 1, "only one active plan at a time");
+  assert.ok(new Date(active[0].ends_at) > Date.now() + 59 * 864e5, "early renewal stacks 30 days");
+  const walletBeforeUpgrade = db.wallet;
+  const upgrade = await call("POST", { body: { action: "subscribe", planCode: "pro" } });
+  assert.equal(upgrade.status, 200, JSON.stringify(upgrade.body));
+  assert.ok(walletBeforeUpgrade - db.wallet < 1500 && walletBeforeUpgrade - db.wallet >= 100, "upgrade is prorated");
+  assert.equal(db.subs.filter(x => x.status === "active")[0].plan_code, "pro");
+  assert.equal((await call("POST", { body: { action: "subscribe", planCode: "starter" } })).status, 409, "no downgrade mid-plan");
+  db.wallet = 50;
+  const broke = await call("POST", { body: { action: "buy_credits", packCode: "small" } });
+  assert.equal(broke.status, 402);
+  assert.equal(broke.body.code, "WALLET_INSUFFICIENT_FUNDS");
+
+  // 9. Publishing gives a clean /s/ address.
   const published = await call("POST", { body: { action: "publish", projectId: PROJECT_ID } });
   assert.equal(published.status, 200);
   assert.match(published.body.url, /^\/s\/adas-kitchen-[0-9a-f]{8}$/);
 
-  console.log("Website Builder background build tests passed (202 + polling, no double charge, contact kept, refunds on failure, clean /s/ links).");
+  console.log("Website Builder background build tests passed (202 + polling, no double charge, contact kept, refunds on failure, clean /s/ links, credit packs, renew and prorated upgrades).");
 })().catch(error => { console.error(error); process.exit(1); });

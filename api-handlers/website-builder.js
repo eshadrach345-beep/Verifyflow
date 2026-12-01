@@ -3,7 +3,7 @@
 const { randomUUID } = require("node:crypto");
 const { getPool, getSessionUser, sendJson, sameOrigin } = require("../lib/auth");
 const { ensureWalletAccount, postWalletTransaction } = require("../lib/wallet");
-const { PLANS, FREE_CREDITS, WEBSITE_GENERATION_COST, SECTION_REWRITE_COST, slugify, cleanText, normalizeSite, normalizeContact, assignImages, allocateCredits, publicPlan } = require("../lib/website-builder");
+const { PLANS, CREDIT_PACKS, CREDIT_PACK_DAYS, planQuote, FREE_CREDITS, WEBSITE_GENERATION_COST, SECTION_REWRITE_COST, slugify, cleanText, normalizeSite, normalizeContact, assignImages, allocateCredits, publicPlan } = require("../lib/website-builder");
 const websiteAi = require("../lib/website-ai");
 const { keepAlive } = require("../lib/memo-cache");
 
@@ -61,7 +61,7 @@ async function expirePlan(db, userId) {
     [userId]
   );
   if (expired.rowCount) await db.query(
-    "UPDATE vf_website_builder_credit_accounts SET paid_credits_remaining=0,paid_credits_expires_at=NULL,updated_at=NOW() WHERE user_id=$1",
+    "UPDATE vf_website_builder_credit_accounts SET paid_credits_remaining=0,paid_credits_expires_at=NULL,updated_at=NOW() WHERE user_id=$1 AND (paid_credits_expires_at IS NULL OR paid_credits_expires_at<=NOW())",
     [userId]
   );
 }
@@ -128,7 +128,9 @@ async function snapshot(userId) {
       [userId]
     );
     await db.query("COMMIT");
-    const c = credits.rows[0] || { free_credits_remaining: FREE_CREDITS, paid_credits_remaining: 0 };
+    const c0 = credits.rows[0] || { free_credits_remaining: FREE_CREDITS, paid_credits_remaining: 0 };
+    const paidValid = c0.paid_credits_expires_at && new Date(c0.paid_credits_expires_at).getTime() > Date.now();
+    const c = { ...c0, paid_credits_remaining: paidValid ? c0.paid_credits_remaining : 0 };
     const sub = subs.rows[0] || null;
     const plan = currentPlan(sub);
     return {
@@ -155,7 +157,8 @@ async function snapshot(userId) {
         const job = usage.rows.find(x => x.status === "processing" && x.action === "generate_website");
         return job ? { id: job.id, projectId: job.project_id, progress: job.progress || null, createdAt: job.created_at } : null;
       })(),
-      plans: Object.values(PLANS).map(publicPlan)
+      plans: Object.values(PLANS).map(p => ({ ...publicPlan(p), quote: planQuote(p.code, sub) })),
+      creditPacks: Object.values(CREDIT_PACKS).map(p => ({ ...p }))
     };
   } catch (error) {
     await db.query("ROLLBACK").catch(() => {});
@@ -315,7 +318,7 @@ async function generate(user, body, res) {
   if (reservation.error === "NOT_FOUND") return sendJson(res, 404, { ok: false, error: "Website project not found." });
   if (reservation.error === "PROCESSING") return sendJson(res, 202, { ok: true, status: "processing", jobId: reservation.usageId, projectId: reservation.projectId || projectId, message: "A website build is already running." });
   if (reservation.error === "FAILED_BEFORE") return sendJson(res, 409, { ok: false, error: "That build already finished. Start a new build." });
-  if (reservation.error === "NO_CREDITS") return sendJson(res, 402, { ok: false, code: "INSUFFICIENT_CREDITS", requiredCredits: WEBSITE_GENERATION_COST, availableCredits: reservation.available, error: "You need " + WEBSITE_GENERATION_COST + " AI credits for a full website build. Your draft is safe and manual editing remains available; upgrade to continue AI generation." });
+  if (reservation.error === "NO_CREDITS") return sendJson(res, 402, { ok: false, code: "INSUFFICIENT_CREDITS", requiredCredits: WEBSITE_GENERATION_COST, availableCredits: reservation.available, error: "You need " + WEBSITE_GENERATION_COST + " AI credits for a full website build. Your draft is safe and manual editing stays free. Buy a credit pack or choose a plan to keep building with AI." });
   if (reservation.duplicate) return sendJson(res, 200, { ok: true, status: "completed", reused: true, jobId: reservation.usageId, siteData: reservation.result });
   const job = runGenerationJob({ config, userId: user.id, projectId, usageId: reservation.usageId, project: reservation.project });
   keepAlive(job);
@@ -437,22 +440,17 @@ async function rewriteSection(user, body, res) {
   }
 }
 
+// Buy, renew early, or upgrade a plan from the wallet. Unused credits are kept.
 async function subscribe(user, body, res) {
   const plan = PLANS[String(body.planCode || "").toLowerCase()];
   if (!plan || plan.code === "free") return sendJson(res, 400, { ok: false, error: "Choose a paid plan." });
   let config;
   try { config = aiConfig(); }
   catch {
-    return sendJson(res, 503, {
-      ok: false, code: "AI_NOT_CONFIGURED",
-      error: "Premium upgrades are temporarily unavailable until VerifyFlow connects its AI website service. Your wallet will not be charged."
-    });
+    return sendJson(res, 503, { ok: false, code: "AI_NOT_CONFIGURED", error: "Premium upgrades are temporarily unavailable until VerifyFlow connects its AI website service. Your wallet will not be charged." });
   }
   if (!(await verifyAiProvider(config))) {
-    return sendJson(res, 503, {
-      ok: false, code: "AI_PROVIDER_UNAVAILABLE",
-      error: "The configured AI key or model could not be verified. Your wallet will not be charged."
-    });
+    return sendJson(res, 503, { ok: false, code: "AI_PROVIDER_UNAVAILABLE", error: "The AI website service could not be reached. Your wallet will not be charged; please try again shortly." });
   }
   if (process.env.VERCEL_ENV === "preview") return sendJson(res, 503, { ok: false, error: "Plan purchases are available on the live website only." });
   const db = await getPool().connect();
@@ -462,30 +460,85 @@ async function subscribe(user, body, res) {
     await ensureCredits(db, user.id);
     await recoverStaleUsage(db, user.id);
     await expirePlan(db, user.id);
-    const active = await db.query("SELECT id FROM vf_website_builder_subscriptions WHERE user_id=$1 AND status='active' AND ends_at>NOW() FOR UPDATE", [user.id]);
-    if (active.rowCount) { await db.query("ROLLBACK"); return sendJson(res, 409, { ok: false, error: "You already have an active plan. Renew after it expires." }); }
+    const activeQ = await db.query("SELECT id,plan_code,status,ends_at,price_minor FROM vf_website_builder_subscriptions WHERE user_id=$1 AND status='active' AND ends_at>NOW() FOR UPDATE", [user.id]);
+    const active = activeQ.rows[0] || null;
+    const quote = planQuote(plan.code, active);
+    if (quote.kind === "downgrade") { await db.query("ROLLBACK"); return sendJson(res, 409, { ok: false, error: "You can move to a smaller plan when your current plan ends." }); }
+    const charge = quote.chargeMinor;
     const w = await db.query("SELECT balance_minor FROM vf_wallet_accounts WHERE user_id=$1 FOR UPDATE", [user.id]);
     const balance = Number(w.rows[0]?.balance_minor || 0);
-    if (balance < plan.priceMinor) { await db.query("ROLLBACK"); return sendJson(res, 402, { ok: false, code: "WALLET_INSUFFICIENT_FUNDS", balanceMinor: balance, requiredMinor: plan.priceMinor, error: "Your wallet needs $" + (plan.priceMinor / 100).toFixed(2) + " for this plan. Top up your wallet and try again." }); }
+    if (balance < charge) { await db.query("ROLLBACK"); return sendJson(res, 402, { ok: false, code: "WALLET_INSUFFICIENT_FUNDS", balanceMinor: balance, requiredMinor: charge, error: "Your wallet needs $" + (charge / 100).toFixed(2) + " for this. Top up your wallet and try again." }); }
+    if (active) await db.query("UPDATE vf_website_builder_subscriptions SET status='cancelled',updated_at=NOW() WHERE id=$1", [active.id]);
     const id = randomUUID(), reference = "VFWB_" + id.replace(/-/g, "").toUpperCase();
+    // Early renewal stacks 30 days on top of the current end date; buying or upgrading starts now.
+    const startEnd = quote.kind === "renew" ? new Date(active.ends_at) : new Date();
     const inserted = await db.query(
-      "INSERT INTO vf_website_builder_subscriptions (id,user_id,plan_code,status,price_minor,starts_at,ends_at,auto_renew,payment_reference) VALUES ($1,$2,$3,'active',$4,NOW(),NOW()+($5 * INTERVAL '1 day'),FALSE,$6) RETURNING starts_at,ends_at",
-      [id, user.id, plan.code, plan.priceMinor, 30, reference]
+      "INSERT INTO vf_website_builder_subscriptions (id,user_id,plan_code,status,price_minor,starts_at,ends_at,auto_renew,payment_reference) VALUES ($1,$2,$3,'active',$4,NOW(),$5::timestamptz+(30 * INTERVAL '1 day'),FALSE,$6) RETURNING starts_at,ends_at",
+      [id, user.id, plan.code, charge, startEnd.toISOString(), reference]
     );
+    const label = quote.kind === "renew" ? "renewal" : quote.kind === "upgrade" ? "upgrade" : "plan";
     const debit = await postWalletTransaction(db, {
-      userId: user.id, amountMinor: -plan.priceMinor, type: "purchase",
+      userId: user.id, amountMinor: -charge, type: "purchase",
       referenceType: "website_builder_subscription", referenceId: id,
-      description: "Website Builder " + plan.name + " plan (30 days)",
-      metadata: { planCode: plan.code, subscriptionId: id, paymentReference: reference, currency: "USD" }
+      description: "Website Builder " + plan.name + " " + label + " (30 days)",
+      metadata: { planCode: plan.code, subscriptionId: id, paymentReference: reference, currency: "USD", kind: quote.kind, creditMinor: quote.creditMinor || 0 }
     });
     if (!debit.applied) throw new Error("Duplicate Website Builder wallet transaction.");
-    await db.query("UPDATE vf_website_builder_credit_accounts SET paid_credits_remaining=$2,paid_credits_expires_at=$3,updated_at=NOW() WHERE user_id=$1", [user.id, plan.monthlyCredits, inserted.rows[0].ends_at]);
+    // Keep any unused paid credits (plan or credit packs) and add this plan's credits.
+    await db.query(
+      "UPDATE vf_website_builder_credit_accounts SET paid_credits_remaining=(CASE WHEN paid_credits_expires_at>NOW() THEN paid_credits_remaining ELSE 0 END)+$2," +
+      "paid_credits_expires_at=GREATEST(COALESCE(paid_credits_expires_at,$3::timestamptz),$3::timestamptz),updated_at=NOW() WHERE user_id=$1",
+      [user.id, plan.monthlyCredits, inserted.rows[0].ends_at]
+    );
     await db.query("COMMIT");
-    return sendJson(res, 200, { ok: true, message: plan.name + " is active for 30 days.", subscription: { planCode: plan.code, status: "active", startsAt: inserted.rows[0].starts_at, endsAt: inserted.rows[0].ends_at, autoRenew: false }, plan: publicPlan(plan), walletBalanceMinor: balance - plan.priceMinor });
+    const message = quote.kind === "renew" ? plan.name + " renewed — 30 more days and " + plan.monthlyCredits + " more credits added."
+      : quote.kind === "upgrade" ? "Upgraded to " + plan.name + ". Your unused days were taken off the price and your credits were kept."
+      : plan.name + " is active for 30 days.";
+    return sendJson(res, 200, { ok: true, message, chargedMinor: charge, subscription: { planCode: plan.code, status: "active", startsAt: inserted.rows[0].starts_at, endsAt: inserted.rows[0].ends_at, autoRenew: false }, plan: publicPlan(plan), walletBalanceMinor: balance - charge });
   } catch (e) {
     await db.query("ROLLBACK").catch(() => {});
     console.error("[website-builder/subscribe]", e.code || e.message);
     return sendJson(res, 503, { ok: false, error: "The plan could not be activated. Your wallet was not charged; please try again." });
+  } finally { db.release(); }
+}
+
+// One-time credit top-up from the wallet.
+async function buyCredits(user, body, res) {
+  const pack = CREDIT_PACKS[String(body.packCode || "").toLowerCase()];
+  if (!pack) return sendJson(res, 400, { ok: false, error: "Choose a credit pack." });
+  if (process.env.VERCEL_ENV === "preview") return sendJson(res, 503, { ok: false, error: "Credit purchases are available on the live website only." });
+  const db = await getPool().connect();
+  try {
+    await db.query("BEGIN");
+    await ensureWalletAccount(db, user.id);
+    await ensureCredits(db, user.id);
+    await expirePlan(db, user.id);
+    const w = await db.query("SELECT balance_minor FROM vf_wallet_accounts WHERE user_id=$1 FOR UPDATE", [user.id]);
+    const balance = Number(w.rows[0]?.balance_minor || 0);
+    if (balance < pack.priceMinor) { await db.query("ROLLBACK"); return sendJson(res, 402, { ok: false, code: "WALLET_INSUFFICIENT_FUNDS", balanceMinor: balance, requiredMinor: pack.priceMinor, error: "Your wallet needs $" + (pack.priceMinor / 100).toFixed(2) + " for " + pack.name + ". Top up your wallet and try again." }); }
+    const id = randomUUID();
+    const debit = await postWalletTransaction(db, {
+      userId: user.id, amountMinor: -pack.priceMinor, type: "purchase",
+      referenceType: "website_builder_credits", referenceId: id,
+      description: "Website Builder " + pack.name,
+      metadata: { packCode: pack.code, credits: pack.credits, currency: "USD" }
+    });
+    if (!debit.applied) throw new Error("Duplicate Website Builder credit purchase.");
+    const updated = await db.query(
+      "UPDATE vf_website_builder_credit_accounts SET paid_credits_remaining=(CASE WHEN paid_credits_expires_at>NOW() THEN paid_credits_remaining ELSE 0 END)+$2," +
+      "paid_credits_expires_at=GREATEST(COALESCE(paid_credits_expires_at,NOW()),NOW()+($3 * INTERVAL '1 day')),updated_at=NOW() WHERE user_id=$1 RETURNING free_credits_remaining,paid_credits_remaining,paid_credits_expires_at",
+      [user.id, pack.credits, CREDIT_PACK_DAYS]
+    );
+    await db.query("COMMIT");
+    const row = updated.rows[0];
+    return sendJson(res, 200, {
+      ok: true, message: pack.credits + " AI credits added.", chargedMinor: pack.priceMinor, walletBalanceMinor: balance - pack.priceMinor,
+      credits: { freeRemaining: Number(row.free_credits_remaining), paidRemaining: Number(row.paid_credits_remaining), totalRemaining: Number(row.free_credits_remaining) + Number(row.paid_credits_remaining), paidCreditsExpireAt: row.paid_credits_expires_at }
+    });
+  } catch (e) {
+    await db.query("ROLLBACK").catch(() => {});
+    console.error("[website-builder/buy-credits]", e.code || e.message);
+    return sendJson(res, 503, { ok: false, error: "The credits could not be added. Your wallet was not charged; please try again." });
   } finally { db.release(); }
 }
 module.exports = async function websiteBuilderHandler(req, res) {
@@ -516,6 +569,7 @@ module.exports = async function websiteBuilderHandler(req, res) {
     if (action === "generate") return await generate(user, body, res);
     if (action === "rewrite_section") return await rewriteSection(user, body, res);
     if (action === "subscribe") return await subscribe(user, body, res);
+    if (action === "buy_credits") return await buyCredits(user, body, res);
     if (action === "update_brief") {
       const id = String(body.projectId || ""), name = cleanText(body.businessName, 100), description = cleanText(body.description, 2000);
       const type = cleanText(body.businessType, 80) || "General business";
