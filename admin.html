@@ -2,89 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#131921">
-<title>CloudPanel — VerifyFlow Admin</title><link rel="stylesheet" href="/styles.css">
-<style>
-.admin-shell{background:#eaeded;min-height:75vh;padding:30px 16px 60px;color:#0f1111;font-family:Inter,Arial,sans-serif}
-.admin-wrap{max-width:1240px;margin:auto}
-.admin-top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}
-.admin-top h1{font-size:28px;margin:4px 0}.admin-top p,.muted{color:#565959;font-size:13px}
-.admin-btn{border:1px solid #c8d0d2;background:#fff;border-radius:22px;padding:10px 16px;font-weight:700;cursor:pointer}
-.admin-btn:disabled{opacity:.6}
-.admin-alert{background:#fff;border:1px solid #d5d9d9;border-radius:9px;padding:16px;margin:14px 0;color:#565959;font-size:14px}
-.admin-section{background:#fff;border:1px solid #d5d9d9;border-radius:10px;padding:18px;margin:16px 0}
-.admin-section h2{font-size:19px;margin:0 0 5px}
-.supplier-minimum-setting{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:14px;padding-top:12px;border-top:1px solid #e5eaec}.supplier-minimum-setting label{display:grid;gap:6px;font-size:12px;font-weight:800;color:#34414a}.supplier-minimum-setting input{width:100%;min-height:40px;padding:8px 10px;border:1px solid #cbd4d8;border-radius:8px;font:600 14px Inter,Arial;background:#fff;color:#18212b}.supplier-minimum-setting .admin-btn{min-height:40px;padding:8px 12px;font-size:12px}.supplier-minimum-setting small{grid-column:1/-1;font-size:11px;color:#687983;line-height:1.45}
-.admin-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
-.admin-card{border:1px solid #e1e5e6;border-radius:8px;padding:15px;min-width:0}
-.admin-card strong{display:block;font-size:15px;margin-bottom:6px}.admin-card .big{font-size:23px;font-weight:800}
-.admin-card small{display:block;color:#66727b;line-height:1.5;margin-top:6px}
-.admin-table-wrap{overflow:auto;margin-top:14px}
-table{border-collapse:collapse;width:100%;min-width:850px;font-size:13px}
-th,td{text-align:left;padding:12px 10px;border-bottom:1px solid #e8ebed;vertical-align:top}
-th{background:#f7f8f8;color:#4b555a;font-size:11px;text-transform:uppercase;letter-spacing:.4px}
-.status{display:inline-block;border-radius:20px;padding:5px 8px;background:#eef2f3;font-size:11px;font-weight:700}
-.status.paid,.status.completed{background:#e8f5e9;color:#216e39}.status.failed,.status.refunded{background:#fff0ed;color:#a33b2b}
-.empty{text-align:center;padding:28px;color:#66727b}
-.admin-foot{font-size:12px;line-height:1.6;color:#66727b;margin-top:14px}
-.readiness-good{border-color:#b8d8c2;background:#f0f8f2;color:#215d35}
-.readiness-warn{border-color:#e5c58b;background:#fff8e9;color:#7b5418}
-.readiness-card{display:flex;flex-direction:column;gap:6px}
-.readiness-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
-.readiness-card-head strong{margin:0}
-.readiness-pill{flex:0 0 auto;border-radius:20px;padding:4px 8px;background:#eef2f3;color:#43515a;font-size:10px;font-weight:800}
-.readiness-ready .readiness-pill{background:#e8f5e9;color:#216e39}
-.readiness-needs_action .readiness-pill{background:#fff0ed;color:#a33b2b}
-.readiness-review .readiness-pill{background:#fff6df;color:#8a6218}
-.readiness-action{color:#47545c!important}
-.readiness-optional{font-style:italic;color:#77838a!important}
-
-@media(max-width:700px){.admin-grid{grid-template-columns:1fr}.admin-top{align-items:flex-start;flex-direction:column}.admin-top h1{font-size:24px}}
-</style>
-<style id="verifyflow-admin-polish">
-/* Admin operations workspace: legible tables, stronger cards and responsive controls */
-.admin-shell{background:#f1f4f7;padding:38px 22px 70px;font-size:15px}
-.admin-wrap{max-width:1320px}
-.admin-top{align-items:flex-end;margin-bottom:26px}
-.admin-top h1{font-size:34px;letter-spacing:-.6px;line-height:1.15;margin:8px 0}
-.admin-top p,.admin-top .muted,.muted{font-size:14px;line-height:1.6}
-.admin-btn{min-height:45px;padding:11px 18px;font-size:14px;border-radius:24px;box-shadow:0 2px 6px rgba(15,17,17,.06)}
-.admin-alert{padding:18px 20px;margin:16px 0;font-size:15px;line-height:1.6;border-radius:11px}
-.admin-section{padding:24px;margin:18px 0;border-radius:13px;box-shadow:0 4px 14px rgba(15,17,17,.045)}
-.admin-section h2{font-size:22px;line-height:1.3;margin-bottom:8px}
-.admin-grid{gap:14px;margin-top:18px}
-.admin-card{padding:18px;border-radius:11px;box-shadow:0 2px 6px rgba(15,17,17,.035)}
-.admin-card strong{font-size:16px;line-height:1.45}
-.admin-card .big{font-size:27px;line-height:1.2}
-.admin-card small{font-size:13px;line-height:1.6;margin-top:8px}
-.admin-table-wrap{margin-top:17px;border:1px solid #e2e7e9;border-radius:10px}
-table{font-size:14px;min-width:900px}
-th,td{padding:14px 12px;line-height:1.5}
-th{font-size:12px;letter-spacing:.5px}
-.status{font-size:12px;padding:6px 10px}
-.admin-foot{font-size:13px;line-height:1.65;margin-top:16px}
-.readiness-pill{font-size:11px;padding:5px 10px}
-@media(max-width:700px){
- .admin-shell{padding:24px 12px 44px}
- .admin-top{align-items:stretch;flex-direction:column;gap:12px}
- .admin-top h1{font-size:29px}
- .admin-top p,.admin-top .muted,.muted{font-size:13px}
- .admin-btn{align-self:flex-start}
- .admin-alert{font-size:14px;padding:14px}
- .admin-section{padding:16px;margin:14px 0}
- .admin-section h2{font-size:20px}
- .admin-grid{grid-template-columns:1fr;gap:10px}
- .admin-card{padding:15px}
- .admin-card strong{font-size:15px}
- .admin-card .big{font-size:24px}
- .admin-card small{font-size:13px}
- table{font-size:13px;min-width:820px}
- th,td{padding:12px 10px}
- .admin-foot{font-size:12px}
-}
-
-.smm-bulk-panel{margin:16px 0;padding:18px;border:1px solid #dbe6e9;border-radius:12px;background:#fbfdfd}.smm-bulk-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.smm-bulk-heading p{margin:5px 0}.smm-bulk-actions{display:flex;gap:8px;flex-wrap:wrap}.smm-bulk-panel>input{width:100%;min-height:44px;margin:12px 0 8px;padding:10px 12px;border:1px solid #cbd4d8;border-radius:8px;font:500 14px Inter,Arial}.smm-selection-count{font-size:13px;font-weight:800;color:#344b58;margin:8px 0}.smm-service-list{max-height:360px;overflow:auto;border:1px solid #e0e7e9;border-radius:9px;background:#fff;padding:8px}.smm-service-option{display:flex;align-items:flex-start;gap:10px;padding:9px;border-bottom:1px solid #eef1f2;font-size:13px;line-height:1.45}.smm-service-option:last-child{border-bottom:0}.smm-service-option input{width:18px;height:18px;flex:0 0 auto;margin:1px 0 0}.smm-service-option span{min-width:0}.smm-service-option small{display:block;color:#687983;margin-top:3px}.smm-bulk-publish{margin-top:12px;background:#172f40;color:#fff;border-color:#172f40}.smm-product-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:18px}.smm-product-form label{display:grid;gap:7px;font-size:13px;font-weight:700;color:#34414a}.smm-product-form input,.smm-product-form select,.smm-product-form textarea{width:100%;min-height:44px;border:1px solid #cbd4d8;border-radius:8px;padding:10px 12px;font:500 14px Inter,Arial;background:#fff;color:#18212b}.smm-description{grid-column:1/-1}.smm-selected-service{grid-column:1/-1;background:#f3f7f8;border:1px solid #dde6e8;padding:12px 14px;border-radius:8px;font-size:13px;line-height:1.6;color:#42515c}.smm-actions{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap}.smm-products-table{min-width:780px}.smm-products-table .admin-btn{min-height:34px;padding:7px 12px;font-size:12px}.smm-product-actions{display:flex;gap:7px;flex-wrap:wrap}@media(max-width:700px){.smm-product-form{grid-template-columns:1fr}.smm-description,.smm-selected-service,.smm-actions{grid-column:1}.smm-actions .admin-btn{width:100%}.smm-bulk-panel{padding:13px}.smm-bulk-heading{display:block}.smm-bulk-actions{margin-top:10px}.smm-bulk-actions .admin-btn{flex:1}.smm-service-list{max-height:300px}}
-</style>
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#13203a">
+<title>VerifyFlow Administration</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>html.vf-admin-pending body{visibility:hidden}html.vf-admin-denied body{visibility:visible}</style>
 <script>
 document.documentElement.classList.add("vf-admin-pending");
@@ -92,23 +14,7 @@ fetch("/api/admin/access",{credentials:"same-origin",cache:"no-store",headers:{A
 .then(async response=>{const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok){window.location.replace("/admin-login.html?next=%2Fadmin.html");return;}document.documentElement.classList.remove("vf-admin-pending");})
 .catch(()=>{window.location.replace("/admin-login.html?next=%2Fadmin.html");});
 </script>
-<style id="verifyflow-admin-workspace">
-.admin-workspace-nav{display:flex;flex-wrap:wrap;gap:9px;margin:0 0 20px;padding:12px;background:#fff;border:1px solid #dfe6ea;border-radius:13px;box-shadow:0 5px 18px rgba(18,34,48,.045);position:sticky;top:8px;z-index:4}
-.admin-workspace-nav a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 15px;border-radius:9px;background:#f3f6f8;color:#233648;font-size:13px;font-weight:800;text-decoration:none;border:1px solid #e3e9ec}
-.admin-workspace-nav a:first-child{background:#172438;color:#fff;border-color:#172438}
-.admin-workspace-nav a:hover{border-color:#83a7a9;background:#eaf4f3;color:#075d61}
-.admin-quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 20px}
-.admin-quick-action{display:flex;flex-direction:column;gap:6px;padding:17px;border:1px solid #dfe6ea;border-radius:12px;background:linear-gradient(145deg,#fff,#f7fafb);text-decoration:none;min-height:96px}
-.admin-quick-action b{font-size:15px;color:#182a3c}.admin-quick-action span{font-size:12px;line-height:1.5;color:#647582}
-.admin-section{scroll-margin-top:90px}
-#smm-products-manager{border:2px solid #a9d4d1;background:linear-gradient(180deg,#f8fdfd,#fff 160px)}
-#smm-products-manager>h2{font-size:25px;color:#142d3c}
-#smm-product-form{background:#f6fafb;border:1px solid #e1eaed;border-radius:12px;padding:18px}
-#smm-product-message{font-weight:700}
-#smm-products .admin-btn{white-space:nowrap}
-@media(max-width:800px){.admin-quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-workspace-nav{position:static}}
-@media(max-width:520px){.admin-quick-actions{grid-template-columns:1fr 1fr}.admin-quick-action{padding:13px;min-height:88px}.admin-workspace-nav a{flex:1 1 44%;font-size:12px;padding:9px}}
-</style>  <link rel="stylesheet" href="/admin.css">
+<link rel="stylesheet" href="/admin.css">
 <style id="verifyflow-business-email-queue-style">
 .vf-business-email-queue{display:grid;gap:13px;margin-top:14px}
 .vf-business-email-card{border:1px solid #dce5e9;border-radius:10px;padding:15px;background:#fbfdfd}
@@ -131,14 +37,35 @@ fetch("/api/admin/access",{credentials:"same-origin",cache:"no-store",headers:{A
 </style>
 </head>
 <body>
-<header class="site-header"><div class="header-main"><a class="brand" href="/"><span class="brand-symbol">V</span><span>verify<span class="brand-light">flow</span></span></a><nav class="header-links"><a href="/">Storefront</a><a href="/account.html">Customer account</a></nav></div></header>
+<div class="vfa-layout">
+<aside class="vfa-side" aria-label="Admin navigation">
+<a class="vfa-brand" href="#overview"><span class="vfa-monogram">V</span><span><b>VerifyFlow</b><small>Administration</small></span></a>
+<div class="vfa-nav"><nav class="admin-workspace-nav" aria-label="Admin sections">
+<div class="vfa-nav-group"><span>Dashboard</span><a href="#overview" data-nav="overview"><i>◆</i>Overview</a></div>
+<div class="vfa-nav-group"><span>Growth</span><a href="#analytics" data-nav="analytics"><i>◈</i>Traffic analytics</a><a href="#referrals" data-nav="referrals"><i>✦</i>Referrals<em class="vfa-badge" id="vfa-payout-badge" hidden></em></a></div>
+<div class="vfa-nav-group"><span>Commerce</span><a href="#orders" data-nav="orders"><i>▤</i>Orders</a><a href="#payments" data-nav="payments"><i>¤</i>Payments</a><a href="#smm-products-manager" data-nav="products"><i>◇</i>Social products</a></div>
+<div class="vfa-nav-group"><span>Operations</span><a href="#suppliers" data-nav="suppliers"><i>◉</i>Suppliers</a><a href="#fulfilment" data-nav="fulfilment"><i>↻</i>Fulfilment queue</a><a href="#email" data-nav="email"><i>✉</i>Business email</a><a href="#support" data-nav="support"><i>☏</i>Support inbox</a></div>
+<div class="vfa-nav-group"><span>System</span><a href="#alerts" data-nav="alerts"><i>⚑</i>Telegram alerts</a><a href="#webcall" data-nav="webcall"><i>✆</i>WebCall</a><a href="#readiness" data-nav="readiness"><i>✓</i>Launch readiness</a></div>
+</nav></div>
+<div class="vfa-side-foot">Signed in as an administrator.<br><a href="/">← Back to storefront</a></div>
+</aside>
 <main class="admin-shell"><div class="admin-wrap">
-<div class="admin-top"><div><div class="muted">VERIFYFLOW OPERATIONS</div><h1>Admin control centre</h1><p>Orders, supplier funding, payments and fulfilment in one secure workspace.</p></div><div class="admin-top-actions"><button class="admin-btn" id="refresh" type="button">↻ Refresh</button><button class="admin-btn" id="admin-logout" type="button">Sign out</button></div></div>
-<div class="admin-overview" id="admin-overview" aria-label="Order overview"><article class="admin-stat"><span>Recent orders</span><strong id="admin-stat-orders">—</strong><small>Latest order records</small></article><article class="admin-stat"><span>Paid orders</span><strong id="admin-stat-paid">—</strong><small>Payment confirmed</small></article><article class="admin-stat"><span>Awaiting payment</span><strong id="admin-stat-pending">—</strong><small>Not yet confirmed</small></article><article class="admin-stat"><span>Supplier attention</span><strong id="admin-stat-attention">—</strong><small>Jobs needing review</small></article></div>
-<nav class="admin-workspace-nav" aria-label="Admin sections"><a href="#admin-overview">⌂<span>Home</span></a><a href="#orders-panel">▣<span>Orders</span></a><a href="#smm-products-manager">◇<span>Products</span></a><a href="#supplier-connections-panel">◉<span>Suppliers</span></a><a href="#telegram-alerts-panel">✉<span>Alerts</span></a><a href="#payments-panel">☰<span>More</span></a></nav>
-<div class="admin-quick-actions"><a class="admin-quick-action" href="#smm-products-manager"><b>＋ Add or edit products</b><span>Manage JAP services, pricing and customer-facing SMM products</span></a><button class="admin-quick-action" id="smm-select-all-top" type="button"><b>Bulk select services</b><span>Select JAP catalogue services for publishing</span></button><a class="admin-quick-action" href="#orders-panel"><b>Customer orders</b><span>Payment status, supplier references and delivery progress</span></a><a class="admin-quick-action" href="#supplier-connections-panel"><b>Supplier balances</b><span>Check approved supplier connections and account balances</span></a><a class="admin-quick-action" href="#payments-panel"><b>Payment activity</b><span>NOWPayments transactions and webhook events</span></a><a class="admin-quick-action" href="#fulfilment-queue-panel"><b>Fulfilment queue</b><span>Review paid orders awaiting supplier processing</span></a><a class="admin-quick-action" href="#business-email-queue-panel"><b>Business Email fallback</b><span>Review paid orders needing manual mailbox setup</span></a><a class="admin-quick-action" href="#telegram-alerts-panel"><b>Telegram admin alerts</b><span>Send a connection test and verify supplier/deposit notifications</span></a></div>
+<header class="vfa-top"><div><div class="vfa-kicker">VerifyFlow · Administration</div><h1 id="vfa-title">Overview</h1><p id="vfa-subtitle">Orders, payments, growth and operations at a glance.</p></div><div class="admin-top-actions"><span class="vfa-date" id="vfa-date"></span><button class="admin-btn" id="refresh" type="button">↻ Refresh</button><button class="admin-btn" id="admin-logout" type="button">Sign out</button></div></header>
 <div class="admin-alert" id="message" role="status" aria-live="polite">Checking admin access…</div>
-<section class="admin-section" id="smm-products-manager">
+<div data-view="overview">
+<div class="admin-overview" id="admin-overview" aria-label="Order overview"><article class="admin-stat"><span>Recent orders</span><strong id="admin-stat-orders">—</strong><small>Latest order records</small></article><article class="admin-stat"><span>Paid orders</span><strong id="admin-stat-paid">—</strong><small>Payment confirmed</small></article><article class="admin-stat"><span>Awaiting payment</span><strong id="admin-stat-pending">—</strong><small>Not yet confirmed</small></article><article class="admin-stat"><span>Supplier attention</span><strong id="admin-stat-attention">—</strong><small>Jobs needing review</small></article></div>
+<div class="vfa-kpis" id="vfa-growth-snapshot" aria-label="Growth snapshot"><article class="vfa-kpi"><span>Visitors · 7 days</span><strong id="vfa-snap-visitors">—</strong><small id="vfa-snap-visitors-note">Unique visitors</small></article><article class="vfa-kpi"><span>On the site now</span><strong id="vfa-snap-live">—</strong><small>Active in the last 5 minutes</small></article><article class="vfa-kpi"><span>Top source · 7 days</span><strong id="vfa-snap-source" style="font-size:26px">—</strong><small id="vfa-snap-source-note">Largest traffic channel</small></article><article class="vfa-kpi gold"><span>Referral payouts due</span><strong id="vfa-snap-owed">—</strong><small id="vfa-snap-owed-note">Requested payouts</small></article></div>
+<div class="admin-quick-actions"><a class="admin-quick-action" href="#analytics"><b>Traffic analytics</b><span>Where visitors come from, what they read and click</span></a><a class="admin-quick-action" href="#referrals"><b>Referral program</b><span>Referrers, commissions and cash payout requests</span></a><a class="admin-quick-action" href="#orders"><b>Customer orders</b><span>Payment status, supplier references and delivery</span></a><a class="admin-quick-action" href="#smm-products-manager"><b>＋ Add or edit products</b><span>Manage JAP services, pricing and storefront listings</span></a><button class="admin-quick-action" id="smm-select-all-top" type="button"><b>Bulk select services</b><span>Select JAP catalogue services for publishing</span></button><a class="admin-quick-action" href="#suppliers"><b>Supplier balances</b><span>Approved connections and account balances</span></a><a class="admin-quick-action" href="#fulfilment"><b>Fulfilment queue</b><span>Paid orders awaiting supplier processing</span></a><a class="admin-quick-action" href="#support"><b>Support inbox</b><span>Customer conversations waiting for a reply</span></a></div>
+</div>
+<section class="admin-section" id="analytics-panel" data-view="analytics">
+<div class="vfa-section-head"><div><h2>Traffic analytics</h2><p>Every visit is attributed to its source — social networks, search engines, referral links, campaigns, other websites or direct. Clicks on links and buttons are recorded so you can see what people actually use.</p></div><div class="vfa-toolbar"><span class="vfa-live" id="vfa-live">— live</span><div class="vfa-seg" id="vfa-range" role="group" aria-label="Date range"><button type="button" data-days="1">Today</button><button type="button" data-days="7">7 days</button><button type="button" data-days="30" class="is-active">30 days</button><button type="button" data-days="90">90 days</button><button type="button" data-days="365">12 months</button></div></div></div>
+<div id="vfa-analytics"><div class="empty">Loading traffic analytics…</div></div>
+</section>
+<section class="admin-section" id="referrals-panel" data-view="referrals">
+<div class="vfa-section-head"><div><h2>Referral program</h2><p>Customers who join through a referral link see and pay the referral price list (normal price + <span id="vfa-ref-pct">5</span>%). That allowance is the referrer's commission, so payouts never reduce your normal margin. Referrers see each order at its normal value and their commission.</p></div></div>
+<div id="vfa-referrals"><div class="empty">Loading the referral program…</div></div>
+</section>
+<section class="admin-section" id="smm-products-manager" data-view="products">
 <h2>Social Media Boosters — Product Manager</h2>
 <p class="muted">Manage the restored JustAnotherPanel catalogue and publish selected services. Retail pricing: exactly $1 supplier cost → $1.90; below $2 → 150% profit; $2 and above → 80% profit.</p>
 <div class="admin-alert" id="smm-product-message" role="status" aria-live="polite">Connect the JAP API in Vercel to load its catalogue and publish products.</div>
@@ -157,7 +84,7 @@ fetch("/api/admin/access",{credentials:"same-origin",cache:"no-store",headers:{A
 <div class="admin-table-wrap"><table class="smm-products-table"><thead><tr><th>Product</th><th>Supplier / service</th><th>Limits</th><th>Retail price / 1K</th><th>Profit markup</th><th>Status</th><th>Actions</th></tr></thead><tbody id="smm-products"><tr><td colspan="7" class="empty">No SMM products have been published yet.</td></tr></tbody></table></div>
 </section>
 
-<section class="admin-section" id="bitcall-webcall-panel">
+<section class="admin-section" id="bitcall-webcall-panel" data-view="webcall">
 <h2>Bitcall WebCall · Admin phone</h2>
 <p class="muted">An internal browser phone for authorised VerifyFlow administrators. This does not expose the phone to customers or share your SIP account with customer accounts.</p>
 <div class="admin-alert" id="bitcall-webcall-status" role="status" aria-live="polite">WebCall is not connected. Select Connect to check the secure configuration.</div>
@@ -165,18 +92,18 @@ fetch("/api/admin/access",{credentials:"same-origin",cache:"no-store",headers:{A
 <div id="bitcall-webcall-mount" class="webcall-mount" aria-live="polite"><div class="muted">The Bitcall phone will load here after you connect.</div></div>
 <p class="admin-foot">Configuration uses a dedicated Bitcall WebPhone embed key, restricted to verifyflow.us.ci in Bitcall if domain allowlisting is available. Never put BITCALL_API_SECRET or your SIP password in this page. Calls are placed through your own Bitcall account and may incur charges. Customer access, individual SIP provisioning, call attribution and wallet billing are not enabled.</p>
 </section>
-<section class="admin-section" id="supplier-profit-panel"><h2>Supplier costs & business profit</h2><p class="muted">Paid orders grouped by supplier and product platform. Gross profit is calculated in USD from retail price before VAT and payment fees; quoted costs are clearly distinguished from actual supplier charges.</p><div class="admin-grid" id="funding"><div class="empty">Loading supplier costs and profit…</div></div><p class="admin-foot">Gross profit is not cash available for admin pay. First allow for VAT, gateway fees, refunds, supplier funding, advertising and other operating expenses.</p></section>
-<section class="admin-section" id="supplier-connections-panel"><h2>Supplier balances & connections</h2><p class="muted">Approved supplier connections, catalogue checks and owner-entered funding minimums. Unknown balances are never estimated.</p><div class="admin-grid" id="supplier-connections-content"><div class="empty">Loading supplier connections…</div></div></section>
+<section class="admin-section" id="supplier-profit-panel" data-view="overview"><h2>Supplier costs & business profit</h2><p class="muted">Paid orders grouped by supplier and product platform. Gross profit is calculated in USD from retail price before VAT and payment fees; quoted costs are clearly distinguished from actual supplier charges.</p><div class="admin-grid" id="funding"><div class="empty">Loading supplier costs and profit…</div></div><p class="admin-foot">Gross profit is not cash available for admin pay. First allow for VAT, gateway fees, refunds, supplier funding, advertising and other operating expenses.</p></section>
+<section class="admin-section" id="supplier-connections-panel" data-view="suppliers"><h2>Supplier balances & connections</h2><p class="muted">Approved supplier connections, catalogue checks and owner-entered funding minimums. Unknown balances are never estimated.</p><div class="admin-grid" id="supplier-connections-content"><div class="empty">Loading supplier connections…</div></div></section>
 
-<section class="admin-section" id="fulfilment-queue-panel"><h2>Supplier &amp; VerifyFlow fulfilment queue</h2><p class="muted">Paid orders awaiting submission, supplier funding, supplier responses and any items requiring reconciliation. Funding failures stay pending without an automatic customer refund; unknown outcomes are held rather than blindly purchased again. Manual VPS/RDP/hosting orders show their reference cost until you enter the actual fulfilment cost when completing the order.</p><div class="admin-table-wrap"><table><thead><tr><th>Order</th><th>Product</th><th>Queue status</th><th>Supplier status</th><th>Actual / reference cost</th><th>Suggested supplier top-up</th><th>Issue</th><th>Action</th></tr></thead><tbody id="fulfilment-queue-body"><tr><td colspan="8" class="empty">Loading queue…</td></tr></tbody></table></div><p class="admin-foot">Set each supplier’s minimum deposit in Supplier Connections. The suggested top-up uses all pending costs less the reported supplier balance, but never falls below that supplier’s minimum deposit. After depositing manually, retry the pending order. Unknown orders need reconciliation first.</p></section>
-<section class="admin-section" id="business-email-queue-panel">
+<section class="admin-section" id="fulfilment-queue-panel" data-view="fulfilment"><h2>Supplier &amp; VerifyFlow fulfilment queue</h2><p class="muted">Paid orders awaiting submission, supplier funding, supplier responses and any items requiring reconciliation. Funding failures stay pending without an automatic customer refund; unknown outcomes are held rather than blindly purchased again. Manual VPS/RDP/hosting orders show their reference cost until you enter the actual fulfilment cost when completing the order.</p><div class="admin-table-wrap"><table><thead><tr><th>Order</th><th>Product</th><th>Queue status</th><th>Supplier status</th><th>Actual / reference cost</th><th>Suggested supplier top-up</th><th>Issue</th><th>Action</th></tr></thead><tbody id="fulfilment-queue-body"><tr><td colspan="8" class="empty">Loading queue…</td></tr></tbody></table></div><p class="admin-foot">Set each supplier’s minimum deposit in Supplier Connections. The suggested top-up uses all pending costs less the reported supplier balance, but never falls below that supplier’s minimum deposit. After depositing manually, retry the pending order. Unknown orders need reconciliation first.</p></section>
+<section class="admin-section" id="business-email-queue-panel" data-view="email">
 <h2>Business Email — automatic setup and manual fallback</h2>
 <p class="muted">VerifyFlow attempts Openprovider provisioning first. Paid orders that cannot be completed automatically appear here for manual fulfilment. Customer-selected mailbox passwords are encrypted and hidden until you reveal them.</p>
 <div class="admin-alert" id="business-email-queue-status" role="status" aria-live="polite">Loading paid Business Email orders…</div>
 <div id="business-email-queue-items" class="vf-business-email-queue"></div>
 <p class="admin-foot">Use the requested mailbox addresses and initial passwords when completing an order manually. Keep these credentials confidential. Orders only disappear from this queue after they are completed or refunded in VerifyFlow.</p>
 </section>
-<section class="admin-section" id="customer-support-inbox">
+<section class="admin-section" id="customer-support-inbox" data-view="support">
 <h2>Customer support inbox</h2>
 <p class="muted">The built-in help assistant handles common VerifyFlow website questions first. When a customer requests a person, their conversation is prioritised here for an admin reply.</p>
 <div class="vf-support-inbox">
@@ -186,17 +113,18 @@ fetch("/api/admin/access",{credentials:"same-origin",cache:"no-store",headers:{A
 <form class="vf-support-reply-form" id="vf-support-reply-form"><textarea rows="2" maxlength="4000" placeholder="Write a reply to the selected customer…" required></textarea><button class="admin-btn" type="submit">Send reply</button></form>
 <p class="admin-foot">Customers receive your reply in the same chat window. The automatic help replies stop after a human agent takes over.</p>
 </section>
-<section class="admin-section" id="telegram-alerts-panel">
+<section class="admin-section" id="telegram-alerts-panel" data-view="alerts">
 <h2>Telegram admin notifications</h2>
 <p class="muted">Send a test message to the Telegram chat configured for VerifyFlow admin alerts. This checks delivery without placing an order or spending supplier funds.</p>
 <div class="admin-alert" id="telegram-test-status" role="status" aria-live="polite">Telegram delivery has not been tested from this dashboard yet.</div>
 <button class="admin-btn" id="telegram-test" type="button">Send Telegram test</button>
 <p class="admin-foot">The test uses the server-side TELEGRAM_BOT_TOKEN and TELEGRAM_ADMIN_CHAT_ID. If Telegram rejects the message, the result below will show its safe diagnostic response. Never paste your bot token into this page or a chat.</p>
 </section>
-<section class="admin-section" id="payments-panel"><h2>Payment transactions</h2><p class="muted">Recent wallet deposits and product checkouts across Squad and historical payment records.</p><div class="admin-table-wrap"><table><thead><tr><th>Reference</th><th>Customer</th><th>Gateway</th><th>Type</th><th>Amount</th><th>Wallet credit</th><th>Status</th><th>Date</th></tr></thead><tbody id="admin-payments"><tr><td colspan="8" class="empty">Loading payment records…</td></tr></tbody></table></div><div class="admin-table-wrap"><table><thead><tr><th>Gateway</th><th>Event</th><th>Payment reference</th><th>Received</th></tr></thead><tbody id="admin-webhook-events"><tr><td colspan="4" class="empty">Loading webhook events…</td></tr></tbody></table></div></section>
-<section class="admin-section" id="orders-panel"><h2>Latest customer orders</h2><p class="muted">Up to 200 recent orders. Supplier cost uses the actual supplier charge when returned, otherwise the saved quote. Gross profit is shown in USD before VAT, gateway fees, refunds and operating costs.</p><div class="admin-table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Product / platform</th><th>Supplier</th><th>Payment</th><th>Customer paid</th><th>Supplier cost</th><th>Gross profit (USD)</th><th>Order status</th><th>Supplier ref</th><th>Date</th></tr></thead><tbody id="orders"><tr><td colspan="11" class="empty">Loading…</td></tr></tbody></table></div></section>
-<section class="admin-section" id="launch-readiness"><details class="admin-report-details"><summary><span>Launch readiness and owner confirmations</span><small>Expand to review payment, supplier, legal and operational launch requirements</small></summary><p class="muted">Server-side configuration, required database migrations and owner launch confirmations. A configured flag is not proof of provider approval or legal compliance.</p><div class="admin-alert" id="readiness-summary">Checking launch requirements…</div><div class="admin-grid" id="readiness-checks"><div class="empty">Loading launch checks…</div></div></details></section>
+<section class="admin-section" id="payments-panel" data-view="payments"><h2>Payment transactions</h2><p class="muted">Recent wallet deposits and product checkouts across Squad and historical payment records.</p><div class="admin-table-wrap"><table><thead><tr><th>Reference</th><th>Customer</th><th>Gateway</th><th>Type</th><th>Amount</th><th>Wallet credit</th><th>Status</th><th>Date</th></tr></thead><tbody id="admin-payments"><tr><td colspan="8" class="empty">Loading payment records…</td></tr></tbody></table></div><div class="admin-table-wrap"><table><thead><tr><th>Gateway</th><th>Event</th><th>Payment reference</th><th>Received</th></tr></thead><tbody id="admin-webhook-events"><tr><td colspan="4" class="empty">Loading webhook events…</td></tr></tbody></table></div></section>
+<section class="admin-section" id="orders-panel" data-view="orders"><h2>Latest customer orders</h2><p class="muted">Up to 200 recent orders. Supplier cost uses the actual supplier charge when returned, otherwise the saved quote. Gross profit is shown in USD before VAT, gateway fees, refunds and operating costs.</p><div class="admin-table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Product / platform</th><th>Supplier</th><th>Payment</th><th>Customer paid</th><th>Supplier cost</th><th>Gross profit (USD)</th><th>Order status</th><th>Supplier ref</th><th>Date</th></tr></thead><tbody id="orders"><tr><td colspan="11" class="empty">Loading…</td></tr></tbody></table></div></section>
+<section class="admin-section" id="launch-readiness" data-view="readiness"><details class="admin-report-details"><summary><span>Launch readiness and owner confirmations</span><small>Expand to review payment, supplier, legal and operational launch requirements</small></summary><p class="muted">Server-side configuration, required database migrations and owner launch confirmations. A configured flag is not proof of provider approval or legal compliance.</p><div class="admin-alert" id="readiness-summary">Checking launch requirements…</div><div class="admin-grid" id="readiness-checks"><div class="empty">Loading launch checks…</div></div></details></section>
 </div></main>
+</div>
 <script>
 (()=>{
  const message=document.getElementById("message"),funding=document.getElementById("funding"),orders=document.getElementById("orders"),refresh=document.getElementById("refresh"),payments=document.getElementById("admin-payments"),webhookEvents=document.getElementById("admin-webhook-events");
@@ -286,4 +214,5 @@ document.getElementById("admin-logout")?.addEventListener("click",async()=>{cons
 })();
 </script>
 <script src="/admin-webcall.js" defer></script>
+<script src="/admin-growth.js" defer></script>
 </body></html>

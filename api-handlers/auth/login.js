@@ -4,6 +4,8 @@ const {
 } = require("../../lib/auth");
 const { enforceAuthRateLimit, pruneExpiredRateLimits } = require("../../lib/rate-limit");
 
+const { appendSetCookie } = require("../../lib/referrals");
+
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
@@ -47,6 +49,8 @@ module.exports = async function handler(req, res) {
 
     client = await db.connect();
     await issueSession(client, user.id, res);
+    // Re-check the referral price list for the account that just signed in.
+    appendSetCookie(res, "vf_rc=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0" + (process.env.VERCEL || process.env.NODE_ENV === "production" ? "; Secure" : ""));
     return sendJson(res, 200, { ok: true, user: publicUser(user) });
   } catch (error) {
     console.error("[auth/login]", error.code || error.message);

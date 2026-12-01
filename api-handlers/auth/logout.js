@@ -2,6 +2,8 @@ const {
   getPool, sendJson, sameOrigin, readCookie, hashToken, clearSessionCookie
 } = require("../../lib/auth");
 
+const { appendSetCookie } = require("../../lib/referrals");
+
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
@@ -12,6 +14,7 @@ module.exports = async function handler(req, res) {
   try {
     if (token) await getPool().query("DELETE FROM vf_sessions WHERE token_hash = $1", [hashToken(token)]);
     clearSessionCookie(res);
+    appendSetCookie(res, "vf_rc=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0" + (process.env.VERCEL || process.env.NODE_ENV === "production" ? "; Secure" : ""));
     return sendJson(res, 200, { ok: true });
   } catch (error) {
     console.error("[auth/logout]", error.code || error.message);

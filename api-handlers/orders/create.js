@@ -20,6 +20,7 @@ const { getRdpCatalog, getCloudzyApp, validateCloudzyAppParameters, quotePlan: q
 const proxycheap = require("../../lib/proxycheap");
 const businessEmail = require("../../lib/business-email");
 const { getManualService, validateServiceDetails, validateManualServerOptions } = require("../../lib/manual-services");
+const { referralForCustomer, priceReferredCheckout, upliftCents, UPLIFT_PERCENT } = require("../../lib/referrals");
 
 function validCheckoutKey(value) {
   return typeof value === "string" && /^[A-Za-z0-9_-]{20,80}$/.test(value);
@@ -77,6 +78,7 @@ async function createWalletOrder({ user, checkoutKey, productType, selectedProvi
     const metadata = {
       platform: quote.productSnapshot?.platform || productType,
       ...(sandboxMode ? { sandboxTest: true, noFulfilment: true } : {}),
+      ...(quote.referral && !sandboxMode ? { referral: quote.referral } : {}),
       checkout: {
         billingCountry,
         productSnapshot: quote.productSnapshot,
@@ -224,6 +226,11 @@ module.exports = async function handler(req, res) {
     const productType = String(body.productType || "");
     let selectedProvider = String(body.provider || "").toLowerCase();
     let quote;
+    // Referred customers see the referral price list. Exact "shown price" checks accept either list
+    // for them; the amount charged is settled by priceReferredCheckout below.
+    const referral = await referralForCustomer(getPool(), user.id);
+    const shownPriceMatches = (shown, base) => shown === base ||
+      Boolean(referral && referral.referrerUserId && Number.isSafeInteger(shown) && shown >= base && shown <= upliftCents(base) + 10);
 
     if (productType === "manual_service") {
       const service = getManualService(String(body.productId || ""));
@@ -277,7 +284,7 @@ module.exports = async function handler(req, res) {
       // remains in the Business Email admin queue for manual fulfilment.
       selectedProvider = "openprovider";
       const expectedPriceCents = Number(body.expectedPriceCents);
-      if (!Number.isSafeInteger(expectedPriceCents) || expectedPriceCents !== quote.salePriceCents) {
+      if (!Number.isSafeInteger(expectedPriceCents) || !shownPriceMatches(expectedPriceCents, quote.salePriceCents)) {
         return sendJson(res, 409, { ok: false, error: "The Business Email price has changed. Refresh the page and review the updated total." });
       }
     } else if (productType === "rdp_server") {
@@ -335,7 +342,7 @@ module.exports = async function handler(req, res) {
       // VerifyFlow's existing Cloudzy margin is 80% on supplier cost.
       const salePriceCents = Math.ceil(supplierPriceCents * 1.80 - 1e-9);
       const expectedPriceCents = Number(body.expectedPriceCents);
-      if (!Number.isSafeInteger(expectedPriceCents) || expectedPriceCents !== salePriceCents) {
+      if (!Number.isSafeInteger(expectedPriceCents) || !shownPriceMatches(expectedPriceCents, salePriceCents)) {
         return sendJson(res, 409, { ok: false, error: "The Cloudzy VPS price has changed. Please refresh the quote before paying." });
       }
       selectedProvider = "cloudzy";
@@ -389,7 +396,7 @@ module.exports = async function handler(req, res) {
       const supplierQuote = await proxycheap.getPrice(serviceId, proxyConfig);
       const priced = proxycheap.quotePrice(supplierQuote);
       const expectedPriceCents = Number(body.expectedPriceCents);
-      if (!Number.isSafeInteger(expectedPriceCents) || expectedPriceCents !== priced.salePriceCents) {
+      if (!Number.isSafeInteger(expectedPriceCents) || !shownPriceMatches(expectedPriceCents, priced.salePriceCents)) {
         return sendJson(res, 409, { ok: false, error: "The proxy price has changed. Request a fresh quote before paying." });
       }
       quote = {
@@ -538,6 +545,28 @@ module.exports = async function handler(req, res) {
       return sendJson(res, 503, { ok: false, error: "A current price could not be confirmed for this product." });
     }
 
+    // Referred customers pay the referral price list (normal price + 5%), which funds the
+    // referrer's commission. Never more than the price the customer was shown.
+    if (referral && referral.referrerUserId) {
+      const shownPrice = body.expectedPriceCents != null ? Number(body.expectedPriceCents) : null;
+      const priced = priceReferredCheckout(quote.salePriceCents, shownPrice);
+      if (priced.priceChanged) {
+        const usd = cents => "$" + (cents / 100).toFixed(2);
+        return sendJson(res, 409, {
+          ok: false, code: "PRICE_CHANGED", priceCents: priced.priceCents,
+          error: "The price changed to " + usd(priced.priceCents) + " since you opened this product. Review the new price and tap pay again."
+        });
+      }
+      if (priced.commissionCents > 0) {
+        quote.referral = {
+          code: referral.code, referrerUserId: referral.referrerUserId, percent: UPLIFT_PERCENT,
+          orderValueCents: priced.orderValueCents, commissionCents: priced.commissionCents
+        };
+      }
+      quote.salePriceCents = priced.chargedCents;
+    }
+    traceCheckout("referral_pricing_ready");
+
     const exportServiceConfirmed = body.exportServiceConfirmed === true;
     const tax = calculateVat(quote.salePriceCents, billingCountry, exportServiceConfirmed);
     if (productType === "rdp_server") {
@@ -617,6 +646,7 @@ module.exports = async function handler(req, res) {
     const metadata = {
       platform: quote.productSnapshot?.platform || productType,
       ...(sandboxMode ? { sandboxTest: true, noFulfilment: true } : {}),
+      ...(quote.referral && !sandboxMode ? { referral: quote.referral } : {}),
       checkout: {
         billingCountry,
         productSnapshot: quote.productSnapshot,

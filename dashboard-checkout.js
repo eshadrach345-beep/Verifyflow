@@ -1237,7 +1237,7 @@ document.body.insertAdjacentHTML("beforeend", `
       payload.expectedPriceCents = selected.expectedPriceCents;
     }
     // The server never charges more than the price shown here.
-    if (["sms_otp", "long_term_number", "dedicated_number"].includes(selected.productType) &&
+    if ((["sms_otp", "long_term_number", "dedicated_number"].includes(selected.productType) || ["smm_service", "manual_service"].includes(selected.productType)) &&
         Number.isSafeInteger(Number(selected.estimate)) && Number(selected.estimate) > 0) {
       payload.expectedPriceCents = Number(selected.estimate);
     }

@@ -89,8 +89,18 @@ const routes = {
   "payment-options": require("../api-handlers/wallet/rate"),
   "payments/verify": require("../api-handlers/payments/verify"),
   "payments/squad-webhook": require("../api-handlers/payments/squad-webhook"),
-  "webhooks/nowpayments": require("../api-handlers/payments/nowpayments-webhook")
+  "webhooks/nowpayments": require("../api-handlers/payments/nowpayments-webhook"),
+  "analytics/collect": require("../api-handlers/analytics/collect"),
+  "referrals": require("../api-handlers/referrals/index"),
+  "admin/analytics": require("../api-handlers/admin/analytics"),
+  "admin/referrals": require("../api-handlers/admin/referrals")
 };
+
+// Catalogue and quote routes serve the referral price list when requested with ?rp=1.
+{
+  const { PRICED_ROUTES, withReferralPrices } = require("../lib/referrals");
+  for (const name of PRICED_ROUTES) if (routes[name]) routes[name] = withReferralPrices(routes[name]);
+}
 
 module.exports = async function handler(req, res) {
   let route = "";
