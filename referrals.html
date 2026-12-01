@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b0d0d">
+<title>Refer &amp; earn cash — VerifyFlow</title>
+<meta name="description" content="Share your VerifyFlow referral link and earn cash on every order your friends place.">
+<script src="/vf-analytics.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<style>
+:root{--ink:#0f1419;--muted:#5d6b76;--line:#e3e8ec;--lime:#c8f000;--deep:#0b0d0d;--ok:#1f7a4d;--warn:#9a6a10;--bad:#a33b2b}
+body{background:#f4f6f8;color:var(--ink);font-family:Inter,Arial,sans-serif}
+.vf-mini-header{position:sticky;top:0;z-index:60;background:var(--deep);border-bottom:1px solid #ffffff12}
+.vf-mini-inner{max-width:1180px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:22px}
+.vf-mini-brand{display:inline-flex;align-items:center;color:#fff!important;font:800 22px/1 Inter,Arial,sans-serif;letter-spacing:-.03em;text-decoration:none!important}
+.vf-mini-brand span:last-child{color:var(--lime)}
+.vf-mini-mark{margin-right:9px;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--lime);color:#111!important;font:900 17px/1 Inter,Arial,sans-serif}
+.vf-mini-nav{display:flex;gap:18px;margin-left:auto;flex-wrap:wrap}.vf-mini-nav a{color:#d4dade!important;font-size:14px;font-weight:600;text-decoration:none!important}.vf-mini-nav a:hover{color:#fff!important}
+.vf-mini-account{color:#111!important;background:var(--lime);padding:9px 14px;border-radius:999px;font-weight:800;font-size:13px;text-decoration:none!important}
+@media(max-width:760px){.vf-mini-nav{display:none}.vf-mini-account{margin-left:auto}}
+.rf-shell{max-width:1180px;margin:0 auto;padding:34px 20px 70px}
+.rf-hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:26px;align-items:center;background:linear-gradient(135deg,#0b0d0d,#18231c 60%,#26320f);color:#fff;border-radius:22px;padding:34px;box-shadow:0 24px 60px -30px #0b0d0d99}
+.rf-eyebrow{display:inline-flex;gap:8px;align-items:center;font-size:12px;font-weight:800;letter-spacing:.14em;color:var(--lime)}
+.rf-hero h1{font-size:clamp(30px,4.2vw,46px);line-height:1.06;letter-spacing:-.03em;margin:12px 0}
+.rf-hero h1 em{font-style:normal;color:var(--lime)}
+.rf-hero p{color:#c9d2d6;font-size:16px;line-height:1.6;margin:0}
+.rf-linkbox{background:#ffffff0f;border:1px solid #ffffff22;border-radius:16px;padding:18px}
+.rf-linkbox label{display:block;font-size:12px;font-weight:700;color:#aeb9be;margin-bottom:8px;letter-spacing:.06em;text-transform:uppercase}
+.rf-linkrow{display:flex;gap:8px}
+.rf-linkrow input{flex:1;min-width:0;background:#0b0d0d;border:1px solid #ffffff2a;color:#fff;border-radius:11px;padding:12px;font:600 14px Inter,Arial}
+.rf-btn{border:0;border-radius:11px;padding:12px 16px;font:800 14px Inter,Arial;cursor:pointer;background:var(--lime);color:#111;white-space:nowrap}
+.rf-btn:disabled{opacity:.5;cursor:not-allowed}
+.rf-btn-dark{background:var(--deep);color:#fff}
+.rf-share{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.rf-share a{flex:1 1 auto;text-align:center;padding:9px 12px;border-radius:10px;border:1px solid #ffffff26;color:#fff!important;text-decoration:none!important;font-size:13px;font-weight:700}
+.rf-share a:hover{background:#ffffff14}
+.rf-code{margin-top:12px;font-size:13px;color:#aeb9be}.rf-code b{color:#fff;letter-spacing:.1em}
+.rf-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0}
+.rf-stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px}
+.rf-stat span{display:block;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.rf-stat strong{display:block;font-size:28px;letter-spacing:-.02em;margin-top:6px;font-variant-numeric:tabular-nums}
+.rf-stat small{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+.rf-stat.money strong{color:var(--ok)}
+.rf-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
+.rf-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;min-width:0}
+.rf-card h2{font-size:20px;margin:0 0 6px;letter-spacing:-.01em}
+.rf-card p.note{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 14px}
+.rf-table-wrap{overflow:auto}
+table.rf-table{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
+.rf-table th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:10px;border-bottom:1px solid var(--line)}
+.rf-table td{padding:12px 10px;border-bottom:1px solid #eef1f3;vertical-align:top}
+.rf-table td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rf-pill{display:inline-block;padding:4px 9px;border-radius:999px;font-size:12px;font-weight:700;background:#eef2f4;color:#43515a}
+.rf-pill.approved,.rf-pill.paid{background:#e6f4ec;color:var(--ok)}.rf-pill.pending,.rf-pill.requested{background:#fff5df;color:var(--warn)}.rf-pill.void,.rf-pill.rejected{background:#fdecea;color:var(--bad)}
+.rf-empty{color:var(--muted);text-align:center;padding:24px;font-size:14px}
+.rf-form{display:grid;gap:10px}
+.rf-form label{display:grid;gap:6px;font-size:13px;font-weight:700;color:#34414a}
+.rf-form input,.rf-form select{border:1px solid #cfd8dd;border-radius:10px;padding:11px 12px;font:500 14px Inter,Arial;background:#fff;color:var(--ink)}
+.rf-balance{display:flex;justify-content:space-between;align-items:baseline;background:#f5f8ea;border:1px solid #e1eab9;border-radius:12px;padding:14px;margin-bottom:12px}
+.rf-balance strong{font-size:26px;color:var(--ok)}
+.rf-msg{font-size:14px;line-height:1.5;padding:12px 14px;border-radius:10px;background:#eef3f6;color:#2f455a;margin:0 0 14px}
+.rf-msg.bad{background:#fdecea;color:var(--bad)}.rf-msg.good{background:#e6f4ec;color:var(--ok)}
+.rf-how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.rf-how div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px}
+.rf-how b{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--deep);color:var(--lime);font-size:14px;margin-bottom:10px}
+.rf-how h3{margin:0 0 6px;font-size:16px}.rf-how p{margin:0;color:var(--muted);font-size:14px;line-height:1.55}
+.rf-terms{margin-top:16px;font-size:13px;color:var(--muted);line-height:1.7}
+.rf-terms li{margin:4px 0}
+.rf-signin{text-align:center;padding:50px 20px}
+[hidden]{display:none!important}
+@media(max-width:900px){.rf-hero,.rf-grid{grid-template-columns:1fr}.rf-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.rf-how{grid-template-columns:1fr}.rf-hero{padding:24px}}
+</style>
+</head>
+<body>
+<header class="vf-mini-header"><div class="vf-mini-inner"><a class="vf-mini-brand" href="/" aria-label="VerifyFlow home"><span class="vf-mini-mark" aria-hidden="true">V</span>verify<span>flow</span></a><nav class="vf-mini-nav" aria-label="Main navigation"><a href="/dashboard.html">Marketplace</a><a href="/domains.html">Domain names</a><a href="/website-builder">Website builder</a><a href="/referrals" aria-current="page">Refer &amp; earn</a><a href="/faq.html">Help</a></nav><a class="vf-mini-account" href="/account.html">My account</a></div></header>
+<main class="rf-shell">
+  <section class="rf-hero">
+    <div>
+      <span class="rf-eyebrow">REFER &amp; EARN CASH</span>
+      <h1>Share VerifyFlow. <em>Get paid in cash.</em></h1>
+      <p>Send your link to friends, customers and followers. Every time someone you refer places an order, you earn <b id="rf-percent">5%</b> of the order value — paid to your bank account or USDT wallet.</p>
+    </div>
+    <div class="rf-linkbox">
+      <label for="rf-link">Your referral link</label>
+      <div class="rf-linkrow"><input id="rf-link" readonly value="Loading…"><button class="rf-btn" id="rf-copy" type="button">Copy</button></div>
+      <div class="rf-share" id="rf-share"></div>
+      <div class="rf-code">Referral code: <b id="rf-code">—</b></div>
+    </div>
+  </section>
+
+  <div class="rf-signin rf-card" id="rf-signin" hidden>
+    <h2>Sign in to get your referral link</h2>
+    <p class="note">Your link, earnings and payouts are tied to your VerifyFlow account.</p>
+    <a class="rf-btn rf-btn-dark" href="/account.html?returnTo=%2Freferrals" style="display:inline-block;text-decoration:none">Sign in or create an account</a>
+  </div>
+
+  <div id="rf-app">
+    <section class="rf-stats" aria-label="Referral summary">
+      <div class="rf-stat"><span>Link visits</span><strong id="rf-visits">—</strong><small id="rf-visitors">—</small></div>
+      <div class="rf-stat"><span>Sign-ups</span><strong id="rf-signups">—</strong><small>People who joined with your link</small></div>
+      <div class="rf-stat"><span>Referred orders</span><strong id="rf-orders">—</strong><small id="rf-sales">—</small></div>
+      <div class="rf-stat money"><span>Total earned</span><strong id="rf-total">—</strong><small id="rf-pending">—</small></div>
+    </section>
+
+    <div class="rf-grid">
+      <section class="rf-card">
+        <h2>Your earnings</h2>
+        <p class="note">Each referred order earns you <span id="rf-percent-2">5%</span> of its value. Earnings clear <span id="rf-hold">7</span> days after the order is completed.</p>
+        <div class="rf-table-wrap"><table class="rf-table"><thead><tr><th>Date</th><th>Order</th><th>Customer</th><th class="num">Order value</th><th class="num">You earn</th><th>Status</th></tr></thead><tbody id="rf-commissions"><tr><td colspan="6" class="rf-empty">Loading…</td></tr></tbody></table></div>
+      </section>
+      <section class="rf-card">
+        <h2>Cash payout</h2>
+        <div class="rf-balance"><span>Available to withdraw</span><strong id="rf-available">$0.00</strong></div>
+        <p class="rf-msg" id="rf-payout-msg" role="status" aria-live="polite">Minimum payout is $10.00.</p>
+        <form class="rf-form" id="rf-payout-form">
+          <label>Payout method<select id="rf-method"><option value="bank">Bank transfer</option><option value="usdt">USDT (crypto)</option></select></label>
+          <div id="rf-bank-fields" class="rf-form">
+            <label>Bank name<input id="rf-bank" maxlength="80" autocomplete="off" placeholder="e.g. GTBank"></label>
+            <label>Account number<input id="rf-account" maxlength="34" inputmode="numeric" autocomplete="off"></label>
+            <label>Account name<input id="rf-account-name" maxlength="120" autocomplete="name"></label>
+          </div>
+          <div id="rf-usdt-fields" class="rf-form" hidden>
+            <label>Network<select id="rf-network"><option>TRC20</option><option>BEP20</option><option>ERC20</option></select></label>
+            <label>USDT wallet address<input id="rf-address" maxlength="120" autocomplete="off"></label>
+          </div>
+          <button class="rf-btn rf-btn-dark" id="rf-request" type="submit" disabled>Request payout</button>
+        </form>
+        <h2 style="margin-top:22px">Payout history</h2>
+        <div class="rf-table-wrap"><table class="rf-table" style="min-width:0"><thead><tr><th>Date</th><th class="num">Amount</th><th>Method</th><th>Status</th></tr></thead><tbody id="rf-payouts"><tr><td colspan="4" class="rf-empty">No payouts yet.</td></tr></tbody></table></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="rf-how" aria-label="How it works">
+    <div><b>1</b><h3>Share your link</h3><p>Post it on WhatsApp, Instagram, TikTok, X, Telegram or anywhere your audience is.</p></div>
+    <div><b>2</b><h3>Friends sign up and order</h3><p>Anyone who joins through your link is linked to you, and every order they place earns you a commission.</p></div>
+    <div><b>3</b><h3>Withdraw cash</h3><p>Once you have $10 available, request a payout to your bank account or USDT wallet. We pay within 3 business days.</p></div>
+  </section>
+  <ul class="rf-terms">
+    <li>Commission is <span class="rf-percent-text">5%</span> of the value of each product order placed by a customer who joined through your link. Domain names and Website Builder plans are not included.</li>
+    <li>Earnings become available <span class="rf-hold-text">7</span> days after the order is completed. Orders that fail, are cancelled or refunded do not earn commission.</li>
+    <li>Referring yourself, creating multiple accounts or using misleading promotion is not allowed and forfeits earnings.</li>
+    <li>Payouts are made in USD value to your chosen bank account or USDT wallet. You are responsible for any taxes on your earnings.</li>
+  </ul>
+</main>
+<script src="/referrals.js" defer></script>
+<script src="/support-widget.js" defer></script>
+</body>
+</html>

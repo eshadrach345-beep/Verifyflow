@@ -6,6 +6,8 @@ const { enforceAuthRateLimit, pruneExpiredRateLimits } = require("../../lib/rate
 const { sendVerificationEmail, isEmailConfigured } = require("../../lib/email");
 const { randomBytes } = require("node:crypto");
 
+const { bindReferral, requestRefCode, firstTouchFromRequest } = require("../../lib/referrals");
+
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
@@ -59,6 +61,12 @@ module.exports = async function handler(req, res) {
       [user.id, hashToken(verificationToken)]
     );
     await client.query("COMMIT");
+    // Record where this customer came from and who referred them (never blocks sign-up).
+    try {
+      await bindReferral(getPool(), user.id, requestRefCode(req), firstTouchFromRequest(req));
+    } catch (attributionError) {
+      if (attributionError && attributionError.code !== "42P01") console.error("[auth/register-attribution]", attributionError.code || attributionError.message);
+    }
     let emailSent = false;
     try { await sendVerificationEmail({ email: user.email, name: user.full_name, token: verificationToken }); emailSent = true; }
     catch (emailError) { console.error("[auth/register-email]", emailError.code || "EMAIL_SEND_FAILED"); }

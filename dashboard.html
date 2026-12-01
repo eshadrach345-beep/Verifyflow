@@ -1,4 +1,5 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090909"><script>
+<!doctype html><html lang="en"><head>
+<script src="/vf-analytics.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090909"><script>
 (function () {
   var params = new URLSearchParams(window.location.search);
   var category = params.get("category") || "";
@@ -1435,7 +1436,7 @@ html.vf-direct-service-view #catalogue {
  const CATALOG_CACHE_TTL=12*60*60*1000;
  function readCatalogueCache(country){
   try{
-   const raw=localStorage.getItem(CATALOG_CACHE_PREFIX+country);
+   const raw=localStorage.getItem(CATALOG_CACHE_PREFIX+(window.__vfPriceList||"")+country);
    if(!raw)return null;
    const cached=JSON.parse(raw);
    if(!cached||!cached.data||!cached.savedAt||Date.now()-cached.savedAt>CATALOG_CACHE_TTL)return null;
@@ -1444,7 +1445,7 @@ html.vf-direct-service-view #catalogue {
   }catch{return null;}
  }
  function writeCatalogueCache(country,data){
-  try{localStorage.setItem(CATALOG_CACHE_PREFIX+country,JSON.stringify({savedAt:Date.now(),data}));}catch{}
+  try{localStorage.setItem(CATALOG_CACHE_PREFIX+(window.__vfPriceList||"")+country,JSON.stringify({savedAt:Date.now(),data}));}catch{}
  }
  // One shared request for the catalogue between this page and the checkout script.
  const vfCatalogueFetch=url=>{const store=window.__vfCatalogueRequests||(window.__vfCatalogueRequests=new Map());let entry=store.get(url);if(!entry||Date.now()-entry.at>15000){entry={at:Date.now(),promise:fetch(url,{credentials:"same-origin",headers:{Accept:"application/json"}}).then(async r=>({status:r.status,text:await r.text()}))};store.set(url,entry);entry.promise.catch(()=>store.delete(url));}return entry.promise.then(r=>new Response(r.text,{status:r.status,headers:{"Content-Type":"application/json"}}));};
