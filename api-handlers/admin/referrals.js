@@ -2,6 +2,7 @@
 
 // Admin view of the referral program: referrers, their earnings and cash payout requests.
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
+const { ensureGrowthSchema } = require("../../lib/growth-schema");
 const { syncCommissions, UPLIFT_PERCENT, HOLD_DAYS, MIN_PAYOUT_CENTS } = require("../../lib/referrals");
 
 function adminEmails() {
@@ -23,6 +24,7 @@ module.exports = async function handler(req, res) {
     if (!allowed.length) return sendJson(res, 503, { ok: false, error: "Admin access has not been configured." });
     if (!allowed.includes(String(user.email || "").toLowerCase())) return sendJson(res, 403, { ok: false, error: "You do not have admin access." });
     const db = getPool();
+    await ensureGrowthSchema(db);
     const preview = process.env.VERCEL_ENV === "preview";
 
     if (req.method === "POST") {

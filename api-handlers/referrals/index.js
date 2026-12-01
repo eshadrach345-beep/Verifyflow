@@ -3,6 +3,7 @@
 // Customer "Refer & earn" API: the customer's referral link, earnings and cash payout requests.
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
 const { sendAdminTelegram } = require("../../lib/telegram");
+const { ensureGrowthSchema } = require("../../lib/growth-schema");
 const {
   UPLIFT_PERCENT, HOLD_DAYS, MIN_PAYOUT_CENTS, getOrCreateReferrer, syncCommissions, referrerBalance, maskEmail
 } = require("../../lib/referrals");
@@ -105,6 +106,7 @@ module.exports = async function handler(req, res) {
     const user = await getSessionUser(req);
     if (!user) return sendJson(res, 401, { ok: false, error: "Sign in to see your referral link and earnings." });
     const db = getPool();
+    await ensureGrowthSchema(db);
 
     if (req.method === "GET") return sendJson(res, 200, await overview(db, req, user));
 

@@ -6,6 +6,7 @@
 const { randomBytes } = require("node:crypto");
 const { getPool, getSessionUser, readJson, sameOrigin } = require("../../lib/auth");
 const { classifyTraffic, parseUserAgent } = require("../../lib/attribution");
+const { ensureGrowthSchema } = require("../../lib/growth-schema");
 const {
   readCookieValue, appendSetCookie, setReferralCookies, referrerForCode, bindReferral, requestRefCode
 } = require("../../lib/referrals");
@@ -108,6 +109,7 @@ module.exports = async function handler(req, res) {
   }
 
   const db = getPool();
+  await ensureGrowthSchema(db);
   try {
     const user = type === "pageview" && readCookieValue(req, "vf_session") !== "" ? await getSessionUser(req).catch(() => null) : null;
 

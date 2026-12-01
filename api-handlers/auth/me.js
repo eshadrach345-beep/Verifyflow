@@ -1,4 +1,5 @@
 const { getPool, getSessionUser, sendJson, publicUser } = require("../../lib/auth");
+const { ensureGrowthSchema } = require("../../lib/growth-schema");
 const {
   readCookieValue, appendSetCookie, requestRefCode, referralForCustomer, bindReferral,
   setReferralCookies, clearReferralCookies
@@ -10,6 +11,7 @@ async function reconcileReferralPricing(req, res, user) {
   if (readCookieValue(req, "vf_rc") === "1" || process.env.VERCEL_ENV === "preview") return;
   try {
     const db = getPool();
+    await ensureGrowthSchema(db);
     const cookieCode = requestRefCode(req);
     let referral = await referralForCustomer(db, user.id);
     if (!referral && cookieCode) {
