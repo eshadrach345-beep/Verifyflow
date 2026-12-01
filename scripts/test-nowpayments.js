@@ -2,7 +2,7 @@
 const assert = require("node:assert/strict");
 const { createHmac } = require("node:crypto");
 const { verifyIpnSignature } = require("../lib/nowpayments");
-const webhookSource = require("node:fs").readFileSync("api-handlers/payments/nowpayments-webhook.js", "utf8");
+const webhookSource = ["api-handlers/payments/nowpayments-webhook.js", "lib/nowpayments-apply.js"].map(f => require("node:fs").readFileSync(f, "utf8")).join("\n");
 const nowpaymentsSource = require("node:fs").readFileSync("lib/nowpayments.js", "utf8");
 const walletSource = require("node:fs").readFileSync("lib/wallet.js", "utf8");
 const depositSource = require("node:fs").readFileSync("api-handlers/wallet/deposit.js", "utf8");

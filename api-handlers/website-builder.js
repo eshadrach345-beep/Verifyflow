@@ -5,6 +5,10 @@ const { getPool, getSessionUser, sendJson, sameOrigin } = require("../lib/auth")
 const { ensureWalletAccount, postWalletTransaction } = require("../lib/wallet");
 const { PLANS, CREDIT_PACKS, CREDIT_PACK_DAYS, planQuote, FREE_CREDITS, WEBSITE_GENERATION_COST, SECTION_REWRITE_COST, slugify, cleanText, normalizeSite, normalizeContact, assignImages, allocateCredits, publicPlan } = require("../lib/website-builder");
 const websiteAi = require("../lib/website-ai");
+const siteDomains = require("../lib/site-domains");
+const { sendAdminTelegram } = require("../lib/telegram");
+// Keeps a connected domain when a draft is saved or rebuilt (the editor never sends it).
+const KEEP_DOMAIN = "||CASE WHEN site_data ? 'domain' THEN jsonb_build_object('domain',site_data->'domain') ELSE '{}'::jsonb END";
 const { keepAlive } = require("../lib/memo-cache");
 
 // A full build runs in the background (the browser polls for progress), so a
@@ -150,8 +154,10 @@ async function snapshot(userId) {
         id: p.id, name: p.name, businessName: p.business_name, businessType: p.business_type,
         businessDescription: p.business_description, designStyle: p.design_style,
         publishSlug: p.publish_slug, publishedAt: p.published_at, createdAt: p.created_at,
-        updatedAt: p.updated_at, siteData: normalizeSite(p.site_data || {}, { maxPages: 100 })
+        updatedAt: p.updated_at, siteData: normalizeSite(p.site_data || {}, { maxPages: 100 }),
+        domain: p.site_data && p.site_data.domain && p.site_data.domain.name ? p.site_data.domain : null
       })),
+      ownedDomains: await siteDomains.listOwned(userId).catch(() => []),
       usage: usage.rows.map(x => ({ id: x.id, projectId: x.project_id, action: x.action, creditsUsed: Number(x.credits_used), status: x.status, errorCode: x.error_code || null, progress: x.progress || null, createdAt: x.created_at })),
       activeJob: (() => {
         const job = usage.rows.find(x => x.status === "processing" && x.action === "generate_website");
@@ -284,7 +290,7 @@ async function runGenerationJob({ config, userId, projectId, usageId, project })
     try {
       await db.query("BEGIN");
       const saved = await db.query(
-        "UPDATE vf_website_builder_projects SET site_data=$3::jsonb,name=$4,updated_at=NOW() WHERE id=$1 AND user_id=$2 RETURNING id",
+        "UPDATE vf_website_builder_projects SET site_data=$3::jsonb" + KEEP_DOMAIN + ",name=$4,updated_at=NOW() WHERE id=$1 AND user_id=$2 RETURNING id",
         [projectId, userId, JSON.stringify(data), data.siteName]
       );
       if (!saved.rowCount) throw Object.assign(new Error("Website project disappeared during generation."), { code: "PROJECT_NOT_FOUND" });
@@ -541,8 +547,94 @@ async function buyCredits(user, body, res) {
     return sendJson(res, 503, { ok: false, error: "The credits could not be added. Your wallet was not charged; please try again." });
   } finally { db.release(); }
 }
+// ---------- Custom domains (only domains bought on VerifyFlow) ----------
+async function projectWithPlan(userId, projectId) {
+  const q = await getPool().query("SELECT id,name,publish_slug,published_at,site_data FROM vf_website_builder_projects WHERE id=$1 AND user_id=$2", [projectId, userId]);
+  const sub = await getPool().query("SELECT plan_code,status,ends_at FROM vf_website_builder_subscriptions WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1", [userId]);
+  return { project: q.rows[0] || null, plan: currentPlan(sub.rows[0]) };
+}
+async function saveDomainState(userId, projectId, domain) {
+  const value = domain ? JSON.stringify(domain) : null;
+  await getPool().query(
+    value
+      ? "UPDATE vf_website_builder_projects SET site_data=jsonb_set(COALESCE(site_data,'{}'::jsonb),'{domain}',$3::jsonb,true),published_site_data=CASE WHEN published_site_data IS NULL THEN NULL ELSE jsonb_set(published_site_data,'{domain}',$3::jsonb,true) END,updated_at=NOW() WHERE id=$1 AND user_id=$2"
+      : "UPDATE vf_website_builder_projects SET site_data=COALESCE(site_data,'{}'::jsonb)-'domain',published_site_data=CASE WHEN published_site_data IS NULL THEN NULL ELSE published_site_data-'domain' END,updated_at=NOW() WHERE id=$1 AND user_id=$2",
+    value ? [projectId, userId, value] : [projectId, userId]
+  );
+}
+async function connectDomain(user, body, res) {
+  const projectId = String(body.projectId || ""), domain = siteDomains.normalizeDomain(body.domain);
+  if (!UUID_RE.test(projectId) || !domain) return sendJson(res, 400, { ok: false, error: "Choose a website and one of your domains." });
+  if (process.env.VERCEL_ENV === "preview") return sendJson(res, 503, { ok: false, error: "Domains can be connected on the live website only." });
+  const { project, plan } = await projectWithPlan(user.id, projectId);
+  if (!project) return sendJson(res, 404, { ok: false, error: "Website project not found." });
+  if (!plan.customDomain) return sendJson(res, 402, { ok: false, code: "PLAN_REQUIRED", error: "Connecting your own domain is included in the Starter, Pro and Business plans." });
+  if (!project.published_at) return sendJson(res, 409, { ok: false, error: "Publish your website first, then connect your domain." });
+  if (!(await siteDomains.ownedDomain(user.id, domain))) {
+    return sendJson(res, 403, { ok: false, code: "DOMAIN_NOT_OWNED", error: "Only domains bought on VerifyFlow can be connected. Get " + domain + " or another name from our domain store first." });
+  }
+  const clash = await getPool().query("SELECT id,name FROM vf_website_builder_projects WHERE site_data->'domain'->>'name'=$1 AND id<>$2 LIMIT 1", [domain, projectId]);
+  if (clash.rowCount) return sendJson(res, 409, { ok: false, error: domain + " is already connected to “" + clash.rows[0].name + "”. Disconnect it there first." });
+  const previous = project.site_data && project.site_data.domain && project.site_data.domain.name;
+  try {
+    if (previous && previous !== domain && siteDomains.vercelConfigured()) await siteDomains.removeFromVercel(previous).catch(() => {});
+    await siteDomains.pointDnsToVercel(domain);
+    let automatic = false;
+    if (siteDomains.vercelConfigured()) { await siteDomains.addToVercel(domain); automatic = true; }
+    else {
+      await sendAdminTelegram("🌐 Website Builder domain to activate\n\nCustomer site: " + project.name + "\nDomain: " + domain +
+        "\n\nDNS is already pointed at Vercel. In Vercel → verifyflow project → Settings → Domains, add " + domain +
+        " and www." + domain + " (redirect to " + domain + "). Adding VERCEL_API_TOKEN makes this automatic.").catch(() => {});
+    }
+    const state = { name: domain, status: "connecting", automatic, connectedAt: new Date().toISOString() };
+    await saveDomainState(user.id, projectId, state);
+    return sendJson(res, 200, { ok: true, domain: state, message: "Connecting " + domain + ". It usually goes live within 10–60 minutes while the internet updates and a security certificate is issued." });
+  } catch (error) {
+    console.error("[website-builder/connect-domain]", error.code || error.message);
+    return sendJson(res, 502, { ok: false, error: "We couldn't connect " + domain + " right now. Nothing was changed on your website; please try again in a few minutes." });
+  }
+}
+async function domainStatus(user, body, res) {
+  const projectId = String(body.projectId || "");
+  if (!UUID_RE.test(projectId)) return sendJson(res, 400, { ok: false, error: "Refresh the builder and try again." });
+  const { project } = await projectWithPlan(user.id, projectId);
+  const domain = project && project.site_data && project.site_data.domain;
+  if (!domain || !domain.name) return sendJson(res, 200, { ok: true, domain: null });
+  const check = await siteDomains.checkStatus(domain.name);
+  const next = { ...domain, status: check.live ? "live" : "connecting", checkedAt: new Date().toISOString(), dnsOk: check.dnsOk };
+  if (next.status !== domain.status) await saveDomainState(user.id, projectId, next);
+  return sendJson(res, 200, { ok: true, domain: next });
+}
+async function disconnectDomain(user, body, res) {
+  const projectId = String(body.projectId || "");
+  if (!UUID_RE.test(projectId)) return sendJson(res, 400, { ok: false, error: "Refresh the builder and try again." });
+  const { project } = await projectWithPlan(user.id, projectId);
+  const domain = project && project.site_data && project.site_data.domain;
+  if (domain && domain.name && siteDomains.vercelConfigured() && process.env.VERCEL_ENV !== "preview") await siteDomains.removeFromVercel(domain.name).catch(() => {});
+  await saveDomainState(user.id, projectId, null);
+  return sendJson(res, 200, { ok: true, domain: null, message: "Domain disconnected. Your website is still live on its VerifyFlow link." });
+}
+async function siteResponse(res, row) {
+  const sub = await getPool().query("SELECT plan_code,status,ends_at FROM vf_website_builder_subscriptions WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1", [row.user_id]);
+  const plan = currentPlan(sub.rows[0]);
+  return sendJson(res, 200, {
+    ok: true, name: row.name, slug: row.publish_slug,
+    siteData: normalizeSite(row.published_site_data, { maxPages: 100 }),
+    branding: { showPoweredBy: !plan.removeBranding }
+  });
+}
+
 module.exports = async function websiteBuilderHandler(req, res) {
   res.setHeader("Cache-Control", "no-store, private");
+  if (req.method === "GET" && req.query?.host) {
+    const domain = siteDomains.normalizeDomain(req.query.host);
+    if (!domain) return sendJson(res, 400, { ok: false, error: "Invalid website address." });
+    try {
+      const q = await getPool().query("SELECT name,user_id,publish_slug,published_site_data FROM vf_website_builder_projects WHERE site_data->'domain'->>'name'=$1 AND published_at IS NOT NULL AND published_site_data IS NOT NULL LIMIT 1", [domain]);
+      if (!q.rowCount) return sendJson(res, 404, { ok: false, error: "This website is not published." });
+      return await siteResponse(res, q.rows[0]);
+    } catch (e) { return sendJson(res, 503, { ok: false, error: "This website is unavailable." }); }
+  }
   if (req.method === "GET" && req.query?.site) {
     const slug = String(req.query.site || "");
     if (!/^[a-z0-9][a-z0-9-]{1,80}$/.test(slug)) return sendJson(res, 400, { ok: false, error: "Invalid website link." });
@@ -570,6 +662,9 @@ module.exports = async function websiteBuilderHandler(req, res) {
     if (action === "rewrite_section") return await rewriteSection(user, body, res);
     if (action === "subscribe") return await subscribe(user, body, res);
     if (action === "buy_credits") return await buyCredits(user, body, res);
+    if (action === "connect_domain") return await connectDomain(user, body, res);
+    if (action === "domain_status") return await domainStatus(user, body, res);
+    if (action === "disconnect_domain") return await disconnectDomain(user, body, res);
     if (action === "update_brief") {
       const id = String(body.projectId || ""), name = cleanText(body.businessName, 100), description = cleanText(body.description, 2000);
       const type = cleanText(body.businessType, 80) || "General business";
@@ -626,17 +721,18 @@ module.exports = async function websiteBuilderHandler(req, res) {
       const q = await getPool().query("SELECT plan_code,status,ends_at FROM vf_website_builder_subscriptions WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1", [user.id]);
       const plan = currentPlan(q.rows[0]), previousPages = Array.isArray(current.rows[0].site_data?.pages) ? current.rows[0].site_data.pages.length : 1;
       const data = normalizeSite(body.siteData, { maxPages: Math.max(plan.maxPages, previousPages) });
-      const updated = await getPool().query("UPDATE vf_website_builder_projects SET name=$3,site_data=$4::jsonb,updated_at=NOW() WHERE id=$1 AND user_id=$2 RETURNING updated_at,publish_slug,published_at", [id, user.id, data.siteName, JSON.stringify(data)]);
+      const updated = await getPool().query("UPDATE vf_website_builder_projects SET name=$3,site_data=$4::jsonb" + KEEP_DOMAIN + ",updated_at=NOW() WHERE id=$1 AND user_id=$2 RETURNING updated_at,publish_slug,published_at", [id, user.id, data.siteName, JSON.stringify(data)]);
       return sendJson(res, 200, { ok: true, siteData: data, updatedAt: updated.rows[0].updated_at, publishSlug: updated.rows[0].publish_slug, publishedAt: updated.rows[0].published_at });
     }
     if (action === "publish") {
       const id = String(body.projectId || "");
       if (!UUID_RE.test(id)) return sendJson(res, 400, { ok: false, error: "Select a valid project." });
-      const q = await getPool().query("SELECT name FROM vf_website_builder_projects WHERE id=$1 AND user_id=$2", [id, user.id]);
+      const q = await getPool().query("SELECT name,site_data FROM vf_website_builder_projects WHERE id=$1 AND user_id=$2", [id, user.id]);
       if (!q.rowCount) return sendJson(res, 404, { ok: false, error: "Website project not found." });
+      const liveDomain = q.rows[0].site_data && q.rows[0].site_data.domain && q.rows[0].site_data.domain.status === "live" ? q.rows[0].site_data.domain.name : "";
       const slug = slugify(q.rows[0].name) + "-" + randomUUID().slice(0, 8);
       const saved = await getPool().query("UPDATE vf_website_builder_projects SET publish_slug=COALESCE(publish_slug,$3),published_site_data=site_data,published_at=NOW(),updated_at=NOW() WHERE id=$1 AND user_id=$2 RETURNING publish_slug", [id, user.id, slug]);
-      return sendJson(res, 200, { ok: true, publishSlug: saved.rows[0].publish_slug, url: "/s/" + encodeURIComponent(saved.rows[0].publish_slug), message: "Your website is published on its VerifyFlow link." });
+      return sendJson(res, 200, { ok: true, publishSlug: saved.rows[0].publish_slug, url: liveDomain ? "https://" + liveDomain : "/s/" + encodeURIComponent(saved.rows[0].publish_slug), message: liveDomain ? "Your website is updated on " + liveDomain + "." : "Your website is published on its VerifyFlow link." });
     }
     return sendJson(res, 400, { ok: false, error: "Choose a valid Website Builder action." });
   } catch (e) {

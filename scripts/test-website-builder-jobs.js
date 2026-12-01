@@ -62,7 +62,7 @@ function query(sql, params = []) {
   if (/UPDATE vf_website_builder_usage SET result_json=\$3::jsonb WHERE id=\$1 AND user_id=\$2 AND status='processing'/.test(q)) {
     const u = db.usage.get(params[0]); if (u && u.status === "processing") { u.result_json = JSON.parse(params[2]); return rows([u]); } return rows([]);
   }
-  if (/UPDATE vf_website_builder_projects SET site_data=\$3::jsonb,name=\$4/.test(q)) { db.project.site_data = JSON.parse(params[2]); db.project.name = params[3]; return rows([{ id: PROJECT_ID }]); }
+  if (/UPDATE vf_website_builder_projects SET site_data=\$3::jsonb.*,name=\$4/.test(q)) { db.project.site_data = JSON.parse(params[2]); db.project.name = params[3]; return rows([{ id: PROJECT_ID }]); }
   if (/UPDATE vf_website_builder_usage SET status='completed'/.test(q)) {
     const u = db.usage.get(params[0]); if (u && u.status === "processing") { u.status = "completed"; u.result_json = JSON.parse(params[2]); return rows([{ id: u.id }]); } return rows([]);
   }
@@ -74,8 +74,15 @@ function query(sql, params = []) {
   if (/SELECT free_credits_remaining,paid_credits_remaining FROM vf_website_builder_credit_accounts/.test(q)) return rows([{ free_credits_remaining: db.credits.free, paid_credits_remaining: db.credits.paid }]);
   if (/SELECT id,project_id,action,status,error_code,result_json,created_at,completed_at FROM vf_website_builder_usage/.test(q)) return rows(db.usage.has(params[0]) ? [db.usage.get(params[0])] : []);
   if (/SELECT site_data FROM vf_website_builder_projects WHERE id=\$1 AND user_id=\$2/.test(q)) return rows([{ site_data: db.project.site_data }]);
-  if (/SELECT name FROM vf_website_builder_projects WHERE id=\$1/.test(q)) return rows([{ name: db.project.name }]);
-  if (/UPDATE vf_website_builder_projects SET publish_slug=COALESCE/.test(q)) { db.project.publish_slug = db.project.publish_slug || params[2]; return rows([{ publish_slug: db.project.publish_slug }]); }
+  if (/SELECT name,site_data FROM vf_website_builder_projects WHERE id=\$1/.test(q)) return rows([{ name: db.project.name, site_data: db.project.site_data }]);
+  if (/UPDATE vf_website_builder_projects SET publish_slug=COALESCE/.test(q)) { db.project.publish_slug = db.project.publish_slug || params[2]; db.project.published_at = new Date(); db.project.published_site_data = db.project.site_data; return rows([{ publish_slug: db.project.publish_slug }]); }
+  if (/SELECT id,name,publish_slug,published_at,site_data FROM vf_website_builder_projects WHERE id=\$1 AND user_id=\$2/.test(q)) return rows([{ ...db.project }]);
+  if (/site_data->'domain'->>'name'=\$1 AND id<>\$2/.test(q)) return rows(db.otherDomain === params[0] ? [{ id: "x", name: "Other site" }] : []);
+  if (/SET site_data=jsonb_set\(COALESCE\(site_data,'\{\}'::jsonb\),'\{domain\}'/.test(q)) { db.project.site_data = { ...db.project.site_data, domain: JSON.parse(params[2]) }; return rows([]); }
+  if (/SET site_data=COALESCE\(site_data,'\{\}'::jsonb\)-'domain'/.test(q)) { const { domain, ...rest } = db.project.site_data; db.project.site_data = rest; return rows([]); }
+  if (/WHERE site_data->'domain'->>'name'=\$1 AND published_at IS NOT NULL/.test(q)) {
+    const d = db.project.site_data.domain; return rows(d && d.name === params[0] ? [{ name: db.project.name, user_id: USER.id, publish_slug: db.project.publish_slug, published_site_data: db.project.site_data }] : []);
+  }
   throw new Error("Unexpected SQL in test: " + q.slice(0, 160));
 }
 const pool = { query: async (s, p) => query(s, p), connect: async () => ({ query: async (s, p) => query(s, p), release() {} }) };
@@ -109,6 +116,19 @@ const memo = require("../lib/memo-cache");
 const symbol = Symbol.for("@vercel/request-context");
 globalThis[symbol] = { get: () => ({ waitUntil: promise => pending.push(promise) }) };
 assert.ok(memo.keepAlive);
+// Domain plumbing is stubbed: we check the rules, not NameSilo or Vercel.
+const domainCalls = [];
+const realDomains = require("../lib/site-domains");
+require.cache[path.resolve(__dirname, "../lib/site-domains.js")].exports = {
+  ...realDomains,
+  listOwned: async () => ["adaskitchen.com"],
+  ownedDomain: async (_u, d) => d === "adaskitchen.com" ? { domain: d } : null,
+  pointDnsToVercel: async d => { domainCalls.push("dns:" + d); return { removed: 1, added: 2 }; },
+  vercelConfigured: () => true,
+  addToVercel: async d => { domainCalls.push("vercel:" + d); return { verified: true }; },
+  removeFromVercel: async d => { domainCalls.push("remove:" + d); },
+  checkStatus: async () => ({ dnsOk: true, httpOk: true, live: true })
+};
 const handler = require("../api-handlers/website-builder");
 
 function call(method, { body, query: q = {} } = {}) {
@@ -195,10 +215,41 @@ function call(method, { body, query: q = {} } = {}) {
   assert.equal(broke.status, 402);
   assert.equal(broke.body.code, "WALLET_INSUFFICIENT_FUNDS");
 
-  // 9. Publishing gives a clean /s/ address.
+  // 9. Domains: must be published first, must be bought on VerifyFlow, set up DNS + Vercel, then go live.
+  db.wallet = 5000;
+  const early = await call("POST", { body: { action: "connect_domain", projectId: PROJECT_ID, domain: "adaskitchen.com" } });
+  assert.equal(early.status, 409, "publish before connecting a domain");
+  await call("POST", { body: { action: "publish", projectId: PROJECT_ID } });
+  const foreign = await call("POST", { body: { action: "connect_domain", projectId: PROJECT_ID, domain: "notmine.com" } });
+  assert.equal(foreign.status, 403);
+  assert.equal(foreign.body.code, "DOMAIN_NOT_OWNED");
+  db.otherDomain = "adaskitchen.com";
+  assert.equal((await call("POST", { body: { action: "connect_domain", projectId: PROJECT_ID, domain: "adaskitchen.com" } })).status, 409, "one domain, one website");
+  db.otherDomain = null;
+  const connected = await call("POST", { body: { action: "connect_domain", projectId: PROJECT_ID, domain: "https://www.AdasKitchen.com/" } });
+  assert.equal(connected.status, 200, JSON.stringify(connected.body));
+  assert.deepEqual(domainCalls, ["dns:adaskitchen.com", "vercel:adaskitchen.com"]);
+  assert.equal(db.project.site_data.domain.status, "connecting");
+  const status = await call("POST", { body: { action: "domain_status", projectId: PROJECT_ID } });
+  assert.equal(status.body.domain.status, "live");
+  const byHost = await call("GET", { query: { host: "www.adaskitchen.com" } });
+  assert.equal(byHost.status, 200, "the site is served on its own domain");
+  assert.equal((await call("GET", { query: { host: "unknown-site.com" } })).status, 404);
+  const republished = await call("POST", { body: { action: "publish", projectId: PROJECT_ID } });
+  assert.equal(republished.body.url, "https://adaskitchen.com");
+  const gone = await call("POST", { body: { action: "disconnect_domain", projectId: PROJECT_ID } });
+  assert.equal(gone.status, 200);
+  assert.ok(domainCalls.includes("remove:adaskitchen.com"));
+  assert.equal(db.project.site_data.domain, undefined);
+  // Free plan cannot connect domains.
+  db.subs.forEach(x => { x.status = "expired"; });
+  const freePlan = await call("POST", { body: { action: "connect_domain", projectId: PROJECT_ID, domain: "adaskitchen.com" } });
+  assert.equal(freePlan.status, 402);
+
+  // 10. Publishing gives a clean /s/ address.
   const published = await call("POST", { body: { action: "publish", projectId: PROJECT_ID } });
   assert.equal(published.status, 200);
   assert.match(published.body.url, /^\/s\/adas-kitchen-[0-9a-f]{8}$/);
 
-  console.log("Website Builder background build tests passed (202 + polling, no double charge, contact kept, refunds on failure, clean /s/ links, credit packs, renew and prorated upgrades).");
+  console.log("Website Builder background build tests passed (202 + polling, no double charge, contact kept, refunds on failure, clean /s/ links, credit packs, renew and prorated upgrades, VerifyFlow-only domains).");
 })().catch(error => { console.error(error); process.exit(1); });

@@ -149,9 +149,31 @@ async function mobileProxyRows() {
               const inferred = [...new Set([...Object.keys(proxySetup.regions), ...Object.keys(proxySetup.cities), ...Object.keys(proxySetup.isps)])];
               proxySetup.countries = inferred.map(code => ({ id: code, label: code }));
             }
-            const config = proxycheap.buildProxyConfig(serviceId, configInput, planId || undefined);
-            const rawPrice = await proxycheap.getPrice(serviceId, config);
+            // Some Proxy-Cheap products refuse a bare "1 IP, no location" quote
+            // (HTTP 422): they need a country/ISP or a larger minimum order.
+            // Try the plain quote first, then the supplier's own first location,
+            // then common minimum quantities, and keep the first one it accepts.
+            const firstCountry = proxySetup.countries[0]?.id || "";
+            const firstIsp = firstCountry ? (proxySetup.isps[String(firstCountry).toUpperCase()] || [])[0]?.id || "" : "";
+            const located = firstCountry ? { country: firstCountry } : {};
+            const variants = [configInput, { ...configInput, ...located }];
+            if (firstIsp) variants.push({ ...configInput, ...located, ispId: firstIsp });
+            if (!trafficBased) for (const quantity of [5, 10, 25]) variants.push({ ...configInput, ...located, ...(firstIsp ? { ispId: firstIsp } : {}), quantity });
+            let config = null, rawPrice = null, lastError = null;
+            for (const input of variants) {
+              try {
+                const candidate = proxycheap.buildProxyConfig(serviceId, input, planId || undefined);
+                rawPrice = await proxycheap.getPrice(serviceId, candidate);
+                config = candidate;
+                break;
+              } catch (error) {
+                lastError = error;
+                if (!(error.status === 422 || error.status === 400 || error.code === "PROXYCHEAP_INVALID_INPUT")) throw error;
+              }
+            }
+            if (!config) throw lastError || Object.assign(new Error("Proxy option could not be quoted."), { code: "PROXYCHEAP_QUOTE_UNAVAILABLE" });
             const quote = proxycheap.quotePrice(rawPrice);
+            const minQuantity = !trafficBased && config.quantity > 1 ? config.quantity : 1;
             const customerName = serviceName + (planName ? " · " + planName : "");
             const token = sealCatalogProductToken({
               provider: "proxycheap", productType: "mobile_proxy", productId: serviceId,
@@ -165,7 +187,10 @@ async function mobileProxyRows() {
               planName,
               description: trafficBased
                 ? "Rotating proxy with a supplier-priced traffic allowance. Change the GB amount to see a fresh price."
-                : "Static proxy package. The displayed price is a live quote for one IP and one month; quantity, term and supported location choices are configurable.",
+                : minQuantity > 1
+                  ? "Static proxy package sold in sets of at least " + minQuantity + " IPs. The displayed price is a live quote for " + minQuantity + " IPs for one month; term and supported location choices are configurable."
+                  : "Static proxy package. The displayed price is a live quote for one IP and one month; quantity, term and supported location choices are configurable.",
+              minQuantity,
               type: trafficBased ? "shared" : "dedicated_standard",
               dataGb: trafficBased ? 1 : null,
               durationDays: 0,

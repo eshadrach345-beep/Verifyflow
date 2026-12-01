@@ -17,6 +17,14 @@ module.exports=async function handler(req,res){
    const found=await getPool().query("SELECT payment_reference,provider,status AS payment_status,provider_status FROM vf_wallet_topups WHERE payment_reference=$1 AND user_id=$2 LIMIT 1",[ref,user.id]);
    if(!found.rowCount)return sendJson(res,404,{ok:false,error:"This wallet deposit could not be found in your account."});
    if(found.rows[0].provider==="nowpayments"){
+    if(found.rows[0].payment_status==="pending"){
+     // The final crypto notification may have been missed: ask NOWPayments directly.
+     try{
+      const hint=String(body.providerPaymentId||"").trim();
+      const applied=await require("../../lib/nowpayments-recheck").recheckTopup(ref,/^\d{4,20}$/.test(hint)?hint:"");
+      if(applied){const again=await getPool().query("SELECT status AS payment_status,provider_status FROM vf_wallet_topups WHERE payment_reference=$1",[ref]);Object.assign(found.rows[0],again.rows[0]);}
+     }catch(error){console.error("[payments/verify/nowpayments-recheck]",error.code||error.message);}
+    }
     const account=await getPool().query("SELECT balance_minor FROM vf_wallet_accounts WHERE user_id=$1",[user.id]);
     return sendJson(res,200,{ok:true,payment:{paymentReference:ref,status:found.rows[0].payment_status,providerStatus:found.rows[0].provider_status},wallet:{balanceMinor:Number(account.rows[0]?.balance_minor||0),currency:"USD"}});
    }

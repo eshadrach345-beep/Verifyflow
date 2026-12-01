@@ -31,6 +31,8 @@ module.exports = async function handler(req, res) {
     const summary = await sweepStaleSupplierOrders();
     // 3. Reminders for wallet payments that were started but not completed.
     let reminders = null;
+    try { await require("../../lib/nowpayments-recheck").recheckPendingNowpayments({ limit: 40 }); }
+    catch (error) { console.error("[cron/nowpayments-recheck]", error.code || error.message); }
     try { reminders = await require("../../lib/payment-reminders").sendDuePaymentReminders({ limit: 25, budgetMs: 60000 }); }
     catch (error) { console.error("[cron/payment-reminders]", error.code || error.message); reminders = { error: true }; }
     return sendJson(res, 200, { ok: true, summary, payments, heldOrders, reminders });
