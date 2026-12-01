@@ -55,8 +55,8 @@
     const c = state.credits || { totalRemaining: 0, freeRemaining: 0, paidRemaining: 0 };
     $("wb-credit-count").textContent = Number(c.totalRemaining).toLocaleString() + " credits";
     $("wb-credit-meter").style.width = Math.min(100, Number(c.totalRemaining) / Math.max(25, state.plan?.monthlyCredits || 25) * 100) + "%";
-    $("wb-credit-note").textContent = c.totalRemaining <= 0
-      ? "AI credits used up. Your websites stay saved and you can keep editing and publishing."
+    $("wb-credit-note").textContent = c.totalRemaining < GENERATION_COST
+      ? (c.totalRemaining <= 0 ? "AI credits used up." : "Not enough for a full build.") + " Top up from $3 below — your websites stay saved either way."
       : Number(c.freeRemaining) + " free + " + Number(c.paidRemaining) + " plan credits · enough for " + Math.floor(c.totalRemaining / GENERATION_COST) + " full build" + (Math.floor(c.totalRemaining / GENERATION_COST) === 1 ? "" : "s") + ".";
     $("wb-current-plan").textContent = state.plan?.name || "Free";
     const end = state.subscription?.endsAt ? new Date(state.subscription.endsAt) : null;
@@ -64,9 +64,11 @@
   }
   function drawPlans() {
     const root = $("wb-plan-grid"); root.replaceChildren();
+    const currentCode = state.subscription?.status === "active" ? state.subscription.planCode : "free";
     state.plans.forEach(p => {
-      const card = make("article", "wb-plan-card" + (p.code === "pro" ? " featured" : ""));
-      card.append(make("div", "wb-plan-label", p.code === "pro" ? "MOST POPULAR" : p.code === "business" ? "FOR AGENCIES" : p.code === "free" ? "GET STARTED" : "SMALL BUSINESS"));
+      const isCurrent = p.code === currentCode;
+      const card = make("article", "wb-plan-card" + (p.code === "pro" ? " featured" : "") + (isCurrent ? " current" : ""));
+      card.append(make("div", "wb-plan-label", isCurrent ? "YOUR PLAN" : p.code === "pro" ? "MOST POPULAR" : p.code === "business" ? "FOR AGENCIES" : p.code === "free" ? "GET STARTED" : "SMALL BUSINESS"));
       card.append(make("h3", "", p.name));
       const price = make("div", "wb-plan-price", p.priceMinor ? money(p.priceMinor) : "$0");
       price.append(make("small", "", p.periodDays ? " / 30 days" : " forever")); card.append(price);
@@ -74,12 +76,40 @@
       const ul = make("ul"); (p.features || []).forEach(f => ul.append(make("li", "", f))); card.append(ul);
       const button = make("button", "wb-button " + (p.code === "pro" ? "wb-button-primary" : "wb-button-light"));
       button.type = "button";
-      const isActive = state.subscription?.status === "active";
-      button.textContent = p.code === "free" ? "Included" : isActive && state.subscription.planCode === p.code ? "Current plan" : isActive ? "Available after current plan" : "Choose " + p.name;
-      button.disabled = p.code === "free" || isActive;
-      if (!button.disabled) button.addEventListener("click", () => buyPlan(p, button));
-      card.append(button); root.append(card);
+      const q = p.quote;
+      if (p.code === "free") { button.textContent = currentCode === "free" ? "Current plan" : "Included"; button.disabled = true; }
+      else if (!q || q.kind === "downgrade") { button.textContent = "Available after your plan ends"; button.disabled = true; }
+      else {
+        button.textContent = q.kind === "renew" ? "Renew early · +30 days" : q.kind === "upgrade" ? "Upgrade · " + money(q.chargeMinor) + " today" : "Choose " + p.name;
+        button.addEventListener("click", () => buyPlan(p, button));
+      }
+      card.append(button);
+      if (q && q.kind === "upgrade" && q.creditMinor) card.append(make("small", "wb-plan-note", money(q.creditMinor) + " off for your unused days"));
+      root.append(card);
     });
+    const packs = $("wb-pack-grid"); packs.replaceChildren();
+    (state.creditPacks || []).forEach(pack => {
+      const card = make("article", "wb-pack" + (pack.code === "medium" ? " best" : ""));
+      if (pack.code === "medium") card.append(make("span", "wb-pack-badge", "BEST VALUE"));
+      card.append(make("strong", "wb-pack-credits", pack.credits.toLocaleString()), make("span", "wb-pack-unit", "AI credits"), make("small", "wb-pack-note", pack.note));
+      const b = make("button", "wb-button " + (pack.code === "medium" ? "wb-button-primary" : "wb-button-light"), "Buy · " + money(pack.priceMinor));
+      b.type = "button"; b.addEventListener("click", () => buyPack(pack, b));
+      card.append(b); packs.append(card);
+    });
+    $("wb-credit-packs").hidden = !(state.creditPacks || []).length;
+  }
+  async function buyPack(pack, button) {
+    if (state.signedOut) { location.href = "/account.html?returnTo=" + encodeURIComponent("/website-builder"); return; }
+    if (!confirm("Buy " + pack.name + " for " + money(pack.priceMinor) + " from your VerifyFlow wallet? Credits last 90 days.")) return;
+    setBusy(button, true, "Adding…");
+    try {
+      const result = await api({ action: "buy_credits", packCode: pack.code });
+      state.credits = { ...state.credits, ...result.credits };
+      drawCredits(); drawButtons();
+      notice(result.message + " You now have " + credits() + " credits.", "success");
+    } catch (e) {
+      notice(e.message, "error", e.data?.code === "WALLET_INSUFFICIENT_FUNDS" ? { label: "Top up your wallet →", href: "/account.html?panel=wallet&amount=" + (pack.priceMinor / 100) + "#panel-wallet" } : null);
+    } finally { setBusy(button, false); }
   }
 
   // ---------- Projects & pages ----------
@@ -257,6 +287,13 @@
       : p.publishedAt ? "Live · republish to show new edits" : "Draft saved";
     const live = p?.publishSlug && p.publishedAt ? "/s/" + p.publishSlug : "";
     $("wb-live-link").hidden = !live; $("wb-view-live").hidden = !live;
+    const upsellHidden = (() => { try { return localStorage.getItem("wb-upsell-hidden-" + (p?.id || "")) === "1"; } catch { return false; } })();
+    $("wb-upsell").hidden = !live || upsellHidden;
+    if (live) {
+      const base = slugify(p.businessName || p.name).replace(/-/g, "").slice(0, 30) || "yourbusiness";
+      $("wb-upsell-email").textContent = "hello@" + base + ".com";
+      $("wb-upsell-domain").href = "/domains.html?domain=" + encodeURIComponent(base + ".com");
+    }
     if (live) { const full = location.origin + live; $("wb-live-url").href = live; $("wb-live-url").textContent = full.replace(/^https?:\/\//, ""); $("wb-view-live").href = live; }
   }
   function drawButtons() {
@@ -271,7 +308,7 @@
     $("wb-hero-rebuild").disabled = Boolean(state.job);
     $("wb-toolbar-rebuild").disabled = !p || busy;
     $("wb-ai-status").textContent = !state.aiReady ? "AI building is temporarily unavailable. You can still edit and publish; please try AI again shortly."
-      : credits() < REWRITE_COST ? "You're out of AI credits. Editing and publishing stay free; choose a plan for more AI help."
+      : credits() < REWRITE_COST ? "You're out of AI credits. Editing and publishing stay free; buy a credit pack or choose a plan for more AI help."
       : credits() < GENERATION_COST ? "You have enough credits for section improvements (3 each) but not a full rebuild (20)."
       : "A full rebuild uses 20 credits and replaces this draft when it finishes. Failed builds return their credits.";
     $("wb-add-page").disabled = !p || busy || p.siteData.pages.length >= (state.plan?.maxPages || 4);
@@ -302,7 +339,7 @@
     try {
       const data = await api();
       state.projects = data.projects || []; state.plans = data.plans || []; state.plan = data.plan;
-      state.subscription = data.subscription; state.credits = data.credits; state.aiReady = data.aiReady === true;
+      state.subscription = data.subscription; state.credits = data.credits; state.aiReady = data.aiReady === true; state.creditPacks = data.creditPacks || [];
       if (!state.activeId || !active()) state.activeId = state.projects[0]?.id || null;
       drawAll();
       if (data.activeJob && !state.job) {
@@ -522,7 +559,7 @@
   }
   async function runGeneration(project, brief, button) {
     if (!project || !brief.description || brief.description.trim().length < 3) { notice("Describe your business in a few words first.", "error"); return false; }
-    if (credits() < GENERATION_COST) { notice("A full AI website uses 20 credits and you have " + credits() + ". Your draft is safe.", "info", { label: "See plans", href: "#wb-plans" }); return false; }
+    if (credits() < GENERATION_COST) { notice("A full AI website uses 20 credits and you have " + credits() + ". Your draft is safe.", "info", { label: "Get more credits", href: "#wb-credit-packs" }); return false; }
     setBusy(button, true, "Building…");
     state.busy = true; drawButtons();
     openBuild(brief.businessName || project.name);
@@ -540,7 +577,7 @@
       return true;
     } catch (error) {
       closeBuild();
-      notice(error.message || "The build could not start. No credits were used.", "error", error.status === 402 ? { label: "See plans", href: "#wb-plans" } : null);
+      notice(error.message || "The build could not start. No credits were used.", "error", error.status === 402 ? { label: "Get more credits", href: "#wb-credit-packs" } : null);
       return false;
     } finally { state.busy = false; setBusy(button, false); drawButtons(); }
   }
@@ -561,7 +598,7 @@
     };
     if (brief.businessName.length < 2 || brief.description.length < 3) { notice("Enter your business name and a short description.", "error"); return; }
     if (brief.description.length < 40) { notice("Add a little more detail — what you offer, who it's for and where you are. Better briefs make better websites.", "info"); return; }
-    if (credits() < GENERATION_COST) { notice("You need 20 AI credits for a full website. No credits were used.", "info", { label: "See plans", href: "#wb-plans" }); return; }
+    if (credits() < GENERATION_COST) { notice("You need 20 AI credits for a full website. No credits were used.", "info", { label: "Get more credits", href: "#wb-credit-packs" }); return; }
     const button = $("wb-create-submit");
     setBusy(button, true, "Building…");
     openBuild(brief.businessName);
@@ -739,6 +776,10 @@
     } catch (e) { notice(e.message, "error"); }
     finally { state.busy = false; drawButtons(); }
   });
+  $("wb-upsell-close").addEventListener("click", () => {
+    try { localStorage.setItem("wb-upsell-hidden-" + (active()?.id || ""), "1"); } catch {}
+    $("wb-upsell").hidden = true;
+  });
   $("wb-copy-link").addEventListener("click", async () => {
     const url = $("wb-live-url").href;
     try { await navigator.clipboard.writeText(url); $("wb-copy-link").textContent = "Copied ✓"; }
@@ -746,10 +787,14 @@
     setTimeout(() => { $("wb-copy-link").textContent = "Copy link"; }, 2000);
   });
   async function buyPlan(plan, button) {
-    if (!confirm("Buy the " + plan.name + " plan for " + money(plan.priceMinor) + " from your VerifyFlow wallet? It lasts 30 days and does not renew automatically.")) return;
+    const q = plan.quote || { kind: "buy", chargeMinor: plan.priceMinor };
+    const text = q.kind === "renew" ? "Renew " + plan.name + " early for " + money(q.chargeMinor) + "? This adds 30 days and " + plan.monthlyCredits + " credits on top of what you have."
+      : q.kind === "upgrade" ? "Upgrade to " + plan.name + " for " + money(q.chargeMinor) + " today? Your unused days are taken off and your credits are kept."
+      : "Buy the " + plan.name + " plan for " + money(q.chargeMinor) + " from your VerifyFlow wallet? It lasts 30 days and does not renew automatically.";
+    if (!confirm(text)) return;
     setBusy(button, true, "Activating…");
     try { const result = await api({ action: "subscribe", planCode: plan.code }); notice(result.message + " Your new AI credits are ready.", "success"); await load(); }
-    catch (e) { notice(e.message, "error", e.data?.code === "WALLET_INSUFFICIENT_FUNDS" ? { label: "Top up your wallet →", href: "/account.html?panel=wallet&amount=" + (plan.priceMinor / 100) + "#panel-wallet" } : null); }
+    catch (e) { notice(e.message, "error", e.data?.code === "WALLET_INSUFFICIENT_FUNDS" ? { label: "Top up your wallet →", href: "/account.html?panel=wallet&amount=" + ((plan.quote?.chargeMinor || plan.priceMinor) / 100) + "#panel-wallet" } : null); }
     finally { setBusy(button, false); drawPlans(); }
   }
   $("wb-rewrite-section").addEventListener("click", async () => {
@@ -765,7 +810,7 @@
       drawCredits(); drawEditor();
       notice("Section improved. Review it, then save or publish.", "success");
     } catch (error) {
-      notice(error.message, error.status === 402 ? "info" : "error", error.status === 402 ? { label: "See plans", href: "#wb-plans" } : null);
+      notice(error.message, error.status === 402 ? "info" : "error", error.status === 402 ? { label: "Get more credits", href: "#wb-credit-packs" } : null);
     } finally { state.busy = false; setBusy(button, false); drawButtons(); }
   });
   window.addEventListener("beforeunload", e => { if (state.dirty) { e.preventDefault(); e.returnValue = ""; } });
