@@ -3,6 +3,7 @@
 // Admin traffic analytics: where visitors come from, what they read and click, and which
 // sources turn into sign-ups and paid orders.
 const { getPool, getSessionUser, sendJson } = require("../../lib/auth");
+const { ensureGrowthSchema } = require("../../lib/growth-schema");
 
 function adminEmails() {
   return String(process.env.VERIFYFLOW_ADMIN_EMAILS || "").split(",").map(v => v.trim().toLowerCase()).filter(Boolean);
@@ -27,6 +28,7 @@ module.exports = async function handler(req, res) {
     try { days = Number(new URL(String(req.url || "/"), "https://x.invalid").searchParams.get("days") || req.query?.days || 30); } catch {}
     days = [1, 7, 30, 90, 365].includes(days) ? days : 30;
     const db = getPool();
+    await ensureGrowthSchema(db);
     const W = "occurred_at >= NOW() - ($1::int * INTERVAL '1 day')";
     const P = [days];
     const q = (sql, params = P) => db.query(sql, params).then(r => r.rows);

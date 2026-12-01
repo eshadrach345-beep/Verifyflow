@@ -7,6 +7,7 @@ const { sendVerificationEmail, isEmailConfigured } = require("../../lib/email");
 const { randomBytes } = require("node:crypto");
 
 const { bindReferral, requestRefCode, firstTouchFromRequest } = require("../../lib/referrals");
+const { ensureGrowthSchema } = require("../../lib/growth-schema");
 
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
@@ -63,6 +64,7 @@ module.exports = async function handler(req, res) {
     await client.query("COMMIT");
     // Record where this customer came from and who referred them (never blocks sign-up).
     try {
+      await ensureGrowthSchema(getPool());
       await bindReferral(getPool(), user.id, requestRefCode(req), firstTouchFromRequest(req));
     } catch (attributionError) {
       if (attributionError && attributionError.code !== "42P01") console.error("[auth/register-attribution]", attributionError.code || attributionError.message);

@@ -90,5 +90,9 @@ assert.ok(referrals.PRICED_ROUTES.has("catalog") && !referrals.PRICED_ROUTES.has
   assert.match(create, /\{ referral: quote\.referral \}/);
   const tracker = require("fs").readFileSync(require("path").join(__dirname, "../vf-analytics.js"), "utf8");
   for (const route of referrals.PRICED_ROUTES) assert.ok(tracker.includes('"/api/' + route + '"'), "tracker requests the referral list for " + route);
+  const schema = require("../lib/growth-schema");
+  assert.equal(schema.SQL, require("fs").readFileSync(require("path").join(__dirname, "../db/migrations/038_analytics_and_referrals.sql"), "utf8"), "runtime schema mirrors migration 038");
+  delete process.env.VERCEL_ENV;
+  assert.equal(await schema.ensureGrowthSchema({ query() { throw new Error("must not touch the database outside Production"); } }), false);
   console.log("Growth tests passed (traffic attribution, referral price list, referred checkout pricing).");
 })().catch(error => { console.error(error); process.exit(1); });
