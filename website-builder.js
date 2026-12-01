@@ -285,17 +285,92 @@
       : state.job && state.job.projectId === p.id ? "AI is building this website…"
       : state.dirty ? "Unsaved changes · autosaving"
       : p.publishedAt ? "Live · republish to show new edits" : "Draft saved";
-    const live = p?.publishSlug && p.publishedAt ? "/s/" + p.publishSlug : "";
+    const liveDomain = p?.domain && p.domain.status === "live" ? p.domain.name : "";
+    const live = liveDomain ? "https://" + liveDomain : p?.publishSlug && p.publishedAt ? "/s/" + p.publishSlug : "";
     $("wb-live-link").hidden = !live; $("wb-view-live").hidden = !live;
     const upsellHidden = (() => { try { return localStorage.getItem("wb-upsell-hidden-" + (p?.id || "")) === "1"; } catch { return false; } })();
-    $("wb-upsell").hidden = !live || upsellHidden;
+    $("wb-upsell").hidden = !live || upsellHidden || Boolean(p?.domain) || Boolean((state.ownedDomains || []).length);
     if (live) {
       const base = slugify(p.businessName || p.name).replace(/-/g, "").slice(0, 30) || "yourbusiness";
       $("wb-upsell-email").textContent = "hello@" + base + ".com";
       $("wb-upsell-domain").href = "/domains.html?domain=" + encodeURIComponent(base + ".com");
     }
-    if (live) { const full = location.origin + live; $("wb-live-url").href = live; $("wb-live-url").textContent = full.replace(/^https?:\/\//, ""); $("wb-view-live").href = live; }
+    if (live) { const full = live.startsWith("https://") ? live : location.origin + live; $("wb-live-url").href = live; $("wb-live-url").textContent = full.replace(/^https?:\/\//, ""); $("wb-view-live").href = live; }
   }
+  // ---------- Your own domain (bought on VerifyFlow) ----------
+  let domainPollTimer = null, domainPolls = 0;
+  function domainBase(p) { return slugify(p.businessName || p.name).replace(/-/g, "").slice(0, 30) || "yourbusiness"; }
+  function drawDomain() {
+    const box = $("wb-domain-strip"), p = active();
+    box.replaceChildren();
+    box.hidden = !p || !p.publishedAt || Boolean(state.job);
+    if (box.hidden) return;
+    const icon = make("span", "wb-domain-icon", "🌐");
+    const text = make("div", "wb-domain-text");
+    const actions = make("div", "wb-domain-actions");
+    const button = (label, cls, onClick) => { const b = make("button", "wb-button " + cls, label); b.type = "button"; b.addEventListener("click", () => onClick(b)); actions.append(b); return b; };
+    const link = (label, cls, href, external) => { const a = make("a", "wb-button " + cls, label); a.href = href; if (external) { a.target = "_blank"; a.rel = "noopener"; } actions.append(a); return a; };
+    if (p.domain && p.domain.name) {
+      const live = p.domain.status === "live";
+      const title = make("strong", "", p.domain.name);
+      const pill = make("span", "wb-domain-pill " + (live ? "live" : "pending"), live ? "Live ✓" : "Connecting…");
+      text.append(title, pill, make("p", "", live ? "Your website is live on your own domain." : "We've set everything up. It usually goes live within 10–60 minutes — you don't need to do anything."));
+      if (live) link("Open ↗", "wb-button-primary", "https://" + p.domain.name, true);
+      else button("Check now", "wb-button-light", b => checkDomain(p, b, true));
+      button("Disconnect", "wb-button-ghost-dark", b => disconnectDomain(p, b));
+      if (!live) scheduleDomainPoll(p);
+    } else if (!state.plan?.customDomain) {
+      text.append(make("strong", "", "Use your own domain"), make("p", "", "Put this website on a name like " + domainBase(p) + ".com. Connecting a domain is included in the Starter, Pro and Business plans."));
+      link("See plans", "wb-button-primary", "#wb-plans");
+    } else {
+      const used = new Set(state.projects.filter(x => x.id !== p.id && x.domain).map(x => x.domain.name));
+      const free = (state.ownedDomains || []).filter(d => !used.has(d));
+      if (free.length) {
+        text.append(make("strong", "", "Connect your domain"), make("p", "", "Choose one of your VerifyFlow domains. We set up the DNS and security certificate for you."));
+        const select = document.createElement("select"); select.className = "wb-domain-select"; select.setAttribute("aria-label", "Your domains");
+        free.forEach(d => { const o = document.createElement("option"); o.value = d; o.textContent = d; select.append(o); });
+        actions.append(select);
+        button("Connect", "wb-button-primary", b => connectDomain(p, select.value, b));
+        link("Buy another", "wb-button-light", "/domains.html?domain=" + encodeURIComponent(domainBase(p) + ".com"));
+      } else {
+        text.append(make("strong", "", "Get your own domain"), make("p", "", "Buy " + domainBase(p) + ".com (or any name) on VerifyFlow and connect it here in one click — only VerifyFlow domains can be connected, so everything is set up for you."));
+        link("Find my domain", "wb-button-primary", "/domains.html?domain=" + encodeURIComponent(domainBase(p) + ".com"));
+      }
+    }
+    box.append(icon, text, actions);
+  }
+  async function connectDomain(p, domain, b) {
+    if (!domain) return;
+    if (!confirm("Connect " + domain + " to “" + p.name + "”? We'll point the domain to this website. Email records on the domain are not changed.")) return;
+    setBusy(b, true, "Connecting…");
+    try {
+      const r = await api({ action: "connect_domain", projectId: p.id, domain });
+      p.domain = r.domain; notice(r.message, "success"); drawDomain();
+    } catch (e) { notice(e.message, "error", e.data?.code === "DOMAIN_NOT_OWNED" ? { label: "Buy a domain", href: "/domains.html?domain=" + encodeURIComponent(domain) } : e.data?.code === "PLAN_REQUIRED" ? { label: "See plans", href: "#wb-plans" } : null); }
+    finally { setBusy(b, false); }
+  }
+  async function checkDomain(p, b, manual) {
+    if (b) setBusy(b, true, "Checking…");
+    try {
+      const r = await api({ action: "domain_status", projectId: p.id });
+      p.domain = r.domain;
+      if (manual) notice(r.domain && r.domain.status === "live" ? r.domain.name + " is live!" : "Still connecting. The internet can take up to an hour to update — we'll keep checking.", r.domain && r.domain.status === "live" ? "success" : "info");
+      drawDomain(); drawSaveState();
+    } catch (e) { if (manual) notice(e.message, "error"); }
+    finally { if (b) setBusy(b, false); }
+  }
+  function scheduleDomainPoll(p) {
+    if (domainPollTimer || domainPolls > 30) return;
+    domainPollTimer = setTimeout(async () => { domainPollTimer = null; domainPolls += 1; if (active() === p && p.domain && p.domain.status !== "live") await checkDomain(p, null, false); }, 60000);
+  }
+  async function disconnectDomain(p, b) {
+    if (!confirm("Disconnect " + p.domain.name + " from this website? The website stays live on its VerifyFlow link.")) return;
+    setBusy(b, true, "Disconnecting…");
+    try { const r = await api({ action: "disconnect_domain", projectId: p.id }); p.domain = null; notice(r.message, "success"); drawDomain(); drawSaveState(); }
+    catch (e) { notice(e.message, "error"); }
+    finally { setBusy(b, false); }
+  }
+
   function drawButtons() {
     const p = active(), busy = state.busy || Boolean(state.job);
     $("wb-save").disabled = !p || busy;
@@ -317,6 +392,7 @@
     $("wb-editor-title").textContent = p ? p.name : "No website selected";
     const brief = $("wb-site-prompt");
     if (p && document.activeElement !== brief) brief.value = p.businessDescription || "";
+    drawDomain();
     $("wb-device-desktop").classList.toggle("active", state.device === "desktop");
     $("wb-device-mobile").classList.toggle("active", state.device === "mobile");
     drawSaveState();
@@ -339,7 +415,7 @@
     try {
       const data = await api();
       state.projects = data.projects || []; state.plans = data.plans || []; state.plan = data.plan;
-      state.subscription = data.subscription; state.credits = data.credits; state.aiReady = data.aiReady === true; state.creditPacks = data.creditPacks || [];
+      state.subscription = data.subscription; state.credits = data.credits; state.aiReady = data.aiReady === true; state.creditPacks = data.creditPacks || []; state.ownedDomains = data.ownedDomains || [];
       if (!state.activeId || !active()) state.activeId = state.projects[0]?.id || null;
       drawAll();
       if (data.activeJob && !state.job) {

@@ -4,7 +4,7 @@ const fs = require("node:fs");
 
 const telegram = fs.readFileSync("lib/telegram.js", "utf8");
 const squad = fs.readFileSync("lib/squad-payment-service.js", "utf8");
-const crypto = fs.readFileSync("api-handlers/payments/nowpayments-webhook.js", "utf8");
+const crypto = fs.readFileSync("lib/nowpayments-apply.js", "utf8");
 const fulfilment = fs.readFileSync("lib/fulfilment.js", "utf8");
 const proxycheap = fs.readFileSync("lib/proxycheap.js", "utf8");
 const account = fs.readFileSync("account.html", "utf8");

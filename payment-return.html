@@ -30,7 +30,7 @@
  async function verify(attempt=0){
   if(!reference){setState("attention");status.textContent="Payment reference missing";copy.textContent="Return to the payment test page and start a new sandbox checkout.";return}
   try{
-   const response=await fetch("/api/payments/verify",{method:"POST",headers:{"Accept":"application/json","Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({paymentReference:reference})});
+   const response=await fetch("/api/payments/verify",{method:"POST",headers:{"Accept":"application/json","Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({paymentReference:reference,providerPaymentId:query.get("NP_id")||query.get("payment_id")||""})});
    const data=await response.json().catch(()=>({}));
    if(!response.ok||!data.ok)throw new Error(data.error||"We couldn't confirm the payment yet.");
    const state=data.payment.status;

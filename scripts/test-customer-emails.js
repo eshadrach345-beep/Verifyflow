@@ -143,7 +143,7 @@ function assertBranded(message, label) {
     assert.match(read("api-handlers/auth/verify-email.js"), /await client\.query\("COMMIT"\);\n\s*queueWelcomeEmail\(user\);/);
     assert.match(read("api-handlers/auth/reset-password.js"), /await client\.query\("COMMIT"\);\n\s*queuePasswordChangedEmail\(user\);/);
     assert.match(read("lib/squad-payment-service.js"), /if \(depositCredited\) \{\n\s*queueDepositEmail\(topup,/);
-    assert.match(read("api-handlers/payments/nowpayments-webhook.js"), /if \(depositCredited\) \{\n\s*queueDepositEmail\(topup, "Crypto"\);/);
+    assert.match(read("lib/nowpayments-apply.js"), /if \(depositCredited\) \{\n\s*queueDepositEmail\(topup, "Crypto"\);/);
     assert.match(read("api-handlers/orders/create.js"), /client\.release\(\);\n\s*\}\n\n\s*if \(!sandboxMode\) queueOrderEmail\(orderId, "confirmed"\);/);
     const fulfilment = read("lib/fulfilment.js");
     assert.ok((fulfilment.match(/queueOrderEmail\(orderId, "completed"\)/g) || []).length >= 3, "supplier completions email the customer");

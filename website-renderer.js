@@ -121,7 +121,7 @@
     function pageUrl(index) {
       var target = site.pages[index];
       if (!target) return "#";
-      if (options.basePath) return options.basePath + (index === 0 ? "" : "/" + encodeURIComponent(target.slug));
+      if (typeof options.basePath === "string") return (options.basePath + (index === 0 ? "" : "/" + encodeURIComponent(target.slug))) || "/";
       return "?site=" + encodeURIComponent(options.siteSlug || "") + "&page=" + encodeURIComponent(target.slug);
     }
     function resolve(href) {
