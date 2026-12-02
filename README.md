@@ -1,6 +1,6 @@
 # VerifyFlow
 
-VerifyFlow is a customer-facing digital-services marketplace deployed at **https://verifyflow.live**.
+VerifyFlow is a customer-facing digital-services marketplace deployed at **https://www.verifyflow.live**.
 
 This README describes the current implementation. Historical providers and database migrations may still appear in source history; they are not active launch integrations.
 
@@ -37,8 +37,8 @@ Migrations are tracked in `vf_schema_migrations` and applied transactionally. Do
 
 Wallet top-ups are initiated through the selected payment provider:
 
-- **Squad webhook:** `https://verifyflow.live/api/payments/squad-webhook`
-- **NOWPayments IPN:** `https://verifyflow.live/api/webhooks/nowpayments`
+- **Squad webhook:** `https://www.verifyflow.live/api/payments/squad-webhook`
+- **NOWPayments IPN:** `https://www.verifyflow.live/api/webhooks/nowpayments`
 
 Squad webhook requests are verified using the `x-squad-encrypted-body` signature header. NOWPayments IPNs are verified using `x-nowpayments-sig` and the configured IPN secret. The handlers check the payment reference, currency and amount against the saved transaction before crediting a wallet or marking an order paid. Duplicate events are protected by database uniqueness/idempotency controls.
 
@@ -58,7 +58,7 @@ The Proxy-Cheap REST client uses `PROXYCHEAP_API_KEY` and `PROXYCHEAP_API_SECRET
 
 The Production purchase flags are `PROXYCHEAP_FULFILMENT_ENABLED` and `PROXYCHEAP_AUTOBUY_CONFIRMED`. Both must remain deliberately enabled for this supplier; the global `VERIFYFLOW_LIVE_ORDERS_ENABLED` gate and `SQUAD_ENVIRONMENT=LIVE` are also required. The checkout handler obtains a fresh supplier quote before debiting a customer's wallet.
 
-Proxy-Cheap status can be refreshed by the customer through the supplier REST API. Signed webhooks at `https://verifyflow.live/api/webhooks/proxycheap` are an optional push-update enhancement for maintenance, status and bandwidth events; they are not required for the basic customer status-refresh path. When enabled, configure `PROXYCHEAP_WEBHOOK_SECRET` and the supported events. The webhook handler validates the event name, event ID, raw-body signature and duplicate event ID before updating stored proxy status.
+Proxy-Cheap status can be refreshed by the customer through the supplier REST API. Signed webhooks at `https://www.verifyflow.live/api/webhooks/proxycheap` are an optional push-update enhancement for maintenance, status and bandwidth events; they are not required for the basic customer status-refresh path. When enabled, configure `PROXYCHEAP_WEBHOOK_SECRET` and the supported events. The webhook handler validates the event name, event ID, raw-body signature and duplicate event ID before updating stored proxy status.
 
 ### Other active service suppliers
 
@@ -109,7 +109,7 @@ Manual hosting and SSL fulfilment is admin-queued where the product flow is enab
 
 ## Customer account email and support
 
-Transactional account email uses Resend with `RESEND_API_KEY` and `VERIFYFLOW_EMAIL_FROM` on a verified sending domain. `PUBLIC_APP_URL` should be `https://verifyflow.live`. Delivery is not proven by the presence of environment variables; a test message must reach an inbox.
+Transactional account email uses Resend with `RESEND_API_KEY` and `VERIFYFLOW_EMAIL_FROM` on a verified sending domain. `PUBLIC_APP_URL` should be `https://www.verifyflow.live`. Delivery is not proven by the presence of environment variables; a test message must reach an inbox.
 
 Admin access uses `VERIFYFLOW_ADMIN_EMAILS`, containing the exact allowlisted VerifyFlow account email address or addresses. Customer support messages are handled through the protected admin support inbox.
 

@@ -256,21 +256,10 @@
       "has": [
         {
           "type": "host",
-          "value": "www.verifyflow.live"
-        }
-      ],
-      "destination": "https://verifyflow.live/$1",
-      "permanent": true
-    },
-    {
-      "source": "/((?!api/).*)",
-      "has": [
-        {
-          "type": "host",
           "value": "www.verifyflow.us.ci"
         }
       ],
-      "destination": "https://verifyflow.live/$1",
+      "destination": "https://www.verifyflow.live/$1",
       "permanent": true
     },
     {
@@ -281,7 +270,7 @@
           "value": "verifyflow.us.ci"
         }
       ],
-      "destination": "https://verifyflow.live/$1",
+      "destination": "https://www.verifyflow.live/$1",
       "permanent": true
     }
   ]
