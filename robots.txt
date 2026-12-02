@@ -7,4 +7,4 @@ Disallow: /account.html
 Disallow: /invoice.html
 Disallow: /payment-return.html
 
-Sitemap: https://verifyflow.live/sitemap.xml
+Sitemap: https://www.verifyflow.live/sitemap.xml

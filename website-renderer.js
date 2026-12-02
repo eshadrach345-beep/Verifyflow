@@ -576,7 +576,7 @@
     bottom.appendChild(el("span", "", "© " + new Date().getFullYear() + " " + site.siteName + ". All rights reserved."));
     if (!data.branding || data.branding.showPoweredBy !== false) {
       var powered = el("a", "vf-site-powered", "Website built with VerifyFlow");
-      powered.href = "https://verifyflow.live/website-builder";
+      powered.href = "https://www.verifyflow.live/website-builder";
       powered.target = "_blank"; powered.rel = "noopener";
       bottom.appendChild(powered);
     }
