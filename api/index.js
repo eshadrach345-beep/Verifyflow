@@ -93,7 +93,8 @@ const routes = {
   "analytics/collect": require("../api-handlers/analytics/collect"),
   "referrals": require("../api-handlers/referrals/index"),
   "admin/analytics": require("../api-handlers/admin/analytics"),
-  "admin/referrals": require("../api-handlers/admin/referrals")
+  "admin/referrals": require("../api-handlers/admin/referrals"),
+  "live-activity": require("../api-handlers/live-activity")
 };
 
 // Catalogue and quote routes serve the referral price list when requested with ?rp=1.
