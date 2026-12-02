@@ -482,3 +482,32 @@ html body #auth-view a{color:#c8f000!important}
 html body .account-summary>.account-stat:not(:first-child){grid-column:auto!important}
 html body .wallet-method-option[hidden]{display:none!important}
 html body .wallet-method-paused{display:block;margin-top:10px;color:#dfe8c0!important;font-size:12.5px;line-height:1.5}
+
+/* VerifyFlow enhancements (loaded last): referral band, mobile brand, small layout fixes. */
+.vf-refer-band{position:relative;overflow:hidden;max-width:1220px;margin:28px auto 8px;padding:38px 42px;border-radius:24px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:34px;align-items:center;background:radial-gradient(120% 140% at 100% 0%,#3a4a06 0%,#1a1f0f 38%,#111313 70%);border:1px solid #c8f00033;color:#eef2f0;box-shadow:0 30px 70px -40px #c8f00066}
+.vf-refer-band:before{content:"";position:absolute;right:-90px;top:-90px;width:280px;height:280px;border-radius:50%;border:1px solid #c8f00026;box-shadow:0 0 0 40px #c8f0000a,0 0 0 80px #c8f00006;pointer-events:none}
+.vf-refer-copy{position:relative}
+.vf-refer-copy .vf-kicker{color:#c8f000}
+.vf-refer-copy h2{font-size:clamp(28px,3.4vw,42px);line-height:1.08;letter-spacing:-.03em;margin:12px 0 12px;color:#fff}
+.vf-refer-copy h2 em{font-style:normal;color:#c8f000}
+.vf-refer-copy p{color:#b9c3be;font-size:16px;line-height:1.65;margin:0 0 22px;max-width:520px}
+.vf-refer-actions{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.vf-refer-link{color:#eef2f0;font-weight:700;text-decoration:none}
+.vf-refer-link:hover{color:#c8f000}
+.vf-refer-steps{position:relative;list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.vf-refer-steps li{display:flex;gap:14px;align-items:center;padding:14px 16px;border-radius:16px;background:#ffffff0a;border:1px solid #ffffff14;backdrop-filter:blur(4px)}
+.vf-refer-steps b{flex:0 0 38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#c8f000;color:#111;font-weight:900;font-size:16px}
+.vf-refer-steps strong{display:block;font-size:15px;color:#fff;margin-bottom:2px}
+.vf-refer-steps span{color:#a9b3ae;font-size:13.5px;line-height:1.45}
+.vf-refer-earn{display:inline-flex;align-items:baseline;gap:6px;margin-left:auto;color:#c8f000;font-weight:900;font-size:22px;letter-spacing:-.02em;white-space:nowrap}
+.vf-refer-earn small{color:#a9b3ae;font-size:12px;font-weight:600;letter-spacing:0}
+@media(max-width:900px){.vf-refer-band{grid-template-columns:1fr;margin:22px 12px 6px;padding:28px 22px;gap:22px}}
+
+@media(max-width:760px){
+  /* Keep the VerifyFlow brand visible in the compact mobile header. */
+  .vf-store-header .vf-store-brand{display:flex!important;order:0!important;flex:0 0 auto!important;align-items:center!important;margin-right:2px!important}
+  .vf-store-header .vf-store-brand .vf-logo-image{width:auto!important;height:40px!important;max-height:40px!important}
+  /* An odd last quick card spans the row instead of leaving a gap. */
+  .vf-reference-quick-grid>.vf-reference-quick-card:last-child:nth-child(odd){grid-column:1/-1}
+}
+@media(max-width:380px){.vf-store-header .vf-store-brand .vf-logo-image{height:34px!important;max-height:34px!important}}
