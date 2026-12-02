@@ -11,8 +11,8 @@ for (const page of publicPages) {
   const title = (html.match(/<title>([^<]+)<\/title>/) || [])[1] || "";
   assert.ok(title.length >= 15 && title.length <= 95, page + ": title length " + title.length);
   assert.match(html, /<meta name="description" content="[^"]{50,}"/, page + ": description");
-  assert.match(html, /<link rel="canonical" href="https:\/\/verifyflow\.us\.ci\//, page + ": canonical");
-  assert.ok(html.includes('content="https://verifyflow.us.ci/assets/og-image.jpg"'), page + ": share image");
+  assert.match(html, /<link rel="canonical" href="https:\/\/verifyflow\.live\//, page + ": canonical");
+  assert.ok(html.includes('content="https://verifyflow.live/assets/og-image.jpg"'), page + ": share image");
   assert.ok(html.includes('<meta name="twitter:card" content="summary_large_image">'), page + ": large share card");
   assert.doesNotMatch(html, /<meta name="robots" content="noindex/, page + " must be indexable");
   for (const block of html.match(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g) || []) JSON.parse(block.replace(/^<script[^>]*>|<\/script>$/g, ""));
@@ -33,9 +33,9 @@ for (const page of ["account.html", "payment-return.html", "verify-email.html", 
 const sitemap = read("sitemap.xml");
 for (const page of publicPages) {
   const path = page === "index.html" ? "/" : "/" + page;
-  assert.ok(sitemap.includes("<loc>https://verifyflow.us.ci" + path + "</loc>"), "sitemap lists " + path);
+  assert.ok(sitemap.includes("<loc>https://verifyflow.live" + path + "</loc>"), "sitemap lists " + path);
 }
-assert.ok(read("robots.txt").includes("Sitemap: https://verifyflow.us.ci/sitemap.xml"));
+assert.ok(read("robots.txt").includes("Sitemap: https://verifyflow.live/sitemap.xml"));
 const image = fs.readFileSync("assets/og-image.jpg");
 assert.ok(image[0] === 0xff && image[1] === 0xd8 && image.length < 200000, "share image is a small JPEG");
 assert.ok(read("index.html").includes('href="/otp-verification.html">OTP verification'), "footer links to the keyword pages");

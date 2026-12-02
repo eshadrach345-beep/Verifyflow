@@ -45,7 +45,7 @@ const d = require("../lib/site-domains");
     .replace("export const config", "const config").replace("export function isPlatformHost", "function isPlatformHost").replace("export default function middleware", "function middleware");
   const mod = new Function("process", src + "\nreturn { config, isPlatformHost, middleware };")({ env: {} });
   const run = (url, host) => mod.middleware(new Request(url, { headers: { host } }));
-  for (const host of ["verifyflow.us.ci", "www.verifyflow.us.ci", "verifyflow-five.vercel.app", "localhost:3000"]) {
+  for (const host of ["verifyflow.live", "www.verifyflow.live", "verifyflow.us.ci", "www.verifyflow.us.ci", "verifyflow-five.vercel.app", "localhost:3000"]) {
     const r = run("https://" + host + "/", host);
     assert.equal(r.headers.get("x-middleware-next"), "1", host + " passes through");
     assert.equal(r.headers.get("x-middleware-rewrite"), null);

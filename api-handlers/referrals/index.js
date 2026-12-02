@@ -11,7 +11,7 @@ const {
 const clean = (value, max) => String(value == null ? "" : value).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 
 function siteOrigin(req) {
-  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "verifyflow.us.ci").split(",")[0].trim();
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "verifyflow.live").split(",")[0].trim();
   return (/^localhost(:\d+)?$/.test(host) ? "http://" : "https://") + host;
 }
 

@@ -40,7 +40,7 @@
       const config = await response.json().catch(() => ({}));
       if (!response.ok || !config.ok) throw new Error(config.error || "WebCall access could not be verified.");
       if (!config.configured) {
-        throw new Error("WebCall is not configured yet. Add BITCALL_WEBPHONE_EMBED_KEY and BITCALL_WEBPHONE_SIP_DOMAIN to Vercel Production. Use a dedicated WebPhone embed key—not the Bitcall API secret—and restrict it to verifyflow.us.ci where Bitcall supports origin allowlisting.");
+        throw new Error("WebCall is not configured yet. Add BITCALL_WEBPHONE_EMBED_KEY and BITCALL_WEBPHONE_SIP_DOMAIN to Vercel Production. Use a dedicated WebPhone embed key—not the Bitcall API secret—and restrict it to verifyflow.live where Bitcall supports origin allowlisting.");
       }
       await loadScript();
       if (connected) return;
