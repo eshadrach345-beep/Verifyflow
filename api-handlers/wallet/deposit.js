@@ -86,7 +86,7 @@ module.exports = async function handler(req,res) {
       }
     }
     const paymentReference="VFWALLET_"+randomBytes(12).toString("hex").toUpperCase();
-    const base=(process.env.PUBLIC_APP_URL||"https://verifyflow.us.ci").replace(/\/+$/,"");
+    const base=(process.env.PUBLIC_APP_URL||"https://verifyflow.live").replace(/\/+$/,"");
     const callbackUrl=base+"/payment-return.html?paymentReference="+encodeURIComponent(paymentReference);
     const pool=getPool();
     await pool.query(

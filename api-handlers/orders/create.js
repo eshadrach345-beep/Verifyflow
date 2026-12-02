@@ -706,7 +706,7 @@ module.exports = async function handler(req, res) {
           email: user.email, customerName: user.full_name,
           amountMinor: paymentAmountMinor, currency: paymentCurrency,
           reference: paymentReference,
-          callbackUrl: (process.env.PUBLIC_APP_URL || "https://verifyflow.us.ci").replace(/\/+$/, "") +
+          callbackUrl: (process.env.PUBLIC_APP_URL || "https://verifyflow.live").replace(/\/+$/, "") +
             "/payment-return.html?paymentReference=" + encodeURIComponent(paymentReference),
           metadata: { type: "product_order", orderId, orderNumber, userId: user.id }
         });
@@ -714,7 +714,7 @@ module.exports = async function handler(req, res) {
         checkoutUrl = initialized.checkoutUrl;
         providerResponse = initialized.raw;
       } else if (paymentMethod === "nowpayments") {
-        const base = (process.env.PUBLIC_APP_URL || "https://verifyflow.us.ci").replace(/\/+$/, "");
+        const base = (process.env.PUBLIC_APP_URL || "https://verifyflow.live").replace(/\/+$/, "");
         const initialized = await createInvoice({
           amountMinor: paymentAmountMinor, orderId: paymentReference,
           description: "VerifyFlow order " + orderNumber,

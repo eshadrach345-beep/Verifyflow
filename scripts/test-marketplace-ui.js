@@ -298,7 +298,7 @@ assert.ok(retiredSupplierMigration.includes("DELETE FROM vf_smm_products WHERE p
 // The landing page needs indexable metadata and valid structured data.
 assert.match(home, /<title>VerifyFlow[^<]+<\/title>/i);
 assert.match(home, /<meta name="description" content="[^"]+"/i);
-assert.match(home, /<link rel="canonical" href="https:\/\/verifyflow\.us\.ci\/">/i);
+assert.match(home, /<link rel="canonical" href="https:\/\/verifyflow\.live\/">/i);
 const jsonLd = home.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/i);
 assert.ok(jsonLd, "Homepage must contain JSON-LD");
 const structuredData = JSON.parse(jsonLd[1]);
@@ -312,9 +312,9 @@ assert.match(styles, /@media\(max-width:700px\)[\s\S]*?\.marketplace-grid\{grid-
 assert.match(dashboard, /\.catalog-grid\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
 assert.match(dashboard, /@media\(max-width:600px\)[\s\S]*?\.catalog-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 
-assert.ok(robots.includes("Sitemap: https://verifyflow.us.ci/sitemap.xml"));
-assert.ok(sitemap.includes("<loc>https://verifyflow.us.ci/</loc>"));
-assert.ok(sitemap.includes("<loc>https://verifyflow.us.ci/dashboard.html</loc>"));
+assert.ok(robots.includes("Sitemap: https://verifyflow.live/sitemap.xml"));
+assert.ok(sitemap.includes("<loc>https://verifyflow.live/</loc>"));
+assert.ok(sitemap.includes("<loc>https://verifyflow.live/dashboard.html</loc>"));
 
 assert.ok(dashboard.includes("function compactProductCard(category,item)"), "Customer catalogue must render compact icon-led product rows");
 assert.ok(dashboard.includes("function renderMarketingHierarchy(rows)"), "SMM catalogue must group services by platform and subcategory");

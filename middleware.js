@@ -8,7 +8,8 @@ export const config = {
   matcher: ["/((?!api/|.*\\.[A-Za-z0-9]{1,8}$).*)"]
 };
 
-const PLATFORM = (process.env.VERIFYFLOW_PLATFORM_HOSTS || "verifyflow.us.ci").split(",").map(h => h.trim().toLowerCase()).filter(Boolean);
+// VerifyFlow's own domains are always platform hosts; VERIFYFLOW_PLATFORM_HOSTS can add more.
+const PLATFORM = ["verifyflow.live", "verifyflow.us.ci", ...String(process.env.VERIFYFLOW_PLATFORM_HOSTS || "").split(",")].map(h => h.trim().toLowerCase()).filter(Boolean);
 
 export function isPlatformHost(host) {
   const h = String(host || "").toLowerCase().split(":")[0];
