@@ -94,5 +94,17 @@ assert.ok(referrals.PRICED_ROUTES.has("catalog") && !referrals.PRICED_ROUTES.has
   assert.equal(schema.SQL, require("fs").readFileSync(require("path").join(__dirname, "../db/migrations/038_analytics_and_referrals.sql"), "utf8"), "runtime schema mirrors migration 038");
   delete process.env.VERCEL_ENV;
   assert.equal(await schema.ensureGrowthSchema({ query() { throw new Error("must not touch the database outside Production"); } }), false);
+  // Live activity shows anonymous labels only, never customer data.
+  const { describeOrder, buildFeed } = require("../lib/live-activity");
+  const smm = describeOrder({ product_type: "smm_service", product_name: "Instagram Followers [Real]", metadata: { platform: "Instagram", checkout: { productSnapshot: { productName: "Instagram Followers [Real]", targetUrl: "https://instagram.com/private_handle" } } } });
+  assert.equal(smm.label, "Instagram followers");
+  assert.ok(!JSON.stringify(smm).includes("private_handle"));
+  const mail = describeOrder({ product_type: "business_email", product_name: "Business email for secretbrand.com", metadata: {} });
+  assert.equal(mail.label, "Business email");
+  assert.equal(describeOrder({ product_type: "sms_otp", product_name: "x", metadata: { checkout: { supplierInput: { country: "<b>" } } } }).detail, "", "unsafe country text is dropped");
+  assert.equal(describeOrder({ product_type: "sms_otp", product_name: "WhatsApp", metadata: {} }).label, "WhatsApp verification code");
+  const feed = buildFeed([], [{ product_type: "mobile_proxy", metadata: {} }, { product_type: "mobile_proxy", metadata: {} }], "4");
+  assert.deepEqual(feed.trending, [{ topic: "Mobile proxies", orders: 2 }]);
+  assert.equal(feed.browsingNow, 4);
   console.log("Growth tests passed (traffic attribution, referral price list, referred checkout pricing).");
 })().catch(error => { console.error(error); process.exit(1); });
