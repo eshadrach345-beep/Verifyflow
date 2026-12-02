@@ -1,0 +1,21 @@
+{
+  "name": "VerifyFlow",
+  "short_name": "VerifyFlow",
+  "description": "OTP numbers, number rentals, mobile proxies, social media boosters, domains and AI websites — paid from one wallet.",
+  "start_url": "/dashboard.html?source=app",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f1111",
+  "theme_color": "#0f1111",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "OTP numbers", "url": "/dashboard.html?category=sms#catalogue" },
+    { "name": "Social boosters", "url": "/dashboard.html?category=marketing#catalogue" },
+    { "name": "Fund wallet", "url": "/account.html?panel=wallet#panel-wallet" },
+    { "name": "Refer & earn", "url": "/referrals" }
+  ]
+}
