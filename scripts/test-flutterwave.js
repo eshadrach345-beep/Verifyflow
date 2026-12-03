@@ -137,5 +137,9 @@ const TEST = { FLUTTERWAVE_SECRET_KEY: "FLWSECK_TEST-abc123-X", FLUTTERWAVE_SECR
   assert.equal(res.statusCode, 200);
   assert.equal(applied.length, 0, "references that are not VerifyFlow wallet top-ups are ignored");
 
+  // The inline schema SQL must match the migration file exactly
+  const fs = require("node:fs");
+  assert.equal(require("../lib/flutterwave-schema").SQL, fs.readFileSync(path.join(__dirname, "..", "db", "migrations", "039_flutterwave_payment_provider.sql"), "utf8"), "inline schema SQL matches migration 039");
+
   console.log("Flutterwave tests passed (test-key lock, options, amounts, webhook hash, single credit, exact amount).");
 })().catch(error => { console.error(error); process.exit(1); });
