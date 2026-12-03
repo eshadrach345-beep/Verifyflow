@@ -10,7 +10,7 @@ const { createInvoice } = require("../../lib/nowpayments");
 const { flutterwaveConfigured, flutterwaveOptionsFor, initiateFlutterwavePayment } = require("../../lib/flutterwave");
 const { ensureFlutterwaveSchema } = require("../../lib/flutterwave-schema");
 const { enforceAuthRateLimit, pruneExpiredRateLimits } = require("../../lib/rate-limit");
-const { validateWalletFundingAmount } = require("../../lib/wallet-funding-rules");
+const { validateWalletFundingAmount, validateNairaFunding, isNgnMethod } = require("../../lib/wallet-funding-rules");
 const { paidCheckoutGateReason } = require("../../lib/paid-checkout-gate");
 
 async function getCustomerBillingProfile(userId) {
@@ -52,15 +52,32 @@ module.exports = async function handler(req,res) {
         String(process.env.SQUAD_ENVIRONMENT || "").trim().toLowerCase() !== "live") {
       return sendJson(res, 503, { ok: false, error: "Wallet funding is temporarily unavailable while the production payment gateway is not in LIVE mode." });
     }
-    const walletAmountMinor = Number(body.amountUsdCents);
-    const fundingValidation = validateWalletFundingAmount(walletAmountMinor, paymentMethod);
-    if (!fundingValidation.ok) {
-      return sendJson(res, 400, {
-        ok: false,
-        error: fundingValidation.message,
-        minimumAmountMinor: fundingValidation.minimumAmountMinor
-      });
+    // Naira methods (Squad, Flutterwave) may send the amount in Naira (amountNgnKobo, minimum ₦1,000);
+    // the wallet is then credited with its dollar value at today's rate. Crypto sends dollars (minimum $5).
+    const nairaKobo = isNgnMethod(paymentMethod) && body.amountNgnKobo != null ? Number(body.amountNgnKobo) : null;
+    let walletAmountMinor = Number(body.amountUsdCents);
+    if (nairaKobo == null) {
+      const fundingValidation = validateWalletFundingAmount(walletAmountMinor, paymentMethod);
+      if (!fundingValidation.ok) {
+        return sendJson(res, 400, {
+          ok: false,
+          error: fundingValidation.message,
+          minimumAmountMinor: fundingValidation.minimumAmountMinor
+        });
+      }
     }
+    // Naira charge for this deposit: exactly the Naira entered, or the dollar amount converted at today's rate.
+    // Either way the charge must be at least ₦1,000 and the wallet credit at most $1,000.
+    const nairaCheckout=rate=>{
+      if(nairaKobo!=null){
+        const v=validateNairaFunding(nairaKobo,rate);
+        if(!v.ok) return {error:v.message};
+        return {currency:"NGN",amountMinor:nairaKobo,usdAmountMinor:v.walletAmountMinor,usdNgnRate:rate};
+      }
+      const kobo=usdCentsToNgnKobo(walletAmountMinor,rate);
+      if(kobo<100000) return {error:"The minimum deposit is ₦1,000."};
+      return {currency:"NGN",amountMinor:kobo,usdAmountMinor:walletAmountMinor,usdNgnRate:rate};
+    };
     const squadOptions=paymentOptionsFor(visitorCountry(req));
     if(paymentMethod==="squad"&&squadOptions.squadPaused){
       return sendJson(res,503,{ok:false,code:"SQUAD_PAUSED",error:"Card and bank payments are coming soon. Please fund your wallet with Crypto for now. No wallet balance has been added."});
@@ -74,7 +91,9 @@ module.exports = async function handler(req,res) {
         console.error("[wallet/deposit/fx]",error.code||"FX_RATE_UNAVAILABLE");
         return sendJson(res,503,{ok:false,error:"Naira payments are temporarily unavailable. Please try again shortly or pay with crypto. No wallet balance has been added."});
       }
-      checkout={currency:"NGN",amountMinor:usdCentsToNgnKobo(walletAmountMinor,fx.rate),usdAmountMinor:walletAmountMinor,usdNgnRate:fx.rate};
+      checkout=nairaCheckout(fx.rate);
+      if(checkout.error) return sendJson(res,400,{ok:false,error:checkout.error});
+      walletAmountMinor=checkout.usdAmountMinor;
     }
     if(paymentMethod==="squad"){
       const selectedCountryCode=String(body.countryCode||"").trim().toUpperCase();
@@ -85,8 +104,6 @@ module.exports = async function handler(req,res) {
         error.code="CHECKOUT_BILLING_COUNTRY_REQUIRED";
         throw error;
       }
-      const billingCountry=countryCode==="NG"?"Nigeria":countryCode;
-      checkout=getCheckoutAmount(walletAmountMinor,billingCountry);
       // Squad payments are charged in Naira (the Squad account settles in NGN);
       // the wallet is still credited in USD. Visitors outside Nigeria (by IP)
       // can pay by card only; card payments from abroad are converted by the bank.
@@ -97,7 +114,9 @@ module.exports = async function handler(req,res) {
           console.error("[wallet/deposit/fx]",error.code||"FX_RATE_UNAVAILABLE");
           return sendJson(res,503,{ok:false,error:"Naira payments are temporarily unavailable. Please try again shortly or pay with crypto. No wallet balance has been added."});
         }
-        checkout={currency:"NGN",amountMinor:usdCentsToNgnKobo(walletAmountMinor,fx.rate),usdAmountMinor:walletAmountMinor,usdNgnRate:fx.rate};
+        checkout=nairaCheckout(fx.rate);
+        if(checkout.error) return sendJson(res,400,{ok:false,error:checkout.error});
+        walletAmountMinor=checkout.usdAmountMinor;
       }
     }
     const paymentReference="VFWALLET_"+randomBytes(12).toString("hex").toUpperCase();

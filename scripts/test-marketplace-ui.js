@@ -226,13 +226,13 @@ assert.ok(orderCreate.includes('paymentMethod === "wallet"') &&
   !checkout.includes('value="nowpayments"'),
   "Every product checkout must use the wallet; direct Squad and Crypto order payments must be unavailable");
 const walletFundingRules = fs.readFileSync("lib/wallet-funding-rules.js", "utf8");
-assert.ok(walletDepositApi.includes("validateWalletFundingAmount") &&
+assert.ok(walletDepositApi.includes("validateWalletFundingAmount") && walletDepositApi.includes("validateNairaFunding") &&
   walletFundingRules.includes("WALLET_USD_MINIMUM_MINOR = 500") &&
-  walletFundingRules.includes("SQUAD_WALLET_MINIMUM_MINOR = 1000"),
-  "Wallet API must enforce the $5 minimum and the $10 Squad provider minimum");
-assert.ok(accountPage.includes('id="wallet-fund-amount" type="number" min="5"') &&
-  walletAccount.includes('provider === "squad" ? 10 : 5'),
-  "Wallet form must enforce $5 for Crypto and $10 for Squad");
+  walletFundingRules.includes("NGN_WALLET_MINIMUM_KOBO = 100000"),
+  "Wallet API must enforce the $5 crypto minimum and the ₦1,000 minimum for Naira payments");
+assert.ok(accountPage.includes('id="wallet-fund-amount" type="number"') &&
+  walletAccount.includes("const NGN_MIN = 1000") && walletAccount.includes("amountNgnKobo"),
+  "Wallet form must take Naira (minimum ₦1,000) for Naira payments and dollars for crypto");
 assert.ok(orderCreate.includes('await businessEmail.persistCheckoutSelection(client, { userId: user.id, orderId, quote });'),
   "Wallet-paid Business Email orders must persist mailbox selections before fulfilment");
 const walletPaymentMigration = fs.readFileSync("db/migrations/026_wallet_payment_provider.sql", "utf8");

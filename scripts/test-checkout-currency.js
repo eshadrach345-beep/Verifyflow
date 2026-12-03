@@ -53,7 +53,8 @@ assert.equal(paymentOptionsFor("NG", {}).squadPaused, false);
 assert.match(depositSource, /if\(paymentMethod==="squad"&&squadOptions\.squadPaused\)/, "paused Squad is refused on the server too");
 const squadSource = fs.readFileSync(path.join(__dirname, "../lib/squad.js"), "utf8");
 assert.match(squadSource, /payment_channels: Array\.isArray\(channels\)/);
-assert.match(depositSource, /checkout=\{currency:"NGN",amountMinor:usdCentsToNgnKobo\(walletAmountMinor,fx\.rate\)/);
+assert.match(depositSource, /checkout=nairaCheckout\(fx\.rate\)/, "Naira payments use the shared Naira checkout (₦1,000 minimum)");
+assert.match(depositSource, /const kobo=usdCentsToNgnKobo\(walletAmountMinor,rate\)/, "dollar amounts are converted at today's rate");
 
 (async () => {
   const fx = require("../lib/fx");
