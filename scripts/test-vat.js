@@ -84,7 +84,7 @@ assert.match(orderSource, /INSERT INTO vf_tax_invoices/);
 assert.match(orderSource, /nextval\('vf_tax_invoice_number_seq'\)/);
 assert.match(ordersApiSource, /AS tax_invoice_number/);
 assert.match(invoiceApiSource, /i\.user_id=\$2/);
-assert.match(accountSource, /invoice\.html\?orderId=/);
+assert.match(accountSource, /invoice(\.html)?\?orderId=/);
 assert.match(invoicePageSource, /Print \/ Save PDF/);
 assert.match(invoicePageSource, /Not VAT-registered · no VAT charged/);
 assert.match(invoicePageSource, /No VAT charged/);

@@ -24,7 +24,7 @@
     const response=await fetch("/api/auth/verify-email",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({token})});
     const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.error||"This link could not be verified.");
     setMessage(message,"Your email is verified. Your account is ready.");verify.textContent="Email verified";
-    window.setTimeout(()=>window.location.assign("/account.html"),1200);
+    window.setTimeout(()=>window.location.assign("/account"),1200);
    }catch(error){setMessage(message,error.message||"This link could not be verified.",true);verify.disabled=false;verify.textContent="Try verification again";}
   });
  }
@@ -41,7 +41,7 @@
     const response=await fetch("/api/auth/reset-password",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({token,password})});
     const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.error||"Your password could not be updated.");
     reset.reset();setMessage(message,"Your password has been changed. Redirecting to your account…");
-    window.setTimeout(()=>window.location.assign("/account.html"),1200);
+    window.setTimeout(()=>window.location.assign("/account"),1200);
    }catch(error){setMessage(message,error.message||"Your password could not be updated.",true);button.disabled=false;button.textContent="Update password";}
   });
  }

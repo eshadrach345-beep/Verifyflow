@@ -9,7 +9,7 @@
  const request=async(url,options={})=>{const r=await fetch(url,{credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json",Accept:"application/json",...(options.headers||{})},...options});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok){const error=new Error(d.error||"Support is temporarily unavailable.");error.signInUrl=d.signInUrl||null;throw error;}return d;};
  const showSignInPrompt=()=>{
   status.replaceChildren(document.createTextNode("To chat with a human support agent, "));
-  const link=document.createElement("a");link.href="/account.html";link.textContent="sign in or create an account";
+  const link=document.createElement("a");link.href="/account";link.textContent="sign in or create an account";
   status.append(link,document.createTextNode("."));
  };
  async function load(){

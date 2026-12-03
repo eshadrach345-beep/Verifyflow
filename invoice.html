@@ -43,7 +43,7 @@ a{color:#176a48}
 <body>
 <main class="invoice-shell">
 <div class="invoice-actions">
-<a href="/account.html">← Back to account</a>
+<a href="/account">← Back to account</a>
 <button class="invoice-btn" id="invoice-print" type="button" disabled>Print / Save PDF</button>
 </div>
 <div id="invoice-content" class="invoice-status" role="status" aria-live="polite">Loading your invoice…</div>
@@ -60,7 +60,7 @@ a{color:#176a48}
   try{
    const response=await fetch("/api/account/invoice?orderId="+encodeURIComponent(orderId),{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});
    const data=await response.json().catch(()=>({}));
-   if(response.status===401){root.innerHTML='Please sign in to view this invoice. <a href="/account.html">Open your account</a>';return;}
+   if(response.status===401){root.innerHTML='Please sign in to view this invoice. <a href="/account">Open your account</a>';return;}
    if(!response.ok||!data.ok||!data.invoice)throw new Error(data.error||"Invoice not available.");
    const i=data.invoice,rate=Number(i.vat_rate||0);
    const ordinary=i.tax_treatment==="not_vat_registered";

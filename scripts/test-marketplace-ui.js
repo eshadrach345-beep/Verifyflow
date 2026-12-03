@@ -314,7 +314,7 @@ assert.match(dashboard, /@media\(max-width:600px\)[\s\S]*?\.catalog-grid\{grid-t
 
 assert.ok(robots.includes("Sitemap: https://www.verifyflow.live/sitemap.xml"));
 assert.ok(sitemap.includes("<loc>https://www.verifyflow.live/</loc>"));
-assert.ok(sitemap.includes("<loc>https://www.verifyflow.live/dashboard.html</loc>"));
+assert.ok(sitemap.includes("<loc>https://www.verifyflow.live/dashboard</loc>"));
 
 assert.ok(dashboard.includes("function compactProductCard(category,item)"), "Customer catalogue must render compact icon-led product rows");
 assert.ok(dashboard.includes("function renderMarketingHierarchy(rows)"), "SMM catalogue must group services by platform and subcategory");
@@ -365,7 +365,7 @@ assert.ok(dashboard.includes("grid-template-columns:minmax(0,1fr)!important") &&
   "Mobile catalogue cards must show full product descriptions and selectable controls in a single readable column.");
 
 
-assert.ok(hostingPage.includes("VerifyFlow Business Email") && hostingPage.includes('href="/business-email.html"') &&
+assert.ok(hostingPage.includes("VerifyFlow Business Email") && hostingPage.includes('href="/business-email"') &&
   !hostingPage.includes("Titan Business Email") && !hostingPage.includes("Request on VerifyFlow"),
   "Published-price VerifyFlow Business Email must lead directly to its secure mailbox checkout, not a quote request.");
 assert.ok(!hostingPage.includes("Google Workspace") && hostingPage.includes("$12.00") &&
@@ -420,7 +420,7 @@ const panelTheme = fs.readFileSync("panel-theme.css", "utf8");
 const panelShell = fs.readFileSync("panel-shell.js", "utf8");
 const slideshowSource = fs.readFileSync("vf-service-slideshow.js", "utf8");
 assert.ok(accountPage.includes('window.location.hash === "#panel-wallet"') &&
-  panelShell.includes('/account.html?panel=wallet#panel-wallet'),
+  panelShell.includes('/account?panel=wallet#panel-wallet'),
   "Every wallet top-up link must open the wallet panel rather than the account overview.");
 assert.ok(domainsPage.includes("15000") && domainsPage.includes("12000"),
   "Domain catalogue browser timeout must allow NameSilo's 12-second upstream request to complete.");
@@ -445,12 +445,12 @@ assert.ok(panelShell.includes("Number rentals") && panelShell.includes("Dedicate
   "The More menu must expose number rentals, dedicated numbers, web hosting and VPS servers");
 assert.ok(dashboard.includes('data-catalog-tab="proxies"') && dashboard.includes('const categoryKeys=["sms","rentals","dedicated","esim","proxies"'),
   "Mobile proxy products must be reachable from the customer catalogue category");
-assert.ok(panelShell.includes('/dashboard.html?category=proxies#catalogue'),
+assert.ok(panelShell.includes('/dashboard?category=proxies#catalogue'),
   "Mobile More menu must link to the mobile proxy catalogue");
 assert.ok(proxyCatalog.includes('proxies: { ok: true, items: proxyItems'),
   "The customer catalogue API must expose the Proxy-Cheap mobile proxy section");
 
 assert.ok(panelTheme.includes("Bitcall mobile dashboard reference"), "Mobile dashboard must include the Bitcall reference layout");
 assert.ok(panelTheme.includes(".account-page{min-height:calc(100dvh - 74px)"), "Account and wallet screens must use the same mobile panel theme");
-assert.ok(panelShell.includes('href: "/dashboard.html"') && panelShell.includes('path.endsWith("domains.html")') && panelShell.includes('category === "sms"'), "Mobile bottom navigation must route to dashboard, domains and OTP sections");
+assert.ok(panelShell.includes('href: "/dashboard"') && panelShell.includes('path.endsWith("/domains")') && panelShell.includes('category === "sms"'), "Mobile bottom navigation must route to dashboard, domains and OTP sections");
 assert.ok(home.includes('id="catalogue"') && home.includes('href="/panel-theme.css"'), "The main domain must render the Bitcall-style dashboard directly");

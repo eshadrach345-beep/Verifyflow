@@ -99,7 +99,7 @@
     $("wb-credit-packs").hidden = !(state.creditPacks || []).length;
   }
   async function buyPack(pack, button) {
-    if (state.signedOut) { location.href = "/account.html?returnTo=" + encodeURIComponent("/website-builder"); return; }
+    if (state.signedOut) { location.href = "/account?returnTo=" + encodeURIComponent("/website-builder"); return; }
     if (!confirm("Buy " + pack.name + " for " + money(pack.priceMinor) + " from your VerifyFlow wallet? Credits last 90 days.")) return;
     setBusy(button, true, "Adding…");
     try {
@@ -108,7 +108,7 @@
       drawCredits(); drawButtons();
       notice(result.message + " You now have " + credits() + " credits.", "success");
     } catch (e) {
-      notice(e.message, "error", e.data?.code === "WALLET_INSUFFICIENT_FUNDS" ? { label: "Top up your wallet →", href: "/account.html?panel=wallet&amount=" + (pack.priceMinor / 100) + "#panel-wallet" } : null);
+      notice(e.message, "error", e.data?.code === "WALLET_INSUFFICIENT_FUNDS" ? { label: "Top up your wallet →", href: "/account?panel=wallet&amount=" + (pack.priceMinor / 100) + "#panel-wallet" } : null);
     } finally { setBusy(button, false); }
   }
 
@@ -293,7 +293,7 @@
     if (live) {
       const base = slugify(p.businessName || p.name).replace(/-/g, "").slice(0, 30) || "yourbusiness";
       $("wb-upsell-email").textContent = "hello@" + base + ".com";
-      $("wb-upsell-domain").href = "/domains.html?domain=" + encodeURIComponent(base + ".com");
+      $("wb-upsell-domain").href = "/domains?domain=" + encodeURIComponent(base + ".com");
     }
     if (live) { const full = live.startsWith("https://") ? live : location.origin + live; $("wb-live-url").href = live; $("wb-live-url").textContent = full.replace(/^https?:\/\//, ""); $("wb-view-live").href = live; }
   }
@@ -331,10 +331,10 @@
         free.forEach(d => { const o = document.createElement("option"); o.value = d; o.textContent = d; select.append(o); });
         actions.append(select);
         button("Connect", "wb-button-primary", b => connectDomain(p, select.value, b));
-        link("Buy another", "wb-button-light", "/domains.html?domain=" + encodeURIComponent(domainBase(p) + ".com"));
+        link("Buy another", "wb-button-light", "/domains?domain=" + encodeURIComponent(domainBase(p) + ".com"));
       } else {
         text.append(make("strong", "", "Get your own domain"), make("p", "", "Buy " + domainBase(p) + ".com (or any name) on VerifyFlow and connect it here in one click — only VerifyFlow domains can be connected, so everything is set up for you."));
-        link("Find my domain", "wb-button-primary", "/domains.html?domain=" + encodeURIComponent(domainBase(p) + ".com"));
+        link("Find my domain", "wb-button-primary", "/domains?domain=" + encodeURIComponent(domainBase(p) + ".com"));
       }
     }
     box.append(icon, text, actions);
@@ -346,7 +346,7 @@
     try {
       const r = await api({ action: "connect_domain", projectId: p.id, domain });
       p.domain = r.domain; notice(r.message, "success"); drawDomain();
-    } catch (e) { notice(e.message, "error", e.data?.code === "DOMAIN_NOT_OWNED" ? { label: "Buy a domain", href: "/domains.html?domain=" + encodeURIComponent(domain) } : e.data?.code === "PLAN_REQUIRED" ? { label: "See plans", href: "#wb-plans" } : null); }
+    } catch (e) { notice(e.message, "error", e.data?.code === "DOMAIN_NOT_OWNED" ? { label: "Buy a domain", href: "/domains?domain=" + encodeURIComponent(domain) } : e.data?.code === "PLAN_REQUIRED" ? { label: "See plans", href: "#wb-plans" } : null); }
     finally { setBusy(b, false); }
   }
   async function checkDomain(p, b, manual) {
@@ -424,7 +424,7 @@
       } else if (!state.projects.length && new URLSearchParams(location.search).get("start") === "1") openCreate();
     } catch (e) {
       if (e.status === 401) {
-        notice("Sign in to create and manage your websites. It's free to start.", "info", { label: "Sign in or create an account →", href: "/account.html?returnTo=" + encodeURIComponent("/website-builder?start=1") });
+        notice("Sign in to create and manage your websites. It's free to start.", "info", { label: "Sign in or create an account →", href: "/account?returnTo=" + encodeURIComponent("/website-builder?start=1") });
         $("wb-project-list").replaceChildren(make("div", "wb-empty-projects", "Sign in to see your websites."));
         $("wb-plan-grid").replaceChildren(make("div", "wb-plan-loading", "Sign in to see plans and credits."));
         $("wb-credit-count").textContent = "25 free credits"; $("wb-credit-note").textContent = "New accounts get 25 free credits — enough for a full website.";
@@ -621,12 +621,12 @@
     if (!limited) setTimeout(() => (mode === "rebuild" ? form.elements.description : form.elements.businessName).focus({ preventScroll: true }), 350);
   }
   function openCreate() {
-    if (state.signedOut) { location.href = "/account.html?returnTo=" + encodeURIComponent("/website-builder?start=1"); return; }
+    if (state.signedOut) { location.href = "/account?returnTo=" + encodeURIComponent("/website-builder?start=1"); return; }
     notice("", "info");
     showCreatePanel("create");
   }
   function openRebuild() {
-    if (state.signedOut) { location.href = "/account.html?returnTo=" + encodeURIComponent("/website-builder?start=1"); return; }
+    if (state.signedOut) { location.href = "/account?returnTo=" + encodeURIComponent("/website-builder?start=1"); return; }
     const project = active() || state.projects[0];
     if (!project) { openCreate(); return; }
     state.activeId = project.id;
@@ -870,7 +870,7 @@
     if (!confirm(text)) return;
     setBusy(button, true, "Activating…");
     try { const result = await api({ action: "subscribe", planCode: plan.code }); notice(result.message + " Your new AI credits are ready.", "success"); await load(); }
-    catch (e) { notice(e.message, "error", e.data?.code === "WALLET_INSUFFICIENT_FUNDS" ? { label: "Top up your wallet →", href: "/account.html?panel=wallet&amount=" + ((plan.quote?.chargeMinor || plan.priceMinor) / 100) + "#panel-wallet" } : null); }
+    catch (e) { notice(e.message, "error", e.data?.code === "WALLET_INSUFFICIENT_FUNDS" ? { label: "Top up your wallet →", href: "/account?panel=wallet&amount=" + ((plan.quote?.chargeMinor || plan.priceMinor) / 100) + "#panel-wallet" } : null); }
     finally { setBusy(button, false); drawPlans(); }
   }
   $("wb-rewrite-section").addEventListener("click", async () => {

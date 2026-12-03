@@ -259,7 +259,7 @@ document.body.insertAdjacentHTML("beforeend", `
         <fieldset class="vf-payment-choice">
           <legend>Payment method</legend>
           <label><input type="radio" name="vf-payment-method" value="wallet" checked> <span>Pay from my VerifyFlow wallet <small id="vf-wallet-balance" class="vf-wallet-balance">Checking wallet balance…</small></span></label>
-          <a href="/account.html?panel=wallet" class="account-text-link">Add funds to your wallet ↗</a>
+          <a href="/account?panel=wallet" class="account-text-link">Add funds to your wallet ↗</a>
         </fieldset>
         <p id="vf-checkout-tax-note" class="vf-checkout-note">Prices are shown before tax. Nigerian billing is subject to 7.5% VAT, added to the total. For supplies to a non-resident person outside Nigeria, Nigerian VAT is zero-rated only when the exported-service declaration above applies. Taxes or duties in the customer's country may still apply. Live supplier quotes are refreshed where required; VPS and RDP plans are manually fulfilled by VerifyFlow after payment.</p>
         <label id="vf-duration-wrap" class="catalog-duration" hidden>Rental period<select id="vf-duration-select"></select></label>
@@ -864,12 +864,12 @@ document.body.insertAdjacentHTML("beforeend", `
     await sessionReady;
     if (!signedIn) {
       const card = button.closest(".catalog-item");
-      const returnUrl = new URL("/dashboard.html", window.location.origin);
+      const returnUrl = new URL("/dashboard", window.location.origin);
       returnUrl.searchParams.set("category", card?.dataset.productCategory || "all");
       if (card?.dataset.productKey) returnUrl.searchParams.set("selectProduct", card.dataset.productKey);
       if (countryInput?.value) returnUrl.searchParams.set("country", countryInput.value);
       returnUrl.hash = "catalogue";
-      const accountUrl = new URL("/account.html", window.location.origin);
+      const accountUrl = new URL("/account", window.location.origin);
       accountUrl.searchParams.set("returnTo", returnUrl.pathname + returnUrl.search + returnUrl.hash);
       window.location.assign(accountUrl.toString());
       return;
@@ -1248,7 +1248,7 @@ document.body.insertAdjacentHTML("beforeend", `
         body: JSON.stringify(payload)
       });
       const data = await response.json().catch(() => ({}));
-      if (response.status === 401) { window.location.href = "/account.html"; return; }
+      if (response.status === 401) { window.location.href = "/account"; return; }
       if (!response.ok || !data.ok) {
         if (response.status === 502) selected.checkoutKey = key();
         if (response.status === 409 && data.code === "PRICE_CHANGED" && Number.isSafeInteger(Number(data.priceCents))) {
@@ -1263,7 +1263,7 @@ document.body.insertAdjacentHTML("beforeend", `
         submit.textContent = "Paid from wallet ✓";
         submit.disabled = true;
         await refreshWalletBalance();
-        window.setTimeout(() => window.location.assign("/account.html?panel=orders"), 900);
+        window.setTimeout(() => window.location.assign("/account?panel=orders"), 900);
         return;
       }
       window.location.assign(data.checkoutUrl);
