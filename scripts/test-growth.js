@@ -20,7 +20,7 @@ assert.equal(c("/", "https://www.google.com.ng/").source, "Google");
 assert.equal(c("/", "https://chatgpt.com/").channel, "AI assistants");
 assert.equal(c("/", "https://someblog.example/post").channel, "Other websites");
 assert.equal(c("/", "https://someblog.example/post").source, "someblog.example");
-assert.equal(c("/dashboard.html", "https://verifyflow.us.ci/").channel, "Internal");
+assert.equal(c("/dashboard", "https://verifyflow.us.ci/").channel, "Internal");
 const ig = c("/?utm_source=instagram&utm_medium=social&utm_campaign=black_friday", "");
 assert.deepEqual([ig.channel, ig.source, ig.campaign], ["Social media", "Instagram", "black_friday"]);
 assert.equal(c("/?utm_source=facebook&utm_medium=cpc", "").channel, "Paid ads");

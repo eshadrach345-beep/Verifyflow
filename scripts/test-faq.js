@@ -10,7 +10,7 @@ assert.ok((faq.match(/<details class="faq-item"/g) || []).length >= 20, "FAQ sho
 for (const topic of ["SMS verification", "Social Media Boosters", "Payments, order status and refunds", "Privacy and customer support"]) assert.ok(faq.includes(topic));
 assert.ok(faqClient.includes('id="faq-search"') === false || faq.includes('id="faq-search"'));
 assert.ok(faqClient.includes("faq-search"));
-assert.ok(index.includes('href="/faq.html"'));
-assert.ok(dashboard.includes('href="/faq.html"'));
-assert.ok(account.includes('href="/faq.html"'));
+assert.ok(index.includes('href="/faq"'));
+assert.ok(dashboard.includes('href="/faq"'));
+assert.ok(account.includes('href="/faq"'));
 console.log("FAQ content, search and navigation tests passed.");

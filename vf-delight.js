@@ -102,13 +102,13 @@
   /* ------------------------------------------------------------------ */
   /* Concierge: "What do you need today?"                               */
   /* ------------------------------------------------------------------ */
-  var D = "/dashboard.html";
+  var D = "/dashboard";
   var link = function (category, search) { return D + "?category=" + category + (search ? "&search=" + encodeURIComponent(search) : "") + "#catalogue"; };
   var GOALS = {
     otp: { title: "Which app is the code for?", options: [["WhatsApp", link("sms", "WhatsApp")], ["Telegram", link("sms", "Telegram")], ["Google / Gmail", link("sms", "Google")], ["TikTok", link("sms", "TikTok")], ["Facebook", link("sms", "Facebook")], ["Instagram", link("sms", "Instagram")], ["OpenAI / ChatGPT", link("sms", "OpenAI")], ["Another app", link("sms")]] },
     social: { title: "Which platform do you want to grow?", options: [["Instagram", link("marketing", "Instagram")], ["TikTok", link("marketing", "TikTok")], ["YouTube", link("marketing", "YouTube")], ["Facebook", link("marketing", "Facebook")], ["X (Twitter)", link("marketing", "Twitter")], ["Telegram", link("marketing", "Telegram")], ["Spotify", link("marketing", "Spotify")], ["See everything", link("marketing")]] },
     number: { title: "How long do you need the number?", options: [["A few days or weeks", link("rentals")], ["Every month (dedicated)", link("dedicated")], ["Just one code", link("sms")]] },
-    business: { title: "What does your business need?", options: [["A website, built by AI", "/website-builder"], ["A domain name", "/domains.html"], ["Business email", "/business-email.html"], ["Hosting & servers", "/hosting.html"]] },
+    business: { title: "What does your business need?", options: [["A website, built by AI", "/website-builder"], ["A domain name", "/domains"], ["Business email", "/business-email"], ["Hosting & servers", "/hosting"]] },
     privacy: { title: "What will you use it for?", options: [["Mobile IP for apps & automation", link("proxies")], ["A cloud server / RDP", link("rdp")]] },
     earn: { title: "Earn cash with VerifyFlow", options: [["Get my referral link", "/referrals"], ["How referrals work", "/referrals#how"]] }
   };
@@ -142,7 +142,7 @@
     if (s < 86400) { var h = Math.round(s / 3600); return h + " hour" + (h === 1 ? "" : "s") + " ago"; }
     var d = Math.round(s / 86400); return d + " day" + (d === 1 ? "" : "s") + " ago";
   }
-  var TOPIC_LINKS = { "OTP codes": link("sms"), "Social boosters": link("marketing"), "Number rentals": link("rentals"), "Dedicated numbers": link("dedicated"), "Mobile proxies": link("proxies"), "Cloud servers": link("rdp"), "Domains": "/domains.html", "Business email": "/business-email.html", "Hosting": "/hosting.html" };
+  var TOPIC_LINKS = { "OTP codes": link("sms"), "Social boosters": link("marketing"), "Number rentals": link("rentals"), "Dedicated numbers": link("dedicated"), "Mobile proxies": link("proxies"), "Cloud servers": link("rdp"), "Domains": "/domains", "Business email": "/business-email", "Hosting": "/hosting" };
   var SOCIAL = ["Instagram", "TikTok", "YouTube", "Facebook", "X (Twitter)", "Spotify", "Twitch", "LinkedIn", "Discord", "Threads", "Snapchat", "Pinterest", "SoundCloud", "Reddit", "Kick", "Audiomack", "Website"];
   function topicLink(topic) {
     if (TOPIC_LINKS[topic]) return TOPIC_LINKS[topic];

@@ -122,7 +122,7 @@
       });
       const data = await response.json().catch(() => ({}));
       if (response.status === 401) {
-        window.location.assign("/account.html");
+        window.location.assign("/account");
         return;
       }
       if (!response.ok || !data.ok) throw new Error(data.error || "Your wallet could not be loaded.");
@@ -192,7 +192,7 @@
       });
       const data = await response.json().catch(() => ({}));
       if (response.status === 401) {
-        window.location.assign("/account.html");
+        window.location.assign("/account");
         return;
       }
       if (!response.ok || !data.ok || typeof data.checkoutUrl !== "string") {

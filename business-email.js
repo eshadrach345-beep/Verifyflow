@@ -106,7 +106,7 @@
       });
       const data = await response.json().catch(() => ({}));
       if (response.status === 401) {
-        window.location.assign("/account.html?returnTo=" + encodeURIComponent("/business-email.html"));
+        window.location.assign("/account?returnTo=" + encodeURIComponent("/business-email"));
         return;
       }
       if (!response.ok || !data.ok || typeof data.password !== "string") {
@@ -133,7 +133,7 @@
       if (response.status === 401) {
         statusEl.textContent = "Please sign in to use Business Email.";
         domainSelect.innerHTML = '<option value="">Sign in required</option>';
-        ordersEl.innerHTML = '<a href="/account.html?returnTo=' + encodeURIComponent("/business-email.html") + '">Sign in to your VerifyFlow account ↗</a>';
+        ordersEl.innerHTML = '<a href="/account?returnTo=' + encodeURIComponent("/business-email") + '">Sign in to your VerifyFlow account ↗</a>';
         return;
       }
       if (!response.ok || !data.ok) throw new Error(data.error || "Business Email is temporarily unavailable.");
@@ -211,7 +211,7 @@
       });
       const data = await response.json().catch(() => ({}));
       if (response.status === 401) {
-        window.location.assign("/account.html?returnTo=" + encodeURIComponent("/business-email.html"));
+        window.location.assign("/account?returnTo=" + encodeURIComponent("/business-email"));
         return;
       }
       if (!response.ok || !data.ok) throw new Error(data.error || "Secure checkout could not be prepared.");

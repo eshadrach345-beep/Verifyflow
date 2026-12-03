@@ -14,10 +14,10 @@ for (const page of pages) {
   const storefront = html.indexOf('href="/storefront.css'), polish = html.indexOf('href="/polish.css');
   assert.ok(storefront > 0 && polish > storefront, page + ": storefront styles load before the final polish layer");
   assert.ok(html.includes('<script src="/vf-storefront.js?v=2" defer></script>'), page + ": storefront script is deferred");
-  for (const href of ["/privacy.html", "/terms.html", "/acceptable-use.html", "/faq.html"]) assert.ok(html.includes('href="' + href + '"'), page + " footer links " + href);
+  for (const href of ["/privacy", "/terms", "/acceptable-use", "/faq"]) assert.ok(html.includes('href="' + href + '"'), page + " footer links " + href);
 }
 const index = read("index.html");
-for (const marker of ['class="vf-domain-feature vf-dhb"', 'action="/domains.html"', 'name="domain"', 'class="vf-section vf-services"', 'class="vf-section vf-why"', 'class="vf-section vf-how"', 'class="vf-section vf-pay"'])
+for (const marker of ['class="vf-domain-feature vf-dhb"', 'action="/domains"', 'name="domain"', 'class="vf-section vf-services"', 'class="vf-section vf-why"', 'class="vf-section vf-how"', 'class="vf-section vf-pay"'])
   assert.ok(index.includes(marker), "home page includes " + marker);
 assert.equal((index.match(/class="vf-tile"/g) || []).length, 8, "eight service tiles");
 for (const category of ["sms", "rentals", "dedicated", "proxies", "marketing"]) assert.ok(index.includes('data-nav-category="' + category + '" data-tile="' + category + '"'), "tile opens the " + category + " catalogue");
@@ -34,7 +34,7 @@ for (const file of ["/storefront.css", "/vf-storefront.js"]) assert.ok(vercel.he
 for (const page of ["domains.html", "hosting.html", "business-email.html"]) {
   const html = read(page);
   assert.equal((html.match(/<header class="vf-mini-header">/g) || []).length, 1, page + ": brand header");
-  assert.ok(html.includes('href="/' + page + '" aria-current="page"'), page + ": current page marked in the header");
+  assert.ok(html.includes('href="/' + page.replace(/\.html$/, "") + '" aria-current="page"'), page + ": current page marked in the header");
 }
 for (const page of ["terms.html", "privacy.html", "acceptable-use.html", "payment-return.html", "verify-email.html", "reset-password.html", "forgot-password.html"])
   assert.ok(read(page).includes('<link rel="stylesheet" href="/brand-pages.css?v=2">'), page + ": brand layer");
