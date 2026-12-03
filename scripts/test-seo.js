@@ -47,4 +47,42 @@ assert.ok(read("robots.txt").includes("Sitemap: https://www.verifyflow.live/site
 const image = fs.readFileSync("assets/og-image.jpg");
 assert.ok(image[0] === 0xff && image[1] === 0xd8 && image.length < 200000, "share image is a small JPEG");
 assert.ok(read("index.html").includes('href="/otp-verification">OTP verification'), "footer links to the keyword pages");
+
+// Search landing pages and guides built from seo/content.js
+const { pages: seoPages, guides } = require("../seo/content.js");
+const builtSitemap = read("sitemap.xml");
+const generated = [
+  ...seoPages.map(p => ({ file: p.slug + ".html", url: "https://www.verifyflow.live/" + p.slug, faqs: p.faqs.length, landing: true })),
+  ...guides.map(g => ({ file: "guides/" + g.slug + ".html", url: "https://www.verifyflow.live/guides/" + g.slug, faqs: 0, landing: false })),
+  { file: "guides.html", url: "https://www.verifyflow.live/guides", faqs: 0, landing: false },
+];
+const titles = new Set();
+for (const g of generated) {
+  const html = read(g.file);
+  const title = (html.match(/<title>([^<]+)<\/title>/) || [])[1] || "";
+  assert.ok(title.length >= 15 && title.length <= 95, g.file + ": title length " + title.length);
+  assert.ok(!titles.has(title), g.file + ": unique title"); titles.add(title);
+  const desc = (html.match(/<meta name="description" content="([^"]+)"/) || [])[1] || "";
+  assert.ok(desc.length >= 70 && desc.length <= 200, g.file + ": description length " + desc.length);
+  assert.ok(html.includes('<link rel="canonical" href="' + g.url + '">'), g.file + ": canonical is its own final address");
+  assert.equal((html.match(/<h1>/g) || []).length, 1, g.file + ": one H1");
+  assert.ok(builtSitemap.includes("<loc>" + g.url + "</loc>"), g.file + ": in the sitemap");
+  assert.doesNotMatch(html, /\$\d+\.\d\d/, g.file + ": no hard-coded prices (prices come from the live marketplace)");
+  assert.doesNotMatch(html, /noindex/, g.file + ": indexable");
+  assert.ok(html.includes('class="vf-mega-footer"') && html.includes('<a href="/guides">Guides</a>'), g.file + ": site footer with guides link");
+  const blocks = html.match(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g) || [];
+  assert.equal(blocks.length, 1, g.file + ": structured data");
+  const graph = JSON.parse(blocks[0].replace(/^<script[^>]*>|<\/script>$/g, ""))["@graph"];
+  assert.ok(graph.some(x => x["@type"] === "BreadcrumbList"), g.file + ": breadcrumb data");
+  if (g.landing) {
+    assert.ok(graph.find(x => x["@type"] === "FAQPage").mainEntity.length >= 4, g.file + ": FAQ data");
+    assert.ok(graph.some(x => x["@type"] === "Service"), g.file + ": Service data");
+    assert.match(html, /href="\/dashboard\?category=(sms|marketing)(&amp;|&)?[^"]*#catalogue"/, g.file + ": opens the live marketplace");
+  }
+}
+for (const p of seoPages) {
+  const hub = read(p.kind === "otp" ? "otp-verification.html" : "social-media-boosters.html");
+  assert.ok(hub.includes('href="/' + p.slug + '"'), p.slug + " is linked from its hub page");
+}
+for (const g of guides) assert.ok(read("guides.html").includes('href="/guides/' + g.slug + '"'), g.slug + " is listed on the guides page");
 console.log("SEO tests passed (titles, descriptions, canonical, share image, structured data, sitemap, noindex on private pages).");
