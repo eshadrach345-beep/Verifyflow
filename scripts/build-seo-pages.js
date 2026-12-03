@@ -67,14 +67,14 @@ const payHtml = (heading, text, href, label) =>
 const prose = (id, h2, paras) =>
   `<section class="vf-section vf-lcontent" aria-labelledby="${id}"><div class="vf-lprose"><h2 id="${id}">${esc(h2)}</h2>${paras.map((p) => `<p>${esc(p)}</p>`).join("")}</div></section>`;
 
-const pageName = (p) => (p.kind === "otp" ? (p.slug === "virtual-number-nigeria" ? "Virtual numbers in Nigeria" : p.app + " verification number") : p.platform + " growth services");
-const pageNote = (p) => (p.kind === "otp" ? (p.slug === "virtual-number-nigeria" ? "Pay in Naira" : "Receive the " + p.app + " code") : "Followers, likes and views");
+const pageName = (p) => p.name || (p.kind === "otp" ? (p.slug === "virtual-number-nigeria" ? "Virtual numbers in Nigeria" : p.app + " verification number") : p.platform + " growth services");
+const pageNote = (p) => p.note || (p.kind === "otp" ? (p.slug === "virtual-number-nigeria" ? "Naira and crypto top-ups" : "Receive the " + p.app + " code") : "Followers, likes and views");
 
 function renderPage(p) {
   const url = `${SITE}/${p.slug}`;
   const trail = [{ name: "Home", href: "/" }, p.parent, { name: pageName(p), href: "/" + p.slug }];
   const siblings = pages.filter((x) => x.kind === p.kind && x.slug !== p.slug).slice(0, 5);
-  const cross = p.kind === "otp" ? pages.find((x) => x.kind === "smm" && x.search === p.search) : pages.find((x) => x.kind === "otp" && x.search === p.search);
+  const cross = !p.search ? null : p.kind === "otp" ? pages.find((x) => x.kind === "smm" && x.search === p.search) : pages.find((x) => x.kind === "otp" && x.search === p.search);
   const related = [
     ...(cross ? [{ href: "/" + cross.slug, name: pageName(cross), note: pageNote(cross) }] : []),
     ...siblings.map((x) => ({ href: "/" + x.slug, name: pageName(x), note: pageNote(x) })),
@@ -187,6 +187,25 @@ function withHub(file, kind) {
   else s = s.replace('<section class="vf-section vf-lrelated"', block + "\n" + '<section class="vf-section vf-lrelated"');
   return s;
 }
+// Homepage: links to the most searched pages (the homepage passes the most weight to the pages it links)
+const HOME_LINKS = [
+  "whatsapp-verification-number", "telegram-verification-number", "google-verification-number", "virtual-number-nigeria",
+  "usa-number-for-verification", "instagram-followers", "tiktok-followers", "youtube-views",
+];
+function withHomeLinks() {
+  let s = read("index.html");
+  const cards = HOME_LINKS.map((slug) => pages.find((p) => p.slug === slug)).filter(Boolean)
+    .map((p) => `<a class="vf-lrel" href="/${p.slug}"><span class="vf-tile-icon">${tileIcon}</span><strong>${esc(pageName(p))}</strong><small>${esc(pageNote(p))}</small></a>`);
+  cards.push(`<a class="vf-lrel" href="/guides/refer-and-earn-cash"><span class="vf-tile-icon">${tileIcon}</span><strong>Refer and earn 5% cash</strong><small>How the referral program works</small></a>`);
+  const block = "<!-- seo-links-home -->" +
+    '<section class="vf-section vf-lrelated vf-popular" aria-labelledby="vf-popular-title"><div class="vf-section-head"><span class="vf-kicker">POPULAR ON VERIFYFLOW</span><h2 id="vf-popular-title">What people come here for</h2><p>Quick guides to the services customers use most. <a href="/guides">See all guides</a></p></div><div class="vf-lrel-grid">' +
+    cards.join("") + "</div></section><!-- /seo-links-home -->";
+  if (s.includes("<!-- seo-links-home -->")) return s.replace(/<!-- seo-links-home -->[\s\S]*?<!-- \/seo-links-home -->/, block);
+  const anchor = '<section class="vf-section vf-pay" aria-labelledby="vf-pay-title">';
+  if (!s.includes(anchor)) throw new Error("index.html: payments section not found for the popular links");
+  return s.replace(anchor, block + anchor);
+}
+
 function withSitemap() {
   let s = read("sitemap.xml");
   const entries = [
@@ -208,6 +227,7 @@ const outputs = new Map();
 for (const p of pages) outputs.set(p.slug + ".html", renderPage(p));
 for (const g of guides) outputs.set("guides/" + g.slug + ".html", renderGuide(g));
 outputs.set("guides.html", renderGuidesHub());
+outputs.set("index.html", withHomeLinks());
 outputs.set("sitemap.xml", withSitemap());
 outputs.set("otp-verification.html", withGuidesFooterLink(withHub("otp-verification.html", "otp")));
 outputs.set("social-media-boosters.html", withGuidesFooterLink(withHub("social-media-boosters.html", "smm")));

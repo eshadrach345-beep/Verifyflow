@@ -293,6 +293,11 @@ body .vf-lrel .vf-tile-icon{grid-row:1/3;margin:0}
 body .vf-lrel strong{color:#fff;font-size:15.5px}
 body .vf-lrel small{color:var(--sf-muted);font-size:13px}
 @media(max-width:860px){body .vf-lrel-grid{grid-template-columns:1fr}}
+/* Homepage "Popular on VerifyFlow" links sit on the light homepage */
+body .vf-popular .vf-lrel{background:#fff;border-color:#e3e8ec}
+body .vf-popular .vf-lrel strong{color:#0f1419}
+body .vf-popular .vf-lrel small{color:#5d6b76}
+body .vf-popular .vf-section-head a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:760px){body .vf-lhero{width:calc(100% - 22px);margin-top:12px;border-radius:18px}body .vf-lcta .vf-btn{flex:1 1 100%}body .vf-lprose{padding:22px 18px}}
 
 /* Home: AI Website Builder band */
