@@ -7,6 +7,8 @@ const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../
 const { getCheckoutAmount } = require("../../lib/checkout-currency");
 const { initiateSquadPayment } = require("../../lib/squad");
 const { createInvoice } = require("../../lib/nowpayments");
+const { flutterwaveConfigured, flutterwaveOptionsFor, initiateFlutterwavePayment } = require("../../lib/flutterwave");
+const { ensureFlutterwaveSchema } = require("../../lib/flutterwave-schema");
 const { enforceAuthRateLimit, pruneExpiredRateLimits } = require("../../lib/rate-limit");
 const { validateWalletFundingAmount } = require("../../lib/wallet-funding-rules");
 const { paidCheckoutGateReason } = require("../../lib/paid-checkout-gate");
@@ -42,7 +44,10 @@ module.exports = async function handler(req,res) {
     // "card" is the Squad card-only option shown to visitors outside Nigeria.
     const requestedMethod=String(body.paymentMethod||"squad").toLowerCase();
     const paymentMethod=requestedMethod==="card"?"squad":requestedMethod;
-    if(!["squad","nowpayments"].includes(paymentMethod)) return sendJson(res,400,{ok:false,error:"Choose Squad or Crypto as your payment method."});
+    if(!["squad","nowpayments","flutterwave"].includes(paymentMethod)) return sendJson(res,400,{ok:false,error:"Choose a payment method: Flutterwave, Squad or Crypto."});
+    if(paymentMethod==="flutterwave"&&!flutterwaveConfigured()){
+      return sendJson(res,503,{ok:false,code:"FLUTTERWAVE_NOT_CONFIGURED",error:"Flutterwave payments are not available yet. Please choose another payment method. No wallet balance has been added."});
+    }
     if (process.env.VERCEL_ENV === "production" && paymentMethod === "squad" &&
         String(process.env.SQUAD_ENVIRONMENT || "").trim().toLowerCase() !== "live") {
       return sendJson(res, 503, { ok: false, error: "Wallet funding is temporarily unavailable while the production payment gateway is not in LIVE mode." });
@@ -61,6 +66,16 @@ module.exports = async function handler(req,res) {
       return sendJson(res,503,{ok:false,code:"SQUAD_PAUSED",error:"Card and bank payments are coming soon. Please fund your wallet with Crypto for now. No wallet balance has been added."});
     }
     let checkout={currency:"USD",amountMinor:walletAmountMinor};
+    if(paymentMethod==="flutterwave"){
+      // Flutterwave is charged in Naira at today's rate (same rate as Squad); the wallet is credited in USD.
+      let fx;
+      try{fx=await getUsdNgnRate();}
+      catch(error){
+        console.error("[wallet/deposit/fx]",error.code||"FX_RATE_UNAVAILABLE");
+        return sendJson(res,503,{ok:false,error:"Naira payments are temporarily unavailable. Please try again shortly or pay with crypto. No wallet balance has been added."});
+      }
+      checkout={currency:"NGN",amountMinor:usdCentsToNgnKobo(walletAmountMinor,fx.rate),usdAmountMinor:walletAmountMinor,usdNgnRate:fx.rate};
+    }
     if(paymentMethod==="squad"){
       const selectedCountryCode=String(body.countryCode||"").trim().toUpperCase();
       const profile=selectedCountryCode ? null : await getCustomerBillingProfile(user.id);
@@ -89,6 +104,7 @@ module.exports = async function handler(req,res) {
     const base=(process.env.PUBLIC_APP_URL||"https://www.verifyflow.live").replace(/\/+$/,"");
     const callbackUrl=base+"/payment-return.html?paymentReference="+encodeURIComponent(paymentReference);
     const pool=getPool();
+    if(paymentMethod==="flutterwave") await ensureFlutterwaveSchema(pool);
     await pool.query(
       "INSERT INTO vf_wallet_topups (user_id,payment_reference,payment_currency,payment_amount_minor,wallet_amount_minor,status,provider) VALUES ($1,$2,$3,$4,$5,'initiated',$6)",
       [user.id,paymentReference,checkout.currency,checkout.amountMinor,walletAmountMinor,paymentMethod]
@@ -97,6 +113,12 @@ module.exports = async function handler(req,res) {
       let initialized;
       if(paymentMethod==="nowpayments"){
         initialized=await createInvoice({amountMinor:walletAmountMinor,orderId:paymentReference,description:"VerifyFlow wallet deposit",successUrl:callbackUrl});
+      }else if(paymentMethod==="flutterwave"){
+        initialized=await initiateFlutterwavePayment({
+          email:user.email, customerName:user.full_name, amountMinor:checkout.amountMinor, currency:checkout.currency,
+          reference:paymentReference, redirectUrl:callbackUrl, paymentOptions:flutterwaveOptionsFor(squadOptions.nigeria),
+          meta:{type:"wallet_deposit",userId:String(user.id),walletAmountMinor}
+        });
       }else{
         initialized=await initiateSquadPayment({
           email:user.email, customerName:user.full_name, amountMinor:checkout.amountMinor,
@@ -106,7 +128,7 @@ module.exports = async function handler(req,res) {
       }
       const checkoutUrl=initialized.invoiceUrl||initialized.checkoutUrl;
       await pool.query("UPDATE vf_wallet_topups SET checkout_url=$2,status='pending',transaction_reference=$3,provider_response=$4::jsonb,updated_at=NOW() WHERE payment_reference=$1",
-        [paymentReference,checkoutUrl,paymentMethod==="nowpayments"?initialized.invoiceId:null,JSON.stringify({provider:paymentMethod,environment:process.env.SQUAD_ENVIRONMENT||"sandbox",usdNgnRate:checkout.usdNgnRate||null,ipCountry:squadOptions.country,channels:paymentMethod==="squad"?squadOptions.squadChannels:null})]);
+        [paymentReference,checkoutUrl,paymentMethod==="nowpayments"?initialized.invoiceId:null,JSON.stringify({provider:paymentMethod,environment:paymentMethod==="squad"?(process.env.SQUAD_ENVIRONMENT||"sandbox"):paymentMethod==="flutterwave"?"live":null,usdNgnRate:checkout.usdNgnRate||null,ipCountry:squadOptions.country,channels:paymentMethod==="squad"?squadOptions.squadChannels:paymentMethod==="flutterwave"?flutterwaveOptionsFor(squadOptions.nigeria):null})]);
       queueInvoiceEmail(user,{reference:paymentReference,walletAmountMinor,paymentAmountMinor:checkout.amountMinor,paymentCurrency:checkout.currency,method:paymentMethod,payUrl:checkoutUrl});
       return sendJson(res,200,{ok:true,checkoutUrl,paymentReference,walletAmountMinor,paymentAmountMinor:checkout.amountMinor,currency:checkout.currency,provider:paymentMethod,note:"Wallet funds are credited only after the provider payment is verified."});
     }catch(error){
@@ -122,7 +144,8 @@ module.exports = async function handler(req,res) {
     console.error("[wallet/deposit]",error.code||error.message);
     const messages={
       CHECKOUT_BILLING_COUNTRY_REQUIRED:"Choose the country you are paying from in the wallet funding form.",
-      SQUAD_CONFIG_MISSING:"Squad payment credentials are not configured in Vercel."
+      SQUAD_CONFIG_MISSING:"Squad payment credentials are not configured in Vercel.",
+      FLUTTERWAVE_CONFIG_MISSING:"Flutterwave payment credentials are not configured in Vercel."
     };
     return sendJson(res,error.code==="CHECKOUT_BILLING_COUNTRY_REQUIRED"?400:503,{ok:false,error:messages[error.code]||"Wallet funding is temporarily unavailable."});
   }
