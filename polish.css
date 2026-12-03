@@ -283,6 +283,7 @@ html body .wallet-method-options{display:grid;grid-template-columns:repeat(2,min
 html body .wallet-method-choice legend{display:block;width:100%;padding:0!important;margin:0 0 9px!important;font-weight:700!important;color:#e8edeb!important}
 html body .wallet-method-option{position:relative!important;display:flex!important;align-items:flex-start!important;gap:11px!important;margin:0!important;padding:14px 14px 14px 13px!important;border-radius:13px!important;cursor:pointer!important;background:#0f1212!important;border:1px solid var(--vfp-char-line)!important;color:var(--vfp-on-dark)!important;font-weight:400!important;transition:border-color .18s ease,box-shadow .22s ease,background-color .18s ease!important;min-height:64px}
 html body .wallet-method-option:hover{border-color:#c8f00073!important}
+html body .wallet-method-option[hidden]{display:none!important}
 html body .wallet-method-option input[type=radio]{position:absolute!important;opacity:0!important;width:1px!important;height:1px!important;margin:0!important;padding:0!important;border:0!important;pointer-events:none!important;min-height:0!important}
 html body .wallet-method-mark{flex:0 0 auto;width:20px;height:20px;margin-top:1px;border-radius:50%;border:2px solid #5b6563;background:#0b0d0d;display:grid;place-items:center;transition:border-color .18s ease,box-shadow .2s ease}
 html body .wallet-method-mark::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--vfp-lime);transform:scale(0);transition:transform .16s ease}

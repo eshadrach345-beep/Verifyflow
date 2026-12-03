@@ -1,6 +1,7 @@
 "use strict";
 const { getPool,getSessionUser,sendJson,readJson,sameOrigin }=require("../../lib/auth");
 const { verifyAndApplySquadPayment }=require("../../lib/squad-payment-service");
+const { verifyAndApplyFlutterwavePayment }=require("../../lib/flutterwave-payment-service");
 
 module.exports=async function handler(req,res){
  if(req.method!=="POST"){res.setHeader("Allow","POST");return sendJson(res,405,{ok:false,error:"Method not allowed."});}
@@ -27,6 +28,10 @@ module.exports=async function handler(req,res){
     }
     const account=await getPool().query("SELECT balance_minor FROM vf_wallet_accounts WHERE user_id=$1",[user.id]);
     return sendJson(res,200,{ok:true,payment:{paymentReference:ref,status:found.rows[0].payment_status,providerStatus:found.rows[0].provider_status},wallet:{balanceMinor:Number(account.rows[0]?.balance_minor||0),currency:"USD"}});
+   }
+   if(found.rows[0].provider==="flutterwave"){
+    const result=await verifyAndApplyFlutterwavePayment(ref);
+    return sendJson(res,200,{ok:true,payment:result,wallet:{balanceMinor:result.walletBalanceMinor,currency:"USD"}});
    }
    if(found.rows[0].provider!=="squad")return sendJson(res,409,{ok:false,error:"This payment cannot be verified through the active checkout gateway."});
    const result=await verifyAndApplySquadPayment(ref);

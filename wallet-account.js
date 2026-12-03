@@ -30,18 +30,20 @@
   const ngnQuote = document.getElementById("wallet-fund-ngn");
   let usdNgnRate = null, rateRequest = null, outsideNigeria = false;
   const squadButton = () => outsideNigeria ? "Pay by card ↗" : "Fund wallet with Squad ↗";
+  const methodName = provider => provider === "nowpayments" ? "Crypto" : provider === "flutterwave" ? "Flutterwave" : squadName();
+  const methodButton = provider => provider === "nowpayments" ? "Fund wallet with Crypto ↗" : provider === "flutterwave" ? "Fund wallet with Flutterwave ↗" : squadButton();
   const squadName = () => outsideNigeria ? "card" : "Squad";
   const naira = kobo => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(kobo / 100);
   function renderNgnQuote() {
     if (!ngnQuote) return;
-    const show = selectedProvider() === "squad";
+    const show = selectedProvider() === "squad" || selectedProvider() === "flutterwave";
     const cents = Math.round(Number(amount?.value || 0) * 100);
     if (!show) { ngnQuote.hidden = true; return; }
     if (!usdNgnRate) {
       ngnQuote.hidden = false;
       ngnQuote.textContent = "Getting today's Naira rate…";
       if (!rateRequest) rateRequest = loadPaymentOptions()
-        .catch(() => {}).finally(() => { rateRequest = null; if (usdNgnRate) renderNgnQuote(); else ngnQuote.textContent = "You will see the Naira amount on the Squad payment page."; });
+        .catch(() => {}).finally(() => { rateRequest = null; if (usdNgnRate) renderNgnQuote(); else ngnQuote.textContent = "You will see the Naira amount on the payment page."; });
       return;
     }
     ngnQuote.hidden = false;
@@ -57,12 +59,23 @@
         if (!data || !data.ok) return;
         if (Number(data.usdNgnRate) > 0) usdNgnRate = Number(data.usdNgnRate);
         outsideNigeria = data.nigeria === false;
+        const flutterwaveOption = paymentMethod?.querySelector('input[value="flutterwave"]')?.closest(".wallet-method-option");
+        if (flutterwaveOption) {
+          flutterwaveOption.hidden = !data.flutterwaveEnabled;
+          const detail = flutterwaveOption.querySelector(".wallet-method-copy small");
+          if (detail && outsideNigeria) detail.textContent = "Visa, Mastercard and Verve";
+        }
         if (data.squadPaused) {
           // Squad / card is switched off for now: show crypto only.
           const squadOption = paymentMethod?.querySelector('input[value="squad"]')?.closest(".wallet-method-option");
           const cryptoRadio = paymentMethod?.querySelector('input[value="nowpayments"]');
+          const flutterwaveRadio = paymentMethod?.querySelector('input[value="flutterwave"]');
           if (squadOption) squadOption.hidden = true;
-          if (cryptoRadio) cryptoRadio.checked = true;
+          if (selectedProvider() === "squad" || !paymentMethod?.querySelector('input[name="wallet-fund-method"]:checked')) {
+            if (data.flutterwaveEnabled && flutterwaveRadio) flutterwaveRadio.checked = true;
+            else if (cryptoRadio) cryptoRadio.checked = true;
+          }
+          if (data.flutterwaveEnabled) { updateFundingRequirements(); renderNgnQuote(); return; }
           if (paymentMethod && !paymentMethod.querySelector(".wallet-method-paused")) {
             const note = document.createElement("small");
             note.className = "wallet-method-paused";
@@ -91,7 +104,7 @@
     const requested = Number(params.get("amount"));
     if (amount && Number.isFinite(requested) && requested >= 1 && requested <= 1000) amount.value = String(requested);
     const method = params.get("method");
-    const radio = (method === "squad" || method === "nowpayments") &&
+    const radio = (method === "squad" || method === "nowpayments" || method === "flutterwave") &&
       paymentMethod?.querySelector('input[name="wallet-fund-method"][value="' + method + '"]');
     if (radio) radio.checked = true;
   } catch {}
@@ -153,12 +166,10 @@
     const minimum = provider === "squad" ? 10 : 5;
     if (amount) amount.min = String(minimum);
     const hint = amount?.closest(".profile-field")?.querySelector("small");
-    if (hint) hint.textContent = "Minimum $" + minimum + " with " +
-      (provider === "squad" ? squadName() : "Crypto") + " · Maximum $1,000 per deposit";
+    if (hint) hint.textContent = "Minimum $" + minimum + " with " + methodName(provider) + " · Maximum $1,000 per deposit";
     if (countryField) countryField.hidden = provider !== "squad";
     if (country) country.required = provider === "squad";
-    if (submit && !submit.disabled) submit.textContent =
-      provider === "nowpayments" ? "Fund wallet with Crypto ↗" : squadButton();
+    if (submit && !submit.disabled) submit.textContent = methodButton(provider);
   }
 
   form?.addEventListener("submit", async event => {
@@ -170,8 +181,7 @@
     const provider = selectedProvider();
     const minimum = provider === "squad" ? 10 : 5;
     if (!Number.isFinite(usd) || usd < minimum || usd > 1000) {
-      fundMessage.textContent = "Enter an amount between $" + minimum + " and $1,000 for " +
-        (provider === "squad" ? squadName() : "Crypto") + ".";
+      fundMessage.textContent = "Enter an amount between $" + minimum + " and $1,000 for " + methodName(provider) + ".";
       return;
     }
     submit.disabled = true;
@@ -183,7 +193,7 @@
       country?.focus();
       return;
     }
-    submit.textContent = provider === "nowpayments" ? "Preparing crypto checkout…" : outsideNigeria ? "Preparing card checkout…" : "Preparing Squad checkout…";
+    submit.textContent = provider === "nowpayments" ? "Preparing crypto checkout…" : provider === "flutterwave" ? "Preparing Flutterwave checkout…" : outsideNigeria ? "Preparing card checkout…" : "Preparing Squad checkout…";
     try {
       const response = await fetch("/api/wallet/deposit", {
         method: "POST", credentials: "same-origin",
@@ -198,12 +208,12 @@
       if (!response.ok || !data.ok || typeof data.checkoutUrl !== "string") {
         throw new Error(data.error || "Wallet funding could not be started.");
       }
-      fundMessage.textContent = (provider === "nowpayments" ? "Crypto invoice is ready. Your balance will update after the payment is verified." : "Squad checkout is ready. Your balance will update after the payment is verified.");
+      fundMessage.textContent = (provider === "nowpayments" ? "Crypto invoice is ready." : methodName(provider) + " checkout is ready.") + " Your balance will update after the payment is verified.";
       window.location.assign(data.checkoutUrl);
     } catch (error) {
       fundMessage.textContent = error.message || "Please try again.";
       submit.disabled = false;
-      submit.textContent = (selectedProvider() === "nowpayments" ? "Fund wallet with Crypto ↗" : squadButton());
+      submit.textContent = methodButton(selectedProvider());
     }
   });
 
