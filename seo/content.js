@@ -14,7 +14,7 @@ const otpShared = {
   },
   payFaq: {
     q: "How do I pay?",
-    a: "Fund your VerifyFlow wallet once with a card, bank transfer or USSD through Squad, or with crypto through NOWPayments, then pay for numbers from your balance. The same wallet works for every VerifyFlow service."
+    a: "Fund your VerifyFlow wallet once with crypto through NOWPayments, or with a card, bank transfer or USSD through Squad where it is available, then pay for numbers from your balance. The wallet page always shows the payment methods open right now."
   },
   rentalTip: "A one-time number is for receiving a code once. If the app may ask you to verify the same number again later, rent a number for 3 to 30 days instead.",
 };
@@ -23,7 +23,7 @@ function otpPage(o) {
   return {
     kind: "otp",
     parent: OTP_PARENT,
-    marketplace: o.search ? "/dashboard?category=sms&search=" + encodeURIComponent(o.search) + "#catalogue" : "/dashboard?category=sms#catalogue",
+    marketplace: "/dashboard?category=sms" + (o.search ? "&search=" + encodeURIComponent(o.search) : "") + (o.country ? "&country=" + o.country : "") + "#catalogue",
     cta: "See " + o.app + " numbers",
     chips: ["Number in seconds", "Choose the country", "Code shows in your account", "Refund if no code"],
     ...o,
@@ -254,19 +254,19 @@ const pages = [
     app: "Nigerian buyers",
     search: "",
     cta: "Browse OTP numbers",
-    title: "Virtual Numbers in Nigeria | Pay in Naira for OTP & SMS Verification — VerifyFlow",
-    description: "Buy virtual numbers for WhatsApp, Telegram, Google and other apps from Nigeria. Fund your VerifyFlow wallet in Naira by card, bank transfer or USSD and get codes in your account.",
+    title: "Virtual Numbers in Nigeria | OTP & SMS Verification Numbers for Nigerians — VerifyFlow",
+    description: "Buy virtual numbers for WhatsApp, Telegram, Google and other apps from Nigeria. Top up your VerifyFlow wallet with crypto, or in Naira through Squad where available, and get codes in your account.",
     kicker: "FOR NIGERIA",
-    h1: ["Virtual numbers for ", "verification, paid in Naira", ""],
-    lead: "VerifyFlow lets you fund your wallet in Naira with your card, a bank transfer or USSD, then buy numbers from many countries to receive verification codes for WhatsApp, Telegram, Google, TikTok and hundreds of other apps.",
+    h1: ["Virtual numbers for ", "verification in Nigeria", ""],
+    lead: "VerifyFlow is built for Nigerian buyers: fund your wallet with crypto, or in Naira by card, bank transfer or USSD through Squad where it is available, then buy numbers from many countries to receive verification codes for WhatsApp, Telegram, Google, TikTok and hundreds of other apps.",
     steps: [
-      ["Fund your wallet in Naira", "Top up by card, bank transfer or USSD through Squad (from $10), or with crypto from $5. Your balance is held in US dollars."],
+      ["Fund your wallet", "Top up with crypto from $5, or in Naira by card, bank transfer or USSD through Squad (from $10) where it is available. Your balance is held in US dollars."],
       ["Choose the app and country", "Search for the app you need, pick a country with numbers in stock and see the price before you pay."],
       ["Read your code", "The code appears on your VerifyFlow orders page as soon as the SMS arrives."],
     ],
     sections: [
       ["Paying from Nigeria", [
-        "Many verification services only take foreign cards or crypto. VerifyFlow works with Squad, so you can fund your wallet the way you already pay for things in Nigeria: debit card, bank transfer or USSD. Crypto through NOWPayments is also available.",
+        "Many verification services only take foreign cards or crypto. VerifyFlow works with Squad so Nigerians can also top up the way they already pay for things: debit card, bank transfer or USSD. Crypto through NOWPayments is always available, and the wallet page shows which methods are open right now.",
         "Your wallet balance is kept in US dollars because suppliers price numbers in dollars. Prices you see in the marketplace are what you pay from that balance."
       ]],
       ["Which number should I choose?", [
@@ -278,7 +278,7 @@ const pages = [
       "Keep your orders page open after buying: the code shows there automatically.",
     ],
     faqs: [
-      { q: "What is the minimum top-up?", a: "$10 when you pay through Squad (card, bank transfer or USSD) and $5 with crypto. The maximum is $1,000 per deposit." },
+      { q: "What is the minimum top-up?", a: "$5 with crypto and $10 through Squad (card, bank transfer or USSD) when it is available. The maximum is $1,000 per deposit." },
       { q: "Can I get a Nigerian (+234) number?", a: "It depends on stock. The marketplace lists the countries available for each app at the moment you look." },
       { q: "Which apps can I verify?", a: "Hundreds, including WhatsApp, Telegram, Google, Facebook, Instagram and TikTok. Search the marketplace for the app you need." },
     ],
@@ -433,6 +433,235 @@ const pages = [
       { q: "Does it work for twitter.com links?", a: "Yes. x.com and twitter.com links point to the same profiles and posts." },
     ],
   }),
+  otpPage({
+    slug: "x-twitter-verification-number",
+    app: "X (Twitter)",
+    search: "twitter",
+    title: "X (Twitter) Verification Number | Receive the X SMS Code Online — VerifyFlow",
+    description: "Receive the X (Twitter) verification code on a temporary number. Choose a country, pay from your VerifyFlow wallet and read the code in your account.",
+    kicker: "X (TWITTER)",
+    h1: ["A number for ", "X (Twitter) verification", ""],
+    lead: "X can ask for a phone number when you sign up or when it wants to confirm an account. Buy an X number, enter it on the verification screen and read the code in your VerifyFlow account.",
+    steps: [
+      ["Pick X and a country", "Search the marketplace for Twitter and choose a country with numbers in stock. The price shows before you pay."],
+      ["Enter it on X", "Type the number with its country code where X asks for a phone number and request a text message."],
+      ["Copy the code", "The code appears on your VerifyFlow orders page as soon as the SMS arrives."],
+    ],
+    sections: [
+      ["When X asks for a phone number", [
+        "X may ask for a phone number at sign-up, when you turn on some features, or when it notices unusual activity and wants to confirm the account is real. Brands and social media managers often keep work accounts on a separate number instead of a personal one.",
+        "A VerifyFlow number receives that one SMS for you. If X rejects the number or no code arrives before it expires, the amount goes back to your wallet."
+      ]],
+      ["Keep the account secure", [
+        "Once you are in, add an email address and turn on two-factor authentication with an authenticator app in X's security settings, so you never depend on the temporary number to sign in."
+      ]],
+    ],
+    tips: [
+      "Ask X for a text message, not a call.",
+      "If X says the number cannot be used, try another country instead of the same number again.",
+    ],
+    faqs: [
+      { q: "How fast is the X code?", a: "The number is assigned when you pay, and most codes arrive within a few minutes of X sending the SMS." },
+      { q: "Can I grow the account after?", a: "Yes. VerifyFlow also offers X followers, likes and views. See our X growth page." },
+      { q: "Is it the same number for twitter.com and x.com?", a: "Yes. They are the same service, so search for Twitter in the marketplace." },
+    ],
+  }),
+  otpPage({
+    slug: "discord-verification-number",
+    app: "Discord",
+    search: "discord",
+    title: "Discord Phone Verification Number | Receive the Discord SMS Code — VerifyFlow",
+    description: "Need a phone number to join a Discord server or verify your account? Get a temporary Discord number from VerifyFlow and read the SMS code in your account.",
+    kicker: "DISCORD",
+    h1: ["Verify ", "Discord", " with a temporary number"],
+    lead: "Some Discord servers only let members with a verified phone number chat. Buy a Discord number, add it in your account settings and read the code in your VerifyFlow account.",
+    steps: [
+      ["Pick Discord and a country", "Search the marketplace for Discord and choose a country with numbers in stock."],
+      ["Add it in Discord", "Open User Settings > My Account, choose to add a phone number, enter it with the country code and send the code."],
+      ["Copy the code", "The code appears on your VerifyFlow orders page as soon as the SMS arrives."],
+    ],
+    sections: [
+      ["Why Discord asks for a phone number", [
+        "Server owners can set a verification level that requires members to have a verified phone number before they can send messages. Discord itself may also ask for one if it sees unusual activity on an account.",
+        "If you would rather not link your personal number to a gaming or community account, a VerifyFlow number receives the code for you."
+      ]],
+      ["Good to know", [
+        "Discord lets one phone number be linked to one account at a time. Use the number for the account you are verifying, then protect that account with two-factor authentication in User Settings."
+      ]],
+    ],
+    tips: [
+      "Make sure the country you pick in Discord matches the number's country.",
+      "If Discord says the number is not supported, cancel and try another country.",
+    ],
+    faqs: [
+      { q: "Will it let me chat in phone-verified servers?", a: "Once the number is verified on your account, Discord treats the account as phone-verified, which is what those servers check for." },
+      { q: "How fast is the code?", a: "The number is assigned when you pay, and most codes arrive within a few minutes of Discord sending the SMS." },
+      { q: "Can I reuse the number for another account?", a: "Discord links a number to one account. Buy a new number for each account." },
+    ],
+  }),
+  otpPage({
+    slug: "snapchat-verification-number",
+    app: "Snapchat",
+    search: "snapchat",
+    title: "Snapchat Verification Number | Get the Snapchat SMS Code Online — VerifyFlow",
+    description: "Sign up or verify Snapchat with a temporary number. Choose a country, pay from your VerifyFlow wallet and read the Snapchat code in your account.",
+    kicker: "SNAPCHAT",
+    h1: ["A number for your ", "Snapchat", " account"],
+    lead: "Create a Snapchat account for a brand or a second profile without sharing your personal number. Buy a Snapchat number and read the code in your VerifyFlow account.",
+    steps: [
+      ["Pick Snapchat and a country", "Search the marketplace for Snapchat and choose a country with numbers in stock."],
+      ["Enter it in Snapchat", "When Snapchat asks for a phone number, enter it with its country code and request the code."],
+      ["Copy the code", "The code appears on your VerifyFlow orders page as soon as the SMS arrives."],
+    ],
+    sections: [
+      ["Keep your personal number private", [
+        "Snapchat can suggest your account to people who have your phone number saved. A separate number keeps a brand or creator account apart from your personal contacts.",
+        "Pick the country that matches the account, pay from your wallet and copy the code from your orders page."
+      ]],
+      ["After sign-up", [
+        "Add an email address and turn on two-factor authentication in Snapchat's settings, so you can always get back into the account."
+      ]],
+    ],
+    tips: ["Request the code by SMS.", "Keep the number's country and the country code in Snapchat the same."],
+    faqs: [
+      { q: "How fast is the Snapchat code?", a: "The number is assigned when you pay, and most codes arrive within a few minutes of Snapchat sending the SMS." },
+      { q: "Can I use one number for several apps?", a: "No. Each number is reserved for one app, so buy a Snapchat number for Snapchat." },
+      { q: "Which country should I choose?", a: "Usually the country where you or your audience are. Availability and price are shown live in the marketplace." },
+    ],
+  }),
+  otpPage({
+    slug: "microsoft-outlook-verification-number",
+    app: "Microsoft",
+    search: "microsoft",
+    title: "Microsoft & Outlook Verification Number | Receive the Microsoft SMS Code — VerifyFlow",
+    description: "Receive the SMS code Microsoft sends when you create an Outlook or Microsoft account. Choose a country, pay from your VerifyFlow wallet and get the code.",
+    kicker: "MICROSOFT & OUTLOOK",
+    h1: ["A number for ", "Microsoft and Outlook", ""],
+    lead: "Microsoft sometimes asks for a phone number before it lets you finish a new Outlook, Hotmail or Microsoft account. Buy a Microsoft number and read the code in your VerifyFlow account.",
+    steps: [
+      ["Pick Microsoft and a country", "Search the marketplace for Microsoft and choose a country with numbers in stock."],
+      ["Enter it on the Microsoft screen", "When Microsoft asks you to verify with a phone, choose the country, enter the number and ask for a text."],
+      ["Copy the code", "The code appears on your VerifyFlow orders page as soon as the SMS arrives."],
+    ],
+    sections: [
+      ["When Microsoft asks for a phone number", [
+        "Microsoft may ask for a phone number while you create an account, or later when it wants to confirm a sign-in. A Microsoft number lets you finish that step without using your own SIM.",
+        "The same Microsoft account is used for Outlook, Teams, OneDrive, Xbox and more."
+      ]],
+      ["Keep the account recoverable", [
+        "Add a recovery email and turn on two-step verification with the Microsoft Authenticator app. You can then sign in and recover the account without the temporary number."
+      ]],
+    ],
+    tips: ["Choose \"Text\" rather than \"Call\" on the Microsoft screen.", "If Microsoft refuses the number, try a different country."],
+    faqs: [
+      { q: "Does it work for Outlook and Hotmail?", a: "Yes. Outlook and Hotmail addresses are Microsoft accounts, so a Microsoft number covers the sign-up." },
+      { q: "How fast is the code?", a: "The number is assigned when you pay, and most codes arrive within a few minutes of Microsoft sending the SMS." },
+      { q: "Can I use it for Xbox or Teams?", a: "They all use your Microsoft account, so one verified account works across them." },
+    ],
+  }),
+  otpPage({
+    slug: "amazon-verification-number",
+    app: "Amazon",
+    search: "amazon",
+    title: "Amazon Verification Number | Receive the Amazon OTP by SMS — VerifyFlow",
+    description: "Get a temporary number to receive the Amazon one-time password (OTP) by SMS. Choose a country, pay from your VerifyFlow wallet and read the code in your account.",
+    kicker: "AMAZON",
+    h1: ["Receive the ", "Amazon OTP", " online"],
+    lead: "Amazon sends a one-time password by SMS to confirm a mobile number on new accounts. Buy an Amazon number, enter it on the sign-up screen and read the OTP in your VerifyFlow account.",
+    steps: [
+      ["Pick Amazon and a country", "Search the marketplace for Amazon and choose a country with numbers in stock."],
+      ["Enter it on Amazon", "Type the number with its country code where Amazon asks for a mobile number."],
+      ["Copy the OTP", "The code appears on your VerifyFlow orders page as soon as the SMS arrives."],
+    ],
+    sections: [
+      ["Which Amazon store?", [
+        "Amazon runs separate stores in different countries. Pick a number from the country of the store you are signing up for, because Amazon often expects a local mobile number.",
+        "If Amazon does not send the code before the number expires, the amount goes back to your wallet and you can try again."
+      ]],
+      ["Protect your account", [
+        "Turn on Amazon's two-step verification with an authenticator app after sign-up, and keep your email address up to date so you can always recover the account."
+      ]],
+    ],
+    tips: ["Use a number from the same country as the Amazon store.", "Ask for the code by text message."],
+    faqs: [
+      { q: "How fast is the Amazon OTP?", a: "The number is assigned when you pay, and most codes arrive within a few minutes of Amazon sending the SMS." },
+      { q: "Will Amazon text me again later?", a: "It may, for example when you sign in on a new device. Add an authenticator app, or rent a number for 3 to 30 days if you need to receive more texts." },
+      { q: "Does it work for Amazon seller accounts?", a: "Seller sign-up has its own identity checks beyond SMS. A number only helps with the SMS step." },
+    ],
+  }),
+  otpPage({
+    slug: "linkedin-verification-number",
+    app: "LinkedIn",
+    search: "linkedin",
+    title: "LinkedIn Verification Number | Receive the LinkedIn SMS Code — VerifyFlow",
+    description: "Receive the LinkedIn verification code on a temporary number. Choose a country, pay from your VerifyFlow wallet and read the code in your account.",
+    kicker: "LINKEDIN",
+    h1: ["A number for ", "LinkedIn verification", ""],
+    lead: "LinkedIn may ask you to confirm a phone number to secure an account. Buy a LinkedIn number, enter it when asked and read the code in your VerifyFlow account.",
+    steps: [
+      ["Pick LinkedIn and a country", "Search the marketplace for LinkedIn and choose a country with numbers in stock."],
+      ["Enter it on LinkedIn", "Type the number with its country code when LinkedIn asks for a phone number."],
+      ["Copy the code", "The code appears on your VerifyFlow orders page as soon as the SMS arrives."],
+    ],
+    sections: [
+      ["When LinkedIn asks for a phone number", [
+        "LinkedIn can ask for a phone number to confirm a new account or to secure an existing one. Recruiters, agencies and businesses sometimes keep company accounts on a separate number.",
+        "A VerifyFlow number receives that SMS for you. If no code arrives before it expires, the amount returns to your wallet."
+      ]],
+      ["Keep the account secure", [
+        "Add a backup email and turn on two-step verification with an authenticator app in LinkedIn's sign-in and security settings."
+      ]],
+    ],
+    tips: ["Ask for the code by SMS.", "Use the same country for the number and the country code on LinkedIn."],
+    faqs: [
+      { q: "How fast is the LinkedIn code?", a: "The number is assigned when you pay, and most codes arrive within a few minutes of LinkedIn sending the SMS." },
+      { q: "Can I use it for a company page?", a: "Company pages are managed from a personal LinkedIn account, which you can verify with the number." },
+      { q: "Which country should I pick?", a: "Usually the country of the account. Availability and price are shown live in the marketplace." },
+    ],
+  }),
+  ...[
+    ["usa", "us", "USA", "US", "+1", "United States"],
+    ["uk", "gb", "UK", "UK", "+44", "United Kingdom"],
+    ["canada", "ca", "Canada", "Canadian", "+1", "Canada"],
+  ].map(([slugPart, code, short, adj, dial, full]) => otpPage({
+    slug: slugPart + "-number-for-verification",
+    app: adj + " numbers",
+    name: adj + " number for verification",
+    note: "Temporary " + dial + " numbers",
+    search: "",
+    country: code,
+    cta: "See " + adj + " numbers",
+    title: `${adj} Phone Number for Verification | Temporary ${dial} Numbers for SMS Codes — VerifyFlow`,
+    description: `Get a temporary ${full} (${dial}) number to receive SMS verification codes for WhatsApp, Telegram, Google and other apps. Pay from your VerifyFlow wallet.`,
+    kicker: full.toUpperCase(),
+    h1: ["", adj + " phone numbers", " for verification"],
+    lead: `Some apps and websites only accept a ${full} phone number. Pick the app, choose ${full} and receive the SMS code on a temporary ${dial} number in your VerifyFlow account.`,
+    chips: ["Pick the app", `${dial} numbers when in stock`, "Code shows in your account", "Refund if no code"],
+    steps: [
+      [`Choose ${full}`, `Open the SMS verification marketplace with ${full} selected, then search for the app that will send the code.`],
+      ["Enter the number in the app", `Copy the number, select ${full} (${dial}) as the country in the app and request a text message.`],
+      ["Copy the code", "The code appears on your VerifyFlow orders page as soon as the SMS arrives."],
+    ],
+    sections: [
+      [`When you need a ${adj} number`, [
+        `Some services are only available in ${full}, or only accept local numbers when you sign up. People abroad, travellers and businesses testing a ${full} launch use a temporary ${adj} number to receive that one code.`,
+        `Each number is reserved for the app you choose. Stock and prices for ${full} change during the day, and the marketplace always shows what is available right now.`
+      ]],
+      ["One-time number or rental?", [
+        "A one-time number receives a code once. If the service will text you again on the same number, rent a number for 3 to 30 days instead."
+      ]],
+    ],
+    tips: [
+      `If ${full} is out of stock for your app, check again later: stock changes through the day.`,
+      "Search for the app first: price and stock are different for every app in " + full + ".",
+    ],
+    faqs: [
+      { q: `Is it a real ${adj} number?`, a: `It is a temporary number with the ${full} country code (${dial}), used to receive SMS codes for the app you pick. It cannot make calls.` },
+      { q: "Can I receive calls?", a: "No. Verification numbers receive SMS only, so always ask the app for a text message." },
+      { q: `Is ${full} always available?`, a: "Not always. Stock depends on the app and changes during the day. The marketplace shows live availability and prices." },
+    ],
+  })),
+
 ];
 
 // ----------------------------------------------------------------------------------------------------------
@@ -524,13 +753,13 @@ const guides = [
     title: "How to Fund Your VerifyFlow Wallet: Naira Card, Transfer, USSD or Crypto — VerifyFlow Guide",
     h1: "How to fund your VerifyFlow wallet with Naira or crypto",
     description: "Top up your VerifyFlow wallet by card, bank transfer or USSD through Squad, or with crypto through NOWPayments. Minimums, limits and what to do if a payment is pending.",
-    summary: "Open your account, choose Wallet, enter an amount ($10 minimum with Squad, $5 with crypto, up to $1,000 per deposit) and pay. Your balance works for every service.",
+    summary: "Open your account, choose Wallet, enter an amount ($5 minimum with crypto, $10 with Squad where available, up to $1,000 per deposit) and pay. Your balance works for every service.",
     body: [
       ["Why VerifyFlow uses a wallet", [
         "Instead of paying for each order separately, you add money to your VerifyFlow wallet once and pay for numbers, boosters, proxies, domains and more from the same balance. Orders go through faster, and refunds for undelivered orders go straight back to the wallet."
       ]],
       ["Option 1: Card, bank transfer or USSD (Squad)", [
-        "Squad lets you pay in Naira with a debit card, a bank transfer or USSD. Open your account, go to Wallet, enter the amount and choose Squad. The minimum is $10 per deposit.",
+        "Where Squad is available on your wallet page, it lets you pay in Naira with a debit card, a bank transfer or USSD. Open your account, go to Wallet, enter the amount and choose Squad. The minimum is $10 per deposit. If Squad is not shown, use crypto for now.",
         "Your wallet balance is held in US dollars because suppliers price in dollars; the Naira amount for your top-up is shown before you pay."
       ]],
       ["Option 2: Crypto (NOWPayments)", [
@@ -570,6 +799,100 @@ const guides = [
     ],
     related: ["/mobile-proxies", "/acceptable-use", "/faq"],
   },
+  {
+    slug: "refer-and-earn-cash",
+    title: "VerifyFlow Referral Program: Earn 5% Cash on Every Order — How It Works",
+    h1: "VerifyFlow referral program: earn 5% cash on every order",
+    description: "How the VerifyFlow refer-and-earn program works: get your link, earn 5% of each order your referrals place, and withdraw to your bank account or USDT wallet from $10.",
+    summary: "Share your personal link. When people who join through it place orders, you earn 5% of each order's value, and you can withdraw to a bank account or USDT wallet once you have $10.",
+    body: [
+      ["How it works", [
+        "Every VerifyFlow account has a personal referral link. Anyone who creates an account through your link is linked to you, and every product order they place earns you a commission of 5% of the order value.",
+        "You can follow link visits, sign-ups, referred orders and your earnings on the Refer & earn page in your account."
+      ]],
+      ["When you get paid", [
+        "Earnings become available 7 days after an order is completed. Once you have at least $10 available, request a payout to your bank account or to a USDT wallet (TRC20, BEP20 or ERC20). Payouts are made within 3 business days."
+      ]],
+      ["What counts", [
+        "Commission is earned on product orders such as verification numbers, number rentals, social boosters and proxies. Domain names and Website Builder plans are not included. Orders that fail, are cancelled or are refunded do not earn commission."
+      ]],
+      ["Where to share your link", [
+        "The people most likely to use VerifyFlow are those who already need verification numbers or social growth: small businesses, social media managers, creators and tech communities. Share honestly: explain what VerifyFlow does and how you use it.",
+        "Referring yourself, creating extra accounts or using misleading promotion is not allowed and forfeits your earnings."
+      ]],
+    ],
+    related: ["/otp-verification", "/social-media-boosters", "/guides/fund-wallet-naira-card-transfer-ussd-crypto"],
+  },
+  {
+    slug: "whatsapp-business-separate-number",
+    title: "How to Set Up WhatsApp Business With a Separate Number — VerifyFlow Guide",
+    h1: "How to set up WhatsApp Business with a separate number",
+    description: "Keep customer chats away from your personal WhatsApp: a step-by-step guide to registering WhatsApp Business on a separate number and keeping the account secure.",
+    summary: "Install WhatsApp Business, register it with a separate number, confirm the SMS code, then set up your business profile and two-step verification.",
+    body: [
+      ["Why use a separate number", [
+        "Mixing customers and family in one WhatsApp gets messy fast. A separate WhatsApp Business account gives you a business profile, catalogue, quick replies and away messages, while your personal chats stay private."
+      ]],
+      ["Step 1: Choose the number", [
+        "WhatsApp Business needs a number that is not already registered on another WhatsApp account. Use a second SIM, or a VerifyFlow WhatsApp number. If you will need to verify the same number again later, for example on a new phone, rent the number for 3 to 30 days rather than buying a one-time number."
+      ]],
+      ["Step 2: Register WhatsApp Business", [
+        "Install WhatsApp Business, accept the terms and enter the number with the correct country code. Choose to receive the code by SMS, then type the 6-digit code when it arrives."
+      ]],
+      ["Step 3: Set up your profile", [
+        "Add your business name, category, description, opening hours and website. Customers see this before they message you, so keep it clear and accurate."
+      ]],
+      ["Step 4: Secure the account", [
+        "Turn on two-step verification in Settings > Account and add an email address. That PIN protects your business account if anyone ever tries to register your number on another phone."
+      ]],
+    ],
+    related: ["/whatsapp-verification-number", "/virtual-numbers", "/guides/one-time-number-vs-number-rental"],
+  },
+  {
+    slug: "choose-country-for-verification-number",
+    title: "Which Country Should I Choose for a Verification Number? — VerifyFlow Guide",
+    h1: "Which country should you choose for a verification number?",
+    description: "How to pick the right country for an SMS verification number: matching the app's region, price and stock differences, and what to do if a country does not work.",
+    summary: "Pick the country the app or account belongs to. If it is out of stock or the app rejects the number, try a nearby or widely accepted country. Expired numbers are refunded.",
+    body: [
+      ["Start with the account's country", [
+        "Many apps link your account to the country of your phone number: the language, the content you see and sometimes which features you get. If the account is for a particular market, choose a number from that country."
+      ]],
+      ["Price and stock differ by country", [
+        "Each app and country combination has its own price and stock, and both change during the day. The marketplace shows live prices and what is in stock before you pay."
+      ]],
+      ["If the app rejects the number", [
+        "Some apps limit how often a number can be used, or do not accept numbers from certain countries. If the app says the number cannot be used, do not keep retrying it: cancel or let it expire, and try another country. If no code arrives before the number expires, the amount goes back to your wallet."
+      ]],
+      ["Match the country code in the app", [
+        "Whatever you choose, select the same country in the app's country list before typing the number. A mismatched country code is the most common reason a code never arrives."
+      ]],
+    ],
+    related: ["/otp-verification", "/usa-number-for-verification", "/guides/otp-code-not-received"],
+  },
+  {
+    slug: "are-virtual-numbers-safe",
+    title: "Are Virtual Phone Numbers Safe? Privacy Tips for SMS Verification — VerifyFlow Guide",
+    h1: "Are virtual phone numbers safe to use for verification?",
+    description: "What a temporary verification number protects, what it does not, and simple steps to keep accounts you create with one secure and recoverable.",
+    summary: "A temporary number keeps your personal number private, but it is only meant for receiving a code. Secure every account with an email and two-step verification so you never depend on the number again.",
+    body: [
+      ["What a temporary number protects", [
+        "Every app you give your personal number to can link it to your identity, show it to contacts or use it for marketing. A temporary number lets you receive the sign-up code without handing out your own number."
+      ]],
+      ["What it does not do", [
+        "A temporary number is not a long-term phone line. After it expires, you cannot receive new codes on it. If an app ever needs to text you again to sign in or recover the account, you will not get that message."
+      ]],
+      ["Make the account independent of the number", [
+        "Right after signing up, add an email address you control and turn on two-step verification with an authenticator app. Then the account no longer depends on the temporary number. If an app keeps asking for SMS codes, rent a number for 3 to 30 days instead."
+      ]],
+      ["Use it lawfully", [
+        "Use numbers only for accounts you are allowed to create, and follow each app's rules. VerifyFlow's Acceptable Use Policy explains what our services may not be used for. Never share a verification code with anyone else."
+      ]],
+    ],
+    related: ["/guides/one-time-number-vs-number-rental", "/acceptable-use", "/otp-verification"],
+  },
+
 ];
 
 module.exports = { pages, guides };

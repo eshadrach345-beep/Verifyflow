@@ -3,6 +3,7 @@
 // structured data, sitemap and noindex on private pages.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const path = require("node:path");
 const read = file => fs.readFileSync(file, "utf8");
 const landing = ["otp-verification.html", "virtual-numbers.html", "social-media-boosters.html", "mobile-proxies.html"];
 const publicPages = ["index.html", "dashboard.html", "domains.html", "hosting.html", "business-email.html", "faq.html", "terms.html", "privacy.html", "acceptable-use.html", ...landing];
@@ -85,4 +86,10 @@ for (const p of seoPages) {
   assert.ok(hub.includes('href="/' + p.slug + '"'), p.slug + " is linked from its hub page");
 }
 for (const g of guides) assert.ok(read("guides.html").includes('href="/guides/' + g.slug + '"'), g.slug + " is listed on the guides page");
+// IndexNow: the key file must sit at the site root and contain exactly its own name
+const indexNowKey = fs.readdirSync(path.join(__dirname, "..")).find(f => /^[0-9a-f]{32}\.txt$/.test(f));
+assert.ok(indexNowKey, "IndexNow key file present");
+assert.equal(read(indexNowKey).trim(), indexNowKey.slice(0, 32), "IndexNow key file holds its key");
+// Homepage links to the most searched pages
+assert.match(read("index.html"), /<!-- seo-links-home -->[\s\S]*href="\/whatsapp-verification-number"[\s\S]*<!-- \/seo-links-home -->/, "homepage links popular pages");
 console.log("SEO tests passed (titles, descriptions, canonical, share image, structured data, sitemap, noindex on private pages).");

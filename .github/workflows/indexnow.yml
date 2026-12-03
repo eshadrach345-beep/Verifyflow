@@ -1,0 +1,23 @@
+name: IndexNow
+
+# After a change to public pages reaches main, wait for Vercel to deploy it, then ask IndexNow search
+# engines (Bing, Yandex and others) to recrawl the sitemap's pages.
+on:
+  push:
+    branches: [main]
+    paths: ['sitemap.xml', '*.html', 'guides/**', 'seo/**']
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Wait for the Vercel deployment
+        run: sleep 150
+      - name: Submit sitemap URLs to IndexNow
+        run: node scripts/indexnow.js
