@@ -90,6 +90,7 @@ const routes = {
   "payments/verify": require("../api-handlers/payments/verify"),
   "payments/squad-webhook": require("../api-handlers/payments/squad-webhook"),
   "payments/flutterwave-webhook": require("../api-handlers/payments/flutterwave-webhook"),
+  "payments/zenithpay-webhook": require("../api-handlers/payments/zenithpay-webhook"),
   "webhooks/nowpayments": require("../api-handlers/payments/nowpayments-webhook"),
   "analytics/collect": require("../api-handlers/analytics/collect"),
   "referrals": require("../api-handlers/referrals/index"),
