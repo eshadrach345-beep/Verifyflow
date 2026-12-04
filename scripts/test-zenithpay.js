@@ -27,13 +27,19 @@ const sign = (ts, body, token = TOKEN) => createHmac("sha256", token).update(ts 
   assert.equal(zp.feeBearer({}), "merchant", "merchant pays the fee unless told otherwise");
   assert.equal(zp.feeBearer({ ZENITHPAY_FEE_BEARER: "Customer" }), "customer");
   assert.equal(zp.feeBearer({ ZENITHPAY_FEE_BEARER: "nonsense" }), "merchant");
-  const ng = paymentOptionsFor("NG", { ZENITHPAY_API_TOKEN: TOKEN, VERIFYFLOW_SQUAD_PAUSED: "true" });
+  // Off by default: Squad is the Naira gateway; ZenithPay only when VERIFYFLOW_ZENITHPAY_ENABLED=true.
+  const off = paymentOptionsFor("NG", { ZENITHPAY_API_TOKEN: TOKEN });
+  assert.equal(off.zenithpayEnabled, false, "ZenithPay is off unless switched on");
+  assert.deepEqual(off.methods, ["squad", "nowpayments"], "Nigeria: Squad + crypto");
+  const ON = { ZENITHPAY_API_TOKEN: TOKEN, VERIFYFLOW_ZENITHPAY_ENABLED: "true" };
+  const ng = paymentOptionsFor("NG", { ...ON, VERIFYFLOW_SQUAD_PAUSED: "true" });
   assert.equal(ng.zenithpayEnabled, true);
   assert.deepEqual(ng.methods, ["zenithpay", "nowpayments"], "Squad paused: bank transfer + crypto");
   // Shown whatever the IP country: it needs a Nigerian bank account, and VPN users look like they are abroad.
-  const vpn = paymentOptionsFor("GB", { ZENITHPAY_API_TOKEN: TOKEN });
+  const vpn = paymentOptionsFor("GB", ON);
   assert.equal(vpn.zenithpayEnabled, true, "bank transfer is offered behind a VPN");
   assert.equal(vpn.methods[0], "zenithpay");
+  assert.equal(paymentOptionsFor("NG", { VERIFYFLOW_ZENITHPAY_ENABLED: "true" }).zenithpayEnabled, false, "needs the token too");
   assert.equal(paymentOptionsFor("NG", {}).zenithpayEnabled, false);
   assert.equal(isNgnMethod("zenithpay"), true, "₦1,000 minimum applies");
 
