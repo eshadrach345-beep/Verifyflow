@@ -30,7 +30,10 @@ const sign = (ts, body, token = TOKEN) => createHmac("sha256", token).update(ts 
   const ng = paymentOptionsFor("NG", { ZENITHPAY_API_TOKEN: TOKEN, VERIFYFLOW_SQUAD_PAUSED: "true" });
   assert.equal(ng.zenithpayEnabled, true);
   assert.deepEqual(ng.methods, ["zenithpay", "nowpayments"], "Squad paused: bank transfer + crypto");
-  assert.equal(paymentOptionsFor("GB", { ZENITHPAY_API_TOKEN: TOKEN }).zenithpayEnabled, false, "Nigerian bank transfer is not offered abroad");
+  // Shown whatever the IP country: it needs a Nigerian bank account, and VPN users look like they are abroad.
+  const vpn = paymentOptionsFor("GB", { ZENITHPAY_API_TOKEN: TOKEN });
+  assert.equal(vpn.zenithpayEnabled, true, "bank transfer is offered behind a VPN");
+  assert.equal(vpn.methods[0], "zenithpay");
   assert.equal(paymentOptionsFor("NG", {}).zenithpayEnabled, false);
   assert.equal(isNgnMethod("zenithpay"), true, "₦1,000 minimum applies");
 

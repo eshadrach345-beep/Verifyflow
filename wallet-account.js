@@ -43,7 +43,9 @@
   const maxNaira = () => Math.floor(1000 * usdNgnRate / 100) * 100;
   function applyAmountMode() {
     if (!amount) return;
-    const want = isNgnProvider(selectedProvider()) && !outsideNigeria && usdNgnRate > 0;
+    // Bank transfer (ZenithPay) is always in Naira, even when a VPN makes the visitor look like they are abroad.
+    const provider = selectedProvider();
+    const want = (provider === "zenithpay" || (isNgnProvider(provider) && !outsideNigeria)) && usdNgnRate > 0;
     if (want && !ngnMode) {
       const usd = Number(amount.value) || 0;
       amount.value = String(Math.min(maxNaira(), Math.max(NGN_MIN, Math.ceil(usd * usdNgnRate / 100) * 100)));
@@ -89,7 +91,11 @@
         outsideNigeria = data.nigeria === false;
         const flutterwaveOption = paymentMethod?.querySelector('input[value="flutterwave"]')?.closest(".wallet-method-option");
         const zenithpayOption = paymentMethod?.querySelector('input[value="zenithpay"]')?.closest(".wallet-method-option");
-        if (zenithpayOption) zenithpayOption.hidden = !data.zenithpayEnabled;
+        if (zenithpayOption) {
+          zenithpayOption.hidden = !data.zenithpayEnabled;
+          const detail = zenithpayOption.querySelector(".wallet-method-copy small");
+          if (detail && outsideNigeria) detail.textContent = "Nigerian bank account needed · ZenithPay";
+        }
         if (flutterwaveOption) {
           flutterwaveOption.hidden = !data.flutterwaveEnabled;
           const detail = flutterwaveOption.querySelector(".wallet-method-copy small");
