@@ -1,6 +1,6 @@
 "use strict";
 const { getUsdNgnRate, usdCentsToNgnKobo } = require("../../lib/fx");
-const { visitorCountry, paymentOptionsFor } = require("../../lib/payment-options");
+const { visitorCountry, paymentOptionsFor, zenithpayOffered } = require("../../lib/payment-options");
 const { queueInvoiceEmail } = require("../../lib/customer-emails");
 const { randomBytes } = require("node:crypto");
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../../lib/auth");
@@ -9,7 +9,7 @@ const { initiateSquadPayment } = require("../../lib/squad");
 const { createInvoice } = require("../../lib/nowpayments");
 const { flutterwaveConfigured, flutterwaveOptionsFor, initiateFlutterwavePayment } = require("../../lib/flutterwave");
 const { ensureFlutterwaveSchema } = require("../../lib/flutterwave-schema");
-const { zenithpayConfigured, initiateZenithpayPayment } = require("../../lib/zenithpay");
+const { initiateZenithpayPayment } = require("../../lib/zenithpay");
 const { ensureZenithpaySchema } = require("../../lib/zenithpay-schema");
 const { enforceAuthRateLimit, pruneExpiredRateLimits } = require("../../lib/rate-limit");
 const { validateWalletFundingAmount, validateNairaFunding, isNgnMethod } = require("../../lib/wallet-funding-rules");
@@ -47,8 +47,8 @@ module.exports = async function handler(req,res) {
     const requestedMethod=String(body.paymentMethod||"squad").toLowerCase();
     const paymentMethod=requestedMethod==="card"?"squad":requestedMethod;
     if(!["squad","nowpayments","flutterwave","zenithpay"].includes(paymentMethod)) return sendJson(res,400,{ok:false,error:"Choose a payment method: bank transfer, Flutterwave, Squad or Crypto."});
-    if(paymentMethod==="zenithpay"&&!zenithpayConfigured()){
-      return sendJson(res,503,{ok:false,code:"ZENITHPAY_NOT_CONFIGURED",error:"Bank transfer payments are not available yet. Please choose another payment method. No wallet balance has been added."});
+    if(paymentMethod==="zenithpay"&&!zenithpayOffered()){
+      return sendJson(res,503,{ok:false,code:"ZENITHPAY_NOT_CONFIGURED",error:"ZenithPay bank transfer is not available. Please pay with Squad (card, bank transfer or USSD) or Crypto. No wallet balance has been added."});
     }
     if(paymentMethod==="flutterwave"&&!flutterwaveConfigured()){
       return sendJson(res,503,{ok:false,code:"FLUTTERWAVE_NOT_CONFIGURED",error:"Flutterwave payments are not available yet. Please choose another payment method. No wallet balance has been added."});
