@@ -17,6 +17,8 @@ const { notifySupplierOrder } = require("../../lib/telegram");
 const { queueOrderEmail } = require("../../lib/customer-emails");
 const { openCatalogProductToken } = require("../../lib/catalog-token");
 const { getRdpCatalog, getCloudzyApp, validateCloudzyAppParameters, quotePlan: quoteCloudzyPlan, BILLING_CYCLES } = require("../../lib/cloudzy");
+const { liveRateFor, syncSmmPrices } = require("../../lib/smm-price-sync");
+const { keepAlive } = require("../../lib/memo-cache");
 const proxycheap = require("../../lib/proxycheap");
 const businessEmail = require("../../lib/business-email");
 const { getManualService, validateServiceDetails, validateManualServerOptions } = require("../../lib/manual-services");
@@ -439,7 +441,20 @@ module.exports = async function handler(req, res) {
       } catch {
         return sendJson(res, 400, { ok: false, error: "Enter a valid public profile or content URL." });
       }
-      const supplierRate = product.supplier_rate == null ? null : Number(product.supplier_rate);
+      let supplierRate = product.supplier_rate == null ? null : Number(product.supplier_rate);
+      // Price from the supplier's live rate, so a supplier price change never slips through.
+      const live = await liveRateFor(product.supplier_service_id);
+      if (live.status === "gone") {
+        await getPool().query("UPDATE vf_smm_products SET is_active = FALSE, updated_at = NOW() WHERE id = $1", [product.id]).catch(() => {});
+        return sendJson(res, 404, { ok: false, error: "That social media product is no longer available from the supplier. Refresh the catalogue." });
+      }
+      if (live.status === "live" && !(Math.abs(live.rate - supplierRate) < 1e-9)) {
+        supplierRate = live.rate;
+        keepAlive(syncSmmPrices({ pool: getPool() }).catch(() => {}));
+      }
+      if (live.status === "live" && ((live.min && quantity < live.min) || (live.max && quantity > live.max))) {
+        return sendJson(res, 400, { ok: false, error: "The supplier now accepts " + live.min + " to " + live.max + " for this service. Adjust the quantity and try again." });
+      }
       const smmPrice = calculateSmmOrderPrice({
         supplierRate,
         supplierCurrency: product.supplier_currency,
@@ -451,6 +466,15 @@ module.exports = async function handler(req, res) {
       }
       const salePriceCents = smmPrice.salePriceCents;
       const supplierPriceCents = smmPrice.supplierPriceCents;
+      // Never charge more than the price the customer was shown; a lower live price is passed on.
+      const shownSmmCents = Number(body.expectedPriceCents);
+      if (body.expectedPriceCents != null && Number.isSafeInteger(shownSmmCents) && shownSmmCents > 0 && salePriceCents > shownSmmCents && !referral) {
+        const usd = cents => "$" + (cents / 100).toFixed(2);
+        return sendJson(res, 409, {
+          ok: false, code: "PRICE_CHANGED", priceCents: salePriceCents,
+          error: "The supplier's price changed: this order is now " + usd(salePriceCents) + " instead of " + usd(shownSmmCents) + ". Review the new price and tap pay again."
+        });
+      }
       const productName = String(product.platform) + " " + String(product.product_name);
       quote = {
         provider: selectedProvider, productName, salePriceCents, supplierPriceCents,

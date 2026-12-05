@@ -29,13 +29,21 @@ module.exports = async function handler(req, res) {
       catch (error) { console.error("[cron/payment-sweep]", error.code || error.message); payments = { error: true }; }
     }
     const summary = await sweepStaleSupplierOrders();
+    // 4. Social media prices: follow the supplier's current rates.
+    let smmPrices = null;
+    if (process.env.JUSTANOTHERPANEL_API_KEY) {
+      try {
+        const r = await require("../../lib/smm-price-sync").syncSmmPrices({ pool: require("../../lib/auth").getPool() });
+        smmPrices = { checked: r.checked, updated: r.updated, cheaper: r.cheaper, dearer: r.dearer, hidden: r.hidden, removalSkipped: r.removalSkipped };
+      } catch (error) { console.error("[cron/smm-price-sync]", error.code || error.message); smmPrices = { error: true }; }
+    }
     // 3. Reminders for wallet payments that were started but not completed.
     let reminders = null;
     try { await require("../../lib/nowpayments-recheck").recheckPendingNowpayments({ limit: 40 }); }
     catch (error) { console.error("[cron/nowpayments-recheck]", error.code || error.message); }
     try { reminders = await require("../../lib/payment-reminders").sendDuePaymentReminders({ limit: 25, budgetMs: 60000 }); }
     catch (error) { console.error("[cron/payment-reminders]", error.code || error.message); reminders = { error: true }; }
-    return sendJson(res, 200, { ok: true, summary, payments, heldOrders, reminders });
+    return sendJson(res, 200, { ok: true, summary, payments, heldOrders, reminders, smmPrices });
   } catch (error) {
     console.error("[cron/order-sweep]", error.code || error.message);
     return sendJson(res, 503, { ok: false, error: "The order sweep could not run." });

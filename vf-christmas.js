@@ -191,6 +191,19 @@
     s += spark(470, 60, 10, .3) + spark(50, 60, 8, 1.2);
     return svg(s);
   }
+  function artDeals() {
+    let s = `<circle cx="260" cy="220" r="210" fill="url(#vfxglow)"/>` + ground(260, 402, 220, 24);
+    const ticket = (x, y, w, h, rot, fill, ink, title, sub, d) => `<g class="vfx-bob" style="animation-delay:${d}s"><g transform="rotate(${rot} ${x + w / 2} ${y + h / 2})">` +
+      `<path d="M${x + 14} ${y}h${w - 28}a14 14 0 0 0 14 14v${h / 2 - 26}a12 12 0 0 0 0 24v${h / 2 - 26}a14 14 0 0 0 -14 14h${-(w - 28)}a14 14 0 0 0 -14 -14v${-(h / 2 - 26)}a12 12 0 0 0 0 -24v${-(h / 2 - 26)}a14 14 0 0 0 14 -14z" fill="${fill}"/>` +
+      `<line x1="${x + w - 70}" y1="${y + 12}" x2="${x + w - 70}" y2="${y + h - 12}" stroke="${ink}" stroke-opacity=".35" stroke-width="2" stroke-dasharray="5 6"/>` +
+      `<text x="${x + 26}" y="${y + h / 2 - 2}" font-size="30" font-weight="900" fill="${ink}" font-family="Inter,Arial">${title}</text><text x="${x + 27}" y="${y + h / 2 + 24}" font-size="13" font-weight="700" fill="${ink}" opacity=".8" font-family="Inter,Arial">${sub}</text>` +
+      `<path d="${star5(x + w - 35, y + h / 2, 15, 6.5)}" fill="${ink}" opacity=".85"/></g></g>`;
+    s += ticket(96, 96, 330, 112, -8, "url(#vfxgold)", "#5a3200", "5% CASH", "on every friend’s product order", 0);
+    s += ticket(80, 210, 330, 112, 5, "url(#vfxred)", "#fff4e0", "REFUNDED", "if your OTP code never arrives", .5);
+    s += ticket(120, 300, 300, 96, -3, "#c8f000", "#1c2400", "₦ TOP-UPS", "card · transfer · USSD · crypto", 1);
+    s += spark(456, 80, 12, .2) + spark(60, 120, 9, 1) + spark(470, 300, 8, 1.6);
+    return svg(s);
+  }
   const sleighSvg = () => {
     let r = "";
     [0, 46, 92].forEach((x, i) => {
@@ -406,6 +419,7 @@
   const cat = c => D + "?category=" + c + "#catalogue";
   const SLIDES = [
     { kick: "MERRY CHRISTMAS FROM VERIFYFLOW", h: "Christmas is here.", em: "Everything you need is one wallet away.", p: "OTP numbers, rentals, proxies and social boosters are delivered automatically — even while you celebrate. Domains, websites and email are a few taps away.", ctas: [["See Christmas picks", "#vfx-picks"], ["Fund your wallet", "/account?panel=wallet#panel-wallet"]], art: artTree },
+    { kick: "CHRISTMAS DEALS & PERKS", h: "More value", em: "every time you order.", p: "Earn 5% cash on your friends’ orders, get refunded if an OTP code never arrives, and top up in Naira with Squad or with crypto.", ctas: [["See the perks", "#vfx-deals"], ["Get my referral link", "/referrals"]], art: artDeals },
     { kick: "NEW PHONE FOR CHRISTMAS?", h: "Set up every app", em: "in seconds.", p: "Get a number for WhatsApp, Telegram, Google, TikTok and more. The code shows up in your account — and if no code arrives, you’re refunded to your wallet.", ctas: [["Get an OTP number", cat("sms")], ["How it works", "/otp-verification"]], art: artPhone },
     { kick: "TRAVELLING THIS DECEMBER?", h: "Keep a number", em: "for the whole holiday.", p: "Rent a number that keeps receiving SMS for days or weeks, or get a private monthly number of your own.", ctas: [["See number rentals", cat("rentals")], ["Dedicated numbers", cat("dedicated")]], art: artGlobe },
     { kick: "FESTIVE SEASON IS SELLING SEASON", h: "Put your business online", em: "before the New Year.", p: "Build a website with AI, register your domain and set up business email — all paid from your VerifyFlow wallet.", ctas: [["Build my website", "/website-builder"], ["Find a domain", "/domains"]], art: artShop },
@@ -477,7 +491,38 @@
     root.addEventListener("pointerup", e => { if (sx == null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null; if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) { root._elapsed = 0; dots[index].style.setProperty("--p", 0); go(index + (dx < 0 ? 1 : -1), true); } }, { passive: true });
     // gentle parallax on the artwork
     if (!reduce) root.addEventListener("pointermove", e => { const r = root.getBoundingClientRect(); root.style.setProperty("--mx", ((e.clientX - r.left) / r.width - .5).toFixed(3)); root.style.setProperty("--my", ((e.clientY - r.top) / r.height - .5).toFixed(3)); }, { passive: true });
+    root.querySelectorAll('a[href="#vfx-deals"]').forEach(a => a.addEventListener("click", e => { const t = doc.getElementById("vfx-deals"); if (t) { e.preventDefault(); t.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); } }));
     root.querySelectorAll('a[href="#vfx-picks"]').forEach(a => a.addEventListener("click", e => { const t = doc.getElementById("vfx-picks"); if (t) { e.preventDefault(); t.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); } }));
+  }
+
+  /* ================================================================ */
+  /* Home: Christmas deals & perks (real perks only, no price claims) */
+  /* ================================================================ */
+  function deals() {
+    const after = doc.getElementById("vf-concierge") || doc.querySelector(".vf-service-slideshow");
+    if (!after) return;
+    const sec = el("section", "vfx-deals");
+    sec.id = "vfx-deals";
+    sec.setAttribute("aria-labelledby", "vfx-deals-title");
+    const cards = [
+      ["gold", "5%", "CASH BACK FOR SHARING", "Earn 5% of every product order placed by friends who join with your link.", "Get my link", "/referrals"],
+      ["red", "↺", "REFUNDED IF NO CODE ARRIVES", "OTP orders that never receive a code are refunded to your wallet.", "Get an OTP number", cat("sms")],
+      ["lime", '<span data-vfx-domain>.com</span>', "DOMAINS AT LIVE PRICES", "Search and register your name — priced live from the registrar.", "Find a domain", "/domains"],
+      ["gold", "₦", "TOP UP YOUR WAY", "Card, bank transfer or USSD with Squad — or top up with crypto.", "Fund my wallet", "/account?panel=wallet#panel-wallet"]
+    ];
+    sec.innerHTML = `<div class="vfx-deals-head"><span class="vfx-kick">🎁 GOOD VALUE THIS CHRISTMAS</span><h2 id="vfx-deals-title">Christmas deals <em>&amp; perks</em></h2></div>
+      <div class="vfx-deals-row">${cards.map(([tone, big, label, text, cta, href], i) => `<a class="vfx-ticket vfx-tone-${tone}" href="${href}" style="--i:${i}" data-track="Christmas perk: ${label}">
+        <span class="vfx-ticket-big">${big}</span><span class="vfx-ticket-body"><b>${label}</b><small>${text}</small><span class="vfx-ticket-cta">${cta} <span aria-hidden="true">→</span></span></span></a>`).join("")}</div>`;
+    after.parentNode.insertBefore(sec, after.nextSibling);
+    // Show the live "from" price for domains once the section is near the screen.
+    const fill = () => fetch("/api/domains/catalog", { headers: { Accept: "application/json" } }).then(r => r.json()).then(d => {
+      const prices = (d && d.items || []).filter(i => i.registrationSupported && Number(i.retailRegistrationUsd) > 0).map(i => Number(i.retailRegistrationUsd));
+      if (!prices.length) return;
+      const from = Math.min(...prices);
+      const slot = sec.querySelector("[data-vfx-domain]");
+      if (slot) { slot.innerHTML = `<small>from</small>$${from.toFixed(2)}`; slot.parentNode.classList.add("is-price"); }
+    }).catch(() => {});
+    if ("IntersectionObserver" in window) { const io = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { io.disconnect(); fill(); } }, { rootMargin: "300px" }); io.observe(sec); } else fill();
   }
 
   /* ================================================================ */
@@ -573,7 +618,7 @@
 
   function start() {
     doc.documentElement.classList.add("vfx-ready");
-    [ribbon, lights, santaHat, carousel, picks, village, pageNote, snow, controls, flyby, favicon].forEach(fn => { try { fn(); } catch (e) { if (window.console) console.warn("VerifyFlow Christmas:", fn.name, e); } });
+    [ribbon, lights, santaHat, carousel, picks, deals, village, pageNote, snow, controls, flyby, favicon].forEach(fn => { try { fn(); } catch (e) { if (window.console) console.warn("VerifyFlow Christmas:", fn.name, e); } });
   }
   if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", start, { once: true });
   else start();
