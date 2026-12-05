@@ -241,3 +241,26 @@
   .vfx-hero *,.vfx-ribbon *,.vfx-ribbon:before,.vfx-lights *,.vfx-village *,.vfx-picks *,.vfx-envelope,.vfx-card,.vfx-card-cover{animation:none!important;transition:none!important}
   .vfx-village-sleigh{transform:translate(70vw,-14px)}
 }
+
+/* ---------------- home: Christmas deals & perks ---------------- */
+.vfx-deals{max-width:1220px;margin:26px auto 6px;padding:0 20px;font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+.vfx-deals-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.vfx-deals-head .vfx-kick{color:var(--vfx-red)}
+.vfx-deals-head h2{margin:6px 0 0;font-size:clamp(24px,2.6vw,34px);letter-spacing:-.03em;font-weight:850;line-height:1.1;color:inherit}
+.vfx-deals-head h2 em{font-style:normal;color:var(--vfx-red)}
+.vfx-deals-head{flex-direction:column;align-items:flex-start}
+.vfx-deals-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.vfx-ticket{position:relative;display:flex;align-items:stretch;min-height:150px;border-radius:18px;overflow:hidden;text-decoration:none!important;color:#fff!important;background:#121815;border:1px solid #ffffff14;box-shadow:0 20px 44px -30px #000c;transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+.vfx-ticket:hover{transform:translateY(-4px) rotate(-.5deg);box-shadow:0 26px 50px -28px #000e,0 0 0 1px var(--t1)}
+.vfx-ticket{--n:106px;-webkit-mask:radial-gradient(circle at var(--n) 0,#0000 10px,#000 10.5px) top/100% 51% no-repeat,radial-gradient(circle at var(--n) 100%,#0000 10px,#000 10.5px) bottom/100% 51% no-repeat;mask:radial-gradient(circle at var(--n) 0,#0000 10px,#000 10.5px) top/100% 51% no-repeat,radial-gradient(circle at var(--n) 100%,#0000 10px,#000 10.5px) bottom/100% 51% no-repeat}
+.vfx-ticket-big{flex:0 0 106px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 6px;font-size:36px;font-weight:900;letter-spacing:-.04em;color:#120d00;background:linear-gradient(160deg,var(--t1),var(--t3,var(--t1)));border-right:2px dashed #0000004d;text-align:center;line-height:1}
+.vfx-ticket-big small{display:block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.75;margin-bottom:3px}
+.vfx-ticket-big [data-vfx-domain]{font-size:26px}
+.vfx-tone-red .vfx-ticket-big{color:#fff}
+.vfx-tone-red{--t3:#a80d22}.vfx-tone-gold{--t3:#f0a82a}.vfx-tone-lime{--t3:#9dc400}
+.vfx-ticket-body{display:flex;flex-direction:column;gap:5px;padding:16px 16px 14px 22px}
+.vfx-ticket-body b{font-size:12px;letter-spacing:.14em;color:var(--t1);font-weight:850}
+.vfx-ticket-body small{font-size:15px;line-height:1.45;color:#cdd8d2}
+.vfx-ticket-cta{margin-top:auto;font-weight:800;font-size:13.5px;color:#fff}
+@media(max-width:640px){.vfx-deals-row{grid-template-columns:1fr}}
+@media(max-width:560px){.vfx-deals{padding:0 12px}.vfx-deals-row{grid-template-columns:1fr;gap:10px}.vfx-ticket{min-height:120px}.vfx-ticket{--n:92px}.vfx-ticket-big{flex-basis:92px;font-size:30px}}

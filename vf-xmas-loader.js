@@ -25,10 +25,10 @@
   document.documentElement.classList.add("vf-xmas");
   var css = document.createElement("link");
   css.rel = "stylesheet";
-  css.href = "/vf-christmas.css?v=1";
+  css.href = "/vf-christmas.css?v=2";
   document.head.appendChild(css);
   var js = document.createElement("script");
-  js.src = "/vf-christmas.js?v=1";
+  js.src = "/vf-christmas.js?v=2";
   js.defer = true;
   document.head.appendChild(js);
 })(typeof window !== "undefined" ? window : globalThis);
