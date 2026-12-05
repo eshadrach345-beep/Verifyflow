@@ -19,6 +19,7 @@
   /* ------------------------------------------------------------------ */
   function lagosNow() { return new Date(Date.now() + 60 * 60 * 1000); } // UTC+1, no DST
   function festive() {
+    if (window.__vfXmas) return; // December: the Christmas theme (vf-christmas.js) takes over
     var d = lagosNow(), m = d.getUTCMonth(), day = d.getUTCDate();
     if (!(m === 11 || (m === 0 && day <= 6))) return;
     var seasonYear = m === 11 ? d.getUTCFullYear() + 1 : d.getUTCFullYear();

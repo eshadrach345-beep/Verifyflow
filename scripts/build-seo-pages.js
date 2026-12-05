@@ -19,7 +19,7 @@ const ld = (obj) => JSON.stringify(obj).replace(/</g, "\\u003c");
 // ---- shell taken from the existing OTP landing page
 const base = read("otp-verification.html");
 const headLines = base.slice(base.indexOf("<head>") + 6, base.indexOf("</head>")).split("\n");
-const keepHead = headLines.filter((l) => /^<script src="\/vf-analytics|^<meta charset|^<link rel="(icon|apple-touch-icon|manifest)"|^<meta name="viewport"|^<meta name="theme-color"|^<link rel="stylesheet"/.test(l.trim()));
+const keepHead = headLines.filter((l) => /^<script src="\/vf-(analytics|xmas-loader)|^<meta charset|^<link rel="(icon|apple-touch-icon|manifest)"|^<meta name="viewport"|^<meta name="theme-color"|^<link rel="stylesheet"/.test(l.trim()));
 const bodyOpen = base.slice(base.indexOf("<body"), base.indexOf('<main class="vf-landing">'));
 const bodyClose = base.slice(base.indexOf("</main>") + "</main>".length);
 const svgs = base.match(/<span class="vf-step-icon">(<svg[\s\S]*?<\/svg>)<\/span>/g).map((m) => m.replace(/^<span class="vf-step-icon">|<\/span>$/g, ""));
