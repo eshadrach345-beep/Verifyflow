@@ -1,5 +1,5 @@
 "use strict";
-// Legacy direct bank-transfer settlement helpers remain tested, but this provider is no longer offered to customers.
+// Direct bank transfer: account shown at checkout, code format, "I've sent it" alert, confirm credits once, reject never credits.
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const fs = require("node:fs");
@@ -19,9 +19,9 @@ const { isNgnMethod } = require("../lib/wallet-funding-rules");
 assert.deepEqual(bt.bankTransferAccount({}), { bankName: "Moniepoint MFB", accountNumber: "7010984750", accountName: "Ezekiel Shadrach" });
 assert.equal(bt.bankTransferAccount({ VERIFYFLOW_BANK_TRANSFER_ENABLED: "false" }), null, "can be switched off");
 assert.equal(bt.bankTransferAccount({ VERIFYFLOW_BANK_ACCOUNT_NUMBER: "123" }), null, "a bad account number hides it");
-assert.ok(!paymentOptionsFor("NG", {}).methods.includes("banktransfer"), "direct bank transfer is not a customer payment option");
-assert.deepEqual(paymentOptionsFor("NG", {}).methods, ["nowpayments"], "only Crypto is listed when Flutterwave is not configured");
-assert.equal(paymentOptionsFor("US", {}).bankTransferEnabled, false, "direct bank transfer remains disabled for every country");
+assert.ok(paymentOptionsFor("NG", {}).methods.includes("banktransfer"));
+assert.equal(paymentOptionsFor("NG", {}).methods[0], "banktransfer", "offered first");
+assert.ok(paymentOptionsFor("US", {}).bankTransferEnabled, "offered whatever the IP country");
 assert.ok(isNgnMethod("banktransfer"));
 for (let i = 0; i < 200; i++) assert.match(bt.transferCode(), /^VF-[2-9A-HJ-NP-Z]{6}$/);
 
