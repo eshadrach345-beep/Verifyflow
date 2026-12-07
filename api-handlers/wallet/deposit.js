@@ -46,22 +46,15 @@ module.exports = async function handler(req,res) {
     })) return;
     await pruneExpiredRateLimits();
     // "card" is the Squad card-only option shown to visitors outside Nigeria.
-    const requestedMethod=String(body.paymentMethod||"squad").toLowerCase();
+    const requestedMethod=String(body.paymentMethod||"banktransfer").toLowerCase();
     const paymentMethod=requestedMethod==="card"?"squad":requestedMethod;
-    if(!["squad","nowpayments","flutterwave","zenithpay","banktransfer"].includes(paymentMethod)) return sendJson(res,400,{ok:false,error:"Choose a payment method: bank transfer, Flutterwave, Squad or Crypto."});
+    if(!["nowpayments","zenithpay","banktransfer"].includes(paymentMethod)) return sendJson(res,400,{ok:false,error:"Choose bank transfer or Crypto."});
     if(paymentMethod==="zenithpay"&&!zenithpayOffered()){
       return sendJson(res,503,{ok:false,code:"ZENITHPAY_NOT_CONFIGURED",error:"ZenithPay bank transfer is not available. Please pay with Squad (card, bank transfer or USSD) or Crypto. No wallet balance has been added."});
     }
     const bankAccount=paymentMethod==="banktransfer"?bankTransferAccount():null;
     if(paymentMethod==="banktransfer"&&!bankAccount){
       return sendJson(res,503,{ok:false,code:"BANK_TRANSFER_OFF",error:"Bank transfer is not available right now. Please choose another payment method. No wallet balance has been added."});
-    }
-    if(paymentMethod==="flutterwave"&&!flutterwaveConfigured()){
-      return sendJson(res,503,{ok:false,code:"FLUTTERWAVE_NOT_CONFIGURED",error:"Flutterwave payments are not available yet. Please choose another payment method. No wallet balance has been added."});
-    }
-    if (process.env.VERCEL_ENV === "production" && paymentMethod === "squad" &&
-        String(process.env.SQUAD_ENVIRONMENT || "").trim().toLowerCase() !== "live") {
-      return sendJson(res, 503, { ok: false, error: "Wallet funding is temporarily unavailable while the production payment gateway is not in LIVE mode." });
     }
     // Naira methods (Squad, Flutterwave) may send the amount in Naira (amountNgnKobo, minimum ₦1,000);
     // the wallet is then credited with its dollar value at today's rate. Crypto sends dollars (minimum $5).
