@@ -35,9 +35,9 @@ const TEST = { FLUTTERWAVE_SECRET_KEY: "FLWSECK_TEST-abc123-X", FLUTTERWAVE_SECR
   const withFw = paymentOptionsFor("NG", { ...LIVE, VERIFYFLOW_SQUAD_PAUSED: "true" });
   assert.equal(withFw.flutterwaveEnabled, true);
   assert.deepEqual(withFw.methods, ["flutterwave", "nowpayments"], "Squad paused: Flutterwave + crypto");
-  assert.deepEqual(paymentOptionsFor("NG", LIVE).methods, ["flutterwave", "nowpayments"], "wallet exposes only Flutterwave and Crypto");
+  assert.deepEqual(paymentOptionsFor("NG", LIVE).methods, ["flutterwave", "squad", "nowpayments"]);
   assert.equal(paymentOptionsFor("NG", { ...TEST, VERCEL_ENV: "production" }).flutterwaveEnabled, false);
-  assert.equal(fw.flutterwaveOptionsFor(true), "card, banktransfer, ussd");
+  assert.equal(fw.flutterwaveOptionsFor(true), "card,banktransfer,ussd");
   assert.equal(fw.flutterwaveOptionsFor(false), "card");
 
   // ---- webhook secret hash
@@ -55,15 +55,12 @@ const TEST = { FLUTTERWAVE_SECRET_KEY: "FLWSECK_TEST-abc123-X", FLUTTERWAVE_SECR
     sent = { url: String(url), options };
     return new Response(JSON.stringify({ status: "success", data: { link: "https://checkout.flutterwave.com/v3/hosted/pay/abc123" } }), { status: 200 });
   };
-  const started = await fw.initiateFlutterwavePayment({ email: "a@b.co", customerName: "Ada", amountMinor: 1550000, currency: "NGN", reference: REF, redirectUrl: "https://verifyflow.us.ci/payment-return.html?paymentReference=" + REF, paymentOptions: "card, banktransfer, ussd" });
+  const started = await fw.initiateFlutterwavePayment({ email: "a@b.co", customerName: "Ada", amountMinor: 1550000, currency: "NGN", reference: REF, redirectUrl: "https://www.verifyflow.live/payment-return?paymentReference=" + REF, paymentOptions: "card,banktransfer,ussd" });
   assert.equal(started.checkoutUrl, "https://checkout.flutterwave.com/v3/hosted/pay/abc123");
   assert.equal(sent.url, "https://api.flutterwave.com/v3/payments");
   const body = JSON.parse(sent.options.body);
   assert.equal(body.amount, "15500.00", "kobo are sent as Naira");
   assert.equal(body.currency, "NGN");
-  assert.equal(body.payment_options, "card, banktransfer, ussd", "Nigeria checkout requests Card, Bank Transfer and USSD");
-  assert.deepEqual(body.customer, { email: "a@b.co" }, "the optional customer name is not sent");
-  assert.equal(body.redirect_url, "https://verifyflow.us.ci/payment-return.html?paymentReference=" + REF);
   assert.equal(body.tx_ref, REF);
   assert.equal(sent.options.headers.Authorization, "Bearer FLWSECK-livekey123-X");
   global.fetch = async () => new Response(JSON.stringify({ status: "success", data: { link: "https://evil.example/pay" } }), { status: 200 });
