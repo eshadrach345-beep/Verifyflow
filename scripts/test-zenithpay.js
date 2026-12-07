@@ -12,7 +12,9 @@ stub("lib/customer-emails.js", { queueDepositEmail: () => {} });
 
 const zp = require("../lib/zenithpay");
 const { nextStatus, verifyAndApplyZenithpayPayment } = require("../lib/zenithpay-payment-service");
-const { paymentOptionsFor } = require("../lib/payment-options");
+const { paymentOptionsFor: _paymentOptionsFor } = require("../lib/payment-options");
+// These checks predate direct bank transfer; it is tested in scripts/test-bank-transfer.js.
+const paymentOptionsFor = (country, env = process.env) => _paymentOptionsFor(country, { VERIFYFLOW_BANK_TRANSFER_ENABLED: "false", ...env });
 const { isNgnMethod } = require("../lib/wallet-funding-rules");
 
 const TOKEN = "395|abcDEFghiJKLmnoPQRstuVWXyz0123456789";

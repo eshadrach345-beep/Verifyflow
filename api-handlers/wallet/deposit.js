@@ -11,6 +11,8 @@ const { flutterwaveConfigured, flutterwaveOptionsFor, initiateFlutterwavePayment
 const { ensureFlutterwaveSchema } = require("../../lib/flutterwave-schema");
 const { initiateZenithpayPayment } = require("../../lib/zenithpay");
 const { ensureZenithpaySchema } = require("../../lib/zenithpay-schema");
+const { bankTransferAccount, transferCode } = require("../../lib/bank-transfer");
+const { ensureBankTransferSchema } = require("../../lib/bank-transfer-schema");
 const { enforceAuthRateLimit, pruneExpiredRateLimits } = require("../../lib/rate-limit");
 const { validateWalletFundingAmount, validateNairaFunding, isNgnMethod } = require("../../lib/wallet-funding-rules");
 const { paidCheckoutGateReason } = require("../../lib/paid-checkout-gate");
@@ -46,9 +48,13 @@ module.exports = async function handler(req,res) {
     // "card" is the Squad card-only option shown to visitors outside Nigeria.
     const requestedMethod=String(body.paymentMethod||"squad").toLowerCase();
     const paymentMethod=requestedMethod==="card"?"squad":requestedMethod;
-    if(!["squad","nowpayments","flutterwave","zenithpay"].includes(paymentMethod)) return sendJson(res,400,{ok:false,error:"Choose a payment method: bank transfer, Flutterwave, Squad or Crypto."});
+    if(!["squad","nowpayments","flutterwave","zenithpay","banktransfer"].includes(paymentMethod)) return sendJson(res,400,{ok:false,error:"Choose a payment method: bank transfer, Flutterwave, Squad or Crypto."});
     if(paymentMethod==="zenithpay"&&!zenithpayOffered()){
       return sendJson(res,503,{ok:false,code:"ZENITHPAY_NOT_CONFIGURED",error:"ZenithPay bank transfer is not available. Please pay with Squad (card, bank transfer or USSD) or Crypto. No wallet balance has been added."});
+    }
+    const bankAccount=paymentMethod==="banktransfer"?bankTransferAccount():null;
+    if(paymentMethod==="banktransfer"&&!bankAccount){
+      return sendJson(res,503,{ok:false,code:"BANK_TRANSFER_OFF",error:"Bank transfer is not available right now. Please choose another payment method. No wallet balance has been added."});
     }
     if(paymentMethod==="flutterwave"&&!flutterwaveConfigured()){
       return sendJson(res,503,{ok:false,code:"FLUTTERWAVE_NOT_CONFIGURED",error:"Flutterwave payments are not available yet. Please choose another payment method. No wallet balance has been added."});
@@ -88,8 +94,8 @@ module.exports = async function handler(req,res) {
       return sendJson(res,503,{ok:false,code:"SQUAD_PAUSED",error:"Card and bank payments are coming soon. Please fund your wallet with Crypto for now. No wallet balance has been added."});
     }
     let checkout={currency:"USD",amountMinor:walletAmountMinor};
-    if(paymentMethod==="flutterwave"||paymentMethod==="zenithpay"){
-      // Flutterwave and ZenithPay are charged in Naira at today's rate (same rate as Squad); the wallet is credited in USD.
+    if(paymentMethod==="flutterwave"||paymentMethod==="zenithpay"||paymentMethod==="banktransfer"){
+      // Flutterwave, ZenithPay and direct bank transfer are charged in Naira at today's rate (same rate as Squad); the wallet is credited in USD.
       let fx;
       try{fx=await getUsdNgnRate();}
       catch(error){
@@ -130,10 +136,20 @@ module.exports = async function handler(req,res) {
     const pool=getPool();
     if(paymentMethod==="flutterwave") await ensureFlutterwaveSchema(pool);
     if(paymentMethod==="zenithpay") await ensureZenithpaySchema(pool);
+    if(paymentMethod==="banktransfer") await ensureBankTransferSchema(pool);
     await pool.query(
       "INSERT INTO vf_wallet_topups (user_id,payment_reference,payment_currency,payment_amount_minor,wallet_amount_minor,status,provider) VALUES ($1,$2,$3,$4,$5,'initiated',$6)",
       [user.id,paymentReference,checkout.currency,checkout.amountMinor,walletAmountMinor,paymentMethod]
     );
+    if(paymentMethod==="banktransfer"){
+      // Our own account: nothing to start with a provider. The customer is shown the account, amount and code.
+      const code=transferCode();
+      const checkoutUrl=base+"/pay-transfer.html?ref="+encodeURIComponent(paymentReference);
+      await pool.query("UPDATE vf_wallet_topups SET checkout_url=$2,status='pending',transaction_reference=$3,provider_response=$4::jsonb,updated_at=NOW() WHERE payment_reference=$1",
+        [paymentReference,checkoutUrl,code,JSON.stringify({provider:"banktransfer",usdNgnRate:checkout.usdNgnRate||null,ipCountry:squadOptions.country,bankTransfer:{...bankAccount}})]);
+      queueInvoiceEmail(user,{reference:paymentReference,walletAmountMinor,paymentAmountMinor:checkout.amountMinor,paymentCurrency:checkout.currency,method:paymentMethod,payUrl:checkoutUrl});
+      return sendJson(res,200,{ok:true,checkoutUrl,paymentReference,walletAmountMinor,paymentAmountMinor:checkout.amountMinor,currency:checkout.currency,provider:paymentMethod,note:"Your wallet is credited once the transfer is confirmed."});
+    }
     try{
       let initialized;
       if(paymentMethod==="nowpayments"){
