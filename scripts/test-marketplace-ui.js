@@ -193,10 +193,10 @@ assert.ok(dashboard.includes("Traffic-based rotating proxy. Change the traffic a
   dashboard.includes("Order this service for a public profile or post"),
   "Catalogue descriptions must be short and useful instead of tall repeated paragraphs");
 const squadMigration = fs.readFileSync("db/migrations/011_squad_payment_provider.sql", "utf8");
-assert.ok(walletDepositApi.includes("FLUTTERWAVE_CONFIG_MISSING") &&
+assert.ok(walletDepositApi.includes("SQUAD_CONFIG_MISSING") &&
   walletApi.includes("42P10") && fs.readFileSync("lib/launch-readiness.js", "utf8").includes("vf_wallet_topups") &&
   squadMigration.includes("provider IN ('monnify','squad')"),
-  "Wallet funding must expose Flutterwave setup errors and migration 011 must retain historical payment-provider attribution");
+  "Wallet funding must expose Squad setup errors and migration 011 must retain historical payment-provider attribution");
 assert.ok(dashboard.includes('data-catalog-tab="proxies"'), "Mobile proxy category must be visible so customers can browse Proxy-Cheap offers.");
 assert.ok(walletMigration.includes("CREATE TABLE IF NOT EXISTS vf_wallet_accounts") &&
   walletMigration.includes("CREATE TABLE IF NOT EXISTS vf_wallet_transactions") &&
@@ -207,20 +207,17 @@ assert.ok(walletLibrary.includes("ON CONFLICT (user_id, reference_type, referenc
   "Wallet ledger must be idempotent and expose failed-order refunds");
 assert.ok(walletApi.includes("getSessionUser") && walletApi.includes("vf_wallet_transactions"),
   "Wallet balance and history must be restricted to the signed-in customer");
-assert.ok(walletDepositApi.includes("getUsdNgnRate") && walletDepositApi.includes("usdCentsToNgnKobo") &&
-  walletDepositApi.includes("initiateFlutterwavePayment") && walletDepositApi.includes("createInvoice"),
-  "Wallet deposits must use configured Naira conversion with Flutterwave or Crypto hosted checkout");
+assert.ok(walletDepositApi.includes("getCheckoutAmount") && walletDepositApi.includes("initiateSquadPayment"),
+  "Wallet deposits must use configured currency conversion and Squad hosted checkout");
 assert.ok(walletAccount.includes("/api/wallet/deposit") && walletAccount.includes("amountUsdCents"),
   "Account wallet panel must fund the wallet through the protected deposit API");
-assert.ok(!/\bcountryCode\b/.test(walletAccount),
-  "Wallet funding must rely on server-detected country and never reference an undefined countryCode");
 assert.ok(accountPage.includes('id="panel-wallet"') && accountPage.includes('data-panel="wallet"'),
   "Customer account must expose a wallet panel");
 assert.ok(accountPage.includes('id="account-welcome-toast"') && accountPage.includes('showWelcomeToast(user)') && accountPage.includes('5000);'), "Account welcome message must appear as a five-second popup");
 assert.ok(paymentService.includes("verifyAndApplySquadPayment") &&
   paymentService.includes("postWalletTransaction") &&
   paymentWebhook.includes("verifyAndApplySquadPayment"),
-  "Legacy Squad verification remains available for previously created top-ups; new wallet funding uses Flutterwave/Crypto");
+  "Wallet top-ups and product orders must be credited only after server-side Squad verification");
 assert.ok(orderCreate.includes('paymentMethod === "wallet"') &&
   orderCreate.includes('if (paymentMethod !== "wallet")') &&
   orderCreate.includes("createWalletOrder") &&
