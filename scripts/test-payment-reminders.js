@@ -48,8 +48,11 @@ const reminders = require("../lib/payment-reminders");
   assert.ok(invoice.body.html.includes("/assets/email/verifyflow-logo.png"), "invoice is branded");
   assert.ok(invoice.key.startsWith("verifyflow-invoice-"));
   const deposit = read("api-handlers/wallet/deposit.js");
-  assert.ok(deposit.indexOf("queueInvoiceEmail(user,") > deposit.indexOf("const checkoutUrl=") &&
-    deposit.indexOf("queueInvoiceEmail(user,") < deposit.indexOf("return sendJson(res,200,{ok:true,checkoutUrl"), "invoice is sent before the customer is sent to pay");
+  const checkoutUrlPosition = deposit.indexOf("const checkoutUrl = initialized.invoiceUrl");
+  const invoicePosition = deposit.indexOf("queueInvoiceEmail(user, {", checkoutUrlPosition);
+  const responsePosition = deposit.indexOf("return sendJson(res, 200, {", invoicePosition);
+  assert.ok(checkoutUrlPosition >= 0 && invoicePosition > checkoutUrlPosition &&
+    responsePosition > invoicePosition, "invoice is queued after checkout creation and before the customer receives the payment URL");
 
   // 2. Due reminder: Squad is re-checked first, then one reminder is claimed and sent.
   sent.length = 0;
