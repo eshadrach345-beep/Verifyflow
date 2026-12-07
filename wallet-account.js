@@ -12,7 +12,7 @@
   const paymentMethod = document.getElementById("wallet-fund-method");
   // Both payment methods are shown as visible choices; read the selected one.
   const selectedProvider = () =>
-    paymentMethod?.querySelector('input[name="wallet-fund-method"]:checked')?.value || "squad";
+    paymentMethod?.querySelector('input[name="wallet-fund-method"]:checked')?.value || "banktransfer";
   const country = document.getElementById("wallet-fund-country");
   const countryField = document.getElementById("wallet-fund-country-field");
   if (country) {
@@ -29,17 +29,15 @@
   // Nigeria pays in Naira through Squad: show the Naira amount before checkout.
   const ngnQuote = document.getElementById("wallet-fund-ngn");
   let usdNgnRate = null, rateRequest = null, outsideNigeria = false;
-  const squadButton = () => outsideNigeria ? "Pay by card ↗" : "Fund wallet with Squad ↗";
-  const methodName = provider => provider === "nowpayments" ? "Crypto" : provider === "flutterwave" ? "Flutterwave" : provider === "zenithpay" || provider === "banktransfer" ? "Bank transfer" : squadName();
-  const methodButton = provider => provider === "nowpayments" ? "Fund wallet with Crypto ↗" : provider === "flutterwave" ? "Fund wallet with Flutterwave ↗" : provider === "zenithpay" ? "Pay by bank transfer ↗" : provider === "banktransfer" ? "Get bank details →" : squadButton();
-  const squadName = () => outsideNigeria ? "card" : "Squad";
+  const methodName = provider => provider === "nowpayments" ? "Crypto" : provider === "zenithpay" || provider === "banktransfer" ? "Bank transfer" : "Bank transfer";
+  const methodButton = provider => provider === "nowpayments" ? "Fund wallet with Crypto ↗" : provider === "zenithpay" ? "Pay by bank transfer ↗" : provider === "banktransfer" ? "Get bank details →" : "Get bank details →";
   const naira = kobo => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(kobo / 100);
-  // Nigerians paying in Naira (Squad, Flutterwave) type the amount in Naira, minimum ₦1,000; the wallet
-  // gets its dollar value at today's rate. Crypto and card payers abroad keep typing dollars.
+  // Customers paying in Naira by bank transfer type the amount in Naira, minimum ₦1,000; the wallet
+  // gets its dollar value at today's rate. Crypto customers keep typing dollars.
   const NGN_MIN = 1000;
   const amountLabel = document.querySelector('label[for="wallet-fund-amount"]');
   let ngnMode = false;
-  const isNgnProvider = provider => provider === "squad" || provider === "flutterwave" || provider === "zenithpay" || provider === "banktransfer";
+  const isNgnProvider = provider => provider === "zenithpay" || provider === "banktransfer";
   const maxNaira = () => Math.floor(1000 * usdNgnRate / 100) * 100;
   function applyAmountMode() {
     if (!amount) return;
