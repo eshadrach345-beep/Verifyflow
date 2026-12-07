@@ -30,8 +30,8 @@
   const ngnQuote = document.getElementById("wallet-fund-ngn");
   let usdNgnRate = null, rateRequest = null, outsideNigeria = false;
   const squadButton = () => outsideNigeria ? "Pay by card ↗" : "Fund wallet with Squad ↗";
-  const methodName = provider => provider === "nowpayments" ? "Crypto" : provider === "flutterwave" ? "Flutterwave" : provider === "zenithpay" ? "Bank transfer" : squadName();
-  const methodButton = provider => provider === "nowpayments" ? "Fund wallet with Crypto ↗" : provider === "flutterwave" ? "Fund wallet with Flutterwave ↗" : provider === "zenithpay" ? "Pay by bank transfer ↗" : squadButton();
+  const methodName = provider => provider === "nowpayments" ? "Crypto" : provider === "flutterwave" ? "Flutterwave" : provider === "zenithpay" || provider === "banktransfer" ? "Bank transfer" : squadName();
+  const methodButton = provider => provider === "nowpayments" ? "Fund wallet with Crypto ↗" : provider === "flutterwave" ? "Fund wallet with Flutterwave ↗" : provider === "zenithpay" ? "Pay by bank transfer ↗" : provider === "banktransfer" ? "Get bank details →" : squadButton();
   const squadName = () => outsideNigeria ? "card" : "Squad";
   const naira = kobo => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(kobo / 100);
   // Nigerians paying in Naira (Squad, Flutterwave) type the amount in Naira, minimum ₦1,000; the wallet
@@ -39,13 +39,13 @@
   const NGN_MIN = 1000;
   const amountLabel = document.querySelector('label[for="wallet-fund-amount"]');
   let ngnMode = false;
-  const isNgnProvider = provider => provider === "squad" || provider === "flutterwave" || provider === "zenithpay";
+  const isNgnProvider = provider => provider === "squad" || provider === "flutterwave" || provider === "zenithpay" || provider === "banktransfer";
   const maxNaira = () => Math.floor(1000 * usdNgnRate / 100) * 100;
   function applyAmountMode() {
     if (!amount) return;
     // Bank transfer (ZenithPay) is always in Naira, even when a VPN makes the visitor look like they are abroad.
     const provider = selectedProvider();
-    const want = (provider === "zenithpay" || (isNgnProvider(provider) && !outsideNigeria)) && usdNgnRate > 0;
+    const want = (provider === "zenithpay" || provider === "banktransfer" || (isNgnProvider(provider) && !outsideNigeria)) && usdNgnRate > 0;
     if (want && !ngnMode) {
       const usd = Number(amount.value) || 0;
       amount.value = String(Math.min(maxNaira(), Math.max(NGN_MIN, Math.ceil(usd * usdNgnRate / 100) * 100)));
@@ -91,6 +91,11 @@
         outsideNigeria = data.nigeria === false;
         const flutterwaveOption = paymentMethod?.querySelector('input[value="flutterwave"]')?.closest(".wallet-method-option");
         const zenithpayOption = paymentMethod?.querySelector('input[value="zenithpay"]')?.closest(".wallet-method-option");
+        const bankOption = paymentMethod?.querySelector('input[value="banktransfer"]')?.closest(".wallet-method-option");
+        if (bankOption) bankOption.hidden = !data.bankTransferEnabled;
+        // Nigerian visitors start on direct bank transfer when it is available.
+        const bankRadio = paymentMethod?.querySelector('input[value="banktransfer"]');
+        if (data.bankTransferEnabled && bankRadio && !outsideNigeria && !new URLSearchParams(location.search).get("method")) bankRadio.checked = true;
         if (zenithpayOption) {
           zenithpayOption.hidden = !data.zenithpayEnabled;
           const detail = zenithpayOption.querySelector(".wallet-method-copy small");
@@ -109,11 +114,12 @@
           const zenithpayRadio = paymentMethod?.querySelector('input[value="zenithpay"]');
           if (squadOption) squadOption.hidden = true;
           if (selectedProvider() === "squad" || !paymentMethod?.querySelector('input[name="wallet-fund-method"]:checked')) {
-            if (data.zenithpayEnabled && zenithpayRadio) zenithpayRadio.checked = true;
+            if (data.bankTransferEnabled && bankRadio) bankRadio.checked = true;
+            else if (data.zenithpayEnabled && zenithpayRadio) zenithpayRadio.checked = true;
             else if (data.flutterwaveEnabled && flutterwaveRadio) flutterwaveRadio.checked = true;
             else if (cryptoRadio) cryptoRadio.checked = true;
           }
-          if (data.flutterwaveEnabled || data.zenithpayEnabled) { updateFundingRequirements(); renderNgnQuote(); return; }
+          if (data.flutterwaveEnabled || data.zenithpayEnabled || data.bankTransferEnabled) { updateFundingRequirements(); renderNgnQuote(); return; }
           if (paymentMethod && !paymentMethod.querySelector(".wallet-method-paused")) {
             const note = document.createElement("small");
             note.className = "wallet-method-paused";
@@ -142,7 +148,7 @@
     const requested = Number(params.get("amount"));
     if (amount && Number.isFinite(requested) && requested >= 1 && requested <= 1000) amount.value = String(requested);
     const method = params.get("method");
-    const radio = (method === "squad" || method === "nowpayments" || method === "flutterwave" || method === "zenithpay") &&
+    const radio = (method === "squad" || method === "nowpayments" || method === "flutterwave" || method === "zenithpay" || method === "banktransfer") &&
       paymentMethod?.querySelector('input[name="wallet-fund-method"][value="' + method + '"]');
     if (radio) radio.checked = true;
   } catch {}
@@ -239,7 +245,7 @@
       country?.focus();
       return;
     }
-    submit.textContent = provider === "nowpayments" ? "Preparing crypto checkout…" : provider === "flutterwave" ? "Preparing Flutterwave checkout…" : provider === "zenithpay" ? "Preparing your transfer account…" : outsideNigeria ? "Preparing card checkout…" : "Preparing Squad checkout…";
+    submit.textContent = provider === "nowpayments" ? "Preparing crypto checkout…" : provider === "flutterwave" ? "Preparing Flutterwave checkout…" : provider === "zenithpay" ? "Preparing your transfer account…" : provider === "banktransfer" ? "Preparing bank details…" : outsideNigeria ? "Preparing card checkout…" : "Preparing Squad checkout…";
     try {
       const response = await fetch("/api/wallet/deposit", {
         method: "POST", credentials: "same-origin",

@@ -20,7 +20,7 @@ assert.equal(at("2027-01-05T12:00:00Z"), false);
 assert.equal(at("2027-06-01T12:00:00Z"), false);
 
 const pages = [...fs.readdirSync(root).filter(f => f.endsWith(".html")), ...fs.readdirSync(path.join(root, "guides")).filter(f => f.endsWith(".html")).map(f => "guides/" + f)];
-const excluded = new Set(["admin.html", "admin-login.html", "site.html", "invoice.html", "payment-return.html"]);
+const excluded = new Set(["admin.html", "admin-login.html", "site.html", "invoice.html", "payment-return.html", "pay-transfer.html"]);
 for (const page of pages) {
   const html = fs.readFileSync(path.join(root, page), "utf8");
   const has = html.includes('<script src="/vf-xmas-loader.js"></script>');

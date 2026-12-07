@@ -96,6 +96,7 @@ fetch("/api/admin/access",{credentials:"same-origin",cache:"no-store",headers:{A
 <div id="bitcall-webcall-mount" class="webcall-mount" aria-live="polite"><div class="muted">The Bitcall phone will load here after you connect.</div></div>
 <p class="admin-foot">Configuration uses a dedicated Bitcall WebPhone embed key, restricted to verifyflow.live in Bitcall if domain allowlisting is available. Never put BITCALL_API_SECRET or your SIP password in this page. Calls are placed through your own Bitcall account and may incur charges. Customer access, individual SIP provisioning, call attribution and wallet billing are not enabled.</p>
 </section>
+<section class="admin-section" id="bank-transfers" data-view="overview"><h2>Bank transfers <small class="muted" id="bank-transfers-waiting"></small></h2><p class="muted">Customers paying into your own account. Open your Moniepoint app, find the transfer (same amount, code usually in the narration), then credit the wallet. Never confirm a transfer you can't see in the bank app.</p><p><button type="button" id="bank-transfers-refresh">Refresh</button></p><div class="admin-table-wrap"><table><thead><tr><th>Code</th><th>Customer</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead><tbody id="bank-transfers-body"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody></table></div></section>
 <section class="admin-section" id="supplier-profit-panel" data-view="overview"><h2>Supplier costs & business profit</h2><p class="muted">Paid orders grouped by supplier and product platform. Gross profit is calculated in USD from retail price before VAT and payment fees; quoted costs are clearly distinguished from actual supplier charges.</p><div class="admin-grid" id="funding"><div class="empty">Loading supplier costs and profit…</div></div><p class="admin-foot">Gross profit is not cash available for admin pay. First allow for VAT, gateway fees, refunds, supplier funding, advertising and other operating expenses.</p></section>
 <section class="admin-section" id="supplier-connections-panel" data-view="suppliers"><h2>Supplier balances & connections</h2><p class="muted">Approved supplier connections, catalogue checks and owner-entered funding minimums. Unknown balances are never estimated.</p><div class="admin-grid" id="supplier-connections-content"><div class="empty">Loading supplier connections…</div></div></section>
 
@@ -174,6 +175,7 @@ document.getElementById("admin-logout")?.addEventListener("click",async()=>{cons
 <script src="/admin-business-email.js" defer></script>
 <script src="/admin-readiness.js" defer></script>
 <script src="/admin-support.js" defer></script>
+<script src="/admin-bank-transfers.js" defer></script>
 <script>
 (()=>{
  const button=document.getElementById("telegram-test");

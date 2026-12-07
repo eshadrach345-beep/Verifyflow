@@ -41,7 +41,9 @@ assert.ok(!depositSource.includes("Squad wallet deposits currently require NGN")
 // Visitors outside Nigeria (by IP) may pay by card only.
 assert.match(depositSource, /const squadOptions=paymentOptionsFor\(visitorCountry\(req\)\);/);
 assert.match(depositSource, /channels:squadOptions\.squadChannels/);
-const { visitorCountry, paymentOptionsFor } = require("../lib/payment-options");
+const { visitorCountry, paymentOptionsFor: _paymentOptionsFor } = require("../lib/payment-options");
+// These checks predate direct bank transfer; it is tested in scripts/test-bank-transfer.js.
+const paymentOptionsFor = (country, env = process.env) => _paymentOptionsFor(country, { VERIFYFLOW_BANK_TRANSFER_ENABLED: "false", ...env });
 assert.equal(visitorCountry({ headers: { "x-vercel-ip-country": "ng" } }), "NG");
 assert.equal(visitorCountry({ headers: {} }), null);
 assert.deepEqual(paymentOptionsFor("NG").squadChannels, ["card", "bank", "ussd", "transfer"], "Nigeria gets every Squad channel");

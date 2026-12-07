@@ -13,7 +13,9 @@ stub("lib/customer-emails.js", { queueDepositEmail: () => {} });
 
 const fw = require("../lib/flutterwave");
 const { nextStatus, verifyAndApplyFlutterwavePayment } = require("../lib/flutterwave-payment-service");
-const { paymentOptionsFor } = require("../lib/payment-options");
+const { paymentOptionsFor: _paymentOptionsFor } = require("../lib/payment-options");
+// These checks predate direct bank transfer; it is tested in scripts/test-bank-transfer.js.
+const paymentOptionsFor = (country, env = process.env) => _paymentOptionsFor(country, { VERIFYFLOW_BANK_TRANSFER_ENABLED: "false", ...env });
 
 const REF = "VFWALLET_" + "A1".repeat(12);
 const LIVE = { FLUTTERWAVE_SECRET_KEY: "FLWSECK-livekey123-X", FLUTTERWAVE_SECRET_HASH: "my-webhook-hash", VERCEL_ENV: "production" };
