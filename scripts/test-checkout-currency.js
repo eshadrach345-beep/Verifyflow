@@ -35,30 +35,28 @@ assert.throws(
 const depositSource = fs.readFileSync(
   path.join(__dirname, "../api-handlers/wallet/deposit.js"), "utf8"
 );
-assert.ok(depositSource.includes("currency: checkout.currency"));
+assert.ok(depositSource.includes("currency:checkout.currency"));
 assert.ok(!depositSource.includes("Squad wallet deposits currently require NGN"));
-const { visitorCountry, paymentOptionsFor } = require("../lib/payment-options");
+// Squad payments are charged in Naira; the wallet is credited in USD.
+// Visitors outside Nigeria (by IP) may pay by card only.
+assert.match(depositSource, /const squadOptions=paymentOptionsFor\(visitorCountry\(req\)\);/);
+assert.match(depositSource, /channels:squadOptions\.squadChannels/);
+const { visitorCountry, paymentOptionsFor: _paymentOptionsFor } = require("../lib/payment-options");
+// These checks predate direct bank transfer; it is tested in scripts/test-bank-transfer.js.
+const paymentOptionsFor = (country, env = process.env) => _paymentOptionsFor(country, { VERIFYFLOW_BANK_TRANSFER_ENABLED: "false", ...env });
 assert.equal(visitorCountry({ headers: { "x-vercel-ip-country": "ng" } }), "NG");
 assert.equal(visitorCountry({ headers: {} }), null);
-const noKeys = paymentOptionsFor("NG", {});
-assert.deepEqual(noKeys.methods, ["nowpayments"], "without Flutterwave credentials Crypto is the only available option");
-assert.equal(noKeys.squadPaused, true);
-assert.equal(noKeys.zenithpayEnabled, false);
-assert.equal(noKeys.bankTransferEnabled, false);
-const liveFlutterwave = {
-  FLUTTERWAVE_SECRET_KEY: "FLWSECK-livekey123-X",
-  FLUTTERWAVE_SECRET_HASH: "test-webhook-hash",
-  VERCEL_ENV: "production"
-};
-assert.deepEqual(paymentOptionsFor("NG", liveFlutterwave).methods, ["flutterwave", "nowpayments"]);
-assert.deepEqual(paymentOptionsFor("GB", liveFlutterwave).methods, ["flutterwave", "nowpayments"]);
-assert.equal(paymentOptionsFor(null, {}).nigeria, true, "undetected country defaults to Nigerian Flutterwave checkout");
-assert.match(depositSource, /!\["nowpayments", "flutterwave"\]\.includes\(paymentMethod\)/, "the server accepts only Flutterwave and Crypto");
-assert.match(depositSource, /paymentMethod === "flutterwave" && nigeria/);
-assert.match(depositSource, /checkout = nairaCheckout\(fx\.rate\)/, "Nigerian Flutterwave payments use the ₦1,000 minimum");
-assert.match(depositSource, /const amountKobo = usdCentsToNgnKobo\(walletAmountMinor, rate\)/, "USD amounts are converted at today's rate for Nigerian Flutterwave");
-assert.match(depositSource, /initiateFlutterwavePayment/);
-assert.match(depositSource, /createInvoice/);
+assert.deepEqual(paymentOptionsFor("NG").squadChannels, ["card", "bank", "ussd", "transfer"], "Nigeria gets every Squad channel");
+assert.deepEqual(paymentOptionsFor("GB").squadChannels, ["card"], "outside Nigeria: card only");
+assert.deepEqual(paymentOptionsFor("US").methods, ["card", "nowpayments"], "outside Nigeria: card and crypto");
+assert.equal(paymentOptionsFor(null).nigeria, true, "undetected country keeps every method");
+assert.deepEqual(paymentOptionsFor("NG", { VERIFYFLOW_SQUAD_PAUSED: "true" }).methods, ["nowpayments"], "Squad can be paused: crypto only");
+assert.equal(paymentOptionsFor("NG", {}).squadPaused, false);
+assert.match(depositSource, /if\(paymentMethod==="squad"&&squadOptions\.squadPaused\)/, "paused Squad is refused on the server too");
+const squadSource = fs.readFileSync(path.join(__dirname, "../lib/squad.js"), "utf8");
+assert.match(squadSource, /payment_channels: Array\.isArray\(channels\)/);
+assert.match(depositSource, /checkout=nairaCheckout\(fx\.rate\)/, "Naira payments use the shared Naira checkout (₦1,000 minimum)");
+assert.match(depositSource, /const kobo=usdCentsToNgnKobo\(walletAmountMinor,rate\)/, "dollar amounts are converted at today's rate");
 
 (async () => {
   const fx = require("../lib/fx");
@@ -68,5 +66,5 @@ assert.match(depositSource, /createInvoice/);
   await assert.rejects(fx.getUsdNgnRate({ VERIFYFLOW_USD_NGN_RATE: "14" }), { code: "FX_RATE_UNAVAILABLE" });
   const market = await fx.getUsdNgnRate({ VERIFYFLOW_NGN_RATE_MARGIN_PERCENT: "3" }, async () => 1500);
   assert.equal(market.rate, 1545, "live rate plus margin when no fixed rate is set");
-  console.log("Wallet deposit currency tests passed (Flutterwave in NGN for Nigeria, USD outside Nigeria, Crypto in USD).");
+  console.log("Squad wallet deposit currency tests passed (Naira at the configured rate, card and crypto only outside Nigeria, wallet credited in USD).");
 })().catch(error => { console.error(error); process.exit(1); });
