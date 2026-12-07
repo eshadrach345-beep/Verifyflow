@@ -26,15 +26,13 @@
   const submit = document.getElementById("wallet-fund-submit");
   const fundMessage = document.getElementById("wallet-fund-message");
 
-  // Nigeria pays in Naira through Squad: show the Naira amount before checkout.
+  // Nigeria pays in Naira through Flutterwave; Crypto is charged in USD.
   const ngnQuote = document.getElementById("wallet-fund-ngn");
   let usdNgnRate = null, rateRequest = null, outsideNigeria = false;
-  const squadButton = () => "Fund wallet with Crypto ↗";
-  const methodName = provider => provider === "nowpayments" ? "Crypto" : provider === "flutterwave" ? "Flutterwave" : provider === "zenithpay" || provider === "banktransfer" ? "Bank transfer" : "Crypto";
-  const methodButton = provider => provider === "nowpayments" ? "Fund wallet with Crypto ↗" : provider === "flutterwave" ? "Fund wallet with Flutterwave ↗" : provider === "zenithpay" ? "Pay by bank transfer ↗" : provider === "banktransfer" ? "Get bank details →" : "Fund wallet with Crypto ↗";
-  const squadName = () => outsideNigeria ? "card" : "Squad";
+  const methodName = provider => provider === "flutterwave" ? "Flutterwave" : "Crypto";
+  const methodButton = provider => provider === "flutterwave" ? "Fund wallet with Flutterwave ↗" : "Fund wallet with Crypto ↗";
   const naira = kobo => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(kobo / 100);
-  // Nigerians paying in Naira (Squad, Flutterwave) type the amount in Naira, minimum ₦1,000; the wallet
+  // Nigerians paying in Naira through Flutterwave type the amount in Naira, minimum ₦1,000; the wallet
   // gets its dollar value at today's rate. Crypto and card payers abroad keep typing dollars.
   const NGN_MIN = 1000;
   const amountLabel = document.querySelector('label[for="wallet-fund-amount"]');
@@ -81,7 +79,7 @@
     const kobo = Math.ceil(cents * usdNgnRate / 100) * 100;
     ngnQuote.innerHTML = "You pay <strong>" + esc(naira(kobo)) + "</strong> · your wallet gets <strong>" + esc(money(cents)) + "</strong><small>Rate: " + esc(naira(usdNgnRate * 100)) + " per $1</small>";
   }
-  // Visitors outside Nigeria (detected from their IP address) see card and crypto only.
+  // Visitors outside Nigeria (detected from their IP address) see Flutterwave card checkout and Crypto.
   function loadPaymentOptions() {
     return fetch("/api/payment-options", { headers: { Accept: "application/json" }, cache: "no-store" })
       .then(response => response.json())
@@ -103,13 +101,13 @@
       })
       .catch(() => {});
   }
-  // Links in invoice and reminder emails reopen the same top-up: ?amount=10.00&method=squad
+  // Links in invoice and reminder emails reopen the same top-up: ?amount=10.00&method=flutterwave
   try {
     const params = new URLSearchParams(window.location.search);
     const requested = Number(params.get("amount"));
     if (amount && Number.isFinite(requested) && requested >= 1 && requested <= 1000) amount.value = String(requested);
     const method = params.get("method");
-    const radio = (method === "squad" || method === "nowpayments" || method === "flutterwave" || method === "zenithpay" || method === "banktransfer") &&
+    const radio = (method === "nowpayments" || method === "flutterwave") &&
       paymentMethod?.querySelector('input[name="wallet-fund-method"][value="' + method + '"]');
     if (radio) radio.checked = true;
   } catch {}
@@ -198,15 +196,7 @@
       return;
     }
     submit.disabled = true;
-    const countryCode = country?.value || "";
-    if (provider === "squad" && !/^[A-Z]{2}$/.test(countryCode)) {
-      fundMessage.textContent = "Select the country you are paying from before continuing.";
-      submit.disabled = false;
-      submit.textContent = squadButton();
-      country?.focus();
-      return;
-    }
-    submit.textContent = provider === "nowpayments" ? "Preparing crypto checkout…" : provider === "flutterwave" ? "Preparing Flutterwave checkout…" : provider === "zenithpay" ? "Preparing your transfer account…" : provider === "banktransfer" ? "Preparing bank details…" : outsideNigeria ? "Preparing card checkout…" : "Preparing Squad checkout…";
+    submit.textContent = provider === "nowpayments" ? "Preparing crypto checkout…" : "Preparing Flutterwave checkout…";
     try {
       const response = await fetch("/api/wallet/deposit", {
         method: "POST", credentials: "same-origin",
