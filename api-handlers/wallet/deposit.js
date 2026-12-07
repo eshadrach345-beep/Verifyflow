@@ -111,10 +111,7 @@ module.exports = async function handler(req, res) {
 
     const paymentReference = "VFWALLET_" + randomBytes(12).toString("hex").toUpperCase();
     // Use VerifyFlow's actual production domain; do not send customers to the retired .live URL.
-    const configuredBase = String(process.env.PUBLIC_APP_URL || "").trim().replace(/\\/+$/, "");
-    const base = /^https:\\/\\/verifyflow\\.us\\.ci$/i.test(configuredBase)
-      ? configuredBase
-      : "https://verifyflow.us.ci";
+    const base = "https://verifyflow.us.ci";
     const callbackUrl = base + "/payment-return.html?paymentReference=" + encodeURIComponent(paymentReference);
     const pool = getPool();
 
