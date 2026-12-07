@@ -202,8 +202,8 @@
         method: "POST", credentials: "same-origin",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify(ngnMode
-          ? { amountNgnKobo: Math.round(usd) * 100, paymentMethod: provider, countryCode }
-          : { amountUsdCents: Math.round(usd * 100), paymentMethod: provider, countryCode })
+          ? { amountNgnKobo: Math.round(usd) * 100, paymentMethod: provider }
+          : { amountUsdCents: Math.round(usd * 100), paymentMethod: provider })
       });
       const data = await response.json().catch(() => ({}));
       if (response.status === 401) {
