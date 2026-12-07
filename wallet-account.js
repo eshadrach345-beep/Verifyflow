@@ -33,7 +33,7 @@
   const methodButton = provider => provider === "flutterwave" ? "Fund wallet with Flutterwave ↗" : "Fund wallet with Crypto ↗";
   const naira = kobo => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(kobo / 100);
   // Nigerians paying in Naira through Flutterwave type the amount in Naira, minimum ₦1,000; the wallet
-  // gets its dollar value at today's rate. Crypto and card payers abroad keep typing dollars.
+  // gets its dollar value at today's rate. Crypto and Flutterwave payers outside Nigeria enter USD.
   const NGN_MIN = 1000;
   const amountLabel = document.querySelector('label[for="wallet-fund-amount"]');
   let ngnMode = false;
