@@ -1,5 +1,7 @@
 "use strict";
-// Payment options for this visitor: Flutterwave and Crypto, plus the USD -> NGN rate for Nigerian Flutterwave checkout.
+// Payment options for this visitor: the USD -> NGN rate used for Squad top-ups
+// and which methods to show (Nigeria: Squad with every channel + crypto;
+// elsewhere, by IP: card + crypto).
 const { sendJson } = require("../../lib/auth");
 const { getUsdNgnRate } = require("../../lib/fx");
 const { visitorCountry, paymentOptionsFor } = require("../../lib/payment-options");
