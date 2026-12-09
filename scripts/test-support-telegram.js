@@ -164,5 +164,6 @@ const call = async (method, { body, token } = {}) => {
   const widget = fs.readFileSync(path.join(__dirname, "../support-widget.js"), "utf8");
   assert.ok(widget.includes("X-Support-Token") && widget.includes('action:"end"'), "the widget keeps its token and can end the chat");
 
+  assert.ok(widget.includes('WHATSAPP_NUMBER="2347010984750"') && widget.includes("https://wa.me/"), "the support panel offers WhatsApp chat");
   console.log("Support Telegram tests passed (forwarding, replies from Telegram, chats survive logout until ended, guest limits, webhook secret).");
 })().catch(error => { console.error(error); process.exit(1); });
