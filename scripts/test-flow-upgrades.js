@@ -100,5 +100,18 @@ mock("lib/customer-emails.js", { queueDepositEmail: () => {}, queueOrderEmail: (
   assert.match(read("account.html"), /data-order-cancel=/);
   assert.match(read("dashboard.html"), /data-cancel-order=/);
 
+  // 6. Supabase's session pooler (15 clients) is swapped for the transaction pooler.
+  const authSource = read("lib/auth.js");
+  assert.match(authSource, /pooler\.supabase\.com"\) && \(url\.port === "" \|\| url\.port === "5432"\)/);
+  assert.match(authSource, /url\.port = "6543"/);
+  const { secureDatabaseOptions } = require("../lib/auth");
+  assert.equal(new URL(secureDatabaseOptions("postgresql://u:p@aws-0-eu-west-2.pooler.supabase.com:5432/postgres").connectionString).port, "6543");
+  assert.equal(new URL(secureDatabaseOptions("postgresql://u:p@aws-0-eu-west-2.pooler.supabase.com:6543/postgres").connectionString).port, "6543");
+  assert.equal(new URL(secureDatabaseOptions("postgresql://u:p@db.abc.supabase.co:5432/postgres").connectionString).port, "5432", "direct connections are left alone");
+  // 7. Telegram: an old VerifyFlow webhook is replaced; failures back off instead of retrying every request.
+  const tgSource = read("lib/support-telegram.js");
+  assert.match(tgSource, /host\.includes\("verifyflow"\)/);
+  assert.match(tgSource, /webhookRetryAt = Date\.now\(\) \+ 10 \* 60 \* 1000/);
+
   console.log("Flow upgrade tests passed (safe public URL, Flutterwave recovery and mismatch alert, Telegram bank-transfer confirm, OTP cancel & refund).");
 })().catch(error => { console.error(error); process.exit(1); });
