@@ -897,6 +897,7 @@ html.vf-direct-service-view #catalogue {
 
       <button class="catalog-tab" data-catalog-tab="hosting" type="button" aria-selected="false">VPS, RDP, Hosting &amp; SSL</button>
     </div>
+    <div class="otp-vpn-notice" id="otp-vpn-notice" role="note" style="display:flex;gap:12px;align-items:flex-start;margin:14px 0 6px;padding:14px 16px;border-radius:16px;border:1px solid #f5b942;background:rgba(245,185,66,.12);color:inherit;font-size:14px;line-height:1.55"><span aria-hidden="true" style="font-size:20px;line-height:1">⚠️</span><p style="margin:0"><b>Important:</b> Using a number from another country? Turn on a <b>VPN or proxy set to that same country</b> before you request the code, and keep it on while you use the app. Without it, the SMS may arrive but the code may not work, or the app may disable the number. Example: for a Malaysia number, connect to a Malaysia VPN first.</p></div>
     <div class="catalog-state-row"><div class="catalog-status" id="catalog-status" aria-live="polite">Loading all product categories…</div><span class="catalog-live-indicator"><i></i> Live listings</span></div>
     <div class="catalog-grid" id="catalog-grid"></div>
     <button class="catalog-load-more" id="catalog-load-more" type="button" hidden>Load more products</button>
@@ -1724,7 +1725,7 @@ html.vf-direct-service-view #catalogue {
      if(delivery?.code||service?.code)details.push('<div class="order-otp-code"><span>Latest verification code</span><strong>'+esc(delivery?.code||service?.code)+'</strong></div>');
      if(delivery?.message||service?.message)details.push('<div class="order-sms-message"><span>Latest SMS message</span><p>'+esc(delivery?.message||service?.message)+'</p></div>');
      if(service?.expires_at)details.push('<div class="order-delivery-line"><span>Number expires</span><strong>'+esc(new Date(service.expires_at).toLocaleString())+'</strong></div>');
-     if(isOtp&&delivery&&!delivery.received&&delivery.status!=="expired")details.push('<p class="order-waiting">Waiting for the verification SMS. This order checks for new messages automatically.</p>');
+     if(isOtp&&delivery&&!delivery.received&&delivery.status!=="expired")details.push('<p class="order-waiting">Waiting for the verification SMS. This order checks for new messages automatically.</p><p class="order-waiting">⚠️ Keep a VPN or proxy for the number\'s country turned on while you enter and use the code.</p>');
      if(isRental&&delivery&&!delivery.message)details.push('<p class="order-waiting">No new rental SMS is reported yet. Refresh the rental to check again.</p>');
      if(delivery?.status==="expired")details.push('<p class="order-waiting">This activation or rental has expired or was cancelled. Contact support if you need an order review.</p>');
     }

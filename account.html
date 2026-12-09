@@ -624,6 +624,7 @@
    list.innerHTML=currentOrders.map(order=>{
     const status=String(order.status||"pending").toLowerCase().replace(/[^a-z_]/g,"");
     const refreshButton=order.has_active_delivery&&order.product_type!=="business_email"&&["processing","completed"].includes(status)?'<button class="account-text-link" type="button" data-order-refresh="'+esc(order.id)+'">Refresh service status ↻</button>':"";
+    const vpnReminder=order.product_type==="sms_otp"&&status==="processing"?'<p class="profile-message">⚠️ Keep a VPN or proxy for the number\'s country turned on while you request and use the code, or the code may not work and the number may be disabled.</p>':"";
     const cancelOtpButton=order.product_type==="sms_otp"&&status==="processing"&&order.customer_delivery?.status==="waiting"?'<button class="account-text-link" type="button" data-order-cancel="'+esc(order.id)+'">No code? Cancel &amp; refund</button>':"";
     const fundingEvent=(Array.isArray(order.events)?order.events:[]).find(event=>event.eventType==="supplier_funding_required");
     const processingNote=fundingEvent
@@ -635,7 +636,7 @@
     const invoiceNote=order.tax_invoice_number
      ?'<p class="profile-message"><a class="account-text-link" href="/invoice?orderId='+encodeURIComponent(order.id)+'">View tax invoice · '+esc(order.tax_invoice_number)+' ↗</a></p>'
      :"";
-    return '<article class="order-card"><div class="order-card-head"><div><p class="order-name">'+esc(order.product_name||"VerifyFlow service")+'</p><div class="order-meta">Order '+esc(order.order_number||"—")+' · '+esc(dateLabel(order.created_at))+'</div></div><div class="order-price">'+esc(currencyLabel(order.total_minor,order.currency))+'</div></div><span class="order-status '+esc(status)+'">'+esc(nice(status))+'</span>'+invoiceNote+serviceDetailsHtml(order)+processingNote+refundNote+refreshButton+cancelOtpButton+'</article>';
+    return '<article class="order-card"><div class="order-card-head"><div><p class="order-name">'+esc(order.product_name||"VerifyFlow service")+'</p><div class="order-meta">Order '+esc(order.order_number||"—")+' · '+esc(dateLabel(order.created_at))+'</div></div><div class="order-price">'+esc(currencyLabel(order.total_minor,order.currency))+'</div></div><span class="order-status '+esc(status)+'">'+esc(nice(status))+'</span>'+invoiceNote+serviceDetailsHtml(order)+processingNote+refundNote+vpnReminder+refreshButton+cancelOtpButton+'</article>';
    }).join("");
   }
   const activity=buildActivity(currentOrders);
