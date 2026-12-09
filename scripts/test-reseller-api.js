@@ -75,7 +75,9 @@ const call = async (params, extra = {}) => {
   assert.match(router, /"v2": require\("\.\.\/api-handlers\/reseller-v2"\)/);
   assert.match(router, /"account\/api-key": require/);
   assert.match(fs.readFileSync(path.join(__dirname, "../account.html"), "utf8"), /id="panel-api"/);
-  assert.match(fs.readFileSync(path.join(__dirname, "../api-docs.html"), "utf8"), /https:\/\/www\.verifyflow\.live\/api\/v2/);
+  const docs = fs.readFileSync(path.join(__dirname, "../api-docs.html"), "utf8");
+  assert.match(docs, /https:\/\/www\.verifyflow\.live\/api\/v2/);
+  assert.ok(!docs.includes("{{"), "docs examples are plain JSON");
   assert.equal(require("../lib/reseller-schema").SQL, fs.readFileSync(path.join(__dirname, "../db/migrations/043_reseller_api.sql"), "utf8"));
   console.log("Reseller API tests passed (keys, services, add, status, balance).");
 })().catch(error => { console.error(error); process.exit(1); });
