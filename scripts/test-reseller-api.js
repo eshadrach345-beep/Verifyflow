@@ -86,5 +86,8 @@ const call = async (params, extra = {}) => {
   assert.match(docs, /https:\/\/www\.verifyflow\.live\/api\/v2/);
   assert.ok(!docs.includes("{{"), "docs examples are plain JSON");
   assert.equal(require("../lib/reseller-schema").SQL, fs.readFileSync(path.join(__dirname, "../db/migrations/043_reseller_api.sql"), "utf8"));
+  const deposit = fs.readFileSync(path.join(__dirname, "../api-handlers/wallet/deposit.js"), "utf8");
+  assert.match(deposit, /RESELLER_MIN_DEPOSIT_MINOR=1500/);
+  assert.match(deposit, /walletAmountMinor<RESELLER_MIN_DEPOSIT_MINOR&&await hasActiveApiKey\(user\.id\)/, "resellers top up at least $15");
   console.log("Reseller API tests passed (keys, services, add, status, balance).");
 })().catch(error => { console.error(error); process.exit(1); });
