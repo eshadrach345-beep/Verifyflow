@@ -133,7 +133,7 @@ module.exports = async function handler(req,res) {
       }
     }
     const paymentReference="VFWALLET_"+randomBytes(12).toString("hex").toUpperCase();
-    const base=(process.env.PUBLIC_APP_URL||"https://www.verifyflow.live").replace(/\/+$/,"");
+    const base=require("../../lib/public-url").publicAppUrl();
     const callbackUrl=base+"/payment-return.html?paymentReference="+encodeURIComponent(paymentReference);
     const pool=getPool();
     if(paymentMethod==="flutterwave") await ensureFlutterwaveSchema(pool);

@@ -1732,11 +1732,12 @@ html.vf-direct-service-view #catalogue {
     const pollable=order.has_active_delivery===true&&["sms_otp","smm_service"].includes(order.product_type)&&!["completed","failed","unknown"].includes(String(order.fulfilment_status||"").toLowerCase());
     const showRefresh=pollable||(isRental&&order.has_active_delivery===true);
     const refreshButton=showRefresh?'<button type="button" class="order-refresh-button" data-refresh-order="'+esc(order.id)+'">'+(isOtp?"Check for SMS":isRental?"Refresh rental messages":"Refresh progress")+'</button>':"";
+    const cancelOtpButton=isOtp&&String(order.status)==="processing"&&delivery?.status==="waiting"?'<button type="button" class="order-refresh-button" data-cancel-order="'+esc(order.id)+'">No code? Cancel &amp; refund</button>':"";
     const sub=order.order_number+" · "+new Date(order.created_at).toLocaleDateString();
     return '<article class="order-row"><div class="order-main"><div><strong>'+esc(order.product_name)+'</strong><small>'+esc(sub)+'</small></div><span class="order-status order-'+esc(order.status)+'">'+esc(state)+'</span></div>'+
      (details.length?'<div class="order-delivery">'+details.join("")+'</div>':"")+
      (isSmm?'<p class="order-waiting">Social service fulfilment: '+esc(state)+'. Progress is checked automatically while the order is active.</p>':"")+
-     refreshButton+'</article>';
+     refreshButton+cancelOtpButton+'</article>';
    }).join("");
   }catch{}
  }
@@ -1747,6 +1748,18 @@ html.vf-direct-service-view #catalogue {
   return data;
  }
  ordersList.addEventListener("click",async event=>{
+  const cancel=event.target.closest("[data-cancel-order]");
+  if(cancel&&!cancel.disabled){
+   if(!window.confirm("Cancel this number and get your money back in your wallet?"))return;
+   cancel.disabled=true;cancel.textContent="Cancelling…";
+   try{
+    const response=await fetch("/api/orders/refresh",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({orderId:cancel.dataset.cancelOrder,action:"cancel"})});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.ok)throw new Error(data.error||"This number could not be cancelled.");
+    await loadOrders();
+   }catch(error){cancel.textContent=error.message||"Try again";cancel.disabled=false;}
+   return;
+  }
   const button=event.target.closest("[data-refresh-order]");
   if(!button||button.disabled)return;
   button.disabled=true;button.textContent="Checking…";

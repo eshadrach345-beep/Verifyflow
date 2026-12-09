@@ -1,7 +1,7 @@
 "use strict";
 
 const { getSessionUser, sendJson, readJson, sameOrigin, getPool } = require("../../lib/auth");
-const { refreshOrderFromSupplier } = require("../../lib/fulfilment");
+const { refreshOrderFromSupplier, cancelOtpOrderForCustomer } = require("../../lib/fulfilment");
 const { refundFailedOrder } = require("../../lib/wallet");
 const namesilo = require("../../lib/namesilo");
 const { classifyTransferStatus } = require("../../lib/namesilo-commerce");
@@ -173,6 +173,17 @@ module.exports = async function handler(req, res) {
     const orderId = String(body.orderId || "");
     if (!/^[0-9a-f-]{36}$/i.test(orderId)) {
       return sendJson(res, 400, { ok: false, error: "The order reference is invalid." });
+    }
+    if (body.action === "cancel") {
+      try {
+        const cancelled = await cancelOtpOrderForCustomer(orderId, user.id);
+        return sendJson(res, 200, { ok: true, order: cancelled });
+      } catch (error) {
+        if (["CANCEL_NOT_SUPPORTED", "CODE_ALREADY_RECEIVED", "CANCEL_NOT_READY", "CANCEL_REFUSED"].includes(error.code)) {
+          return sendJson(res, 409, { ok: false, code: error.code, error: error.message });
+        }
+        throw error;
+      }
     }
     const transfer = await refreshNameSiloTransfer(orderId,user.id);
     if (transfer) return sendJson(res, 200, { ok:true, order:transfer });
