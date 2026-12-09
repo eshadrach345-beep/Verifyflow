@@ -11,6 +11,15 @@
  const end=document.createElement("button");
  end.type="button";end.className="vf-support-human vf-support-end";end.textContent="End chat";end.hidden=true;
  human.after(end);
+ // Customers can also reach support on WhatsApp.
+ const WHATSAPP_NUMBER="2347010984750";
+ const wa=document.createElement("a");
+ wa.className="vf-support-human vf-support-whatsapp";
+ wa.href="https://wa.me/"+WHATSAPP_NUMBER+"?text="+encodeURIComponent("Hi VerifyFlow, I need help with ");
+ wa.target="_blank";wa.rel="noopener noreferrer";
+ wa.textContent="💬 Chat with us on WhatsApp";
+ for(const [k,v] of [["display","block"],["text-align","center"],["text-decoration","none"],["background","#25D366"],["border-color","#25D366"],["color","#fff"]])wa.style.setProperty(k,v,"important");
+ human.after(wa);
  const label=role=>role==="admin"?"Support agent":role==="customer"?"":"Assistant";
  const add=(role,text)=>{const el=document.createElement("div");el.className="vf-support-message "+(role==="customer"?"customer":"assistant")+(role==="admin"?" admin":"");if(label(role)){const b=document.createElement("b");b.textContent=label(role);b.style.display="block";b.style.fontSize="11px";el.append(b);}el.append(document.createTextNode(text));messages.append(el);messages.scrollTop=messages.scrollHeight;};
  const greet=()=>add("assistant","Hi! I'm VerifyFlow's help assistant. Ask me about creating an account, email verification, SMS orders, rentals, proxies, Social Media Boosters, checkout or tracking an order.");
