@@ -624,6 +624,7 @@
    list.innerHTML=currentOrders.map(order=>{
     const status=String(order.status||"pending").toLowerCase().replace(/[^a-z_]/g,"");
     const refreshButton=order.has_active_delivery&&order.product_type!=="business_email"&&["processing","completed"].includes(status)?'<button class="account-text-link" type="button" data-order-refresh="'+esc(order.id)+'">Refresh service status ↻</button>':"";
+    const cancelOtpButton=order.product_type==="sms_otp"&&status==="processing"&&order.customer_delivery?.status==="waiting"?'<button class="account-text-link" type="button" data-order-cancel="'+esc(order.id)+'">No code? Cancel &amp; refund</button>':"";
     const fundingEvent=(Array.isArray(order.events)?order.events:[]).find(event=>event.eventType==="supplier_funding_required");
     const processingNote=fundingEvent
      ?'<p class="profile-message">'+esc(fundingEvent.message||"Your payment is confirmed. Your order is awaiting processing.")+'</p>'
@@ -634,7 +635,7 @@
     const invoiceNote=order.tax_invoice_number
      ?'<p class="profile-message"><a class="account-text-link" href="/invoice?orderId='+encodeURIComponent(order.id)+'">View tax invoice · '+esc(order.tax_invoice_number)+' ↗</a></p>'
      :"";
-    return '<article class="order-card"><div class="order-card-head"><div><p class="order-name">'+esc(order.product_name||"VerifyFlow service")+'</p><div class="order-meta">Order '+esc(order.order_number||"—")+' · '+esc(dateLabel(order.created_at))+'</div></div><div class="order-price">'+esc(currencyLabel(order.total_minor,order.currency))+'</div></div><span class="order-status '+esc(status)+'">'+esc(nice(status))+'</span>'+invoiceNote+serviceDetailsHtml(order)+processingNote+refundNote+refreshButton+'</article>';
+    return '<article class="order-card"><div class="order-card-head"><div><p class="order-name">'+esc(order.product_name||"VerifyFlow service")+'</p><div class="order-meta">Order '+esc(order.order_number||"—")+' · '+esc(dateLabel(order.created_at))+'</div></div><div class="order-price">'+esc(currencyLabel(order.total_minor,order.currency))+'</div></div><span class="order-status '+esc(status)+'">'+esc(nice(status))+'</span>'+invoiceNote+serviceDetailsHtml(order)+processingNote+refundNote+refreshButton+cancelOtpButton+'</article>';
    }).join("");
   }
   const activity=buildActivity(currentOrders);
@@ -702,6 +703,19 @@
     if(!response.ok||!data.ok)throw new Error(data.error||"The renewal setting could not be updated.");
     await loadOrders();
    }catch(error){renewalButton.disabled=false;renewalButton.textContent=error.message||"Update failed";}
+   return;
+  }
+  const cancelButton=event.target.closest("[data-order-cancel]");
+  if(cancelButton){
+   if(!window.confirm("Cancel this number and get your money back in your wallet?"))return;
+   cancelButton.disabled=true;cancelButton.textContent="Cancelling…";
+   try{
+    const response=await fetch("/api/orders/refresh",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({orderId:cancelButton.dataset.orderCancel,action:"cancel"})});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.ok)throw new Error(data.error||"This number could not be cancelled.");
+    await loadOrders();
+    window.VerifyFlowWallet?.load?.();
+   }catch(error){cancelButton.disabled=false;cancelButton.textContent=error.message||"Try again";}
    return;
   }
   const button=event.target.closest("[data-order-refresh]");

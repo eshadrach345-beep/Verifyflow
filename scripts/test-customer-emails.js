@@ -23,7 +23,7 @@ mock("lib/auth.js", { getPool: () => ({ query: async (sql, params) => { queries.
 const saved = { key: process.env.RESEND_API_KEY, from: process.env.VERIFYFLOW_EMAIL_FROM, url: process.env.PUBLIC_APP_URL, flag: process.env.VERIFYFLOW_ACTIVITY_EMAILS, fetch: global.fetch };
 process.env.RESEND_API_KEY = "re_test_secret";
 process.env.VERIFYFLOW_EMAIL_FROM = "VerifyFlow <accounts@example.com>";
-process.env.PUBLIC_APP_URL = "https://verifyflow.example";
+process.env.PUBLIC_APP_URL = "https://verifyflow.example"; process.env.VERIFYFLOW_PUBLIC_HOSTS = "verifyflow.example";
 delete process.env.VERIFYFLOW_ACTIVITY_EMAILS;
 const sent = [];
 const acceptingFetch = async (url, options) => {

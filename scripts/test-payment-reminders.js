@@ -29,7 +29,7 @@ const verifications = [];
 let squadResult = { status: "pending" };
 mock("lib/squad-payment-service.js", { verifyAndApplySquadPayment: async reference => { verifications.push(reference); return squadResult; } });
 
-process.env.RESEND_API_KEY = "re_test"; process.env.VERIFYFLOW_EMAIL_FROM = "VerifyFlow <a@example.com>"; process.env.PUBLIC_APP_URL = "https://verifyflow.example";
+process.env.RESEND_API_KEY = "re_test"; process.env.VERIFYFLOW_EMAIL_FROM = "VerifyFlow <a@example.com>"; process.env.PUBLIC_APP_URL = "https://verifyflow.example"; process.env.VERIFYFLOW_PUBLIC_HOSTS = "verifyflow.example";
 delete process.env.VERIFYFLOW_ACTIVITY_EMAILS;
 const sent = [];
 global.fetch = async (url, options) => { sent.push({ key: options.headers["Idempotency-Key"], body: JSON.parse(options.body) }); return new Response(JSON.stringify({ id: "e" + sent.length }), { status: 200 }); };

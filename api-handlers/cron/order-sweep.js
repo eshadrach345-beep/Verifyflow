@@ -41,6 +41,8 @@ module.exports = async function handler(req, res) {
     }
     // 3. Reminders for wallet payments that were started but not completed.
     let reminders = null;
+    try { await require("../../lib/flutterwave-recheck").recheckPendingFlutterwave({ limit: 40, budgetMs: 40000 }); }
+    catch (error) { console.error("[cron/flutterwave-recheck]", error.code || error.message); }
     try { await require("../../lib/nowpayments-recheck").recheckPendingNowpayments({ limit: 40 }); }
     catch (error) { console.error("[cron/nowpayments-recheck]", error.code || error.message); }
     try { reminders = await require("../../lib/payment-reminders").sendDuePaymentReminders({ limit: 25, budgetMs: 60000 }); }

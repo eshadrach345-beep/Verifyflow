@@ -2,7 +2,7 @@ const assert=require("node:assert/strict");
 const {sendTransactionalEmail,sendVerificationEmail,sendPasswordResetEmail,isEmailConfigured}=require("../lib/email");
 async function main(){
  const old={fetch:global.fetch,key:process.env.RESEND_API_KEY,from:process.env.VERIFYFLOW_EMAIL_FROM,url:process.env.PUBLIC_APP_URL},calls=[];
- process.env.RESEND_API_KEY="re_test_secret";process.env.VERIFYFLOW_EMAIL_FROM="VerifyFlow <accounts@example.com>";process.env.PUBLIC_APP_URL="https://verifyflow.example";
+ process.env.RESEND_API_KEY="re_test_secret";process.env.VERIFYFLOW_EMAIL_FROM="VerifyFlow <accounts@example.com>";process.env.PUBLIC_APP_URL="https://verifyflow.example";process.env.VERIFYFLOW_PUBLIC_HOSTS="verifyflow.example";
  global.fetch=async(url,options)=>{calls.push({url:String(url),options});return new Response(JSON.stringify({id:"email_test_123"}),{status:200});};
  try{
   assert.equal(isEmailConfigured(),true);const token="a".repeat(64);
