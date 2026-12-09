@@ -1,4 +1,11 @@
 "use strict";
+const RESELLER_MIN_DEPOSIT_MINOR=1500;
+async function hasActiveApiKey(userId){
+  try{
+    const r=await require("../../lib/auth").getPool().query("SELECT 1 FROM vf_api_keys WHERE user_id=$1 AND revoked_at IS NULL LIMIT 1",[userId]);
+    return r.rowCount>0;
+  }catch{return false;}
+}
 // Card and bank transfer first (most Nigerian customers pay this way); Flutterwave shows only the
 // methods switched on for the merchant account, in this order.
 const FLUTTERWAVE_METHOD_ORDER="card,banktransfer,ussd,opay,account,nqr,paga,googlepay,enaira,paypal";
@@ -134,6 +141,10 @@ module.exports = async function handler(req,res) {
         if(checkout.error) return sendJson(res,400,{ok:false,error:checkout.error});
         walletAmountMinor=checkout.usdAmountMinor;
       }
+    }
+    // Resellers (accounts with an active API key) top up at least $15 at a time.
+    if(walletAmountMinor<RESELLER_MIN_DEPOSIT_MINOR&&await hasActiveApiKey(user.id)){
+      return sendJson(res,400,{ok:false,code:"RESELLER_MINIMUM",minimumUsdCents:RESELLER_MIN_DEPOSIT_MINOR,error:"Reseller accounts top up at least $15 at a time. No wallet balance has been added."});
     }
     const paymentReference="VFWALLET_"+randomBytes(12).toString("hex").toUpperCase();
     const base=require("../../lib/public-url").publicAppUrl();
