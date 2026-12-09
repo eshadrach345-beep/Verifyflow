@@ -64,6 +64,7 @@ global.fetch = async url => {
 };
 
 const fivesim = require("../lib/fivesim");
+const realListRecentActivations = fivesim.listRecentActivations;
 const fulfilment = require("../lib/fulfilment");
 
 (async () => {
@@ -97,7 +98,8 @@ const fulfilment = require("../lib/fulfilment");
 
   // 4. A lost answer is reconciled with the 5SIM order list.
   const failedAt = new Date(Date.now() - 5 * 60 * 1000);
-  const activationsAt = t => [{ id: "777", product: "whatsapp", operator: "virtual1", status: "PENDING", createdAt: t }];
+  const withTotal = (list, total) => Object.assign(list, { total });
+  const activationsAt = t => withTotal([{ id: "777", product: "whatsapp", operator: "virtual1", status: "PENDING", createdAt: t }], 1);
   unknownJobs = [{ order_id: "o2", last_error_code: "SUPPLIER_RESPONSE_UNCLEAR", updated_at: failedAt, user_id: "u", metadata: jobRow.metadata }];
   fivesim.listRecentActivations = async () => activationsAt(failedAt.getTime() - 20 * 1000);
   writes.length = 0; refunds.length = 0;
@@ -113,10 +115,25 @@ const fulfilment = require("../lib/fulfilment");
   assert.deepEqual(refunds, ["o2"]);
 
   linkedIds = []; refunds.length = 0;
-  fivesim.listRecentActivations = async () => Array.from({ length: 100 }, (_, i) => ({ id: String(1000 + i), product: "telegram", operator: "x", status: "PENDING", createdAt: failedAt.getTime() + 10 * 1000 }));
+  fivesim.listRecentActivations = async () => withTotal(Array.from({ length: 100 }, (_, i) => ({ id: String(1000 + i), product: "telegram", operator: "x", status: "PENDING", createdAt: failedAt.getTime() + 10 * 1000 })), 500);
   summary = await fulfilment.reconcileUnknownFiveSimOrders();
   assert.equal(summary.undecided, 1, "when the list does not reach back far enough, nothing is decided");
   assert.deepEqual(refunds, []);
+  fivesim.listRecentActivations = async () => withTotal([], null);
+  summary = await fulfilment.reconcileUnknownFiveSimOrders();
+  assert.equal(summary.undecided, 1, "an empty list without a total proves nothing");
+  fivesim.listRecentActivations = async () => withTotal([], 0);
+  summary = await fulfilment.reconcileUnknownFiveSimOrders();
+  assert.equal(summary.refunded, 1, "5SIM history with no activations at all: nothing was bought");
+  assert.deepEqual(refunds, ["o2"]);
+
+  // 5. The 5SIM order list: {"Data":null,"Total":0} means no activations; other shapes are refused.
+  global.fetch = async () => new Response(JSON.stringify({ Data: null, ProductNames: null, Statuses: null, Total: 0 }));
+  const empty = await realListRecentActivations(10);
+  assert.equal(empty.length, 0); assert.equal(empty.total, 0);
+  global.fetch = async () => new Response(JSON.stringify({ Data: [{ id: 9, product: "WhatsApp", created_at: "2026-12-09T16:00:02Z" }], Total: 1 }));
+  const one = await realListRecentActivations(10);
+  assert.equal(one[0].id, "9"); assert.equal(one[0].product, "whatsapp"); assert.equal(one.total, 1);
 
   console.log("5SIM refusal tests passed (text refusals, next operator within price, instant refund, reconcile lost answers).");
 })().catch(error => { console.error(error); process.exit(1); });
