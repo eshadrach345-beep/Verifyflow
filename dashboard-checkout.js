@@ -252,6 +252,7 @@ document.body.insertAdjacentHTML("beforeend", `
       <form id="vf-checkout-form">
         <div class="vf-checkout-head"><div><span class="catalog-eyebrow">SECURE CHECKOUT</span><h2 id="vf-checkout-title">Review your order</h2></div><button type="button" id="vf-checkout-close" aria-label="Close checkout">×</button></div>
         <p id="vf-checkout-product" class="vf-checkout-product"></p>
+        <p id="vf-checkout-vpn" role="note" hidden style="margin:10px 0;padding:12px 14px;border-radius:14px;border:1px solid #f5b942;background:rgba(245,185,66,.12);font-size:13px;line-height:1.5">⚠️ Using a number from another country? Turn on a <b>VPN or proxy set to that same country</b> before you request the code, and keep it on while you use the app. Without it, the SMS may arrive but the code may not work, or the app may disable the number. Example: for a Malaysia number, connect to a Malaysia VPN first.</p>
         <label class="catalog-duration vf-billing-country" for="vf-billing-country">Billing / service-use country<select id="vf-billing-country" name="billingCountry" autocomplete="country-name" required><option value="" selected disabled>Choose your billing country</option>${billingCountryOptions}</select></label>
         <div class="vf-checkout-price"><span>Estimated total</span><strong id="vf-checkout-price">—</strong></div>
         <p id="vf-checkout-tax-breakdown" class="vf-checkout-note">Choose your billing country to calculate applicable Nigerian VAT.</p>
@@ -1103,6 +1104,9 @@ document.body.insertAdjacentHTML("beforeend", `
       submit.disabled = false;
       submit.textContent = "Continue to secure payment ↗";
     }
+    // Numbers from another country need a VPN/proxy for that country, or codes may fail.
+    const vpnNote = document.getElementById("vf-checkout-vpn");
+    if (vpnNote) vpnNote.hidden = !["sms_otp", "long_term_number", "dedicated_number"].includes(selected.productType);
     dialog.showModal();
     // Do not hold the checkout modal open while the wallet API responds.
     refreshWalletBalance();
@@ -1284,8 +1288,11 @@ document.body.insertAdjacentHTML("beforeend", `
 
   const observer = new MutationObserver(() => renderButtons());
   observer.observe(grid, { childList: true });
+  // The VPN/proxy notice is shown with phone-number products only.
+  const vpnNotice = document.getElementById("otp-vpn-notice");
   document.querySelectorAll("[data-catalog-tab]").forEach(tab => tab.addEventListener("click", () => {
     window.setTimeout(renderButtons, 0);
+    if (vpnNotice) vpnNotice.style.display = ["all", "sms", "rentals", "dedicated"].includes(tab.dataset.catalogTab) ? "flex" : "none";
   }));
   searchInput?.addEventListener("input", () => window.setTimeout(renderButtons, 0));
   document.getElementById("vf-dash-search")?.addEventListener("input", () => window.setTimeout(renderButtons, 0));

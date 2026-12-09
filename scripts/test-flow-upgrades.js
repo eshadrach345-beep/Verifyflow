@@ -113,5 +113,10 @@ mock("lib/customer-emails.js", { queueDepositEmail: () => {}, queueOrderEmail: (
   assert.match(tgSource, /host\.includes\("verifyflow"\)/);
   assert.match(tgSource, /webhookRetryAt = Date\.now\(\) \+ 10 \* 60 \* 1000/);
 
+  // 8. Customers are told to use a VPN/proxy for the number's country.
+  assert.match(read("dashboard.html"), /id="otp-vpn-notice"[\s\S]*VPN or proxy set to that same country/);
+  assert.match(read("dashboard-checkout.js"), /id="vf-checkout-vpn"/);
+  assert.match(read("account.html"), /vpnReminder\+refreshButton/);
+
   console.log("Flow upgrade tests passed (safe public URL, Flutterwave recovery and mismatch alert, Telegram bank-transfer confirm, OTP cancel & refund).");
 })().catch(error => { console.error(error); process.exit(1); });
