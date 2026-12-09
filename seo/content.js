@@ -260,7 +260,7 @@ const pages = [
     h1: ["Virtual numbers for ", "verification in Nigeria", ""],
     lead: "VerifyFlow is built for Nigerian buyers: fund your wallet with crypto, or in Naira by card, bank transfer or USSD through Flutterwave or a direct bank transfer, then buy numbers from many countries to receive verification codes for WhatsApp, Telegram, Google, TikTok and hundreds of other apps.",
     steps: [
-      ["Fund your wallet", "Top up with crypto from $5, or in Naira (from ₦1,000) by card, bank transfer or USSD through Flutterwave or a direct bank transfer. Your balance is held in US dollars."],
+      ["Fund your wallet", "Top up from just $1 with crypto, or in Naira by card, bank transfer or USSD through Flutterwave or a direct bank transfer. Your balance is held in US dollars."],
       ["Choose the app and country", "Search for the app you need, pick a country with numbers in stock and see the price before you pay."],
       ["Read your code", "The code appears on your VerifyFlow orders page as soon as the SMS arrives."],
     ],
@@ -278,7 +278,7 @@ const pages = [
       "Keep your orders page open after buying: the code shows there automatically.",
     ],
     faqs: [
-      { q: "What is the minimum top-up?", a: "$5 with crypto and ₦1,000 in Naira (Flutterwave card, bank transfer or USSD, or a direct bank transfer). The maximum is $1,000 per deposit." },
+      { q: "What is the minimum top-up?", a: "$1 with every payment method: crypto, Flutterwave (card, bank transfer or USSD) or a direct bank transfer. In Naira that is today's rate for $1. The maximum is $1,000 per deposit." },
       { q: "Can I get a Nigerian (+234) number?", a: "It depends on stock. The marketplace lists the countries available for each app at the moment you look." },
       { q: "Which apps can I verify?", a: "Hundreds, including WhatsApp, Telegram, Google, Facebook, Instagram and TikTok. Search the marketplace for the app you need." },
     ],
@@ -753,17 +753,17 @@ const guides = [
     title: "How to Fund Your VerifyFlow Wallet: Naira Card, Transfer, USSD or Crypto — VerifyFlow Guide",
     h1: "How to fund your VerifyFlow wallet with Naira or crypto",
     description: "Top up your VerifyFlow wallet in Naira through Flutterwave or a direct bank transfer, or with crypto through NOWPayments. Minimums, limits and what to do if a payment is pending.",
-    summary: "Open your account, choose Wallet, enter an amount ($5 minimum with crypto, ₦1,000 in Naira, up to $1,000 per deposit) and pay. Your balance works for every service.",
+    summary: "Open your account, choose Wallet, enter an amount ($1 minimum with every method, up to $1,000 per deposit) and pay. Your balance works for every service.",
     body: [
       ["Why VerifyFlow uses a wallet", [
         "Instead of paying for each order separately, you add money to your VerifyFlow wallet once and pay for numbers, boosters, proxies, domains and more from the same balance. Orders go through faster, and refunds for undelivered orders go straight back to the wallet."
       ]],
       ["Option 1: Naira by bank transfer or Flutterwave", [
-        "Pay in Naira by direct bank transfer from any Nigerian bank app, or through Flutterwave with a debit card, bank transfer or USSD. Open your account, go to Wallet, enter the amount and choose Bank transfer or Flutterwave. The minimum is ₦1,000 per deposit.",
+        "Pay in Naira by direct bank transfer from any Nigerian bank app, or through Flutterwave with a debit card, bank transfer or USSD. Open your account, go to Wallet, enter the amount and choose Bank transfer or Flutterwave. The minimum is $1 per deposit (in Naira at today's rate).",
         "Your wallet balance is held in US dollars because suppliers price in dollars; the Naira amount for your top-up is shown before you pay."
       ]],
       ["Option 2: Crypto (NOWPayments)", [
-        "Choose Crypto to pay with a supported cryptocurrency through NOWPayments. The minimum is $5 per deposit. Send the exact amount shown to the address on the payment page; the wallet is credited once the network confirms the payment."
+        "Choose Crypto to pay with a supported cryptocurrency through NOWPayments. The minimum is $1 per deposit, though some coins need more on the NOWPayments side. Send the exact amount shown to the address on the payment page; the wallet is credited once the network confirms the payment."
       ]],
       ["Limits", [
         "Each deposit must be between the minimum for your method and $1,000."

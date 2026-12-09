@@ -34,9 +34,10 @@
   const methodButton = provider => provider === "nowpayments" ? "Fund wallet with Crypto ↗" : provider === "flutterwave" ? "Fund wallet with Flutterwave ↗" : provider === "zenithpay" ? "Pay by bank transfer ↗" : provider === "banktransfer" ? "Get bank details →" : squadButton();
   const squadName = () => outsideNigeria ? "card" : "Squad";
   const naira = kobo => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(kobo / 100);
-  // Nigerians paying in Naira (Squad, Flutterwave) type the amount in Naira, minimum ₦1,000; the wallet
+  // Nigerians paying in Naira (Squad, Flutterwave) type the amount in Naira, worth at least $1; the wallet
   // gets its dollar value at today's rate. Crypto and card payers abroad keep typing dollars.
-  const NGN_MIN = 1000;
+  // Minimum $1 for every method: in Naira that is today's rate for $1, rounded up to ₦10.
+  const ngnMin = () => usdNgnRate > 0 ? Math.ceil(usdNgnRate / 10) * 10 : 1500;
   const amountLabel = document.querySelector('label[for="wallet-fund-amount"]');
   let ngnMode = true; // the page starts on bank transfer, typed in Naira
   const isNgnProvider = provider => provider === "squad" || provider === "flutterwave" || provider === "zenithpay" || provider === "banktransfer";
@@ -51,15 +52,15 @@
       // A dollar amount (crypto, or a dollar link from an email) waits for today's rate before it becomes Naira.
       if (!(usdNgnRate > 0)) return;
       const usd = Number(amount.value) || 0;
-      amount.value = String(Math.min(maxNaira(), Math.max(NGN_MIN, Math.ceil(usd * usdNgnRate / 100) * 100)));
+      amount.value = String(Math.min(maxNaira(), Math.max(ngnMin(), Math.ceil(usd * usdNgnRate / 100) * 100)));
     } else if (!want && ngnMode) {
       amount.value = usdNgnRate > 0
-        ? String(Math.min(1000, Math.max(5, Math.round((Number(amount.value) || 0) / usdNgnRate))))
+        ? String(Math.min(1000, Math.max(1, Math.round((Number(amount.value) || 0) / usdNgnRate))))
         : "5";
     }
     ngnMode = want;
-    amount.step = want ? "100" : "1";
-    amount.min = want ? String(NGN_MIN) : "5";
+    amount.step = want ? "10" : "1";
+    amount.min = want ? String(ngnMin()) : "1";
     amount.max = want ? (usdNgnRate > 0 ? String(maxNaira()) : "") : "1000";
     if (amountLabel) amountLabel.textContent = want ? "Amount to pay (₦)" : "Amount to add (USD)";
   }
@@ -79,7 +80,7 @@
     ngnQuote.hidden = false;
     if (ngnMode) {
       const kobo = Math.round(Number(amount?.value || 0)) * 100;
-      if (!(kobo >= NGN_MIN * 100)) { ngnQuote.textContent = "Minimum ₦1,000 · Rate: " + naira(usdNgnRate * 100) + " per $1."; return; }
+      if (!(kobo >= ngnMin() * 100)) { ngnQuote.textContent = "Minimum " + naira(ngnMin() * 100) + " ($1) · Rate: " + naira(usdNgnRate * 100) + " per $1."; return; }
       ngnQuote.innerHTML = "You pay <strong>" + esc(naira(kobo)) + "</strong> · your wallet gets <strong>" + esc(money(Math.floor(kobo / usdNgnRate))) + "</strong><small>Rate: " + esc(naira(usdNgnRate * 100)) + " per $1</small>";
       return;
     }
@@ -219,11 +220,11 @@
   function updateFundingRequirements() {
     const provider = selectedProvider();
     applyAmountMode();
-    const minimum = ngnMode ? NGN_MIN : provider === "nowpayments" ? 5 : 1;
+    const minimum = ngnMode ? ngnMin() : 1;
     if (amount) amount.min = String(minimum);
     const hint = amount?.closest(".profile-field")?.querySelector("small");
     if (hint) hint.textContent = ngnMode
-      ? "Minimum ₦1,000 · Maximum " + naira(maxNaira() * 100) + " ($1,000) per deposit"
+      ? "Minimum " + naira(ngnMin() * 100) + " ($1) · Maximum " + naira(maxNaira() * 100) + " ($1,000) per deposit"
       : "Minimum $" + minimum + " with " + methodName(provider) + " · Maximum $1,000 per deposit";
     if (countryField) countryField.hidden = provider !== "squad";
     if (country) country.required = provider === "squad";
@@ -237,10 +238,10 @@
     if (!form.reportValidity()) return;
     const usd = Number(amount.value);
     const provider = selectedProvider();
-    const minimum = provider === "nowpayments" ? 5 : 1;
+    const minimum = 1;
     if (ngnMode) {
-      if (!Number.isFinite(usd) || usd < NGN_MIN || usd > maxNaira()) {
-        fundMessage.textContent = "Enter an amount between ₦1,000 and " + naira(maxNaira() * 100) + ".";
+      if (!Number.isFinite(usd) || usd < ngnMin() || usd > maxNaira()) {
+        fundMessage.textContent = "Enter an amount between " + naira(ngnMin() * 100) + " and " + naira(maxNaira() * 100) + ".";
         return;
       }
     } else if (!Number.isFinite(usd) || usd < minimum || usd > 1000) {

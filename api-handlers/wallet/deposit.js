@@ -68,7 +68,7 @@ module.exports = async function handler(req,res) {
         String(process.env.SQUAD_ENVIRONMENT || "").trim().toLowerCase() !== "live") {
       return sendJson(res, 503, { ok: false, error: "Wallet funding is temporarily unavailable while the production payment gateway is not in LIVE mode." });
     }
-    // Naira methods (Squad, Flutterwave) may send the amount in Naira (amountNgnKobo, minimum ₦1,000);
+    // Naira methods (Squad, Flutterwave) may send the amount in Naira (amountNgnKobo, worth at least $1);
     // the wallet is then credited with its dollar value at today's rate. Crypto sends dollars (minimum $5).
     const nairaKobo = isNgnMethod(paymentMethod) && body.amountNgnKobo != null ? Number(body.amountNgnKobo) : null;
     let walletAmountMinor = Number(body.amountUsdCents);
@@ -83,7 +83,7 @@ module.exports = async function handler(req,res) {
       }
     }
     // Naira charge for this deposit: exactly the Naira entered, or the dollar amount converted at today's rate.
-    // Either way the charge must be at least ₦1,000 and the wallet credit at most $1,000.
+    // Either way the wallet credit must be at least $1 and the wallet credit at most $1,000.
     const nairaCheckout=rate=>{
       if(nairaKobo!=null){
         const v=validateNairaFunding(nairaKobo,rate);
@@ -91,7 +91,7 @@ module.exports = async function handler(req,res) {
         return {currency:"NGN",amountMinor:nairaKobo,usdAmountMinor:v.walletAmountMinor,usdNgnRate:rate};
       }
       const kobo=usdCentsToNgnKobo(walletAmountMinor,rate);
-      if(kobo<100000) return {error:"The minimum deposit is ₦1,000."};
+      if(walletAmountMinor<100) return {error:"The minimum deposit is $1."};
       return {currency:"NGN",amountMinor:kobo,usdAmountMinor:walletAmountMinor,usdNgnRate:rate};
     };
     const squadOptions=paymentOptionsFor(visitorCountry(req));
