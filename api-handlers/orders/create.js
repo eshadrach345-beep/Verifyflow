@@ -160,9 +160,13 @@ async function createWalletOrder({ user, checkoutKey, productType, selectedProvi
     try { await notifySupplierOrder(orderId, "manual_required"); }
     catch (error) { console.error("[orders/create/manual-telegram]", error.code || error.message); }
   }
+  let fulfilment = null;
   if (!sandboxMode) {
-    try { await processFulfilmentForOrder(orderId); }
+    try { fulfilment = await processFulfilmentForOrder(orderId); }
     catch (error) { console.error("[orders/create/wallet-fulfilment]", error.code || error.message); }
+  }
+  if (fulfilment?.supplierBusy) {
+    return { ok: true, walletPaid: true, orderNumber, orderId, refunded: true, retryAfterMinutes: 5, message: fulfilment.customerMessage };
   }
   return { ok: true, walletPaid: true, orderNumber, orderId };
 }

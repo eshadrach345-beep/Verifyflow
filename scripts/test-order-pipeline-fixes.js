@@ -50,13 +50,14 @@ mock("lib/smm-service.js", {
   getSmmOrderStatus: async () => ({}),
   normalizeSmmBalance: value => value
 });
-mock("lib/wallet.js", { refundFailedOrder: async () => ({ applied: false }), postWalletTransaction: async () => {} });
+let refundImpl = async () => ({ applied: false });
+mock("lib/wallet.js", { refundFailedOrder: async (...args) => refundImpl(...args), postWalletTransaction: async () => {} });
 
 Object.assign(process.env, {
   SQUAD_ENVIRONMENT: "LIVE", VERIFYFLOW_LIVE_ORDERS_ENABLED: "true",
   JUSTANOTHERPANEL_API_KEY: "jap-key", JUSTANOTHERPANEL_FULFILMENT_ENABLED: "true", JUSTANOTHERPANEL_AUTOBUY_CONFIRMED: "true",
   VOIDMOB_API_KEY: "voidmob-key", VOIDMOB_FULFILMENT_ENABLED: "true", VOIDMOB_AUTOBUY_CONFIRMED: "true",
-  FIVESIM_API_KEY: "fivesim-key"
+  FIVESIM_API_KEY: "fivesim-key", FIVESIM_FULFILMENT_ENABLED: "true", FIVESIM_AUTOBUY_CONFIRMED: "true"
 });
 
 const fulfilment = require("../lib/fulfilment");
@@ -167,6 +168,42 @@ const voidmob = require("../lib/voidmob");
   const heldWrite = writes.find(w => w.sql.startsWith("UPDATE vf_fulfilment_jobs SET status = $2, last_error_code"));
   assert.equal(heldWrite.params[1], "pending", "the order stays queued for the next retry");
   smmBalanceNow = () => ({ balance: 25, currency: "USD" });
+
+  // 7. FiveSIM out of funds: cancel at once, refund the wallet, tell the customer
+  //    to retry in 5 minutes and alert the admin. No supplier purchase is made.
+  writes.length = 0; notifications.length = 0;
+  const refunds = [];
+  refundImpl = async (client, id) => { refunds.push(id); return { applied: true, amountMinor: 150 }; };
+  const originalProfile = fivesim.getProfile;
+  const originalBuy = fivesim.createOtpActivation;
+  let otpBuys = 0;
+  fivesim.getProfile = async () => ({ availableBalanceCents: 5 });
+  fivesim.createOtpActivation = async () => { otpBuys += 1; return {}; };
+  jobRow = { ...jobRow, provider: "fivesim", product_type: "sms_otp", order_id: "order-otp-1", previous_error_code: null,
+    metadata: { checkout: { supplierInput: { country: "usa", operator: "any", product: "whatsapp", maxPriceCents: 60 }, supplierPriceCents: 60 } } };
+  const busy = await fulfilment.processFulfilmentForOrder("order-otp-1");
+  assert.equal(busy.status, "failed");
+  assert.equal(busy.supplierBusy, true);
+  assert.match(busy.customerMessage, /try again in 5 minutes/i);
+  assert.equal(otpBuys, 0, "no supplier purchase is attempted without funds");
+  assert.deepEqual(refunds, ["order-otp-1"], "the wallet is refunded immediately");
+  assert.deepEqual(notifications, ["funding_cancelled"], "the admin is alerted on Telegram");
+  const cancelWrite = writes.find(w => w.sql.startsWith("UPDATE vf_fulfilment_jobs SET status = 'failed'"));
+  assert.ok(cancelWrite, "the job is closed, not left pending");
+  assert.ok(writes.some(w => w.sql.startsWith("INSERT INTO vf_order_events") && /supplier_busy_refunded/.test(w.sql)));
+  // Unverifiable balance is treated the same way.
+  writes.length = 0; notifications.length = 0; refunds.length = 0;
+  fivesim.getProfile = async () => { throw new Error("timeout"); };
+  const unverified = await fulfilment.processFulfilmentForOrder("order-otp-1");
+  assert.equal(unverified.supplierBusy, true);
+  assert.deepEqual(notifications, ["funding_cancelled"]);
+  fivesim.getProfile = originalProfile; fivesim.createOtpActivation = originalBuy;
+  const createSrc = fs.readFileSync(path.join(__dirname, "../api-handlers/orders/create.js"), "utf8");
+  assert.match(createSrc, /fulfilment\?\.supplierBusy/);
+  assert.match(fs.readFileSync(path.join(__dirname, "../dashboard-checkout.js"), "utf8"), /data\.walletPaid && data\.refunded/);
+  const sweeperSrc = fs.readFileSync(path.join(__dirname, "../lib/order-sweeper.js"), "utf8");
+  assert.match(sweeperSrc, /refundHeldFiveSimOrders\(/, "previously held orders are refunded on site traffic");
+  assert.match(sweeperSrc, /sweepStaleSupplierOrders\(\{ limit: 5/, "stuck OTP orders are re-checked on site traffic, not only daily");
 
   console.log("Order pipeline tests passed (JAP orders place automatically, sold-out FiveSIM operator fallback within price cap, uncertain results never auto-retried, safe held-order retry, one alert per held order, no overcharging).");
   process.exit(0);
