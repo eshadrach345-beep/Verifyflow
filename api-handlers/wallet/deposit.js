@@ -1,4 +1,7 @@
 "use strict";
+// Card and bank transfer first (most Nigerian customers pay this way); Flutterwave shows only the
+// methods switched on for the merchant account, in this order.
+const FLUTTERWAVE_METHOD_ORDER="card,banktransfer,ussd,opay,account,nqr,paga,googlepay,enaira,paypal";
 const { getUsdNgnRate, usdCentsToNgnKobo } = require("../../lib/fx");
 const { visitorCountry, paymentOptionsFor, zenithpayOffered } = require("../../lib/payment-options");
 const { queueInvoiceEmail } = require("../../lib/customer-emails");
@@ -165,7 +168,7 @@ module.exports = async function handler(req,res) {
       }else if(paymentMethod==="flutterwave"){
         initialized=await initiateFlutterwavePayment({
           email:user.email, customerName:user.full_name, amountMinor:checkout.amountMinor, currency:checkout.currency,
-          reference:paymentReference, redirectUrl:callbackUrl,
+          reference:paymentReference, redirectUrl:callbackUrl, paymentOptions:FLUTTERWAVE_METHOD_ORDER,
           meta:{type:"wallet_deposit",userId:String(user.id),walletAmountMinor}
         });
       }else{
