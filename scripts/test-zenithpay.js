@@ -29,20 +29,13 @@ const sign = (ts, body, token = TOKEN) => createHmac("sha256", token).update(ts 
   assert.equal(zp.feeBearer({}), "merchant", "merchant pays the fee unless told otherwise");
   assert.equal(zp.feeBearer({ ZENITHPAY_FEE_BEARER: "Customer" }), "customer");
   assert.equal(zp.feeBearer({ ZENITHPAY_FEE_BEARER: "nonsense" }), "merchant");
-  // Off by default: Squad is the Naira gateway; ZenithPay only when VERIFYFLOW_ZENITHPAY_ENABLED=true.
-  const off = paymentOptionsFor("NG", { ZENITHPAY_API_TOKEN: TOKEN });
-  assert.equal(off.zenithpayEnabled, false, "ZenithPay is off unless switched on");
-  assert.deepEqual(off.methods, ["squad", "nowpayments"], "Nigeria: Squad + crypto");
-  const ON = { ZENITHPAY_API_TOKEN: TOKEN, VERIFYFLOW_ZENITHPAY_ENABLED: "true" };
-  const ng = paymentOptionsFor("NG", { ...ON, VERIFYFLOW_SQUAD_PAUSED: "true" });
-  assert.equal(ng.zenithpayEnabled, true);
-  assert.deepEqual(ng.methods, ["zenithpay", "nowpayments"], "Squad paused: bank transfer + crypto");
-  // Shown whatever the IP country: it needs a Nigerian bank account, and VPN users look like they are abroad.
-  const vpn = paymentOptionsFor("GB", ON);
-  assert.equal(vpn.zenithpayEnabled, true, "bank transfer is offered behind a VPN");
-  assert.equal(vpn.methods[0], "zenithpay");
-  assert.equal(paymentOptionsFor("NG", { VERIFYFLOW_ZENITHPAY_ENABLED: "true" }).zenithpayEnabled, false, "needs the token too");
-  assert.equal(paymentOptionsFor("NG", {}).zenithpayEnabled, false);
+  // ZenithPay is no longer offered for new payments, even when switched on; its webhook still confirms old ones.
+  const ON = { ZENITHPAY_API_TOKEN: TOKEN, VERIFYFLOW_ZENITHPAY_ENABLED: "true", VERIFYFLOW_BANK_TRANSFER_ENABLED: "false" };
+  for (const country of ["NG", "GB", null]) {
+    const options = paymentOptionsFor(country, ON);
+    assert.equal(options.zenithpayEnabled, false, "ZenithPay is not offered");
+    assert.ok(!options.methods.includes("zenithpay") && !options.methods.includes("squad") && !options.methods.includes("card"));
+  }
   assert.equal(isNgnMethod("zenithpay"), true, "₦1,000 minimum applies");
 
   // ---- webhook signature: HMAC-SHA256(timestamp + "." + raw body, Developer token), hex, 5-minute window

@@ -14,7 +14,7 @@ const otpShared = {
   },
   payFaq: {
     q: "How do I pay?",
-    a: "Fund your VerifyFlow wallet once with crypto through NOWPayments, or with a card, bank transfer or USSD through Squad where it is available, then pay for numbers from your balance. The wallet page always shows the payment methods open right now."
+    a: "Fund your VerifyFlow wallet once with crypto through NOWPayments, or in Naira by card, bank transfer or USSD through Flutterwave or a direct bank transfer, then pay for numbers from your balance. The wallet page always shows the payment methods open right now."
   },
   rentalTip: "A one-time number is for receiving a code once. If the app may ask you to verify the same number again later, rent a number for 3 to 30 days instead.",
 };
@@ -255,18 +255,18 @@ const pages = [
     search: "",
     cta: "Browse OTP numbers",
     title: "Virtual Numbers in Nigeria | OTP & SMS Verification Numbers for Nigerians — VerifyFlow",
-    description: "Buy virtual numbers for WhatsApp, Telegram, Google and other apps from Nigeria. Top up your VerifyFlow wallet with crypto, or in Naira through Squad where available, and get codes in your account.",
+    description: "Buy virtual numbers for WhatsApp, Telegram, Google and other apps from Nigeria. Top up your VerifyFlow wallet with crypto, or in Naira via Flutterwave or bank transfer, and get codes.",
     kicker: "FOR NIGERIA",
     h1: ["Virtual numbers for ", "verification in Nigeria", ""],
-    lead: "VerifyFlow is built for Nigerian buyers: fund your wallet with crypto, or in Naira by card, bank transfer or USSD through Squad where it is available, then buy numbers from many countries to receive verification codes for WhatsApp, Telegram, Google, TikTok and hundreds of other apps.",
+    lead: "VerifyFlow is built for Nigerian buyers: fund your wallet with crypto, or in Naira by card, bank transfer or USSD through Flutterwave or a direct bank transfer, then buy numbers from many countries to receive verification codes for WhatsApp, Telegram, Google, TikTok and hundreds of other apps.",
     steps: [
-      ["Fund your wallet", "Top up with crypto from $5, or in Naira by card, bank transfer or USSD through Squad (from $10) where it is available. Your balance is held in US dollars."],
+      ["Fund your wallet", "Top up with crypto from $5, or in Naira (from ₦1,000) by card, bank transfer or USSD through Flutterwave or a direct bank transfer. Your balance is held in US dollars."],
       ["Choose the app and country", "Search for the app you need, pick a country with numbers in stock and see the price before you pay."],
       ["Read your code", "The code appears on your VerifyFlow orders page as soon as the SMS arrives."],
     ],
     sections: [
       ["Paying from Nigeria", [
-        "Many verification services only take foreign cards or crypto. VerifyFlow works with Squad so Nigerians can also top up the way they already pay for things: debit card, bank transfer or USSD. Crypto through NOWPayments is always available, and the wallet page shows which methods are open right now.",
+        "Many verification services only take foreign cards or crypto. VerifyFlow works with Flutterwave and direct bank transfer so Nigerians can also top up the way they already pay for things: debit card, bank transfer or USSD. Crypto through NOWPayments is always available, and the wallet page shows which methods are open right now.",
         "Your wallet balance is kept in US dollars because suppliers price numbers in dollars. Prices you see in the marketplace are what you pay from that balance."
       ]],
       ["Which number should I choose?", [
@@ -278,7 +278,7 @@ const pages = [
       "Keep your orders page open after buying: the code shows there automatically.",
     ],
     faqs: [
-      { q: "What is the minimum top-up?", a: "$5 with crypto and $10 through Squad (card, bank transfer or USSD) when it is available. The maximum is $1,000 per deposit." },
+      { q: "What is the minimum top-up?", a: "$5 with crypto and ₦1,000 in Naira (Flutterwave card, bank transfer or USSD, or a direct bank transfer). The maximum is $1,000 per deposit." },
       { q: "Can I get a Nigerian (+234) number?", a: "It depends on stock. The marketplace lists the countries available for each app at the moment you look." },
       { q: "Which apps can I verify?", a: "Hundreds, including WhatsApp, Telegram, Google, Facebook, Instagram and TikTok. Search the marketplace for the app you need." },
     ],
@@ -752,14 +752,14 @@ const guides = [
     slug: "fund-wallet-naira-card-transfer-ussd-crypto",
     title: "How to Fund Your VerifyFlow Wallet: Naira Card, Transfer, USSD or Crypto — VerifyFlow Guide",
     h1: "How to fund your VerifyFlow wallet with Naira or crypto",
-    description: "Top up your VerifyFlow wallet by card, bank transfer or USSD through Squad, or with crypto through NOWPayments. Minimums, limits and what to do if a payment is pending.",
-    summary: "Open your account, choose Wallet, enter an amount ($5 minimum with crypto, $10 with Squad where available, up to $1,000 per deposit) and pay. Your balance works for every service.",
+    description: "Top up your VerifyFlow wallet in Naira through Flutterwave or a direct bank transfer, or with crypto through NOWPayments. Minimums, limits and what to do if a payment is pending.",
+    summary: "Open your account, choose Wallet, enter an amount ($5 minimum with crypto, ₦1,000 in Naira, up to $1,000 per deposit) and pay. Your balance works for every service.",
     body: [
       ["Why VerifyFlow uses a wallet", [
         "Instead of paying for each order separately, you add money to your VerifyFlow wallet once and pay for numbers, boosters, proxies, domains and more from the same balance. Orders go through faster, and refunds for undelivered orders go straight back to the wallet."
       ]],
-      ["Option 1: Card, bank transfer or USSD (Squad)", [
-        "Where Squad is available on your wallet page, it lets you pay in Naira with a debit card, a bank transfer or USSD. Open your account, go to Wallet, enter the amount and choose Squad. The minimum is $10 per deposit. If Squad is not shown, use crypto for now.",
+      ["Option 1: Naira by bank transfer or Flutterwave", [
+        "Pay in Naira by direct bank transfer from any Nigerian bank app, or through Flutterwave with a debit card, bank transfer or USSD. Open your account, go to Wallet, enter the amount and choose Bank transfer or Flutterwave. The minimum is ₦1,000 per deposit.",
         "Your wallet balance is held in US dollars because suppliers price in dollars; the Naira amount for your top-up is shown before you pay."
       ]],
       ["Option 2: Crypto (NOWPayments)", [

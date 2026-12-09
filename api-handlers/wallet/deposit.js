@@ -46,11 +46,13 @@ module.exports = async function handler(req,res) {
     })) return;
     await pruneExpiredRateLimits();
     // "card" is the Squad card-only option shown to visitors outside Nigeria.
-    const requestedMethod=String(body.paymentMethod||"squad").toLowerCase();
-    const paymentMethod=requestedMethod==="card"?"squad":requestedMethod;
-    if(!["squad","nowpayments","flutterwave","zenithpay","banktransfer"].includes(paymentMethod)) return sendJson(res,400,{ok:false,error:"Choose a payment method: bank transfer, Flutterwave, Squad or Crypto."});
+    // Only Flutterwave, direct bank transfer and crypto take new deposits. Squad and ZenithPay
+    // payments already started are still confirmed by their webhooks.
+    const requestedMethod=String(body.paymentMethod||"banktransfer").toLowerCase();
+    const paymentMethod=requestedMethod==="card"?"flutterwave":requestedMethod;
+    if(!["nowpayments","flutterwave","banktransfer"].includes(paymentMethod)) return sendJson(res,400,{ok:false,code:"PAYMENT_METHOD_RETIRED",error:"Choose a payment method: bank transfer, Flutterwave or Crypto. No wallet balance has been added."});
     if(paymentMethod==="zenithpay"&&!zenithpayOffered()){
-      return sendJson(res,503,{ok:false,code:"ZENITHPAY_NOT_CONFIGURED",error:"ZenithPay bank transfer is not available. Please pay with Squad (card, bank transfer or USSD) or Crypto. No wallet balance has been added."});
+      return sendJson(res,503,{ok:false,code:"ZENITHPAY_NOT_CONFIGURED",error:"ZenithPay bank transfer is not available. Please pay by bank transfer, Flutterwave or Crypto. No wallet balance has been added."});
     }
     const bankAccount=paymentMethod==="banktransfer"?bankTransferAccount():null;
     if(paymentMethod==="banktransfer"&&!bankAccount){
