@@ -78,6 +78,8 @@ const routes = {
   "health": require("../api-handlers/health"),
   "orders": require("../api-handlers/orders"),
   "orders/create": require("../api-handlers/orders/create"),
+  "v2": require("../api-handlers/reseller-v2"),
+  "account/api-key": require("../api-handlers/account/api-key"),
   "orders/refresh": require("../api-handlers/orders/refresh"),
   "orders/rdp-renewal": require("../api-handlers/orders/rdp-renewal"),
   "cron/cloudzy-renewals": require("../api-handlers/cron/cloudzy-renewals"),

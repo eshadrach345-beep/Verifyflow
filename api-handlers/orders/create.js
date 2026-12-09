@@ -171,7 +171,8 @@ async function createWalletOrder({ user, checkoutKey, productType, selectedProvi
   return { ok: true, walletPaid: true, orderNumber, orderId };
 }
 
-module.exports = async function handler(req, res) {
+// deps.apiUser: an order placed through the reseller API (/api/v2), already authenticated by API key.
+module.exports = async function handler(req, res, deps = {}) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return sendJson(res, 405, { ok: false, error: "Method not allowed." });
@@ -210,7 +211,7 @@ module.exports = async function handler(req, res) {
 
   try {
     traceCheckout("request_received");
-    const user = await getSessionUser(req);
+    const user = deps.apiUser || await getSessionUser(req);
     traceCheckout("session_verified");
     if (!user) return sendJson(res, 401, { ok: false, error: "Please sign in before placing an order." });
 

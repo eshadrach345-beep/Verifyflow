@@ -293,6 +293,7 @@
    <button type="button" data-panel="profile" aria-selected="false">Edit profile</button>
    <button type="button" data-panel="orders" aria-selected="false">Orders & activity</button>
    <button type="button" data-panel="wallet" aria-selected="false">My wallet</button>
+   <button type="button" data-panel="api" aria-selected="false">Reseller API</button>
   </nav>
 
   <section class="account-panel" id="panel-overview">
@@ -330,6 +331,21 @@
      <div class="profile-field"><label for="profile-timezone">Time zone</label><input id="profile-timezone" name="timezone" type="text" maxlength="80" placeholder="Africa/Lagos" required><small>Use an IANA time zone, such as Africa/Lagos or Europe/London.</small></div>
      <div class="profile-actions"><button class="profile-save" id="profile-save" type="submit">Save changes</button><p class="profile-message" id="profile-message" role="status" aria-live="polite"></p></div>
     </form>
+   </article>
+  </section>
+
+  <section class="account-panel" id="panel-api" hidden>
+   <article class="account-card">
+    <h2>Reseller API</h2>
+    <p class="account-card-intro">Run your own SMM panel or app on VerifyFlow. Our API uses the standard panel format (API v2), so you can add VerifyFlow as a provider in Perfect Panel, SMM panel scripts or your own code. Orders are paid from your VerifyFlow wallet and refunded to it if they cannot be delivered.</p>
+    <div class="profile-field"><label>API URL</label><input type="text" readonly value="https://www.verifyflow.live/api/v2" onclick="this.select()"></div>
+    <div class="profile-field"><label for="api-key-value">Your API key</label><input id="api-key-value" type="text" readonly placeholder="No key yet" onclick="this.select()"><small id="api-key-note">Create a key to connect your panel. Keep it secret: anyone with it can spend your wallet balance.</small></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+     <button type="button" class="profile-save" id="api-key-create">Create API key</button>
+     <button type="button" class="account-text-link" id="api-key-revoke" hidden>Revoke key</button>
+     <a class="account-text-link" href="/api-docs">API documentation ↗</a>
+    </div>
+    <p class="profile-message" id="api-key-message" role="status"></p>
    </article>
   </section>
 
@@ -458,6 +474,7 @@
   });
   document.querySelectorAll(".account-panel").forEach(panel=>{panel.hidden=panel.id!=="panel-"+name;});
   if(name==="wallet")window.VerifyFlowWallet?.load();
+  if(name==="api")window.VerifyFlowApiKey?.load();
  }
  document.querySelectorAll(".account-nav [data-panel]").forEach(button=>button.addEventListener("click",()=>selectPanel(button.dataset.panel)));
  document.querySelectorAll("[data-open-panel]").forEach(button=>button.addEventListener("click",()=>selectPanel(button.dataset.openPanel)));
@@ -879,7 +896,7 @@
  boot();
 })();
 </script>
-<script src="/wallet-account.js?v=7" defer></script>
+<script src="/account-api-key.js" defer></script><script src="/wallet-account.js?v=7" defer></script>
 <aside id="vf-support-widget" class="vf-support-widget" aria-label="VerifyFlow customer support">
 <button class="vf-support-toggle" type="button" aria-expanded="false" aria-controls="vf-support-panel"><span aria-hidden="true">✦</span> Help & support</button>
 <section class="vf-support-panel" id="vf-support-panel" hidden>
