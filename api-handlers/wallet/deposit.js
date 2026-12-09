@@ -165,7 +165,7 @@ module.exports = async function handler(req,res) {
       }else if(paymentMethod==="flutterwave"){
         initialized=await initiateFlutterwavePayment({
           email:user.email, customerName:user.full_name, amountMinor:checkout.amountMinor, currency:checkout.currency,
-          reference:paymentReference, redirectUrl:callbackUrl, paymentOptions:flutterwaveOptionsFor(squadOptions.nigeria),
+          reference:paymentReference, redirectUrl:callbackUrl,
           meta:{type:"wallet_deposit",userId:String(user.id),walletAmountMinor}
         });
       }else{

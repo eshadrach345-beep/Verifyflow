@@ -38,23 +38,29 @@
   // gets its dollar value at today's rate. Crypto and card payers abroad keep typing dollars.
   const NGN_MIN = 1000;
   const amountLabel = document.querySelector('label[for="wallet-fund-amount"]');
-  let ngnMode = false;
+  let ngnMode = true; // the page starts on bank transfer, typed in Naira
   const isNgnProvider = provider => provider === "squad" || provider === "flutterwave" || provider === "zenithpay" || provider === "banktransfer";
   const maxNaira = () => Math.floor(1000 * usdNgnRate / 100) * 100;
+  // Bank transfer and Flutterwave always charge Naira, so their amount is always typed in Naira (₦),
+  // whatever country the visitor appears to be in. Only crypto is typed in dollars. The amount is
+  // converted only when the customer switches between the two, never when the rate finishes loading.
   function applyAmountMode() {
     if (!amount) return;
-    // Bank transfer (ZenithPay) is always in Naira, even when a VPN makes the visitor look like they are abroad.
-    const provider = selectedProvider();
-    const want = (provider === "zenithpay" || provider === "banktransfer" || (isNgnProvider(provider) && !outsideNigeria)) && usdNgnRate > 0;
+    const want = isNgnProvider(selectedProvider());
     if (want && !ngnMode) {
+      // A dollar amount (crypto, or a dollar link from an email) waits for today's rate before it becomes Naira.
+      if (!(usdNgnRate > 0)) return;
       const usd = Number(amount.value) || 0;
       amount.value = String(Math.min(maxNaira(), Math.max(NGN_MIN, Math.ceil(usd * usdNgnRate / 100) * 100)));
     } else if (!want && ngnMode) {
-      amount.value = String(Math.min(1000, Math.max(5, Math.round((Number(amount.value) || 0) / usdNgnRate))));
+      amount.value = usdNgnRate > 0
+        ? String(Math.min(1000, Math.max(5, Math.round((Number(amount.value) || 0) / usdNgnRate))))
+        : "5";
     }
     ngnMode = want;
     amount.step = want ? "100" : "1";
-    amount.max = want ? String(maxNaira()) : "1000";
+    amount.min = want ? String(NGN_MIN) : "5";
+    amount.max = want ? (usdNgnRate > 0 ? String(maxNaira()) : "") : "1000";
     if (amountLabel) amountLabel.textContent = want ? "Amount to pay (₦)" : "Amount to add (USD)";
   }
   function renderNgnQuote() {
@@ -146,7 +152,12 @@
   try {
     const params = new URLSearchParams(window.location.search);
     const requested = Number(params.get("amount"));
-    if (amount && Number.isFinite(requested) && requested >= 1 && requested <= 1000) amount.value = String(requested);
+    // Email links carry the dollar amount: it is converted to Naira once today's rate has loaded.
+    if (amount && Number.isFinite(requested) && requested >= 1 && requested <= 1000) {
+      amount.value = String(requested);
+      ngnMode = false;
+      if (amountLabel) amountLabel.textContent = "Amount to add (USD)";
+    }
     const method = params.get("method");
     const radio = (method === "nowpayments" || method === "flutterwave" || method === "banktransfer") &&
       paymentMethod?.querySelector('input[name="wallet-fund-method"][value="' + method + '"]');
@@ -236,6 +247,9 @@
       fundMessage.textContent = "Enter an amount between $" + minimum + " and $1,000 for " + methodName(provider) + ".";
       return;
     }
+    // Large amounts are confirmed, so a mistyped figure is caught before the payment page opens.
+    const shownAmount = ngnMode ? naira(Math.round(usd) * 100) : money(Math.round(usd * 100));
+    if ((ngnMode ? usd >= 100000 : usd >= 100) && !window.confirm("You are about to pay " + shownAmount + ". Continue?")) return;
     submit.disabled = true;
     const countryCode = country?.value || "";
     if (provider === "squad" && !/^[A-Z]{2}$/.test(countryCode)) {
