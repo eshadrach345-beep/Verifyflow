@@ -49,6 +49,7 @@ Object.assign(process.env, { FIVESIM_API_KEY: "k", FIVESIM_FULFILMENT_ENABLED: "
 // ---- fake 5SIM ---------------------------------------------------------------------------------
 let buyAnswers = {};
 const bought = [];
+const cancelled = [];
 global.fetch = async url => {
   const u = String(url);
   if (u.includes("/guest/prices")) {
@@ -59,6 +60,8 @@ global.fetch = async url => {
   if (u.includes("/user/profile")) return new Response(JSON.stringify({ balance: 50, frozen_balance: 0 }));
   const buy = u.match(/\/user\/buy\/activation\/usa\/([a-z0-9]+)\/whatsapp/);
   if (buy) { bought.push(buy[1]); const a = buyAnswers[buy[1]] ?? "no free phones"; return new Response(typeof a === "string" ? a : JSON.stringify(a)); }
+  if (u.includes("/user/cancel/")) { cancelled.push(u); return new Response(JSON.stringify({ id: 888, status: "CANCELED" })); }
+  if (u.includes("/user/buy/activation/usa/any/whatsapp")) { bought.push("any"); const a = buyAnswers.any ?? "no free phones"; return new Response(typeof a === "string" ? a : JSON.stringify(a)); }
   if (u.includes("/user/check/")) return new Response(JSON.stringify({ id: 777, phone: "+15550001", status: "PENDING", sms: [] }));
   throw new Error("unexpected fetch " + u);
 };
@@ -83,6 +86,18 @@ const fulfilment = require("../lib/fulfilment");
   buyAnswers = {};
   await assert.rejects(fivesim.createOtpActivation("usa", "virtual1", "whatsapp", 70), e => e.code === "FIVESIM_NO_NUMBERS" && e.noPurchase === true);
   assert.deepEqual(bought, ["virtual1", "virtual2"], "never buys above the approved price (virtual3 costs more)");
+
+  // 2b. Like "any operator" on the 5SIM website: tried last, accepted only up to what the customer paid.
+  bought.length = 0;
+  buyAnswers = { any: { id: 888, phone: "+15550003", status: "PENDING", price: 0.8 } };
+  const viaAny = await fivesim.createOtpActivation("usa", "virtual1", "whatsapp", 70, { anyCapCents: 170 });
+  assert.equal(viaAny.id, 888);
+  assert.deepEqual(bought, ["virtual1", "virtual2", "any"]);
+  bought.length = 0;
+  buyAnswers = { any: { id: 888, phone: "+15550003", status: "PENDING", price: 2.5 } };
+  await assert.rejects(fivesim.createOtpActivation("usa", "virtual1", "whatsapp", 70, { anyCapCents: 170 }), e => e.code === "FIVESIM_PRICE_CHANGED");
+  assert.equal(cancelled.length, 1, "a number dearer than the customer paid is cancelled at once (5SIM refunds it)");
+  buyAnswers = {};
 
   // 3. At checkout: no numbers anywhere -> the order is refunded at once with a clear message.
   jobRow = { job_id: "j1", job_status: "pending", idempotency_key: "k", order_id: "o1", provider: "fivesim", product_type: "sms_otp",
