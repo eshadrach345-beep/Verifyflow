@@ -35,7 +35,7 @@ const TEST = { FLUTTERWAVE_SECRET_KEY: "FLWSECK_TEST-abc123-X", FLUTTERWAVE_SECR
   const withFw = paymentOptionsFor("NG", { ...LIVE, VERIFYFLOW_SQUAD_PAUSED: "true" });
   assert.equal(withFw.flutterwaveEnabled, true);
   assert.deepEqual(withFw.methods, ["flutterwave", "nowpayments"], "Squad paused: Flutterwave + crypto");
-  assert.deepEqual(paymentOptionsFor("NG", LIVE).methods, ["flutterwave", "squad", "nowpayments"]);
+  assert.deepEqual(paymentOptionsFor("NG", LIVE).methods, ["flutterwave", "nowpayments"], "Squad is no longer offered");
   assert.equal(paymentOptionsFor("NG", { ...TEST, VERCEL_ENV: "production" }).flutterwaveEnabled, false);
   assert.equal(fw.flutterwaveOptionsFor(true), "card,banktransfer,ussd");
   assert.equal(fw.flutterwaveOptionsFor(false), "card");

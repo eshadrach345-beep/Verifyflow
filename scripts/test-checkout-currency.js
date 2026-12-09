@@ -48,10 +48,10 @@ assert.equal(visitorCountry({ headers: { "x-vercel-ip-country": "ng" } }), "NG")
 assert.equal(visitorCountry({ headers: {} }), null);
 assert.deepEqual(paymentOptionsFor("NG").squadChannels, ["card", "bank", "ussd", "transfer"], "Nigeria gets every Squad channel");
 assert.deepEqual(paymentOptionsFor("GB").squadChannels, ["card"], "outside Nigeria: card only");
-assert.deepEqual(paymentOptionsFor("US").methods, ["card", "nowpayments"], "outside Nigeria: card and crypto");
+assert.deepEqual(paymentOptionsFor("US").methods, ["nowpayments"], "Squad card is no longer offered");
 assert.equal(paymentOptionsFor(null).nigeria, true, "undetected country keeps every method");
-assert.deepEqual(paymentOptionsFor("NG", { VERIFYFLOW_SQUAD_PAUSED: "true" }).methods, ["nowpayments"], "Squad can be paused: crypto only");
-assert.equal(paymentOptionsFor("NG", {}).squadPaused, false);
+assert.deepEqual(paymentOptionsFor("NG", {}).methods, ["nowpayments"], "Squad is retired: no Squad methods");
+assert.equal(paymentOptionsFor("NG", {}).squadPaused, true);
 assert.match(depositSource, /if\(paymentMethod==="squad"&&squadOptions\.squadPaused\)/, "paused Squad is refused on the server too");
 const squadSource = fs.readFileSync(path.join(__dirname, "../lib/squad.js"), "utf8");
 assert.match(squadSource, /payment_channels: Array\.isArray\(channels\)/);
@@ -68,3 +68,10 @@ assert.match(depositSource, /const kobo=usdCentsToNgnKobo\(walletAmountMinor,rat
   assert.equal(market.rate, 1545, "live rate plus margin when no fixed rate is set");
   console.log("Squad wallet deposit currency tests passed (Naira at the configured rate, card and crypto only outside Nigeria, wallet credited in USD).");
 })().catch(error => { console.error(error); process.exit(1); });
+
+// Only Flutterwave, direct bank transfer and crypto take new wallet deposits.
+assert.match(depositSource, /\["nowpayments","flutterwave","banktransfer"\]\.includes\(paymentMethod\)/, "Squad and ZenithPay deposits are refused");
+const accountPage = fs.readFileSync(path.join(__dirname, "../account.html"), "utf8");
+assert.ok(!/value="squad"|value="zenithpay"/.test(accountPage), "the wallet page offers no Squad or ZenithPay option");
+assert.ok(/value="banktransfer"/.test(accountPage) && /value="flutterwave"/.test(accountPage) && /value="nowpayments"/.test(accountPage));
+console.log("Wallet methods: Flutterwave, bank transfer and crypto only.");

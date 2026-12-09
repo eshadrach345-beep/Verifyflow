@@ -12,7 +12,7 @@
   const paymentMethod = document.getElementById("wallet-fund-method");
   // Both payment methods are shown as visible choices; read the selected one.
   const selectedProvider = () =>
-    paymentMethod?.querySelector('input[name="wallet-fund-method"]:checked')?.value || "squad";
+    paymentMethod?.querySelector('input[name="wallet-fund-method"]:checked')?.value || "banktransfer";
   const country = document.getElementById("wallet-fund-country");
   const countryField = document.getElementById("wallet-fund-country-field");
   if (country) {
@@ -148,7 +148,7 @@
     const requested = Number(params.get("amount"));
     if (amount && Number.isFinite(requested) && requested >= 1 && requested <= 1000) amount.value = String(requested);
     const method = params.get("method");
-    const radio = (method === "squad" || method === "nowpayments" || method === "flutterwave" || method === "zenithpay" || method === "banktransfer") &&
+    const radio = (method === "nowpayments" || method === "flutterwave" || method === "banktransfer") &&
       paymentMethod?.querySelector('input[name="wallet-fund-method"][value="' + method + '"]');
     if (radio) radio.checked = true;
   } catch {}

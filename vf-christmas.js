@@ -419,13 +419,13 @@
   const cat = c => D + "?category=" + c + "#catalogue";
   const SLIDES = [
     { kick: "MERRY CHRISTMAS FROM VERIFYFLOW", h: "Christmas is here.", em: "Everything you need is one wallet away.", p: "OTP numbers, rentals, proxies and social boosters are delivered automatically — even while you celebrate. Domains, websites and email are a few taps away.", ctas: [["See Christmas picks", "#vfx-picks"], ["Fund your wallet", "/account?panel=wallet#panel-wallet"]], art: artTree },
-    { kick: "CHRISTMAS DEALS & PERKS", h: "More value", em: "every time you order.", p: "Earn 5% cash on your friends’ orders, get refunded if an OTP code never arrives, and top up in Naira with Squad or with crypto.", ctas: [["See the perks", "#vfx-deals"], ["Get my referral link", "/referrals"]], art: artDeals },
+    { kick: "CHRISTMAS DEALS & PERKS", h: "More value", em: "every time you order.", p: "Earn 5% cash on your friends’ orders, get refunded if an OTP code never arrives, and top up in Naira with Flutterwave or bank transfer, or with crypto.", ctas: [["See the perks", "#vfx-deals"], ["Get my referral link", "/referrals"]], art: artDeals },
     { kick: "NEW PHONE FOR CHRISTMAS?", h: "Set up every app", em: "in seconds.", p: "Get a number for WhatsApp, Telegram, Google, TikTok and more. The code shows up in your account — and if no code arrives, you’re refunded to your wallet.", ctas: [["Get an OTP number", cat("sms")], ["How it works", "/otp-verification"]], art: artPhone },
     { kick: "TRAVELLING THIS DECEMBER?", h: "Keep a number", em: "for the whole holiday.", p: "Rent a number that keeps receiving SMS for days or weeks, or get a private monthly number of your own.", ctas: [["See number rentals", cat("rentals")], ["Dedicated numbers", cat("dedicated")]], art: artGlobe },
     { kick: "FESTIVE SEASON IS SELLING SEASON", h: "Put your business online", em: "before the New Year.", p: "Build a website with AI, register your domain and set up business email — all paid from your VerifyFlow wallet.", ctas: [["Build my website", "/website-builder"], ["Find a domain", "/domains"]], art: artShop },
     { kick: "SHINE THIS SEASON", h: "Make your page", em: "sparkle this Christmas.", p: "Followers, views and likes for Instagram, TikTok, YouTube and more — ordered and delivered automatically.", ctas: [["See social boosters", cat("marketing")]], art: artSocial },
     { kick: "SHARE THE JOY", h: "Bring your friends.", em: "Earn 5% cash.", p: "Earn 5% of every product order placed by friends who join with your link, paid to your bank account or USDT wallet.", ctas: [["Get my referral link", "/referrals"], ["How it works", "/referrals#how"]], art: artShare },
-    { kick: "ONE WALLET FOR THE HOLIDAYS", h: "Top up once.", em: "Shop all season.", p: "Pay in Naira with Squad — card, bank transfer or USSD — or top up with crypto. Your balance is ready straight away.", ctas: [["Fund my wallet", "/account?panel=wallet#panel-wallet"]], art: artWallet }
+    { kick: "ONE WALLET FOR THE HOLIDAYS", h: "Top up once.", em: "Shop all season.", p: "Pay in Naira with Flutterwave or a direct bank transfer — or top up with crypto. Your balance is ready straight away.", ctas: [["Fund my wallet", "/account?panel=wallet#panel-wallet"]], art: artWallet }
   ];
   function carousel() {
     const anchor = doc.querySelector(".vf-service-slideshow");
@@ -508,7 +508,7 @@
       ["gold", "5%", "CASH BACK FOR SHARING", "Earn 5% of every product order placed by friends who join with your link.", "Get my link", "/referrals"],
       ["red", "↺", "REFUNDED IF NO CODE ARRIVES", "OTP orders that never receive a code are refunded to your wallet.", "Get an OTP number", cat("sms")],
       ["lime", '<span data-vfx-domain>.com</span>', "DOMAINS AT LIVE PRICES", "Search and register your name — priced live from the registrar.", "Find a domain", "/domains"],
-      ["gold", "₦", "TOP UP YOUR WAY", "Card, bank transfer or USSD with Squad — or top up with crypto.", "Fund my wallet", "/account?panel=wallet#panel-wallet"]
+      ["gold", "₦", "TOP UP YOUR WAY", "Card, bank transfer or USSD with Flutterwave — or top up with crypto.", "Fund my wallet", "/account?panel=wallet#panel-wallet"]
     ];
     sec.innerHTML = `<div class="vfx-deals-head"><span class="vfx-kick">🎁 GOOD VALUE THIS CHRISTMAS</span><h2 id="vfx-deals-title">Christmas deals <em>&amp; perks</em></h2></div>
       <div class="vfx-deals-row">${cards.map(([tone, big, label, text, cta, href], i) => `<a class="vfx-ticket vfx-tone-${tone}" href="${href}" style="--i:${i}" data-track="Christmas perk: ${label}">
