@@ -83,6 +83,7 @@ const routes = {
   "cron/cloudzy-renewals": require("../api-handlers/cron/cloudzy-renewals"),
   "cron/order-sweep": require("../api-handlers/cron/order-sweep"),
   "support/chat": require("../api-handlers/support-chat"),
+  "telegram/webhook": require("../api-handlers/telegram-webhook"),
   "website-builder": require("../api-handlers/website-builder"),
   "wallet": require("../api-handlers/wallet/index"),
   "wallet/deposit": require("../api-handlers/wallet/deposit"),

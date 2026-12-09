@@ -1,6 +1,9 @@
 "use strict";
 const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../lib/auth");
 const { enforceAuthRateLimit, getClientAddress } = require("../lib/rate-limit");
+const crypto = require("node:crypto");
+const { ensureSupportSchema } = require("../lib/support-schema");
+const { forwardCustomerMessage, ensureTelegramWebhook } = require("../lib/support-telegram");
 
 const MAX_MESSAGE = 4000;
 const HANDOFF_RE = /\b(human|real person|live agent|customer support|talk to (a |)person|speak to (a |)person|support agent|representative)\b/i;
@@ -11,7 +14,7 @@ const HELP_TOPICS = [
   [/\b(login|log in|sign ?in|cannot access|can't access|locked out|password)\b/i,
     "To sign in, open My account and use the email and password registered with VerifyFlow. For a forgotten password, use Forgot password on the sign-in page and follow the reset email. Check your spam/junk folder too. If the reset email does not arrive, ask for a human support agent."],
   [/\b(business email|mailbox)\b/i,
-    "Business Email checkout is currently unavailable while the branded webmail SSL setup is being completed. No payment will be collected. When enabled, it will use direct Squad or NOWPayments checkout, not wallet payment. You will need a domain registered through your VerifyFlow account."],
+    "Business Email checkout is currently unavailable while the branded webmail SSL setup is being completed. No payment will be collected. When enabled, it will use direct checkout, not wallet payment. You will need a domain registered through your VerifyFlow account."],
   [/\b(email|verify(ing|ication)?|verification link|verification code|confirm email|resend)\b/i,
     "Email verification is required before you can use account features. Open the latest VerifyFlow verification email and follow its link. Check spam/junk and make sure you are checking the same email address you registered with. Use the Resend verification email option on the account page if available. An expired link should be replaced by a newly requested one."],
   [/\b(otp|sms code|text message|sms not|code not|no code|not received|waiting for code)\b/i,
@@ -29,9 +32,9 @@ const HELP_TOPICS = [
   [/\b(quantity|minimum|maximum|units)\b/i,
     "Enter a whole-number quantity that is between the minimum and maximum shown on the product card. The estimated SMM total is calculated from the retail rate per 1,000 and your selected quantity. The server checks the product, quantity and final quote again during checkout."],
   [/\b(payment|pay(ment)?|card|checkout|wallet|squad|crypto|declined|failed payment)\b/i,
-    "Add money to your VerifyFlow wallet using Squad or Crypto (NOWPayments). Once the top-up is confirmed by the payment provider, the funds appear in your wallet. Most product orders are paid from your wallet. Business Email is the exception and will use direct Squad or NOWPayments checkout when enabled; it is currently unavailable while branded webmail SSL is being completed. Check Wallet activity and Recent orders after checkout; check the Business Email page for mailbox-order status. Closing a payment page does not by itself prove a payment succeeded. Do not pay again while an earlier payment is still pending; ask human support to review the payment reference if the status does not update."],
+    "Add money to your VerifyFlow wallet by bank transfer, Flutterwave (card, bank transfer or USSD) or Crypto (NOWPayments). Once the top-up is confirmed by the payment provider, the funds appear in your wallet. Most product orders are paid from your wallet. Business Email is the exception and will use direct checkout when enabled; it is currently unavailable while branded webmail SSL is being completed. Check Wallet activity and Recent orders after checkout; check the Business Email page for mailbox-order status. Closing a payment page does not by itself prove a payment succeeded. Do not pay again while an earlier payment is still pending; ask human support to review the payment reference if the status does not update."],
   [/\b(paid|payment successful|deducted|debited|charged|money gone|not delivered|not working|stuck|pending order)\b/i,
-    "A payment and a fulfilled supplier order are separate steps. VerifyFlow confirms Squad or NOWPayments payments before adding wallet funds or starting Business Email fulfilment. Most product orders are paid from your wallet; Business Email is currently unavailable while branded webmail SSL is being completed and will use direct Squad or NOWPayments checkout when enabled. Check Wallet activity for top-ups, Dashboard → Recent orders for other services, and the Business Email page for mailbox orders. If an order remains stuck or shows failed, request a human review with your order number. Never send full card details, banking passwords or OTPs."],
+    "A payment and a fulfilled supplier order are separate steps. VerifyFlow confirms each payment before adding wallet funds or starting Business Email fulfilment. Most product orders are paid from your wallet; Business Email is currently unavailable while branded webmail SSL is being completed and will use direct checkout when enabled. Check Wallet activity for top-ups, Dashboard → Recent orders for other services, and the Business Email page for mailbox orders. If an order remains stuck or shows failed, request a human review with your order number. Never send full card details, banking passwords or OTPs."],
   [/\b(refund|money back|reversal|reverse|cancel order|cancel)\b/i,
     "Refunds and reversals require an order/payment review. I cannot approve or promise a refund in this chat. Please request a human support agent and provide your VerifyFlow order number plus a short description. Never send full card details, banking passwords or OTPs."],
   [/\b(order history|recent orders|order status|track|tracking|where is my order)\b/i,
@@ -57,45 +60,58 @@ function isAdmin(user) {
 function cleanMessage(value) {
   return String(value || "").trim().slice(0, MAX_MESSAGE);
 }
-async function customer(req, res) {
-  const user = await getSessionUser(req);
-  if (!user) {
-    if (req.method === "GET") {
-      return sendJson(res, 200, { ok:true, guest:true, conversation:null, messages:[] });
-    }
-    if (req.method !== "POST") {
-      res.setHeader("Allow", "GET, POST");
-      return sendJson(res, 405, { ok:false, error:"Method not allowed." });
-    }
-    if (!sameOrigin(req)) return sendJson(res,403,{ok:false,error:"Request origin not allowed."});
-    let guestBody;
-    try { guestBody = await readJson(req); }
-    catch { return sendJson(res,400,{ok:false,error:"Please send a valid support message."}); }
-    const guestMessage = cleanMessage(guestBody.message);
-    if (!guestMessage) return sendJson(res,400,{ok:false,error:"Enter a message first."});
-    if (guestBody.handoff === true || HANDOFF_RE.test(guestMessage)) {
-      return sendJson(res,401,{
-        ok:false,
-        error:"Please sign in or create a VerifyFlow account to start a private conversation with a human support agent.",
-        signInUrl:"/account.html"
-      });
-    }
-    const guestIdentity = getClientAddress(req) || "anonymous-support-visitor";
-    if (await enforceAuthRateLimit(req,res,{scope:"support-guest-help",identifier:guestIdentity,ipLimit:30,identityLimit:30,windowSeconds:60})) return;
-    return sendJson(res,200,{ok:true,guest:true,status:"guest",reply:buildAssistantReply(guestMessage)});
+// Each browser keeps a random support token (localStorage) so an open chat survives
+// logging out, closing the tab or switching pages. Only its SHA-256 hash is stored.
+function readSupportToken(req) {
+  const value = String(req.headers?.["x-support-token"] || "").trim();
+  return /^[A-Za-z0-9_-]{32,64}$/.test(value) ? value : null;
+}
+function hashToken(token) {
+  return token ? crypto.createHash("sha256").update(token).digest("hex") : null;
+}
+function newSupportToken() {
+  return crypto.randomBytes(24).toString("base64url");
+}
+const OPEN_CONVERSATION_COLUMNS = "c.id,c.user_id,c.status,c.subject,c.created_at,c.updated_at";
+
+// The open chat for this visitor: their account's chat first, otherwise the chat this
+// browser started (a signed-in customer adopts a chat they began while signed out).
+async function findOpenConversation(db, user, tokenHash) {
+  if (user) {
+    const mine = await db.query("SELECT " + OPEN_CONVERSATION_COLUMNS + " FROM vf_support_conversations c WHERE c.user_id=$1 AND c.status <> 'closed' ORDER BY c.updated_at DESC LIMIT 1", [user.id]);
+    if (mine.rowCount) return mine.rows[0];
   }
+  if (!tokenHash) return null;
+  const byToken = await db.query("SELECT " + OPEN_CONVERSATION_COLUMNS + " FROM vf_support_conversations c WHERE c.client_token_hash=$1 AND c.status <> 'closed' ORDER BY c.updated_at DESC LIMIT 1", [tokenHash]);
+  if (!byToken.rowCount) return null;
+  const conversation = byToken.rows[0];
+  if (user && conversation.user_id && conversation.user_id !== user.id) return null;
+  if (user && !conversation.user_id) {
+    await db.query("UPDATE vf_support_conversations SET user_id=$2,updated_at=NOW() WHERE id=$1 AND user_id IS NULL", [conversation.id, user.id]);
+    conversation.user_id = user.id;
+  }
+  return conversation;
+}
+
+async function customer(req, res, deps = {}) {
+  const user = await getSessionUser(req);
+  const token = readSupportToken(req);
+  // A visitor with no account and no chat on this browser has nothing saved yet.
+  if (req.method === "GET" && !user && !token) return sendJson(res, 200, { ok:true, guest:true, conversation:null, messages:[] });
   const db = getPool();
+  await ensureSupportSchema(db);
+  const forward = deps.forward || forwardCustomerMessage;
+  const tokenHash = hashToken(token);
+
   if (req.method === "GET") {
-    const c = await db.query(
-      "SELECT id,status,subject,created_at,updated_at FROM vf_support_conversations WHERE user_id=$1 AND status <> 'closed' ORDER BY updated_at DESC LIMIT 1",
-      [user.id]
-    );
-    if (!c.rowCount) return sendJson(res, 200, {ok:true,conversation:null,messages:[]});
+    const conversation = await findOpenConversation(db, user, tokenHash);
+    if (!conversation) return sendJson(res, 200, { ok:true, guest:!user, conversation:null, messages:[] });
     const m = await db.query(
-      "SELECT id,sender_role,message,created_at FROM vf_support_messages WHERE conversation_id=$1 ORDER BY created_at DESC LIMIT 60",
-      [c.rows[0].id]
+      "SELECT id,sender_role,message,created_at FROM vf_support_messages WHERE conversation_id=$1 ORDER BY created_at DESC LIMIT 100",
+      [conversation.id]
     );
-    return sendJson(res, 200, {ok:true,conversation:c.rows[0],messages:m.rows.reverse()});
+    const { user_id: ownerId, ...publicConversation } = conversation;
+    return sendJson(res, 200, { ok:true, guest:!user, linkedToAccount:Boolean(ownerId), conversation:publicConversation, messages:m.rows.reverse() });
   }
   if (req.method !== "POST") {
     res.setHeader("Allow","GET, POST");
@@ -105,36 +121,87 @@ async function customer(req, res) {
   let body;
   try { body = await readJson(req); }
   catch { return sendJson(res,400,{ok:false,error:"Please send a valid support message."}); }
+
+  // The customer ends the chat; only then does the next message start a fresh one.
+  if (body.action === "end") {
+    const conversation = await findOpenConversation(db, user, tokenHash);
+    if (!conversation) return sendJson(res,200,{ok:true,ended:false});
+    await db.query("UPDATE vf_support_conversations SET status='closed',ended_at=NOW(),updated_at=NOW() WHERE id=$1",[conversation.id]);
+    if (conversation.status === "human") await forward({ conversationId: conversation.id, customer: user, ended: true });
+    return sendJson(res,200,{ok:true,ended:true});
+  }
+
   const message = cleanMessage(body.message);
   const wantsHuman = body.handoff === true || HANDOFF_RE.test(message);
   if (!message && !wantsHuman) return sendJson(res,400,{ok:false,error:"Enter a message first."});
-  if (!message && wantsHuman) {
-    const prior = await db.query("SELECT id FROM vf_support_conversations WHERE user_id=$1 AND status <> 'closed' ORDER BY updated_at DESC LIMIT 1",[user.id]);
-    if (!prior.rowCount) return sendJson(res,400,{ok:false,error:"Send a short message so our support team knows what you need help with."});
-  }
-  const recent = await db.query(
-    "SELECT count(*)::int AS n FROM vf_support_messages m JOIN vf_support_conversations c ON c.id=m.conversation_id WHERE c.user_id=$1 AND m.sender_role='customer' AND m.created_at > NOW()-INTERVAL '1 minute'",
-    [user.id]
-  );
-  if (recent.rows[0].n >= 12) return sendJson(res,429,{ok:false,error:"Please wait a moment before sending another message."});
 
-  let conv = await db.query("SELECT id,status FROM vf_support_conversations WHERE user_id=$1 AND status <> 'closed' ORDER BY updated_at DESC LIMIT 1",[user.id]);
-  if (!conv.rowCount) conv = await db.query("INSERT INTO vf_support_conversations(user_id,status) VALUES($1,'ai') RETURNING id,status",[user.id]);
-  const conversation = conv.rows[0];
-  if (message) await db.query("INSERT INTO vf_support_messages(conversation_id,sender_role,sender_user_id,message) VALUES($1,'customer',$2,$3)",[conversation.id,user.id,message]);
+  if (user) {
+    const recent = await db.query(
+      "SELECT count(*)::int AS n FROM vf_support_messages m JOIN vf_support_conversations c ON c.id=m.conversation_id WHERE c.user_id=$1 AND m.sender_role='customer' AND m.created_at > NOW()-INTERVAL '1 minute'",
+      [user.id]
+    );
+    if (recent.rows[0].n >= 12) return sendJson(res,429,{ok:false,error:"Please wait a moment before sending another message."});
+  } else {
+    const guestIdentity = getClientAddress(req) || "anonymous-support-visitor";
+    if (await enforceAuthRateLimit(req,res,{scope:"support-guest-help",identifier:guestIdentity,ipLimit:30,identityLimit:30,windowSeconds:60})) return;
+  }
+
+  let conversation = await findOpenConversation(db, user, tokenHash);
+  // A signed-out visitor may keep talking in a chat that belongs to an account (it was
+  // opened while signed in on this browser), but a new human chat needs an account.
+  if (!user && wantsHuman && !(conversation && (conversation.user_id || conversation.status === "human"))) {
+    return sendJson(res,401,{
+      ok:false,
+      error:"Please sign in or create a VerifyFlow account to start a private conversation with a human support agent.",
+      signInUrl:"/account.html"
+    });
+  }
+  if (!message && wantsHuman && !conversation) {
+    return sendJson(res,400,{ok:false,error:"Send a short message so our support team knows what you need help with."});
+  }
+
+  let issuedToken = null;
+  if (!conversation) {
+    issuedToken = token || newSupportToken();
+    const created = await db.query(
+      "INSERT INTO vf_support_conversations(user_id,status,client_token_hash) VALUES($1,'ai',$2) RETURNING id,user_id,status",
+      [user ? user.id : null, hashToken(issuedToken)]
+    );
+    conversation = created.rows[0];
+  } else if (token && !issuedToken) {
+    // Remember this browser too, so the chat is still here after logging out.
+    await db.query("UPDATE vf_support_conversations SET client_token_hash=$2 WHERE id=$1 AND client_token_hash IS DISTINCT FROM $2", [conversation.id, tokenHash]);
+  } else if (!token) {
+    issuedToken = newSupportToken();
+    await db.query("UPDATE vf_support_conversations SET client_token_hash=$2 WHERE id=$1", [conversation.id, hashToken(issuedToken)]);
+  }
+  const tokenField = issuedToken ? { supportToken: issuedToken } : {};
+
+  if (message) await db.query("INSERT INTO vf_support_messages(conversation_id,sender_role,sender_user_id,message) VALUES($1,'customer',$2,$3)",[conversation.id,user ? user.id : null,message]);
 
   if (wantsHuman || conversation.status === "human") {
     await db.query("UPDATE vf_support_conversations SET status='human',last_message_at=NOW(),updated_at=NOW() WHERE id=$1",[conversation.id]);
-    if (wantsHuman) {
-      await db.query("INSERT INTO vf_support_messages(conversation_id,sender_role,message) VALUES($1,'assistant',$2)",[conversation.id,"I've passed this conversation to our human support team. An admin will reply here as soon as possible."]);
+    let customerDetails = user;
+    if (!customerDetails && conversation.user_id) {
+      const owner = await db.query("SELECT email,full_name FROM vf_users WHERE id=$1",[conversation.user_id]);
+      customerDetails = owner.rows[0] || null;
     }
-    return sendJson(res,200,{ok:true,status:"human",handedOff:wantsHuman,message:wantsHuman ? "Your message has been sent to human support." : "Your message has been added to the conversation."});
+    if (wantsHuman && conversation.status !== "human") {
+      await db.query("INSERT INTO vf_support_messages(conversation_id,sender_role,message) VALUES($1,'assistant',$2)",[conversation.id,"I've passed this conversation to our human support team. An admin will reply here as soon as possible. This chat stays open, even if you log out, until you end it."]);
+      // Give the admin the earlier part of the chat too.
+      const earlier = await db.query("SELECT sender_role,message FROM vf_support_messages WHERE conversation_id=$1 AND sender_role='customer' ORDER BY created_at DESC LIMIT 4",[conversation.id]);
+      const context = earlier.rows.reverse().map(r => "• " + r.message).join("\n");
+      await forward({ conversationId: conversation.id, customer: customerDetails, message: context || message, handoff: true });
+    } else if (message) {
+      await forward({ conversationId: conversation.id, customer: customerDetails, message });
+    }
+    return sendJson(res,200,{ok:true,status:"human",handedOff:wantsHuman && conversation.status !== "human",...tokenField,message:wantsHuman ? "Your message has been sent to human support." : "Your message has been added to the conversation."});
   }
 
   const reply = buildAssistantReply(message);
   await db.query("INSERT INTO vf_support_messages(conversation_id,sender_role,message) VALUES($1,'assistant',$2)",[conversation.id,reply]);
   await db.query("UPDATE vf_support_conversations SET last_message_at=NOW(),updated_at=NOW() WHERE id=$1",[conversation.id]);
-  return sendJson(res,200,{ok:true,status:"ai",reply});
+  return sendJson(res,200,{ok:true,status:user ? "ai" : "guest",guest:!user,reply,...tokenField});
 }
 
 async function admin(req,res) {
@@ -142,18 +209,20 @@ async function admin(req,res) {
   if (!user) return sendJson(res,401,{ok:false,error:"Please sign in."});
   if (!isAdmin(user)) return sendJson(res,403,{ok:false,error:"Not authorized."});
   const db = getPool();
+  await ensureSupportSchema(db);
+  ensureTelegramWebhook().catch(() => {});
   if (req.method === "GET") {
     const id = String(req.query?.conversationId || "");
     if (id) {
       const result = await db.query(
-        "SELECT c.id,c.status,c.subject,c.created_at,c.updated_at,u.email,u.full_name FROM vf_support_conversations c JOIN vf_users u ON u.id=c.user_id WHERE c.id=$1 LIMIT 1",[id]
+        "SELECT c.id,c.status,c.subject,c.created_at,c.updated_at,u.email,u.full_name FROM vf_support_conversations c LEFT JOIN vf_users u ON u.id=c.user_id WHERE c.id=$1 LIMIT 1",[id]
       );
       if (!result.rowCount) return sendJson(res,404,{ok:false,error:"Conversation not found."});
       const messages = await db.query("SELECT id,sender_role,message,created_at FROM vf_support_messages WHERE conversation_id=$1 ORDER BY created_at ASC LIMIT 100",[id]);
       return sendJson(res,200,{ok:true,conversation:result.rows[0],messages:messages.rows});
     }
     const rows = await db.query(
-      "SELECT c.id,c.status,c.subject,c.last_message_at,c.created_at,u.email,u.full_name,(SELECT message FROM vf_support_messages m WHERE m.conversation_id=c.id ORDER BY created_at DESC LIMIT 1) AS last_message FROM vf_support_conversations c JOIN vf_users u ON u.id=c.user_id WHERE c.status <> 'closed' ORDER BY CASE c.status WHEN 'human' THEN 0 ELSE 1 END,c.last_message_at DESC LIMIT 100"
+      "SELECT c.id,c.status,c.subject,c.last_message_at,c.created_at,u.email,u.full_name,(SELECT message FROM vf_support_messages m WHERE m.conversation_id=c.id ORDER BY created_at DESC LIMIT 1) AS last_message FROM vf_support_conversations c LEFT JOIN vf_users u ON u.id=c.user_id WHERE c.status <> 'closed' ORDER BY CASE c.status WHEN 'human' THEN 0 ELSE 1 END,c.last_message_at DESC LIMIT 100"
     );
     return sendJson(res,200,{ok:true,conversations:rows.rows});
   }
@@ -182,3 +251,4 @@ module.exports = async function handler(req,res) {
   }
 };
 module.exports.buildAssistantReply = buildAssistantReply;
+module.exports.customer = customer;
