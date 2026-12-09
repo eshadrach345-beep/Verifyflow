@@ -1258,6 +1258,14 @@ document.body.insertAdjacentHTML("beforeend", `
         }
         throw new Error(data.error || "Secure checkout could not be prepared.");
       }
+      if (data.walletPaid && data.refunded) {
+        message.textContent = data.message || "This number is temporarily unavailable. Your money is back in your wallet. Please try again in 5 minutes.";
+        await refreshWalletBalance();
+        selected.checkoutKey = key();
+        submit.disabled = false;
+        submit.textContent = "Try again in 5 minutes";
+        return;
+      }
       if (data.walletPaid) {
         message.textContent = "Paid from your wallet. Your order " + (data.orderNumber || "") + " has been created.";
         submit.textContent = "Paid from wallet ✓";

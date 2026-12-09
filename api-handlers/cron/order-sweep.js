@@ -2,7 +2,7 @@
 
 const { sendJson } = require("../../lib/auth");
 const { sweepStaleSupplierOrders, sweepPendingSquadPayments } = require("../../lib/order-sweeper");
-const { retryHeldSupplierOrders } = require("../../lib/fulfilment");
+const { retryHeldSupplierOrders, refundHeldFiveSimOrders } = require("../../lib/fulfilment");
 
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store, private");
@@ -20,6 +20,8 @@ module.exports = async function handler(req, res) {
   try {
     // 1. Paid orders waiting on supplier funds (never sent to a supplier yet).
     let heldOrders = null;
+    try { await refundHeldFiveSimOrders({ limit: 25 }); }
+    catch (error) { console.error("[cron/held-fivesim-refund]", error.code || error.message); }
     try { heldOrders = await retryHeldSupplierOrders({ limit: 10, budgetMs: 120000 }); }
     catch (error) { console.error("[cron/held-orders]", error.code || error.message); heldOrders = { error: true }; }
     // 2. Payments: a newly confirmed payment queues its order for fulfilment.
