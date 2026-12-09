@@ -44,7 +44,14 @@ const call = async (params, extra = {}) => {
   assert.deepEqual(await call({ key: KEY, action: "balance" }), { balance: "100.84", currency: "USD" });
 
   const services = await call({ key: KEY, action: "services" });
-  assert.deepEqual(services[0], { service: 7, name: "Followers [Real]", type: "Default", category: "Instagram", rate: "0.9000", min: "50", max: "10000", refill: false, cancel: false });
+  assert.deepEqual(services[0], { service: 7, name: "Followers [Real]", type: "Default", category: "Instagram", rate: "0.7650", min: "50", max: "10000", refill: false, cancel: false });
+
+  // 15% reseller discount, never below the supplier's cost.
+  assert.equal(api.resellerDiscountPercent({}), 15);
+  assert.equal(api.resellerPriceCents(1000, 500, {}), 850);
+  assert.equal(api.resellerPriceCents(1000, 900, {}), 900, "never below cost");
+  assert.equal(api.resellerPriceCents(1000, 0, { VERIFYFLOW_RESELLER_DISCOUNT_PERCENT: "20" }), 800);
+  assert.match(fs.readFileSync(path.join(__dirname, "../api-handlers/orders/create.js"), "utf8"), /deps\.apiUser\s*\? require\("\.\.\/\.\.\/lib\/reseller-api"\)\.resellerPriceCents/);
 
   // add: goes through the normal checkout as the API user, with their last billing country.
   let checkoutBody = null, checkoutUser = null;

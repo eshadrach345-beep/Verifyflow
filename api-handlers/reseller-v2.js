@@ -10,7 +10,7 @@ const crypto = require("node:crypto");
 const { getPool } = require("../lib/auth");
 const { enforceAuthRateLimit, getClientAddress } = require("../lib/rate-limit");
 const { ensureResellerSchema } = require("../lib/reseller-schema");
-const { userForApiKey, orderStatusPayload, money } = require("../lib/reseller-api");
+const { userForApiKey, orderStatusPayload, money, resellerDiscountPercent } = require("../lib/reseller-api");
 
 function reply(res, status, body) {
   res.statusCode = status;
@@ -94,7 +94,7 @@ module.exports = async function handler(req, res, deps = {}) {
       name: String(r.product_name),
       type: "Default",
       category: String(r.platform),
-      rate: (Number(r.retail_rate_minor_per_1000) / 100).toFixed(4),
+      rate: (Number(r.retail_rate_minor_per_1000) * (100 - resellerDiscountPercent()) / 100 / 100).toFixed(4),
       min: String(r.min_quantity),
       max: String(r.max_quantity),
       refill: false,

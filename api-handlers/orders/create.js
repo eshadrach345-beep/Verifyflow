@@ -469,8 +469,11 @@ module.exports = async function handler(req, res, deps = {}) {
       if (!smmPrice) {
         return sendJson(res, 503, { ok: false, error: "The supplier price for this service could not be verified. Please contact support." });
       }
-      const salePriceCents = smmPrice.salePriceCents;
       const supplierPriceCents = smmPrice.supplierPriceCents;
+      // Reseller API orders get the reseller discount (never below the supplier's cost).
+      const salePriceCents = deps.apiUser
+        ? require("../../lib/reseller-api").resellerPriceCents(smmPrice.salePriceCents, supplierPriceCents)
+        : smmPrice.salePriceCents;
       // Never charge more than the price the customer was shown; a lower live price is passed on.
       const shownSmmCents = Number(body.expectedPriceCents);
       if (body.expectedPriceCents != null && Number.isSafeInteger(shownSmmCents) && shownSmmCents > 0 && salePriceCents > shownSmmCents && !referral) {
