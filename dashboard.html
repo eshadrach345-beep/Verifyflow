@@ -1755,7 +1755,8 @@ html.vf-direct-service-view #catalogue {
  });
  async function refreshPendingCustomerOrders(){
   if(orderRefreshInFlight||document.visibilityState==="hidden")return;
-  const pending=orderCache.filter(order=>order.has_active_delivery===true&&
+  const slowTick=(++dashboardRefreshTick%3)===0;
+  const pending=orderCache.filter(order=>order.has_active_delivery===true&&(slowTick||order.product_type==="sms_otp")&&
    ["sms_otp","smm_service"].includes(order.product_type)&&
    !["completed","failed","unknown"].includes(String(order.fulfilment_status||"").toLowerCase()));
   if(!pending.length)return;
@@ -1768,7 +1769,8 @@ html.vf-direct-service-view #catalogue {
    if(changed)await loadOrders();
   }finally{orderRefreshInFlight=false;}
  }
- setInterval(refreshPendingCustomerOrders,12000);
+ let dashboardRefreshTick=0;
+ setInterval(refreshPendingCustomerOrders,4000);
 
  load();loadAccount();
 })();

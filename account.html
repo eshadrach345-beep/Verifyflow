@@ -720,10 +720,12 @@
   if(!response.ok||!data.ok)throw new Error(friendlyErrorMessage(data.error,"Your orders could not be loaded."));
   renderOrders(data.orders||[]);
  }
- let accountOrderRefreshBusy=false;
+ let accountOrderRefreshBusy=false,accountRefreshTick=0;
  async function autoRefreshActiveOrders(){
   if(accountOrderRefreshBusy||document.visibilityState==="hidden")return;
-  const pending=currentOrders.filter(order=>order.has_active_delivery&&["sms_otp","smm_service","rdp_server","mobile_proxy"].includes(order.product_type)&&
+  // OTP orders waiting for their code are checked every 4 seconds; other services every 16.
+  const slowTick=(++accountRefreshTick%4)===0;
+  const pending=currentOrders.filter(order=>(slowTick||order.product_type==="sms_otp")&&order.has_active_delivery&&["sms_otp","smm_service","rdp_server","mobile_proxy"].includes(order.product_type)&&
    (order.product_type==="sms_otp"?order.customer_delivery?.status==="waiting":
     order.product_type==="rdp_server"?!order.customer_service?.password&&!["failed","unknown"].includes(String(order.fulfilment_status||"").toLowerCase()):
     order.product_type==="mobile_proxy"?!order.customer_service?.gateway&&!["failed","unknown"].includes(String(order.fulfilment_status||"").toLowerCase())&&Date.now()-new Date(order.created_at).getTime()<30*60*1000:
@@ -737,7 +739,7 @@
    await loadOrders();
   }finally{accountOrderRefreshBusy=false;}
  }
- setInterval(autoRefreshActiveOrders,15000);
+ setInterval(autoRefreshActiveOrders,4000);
  async function openPortal(user){
   showPortal();
   showWelcomeToast(user);
