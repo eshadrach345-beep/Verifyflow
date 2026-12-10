@@ -89,5 +89,8 @@ const call = async (params, extra = {}) => {
   const deposit = fs.readFileSync(path.join(__dirname, "../api-handlers/wallet/deposit.js"), "utf8");
   assert.match(deposit, /RESELLER_MIN_DEPOSIT_MINOR=1500/);
   assert.match(deposit, /walletAmountMinor<RESELLER_MIN_DEPOSIT_MINOR&&await hasActiveApiKey\(user\.id\)/, "resellers top up at least $15");
+  const keySource = fs.readFileSync(path.join(__dirname, "../api-handlers/account/api-key.js"), "utf8");
+  assert.match(keySource, /RESELLER_KEY_MIN_BALANCE_MINOR = 1500/);
+  assert.match(keySource, /balance_minor \|\| 0\) < RESELLER_KEY_MIN_BALANCE_MINOR/, "a new key needs $15 in the wallet");
   console.log("Reseller API tests passed (keys, services, add, status, balance).");
 })().catch(error => { console.error(error); process.exit(1); });
