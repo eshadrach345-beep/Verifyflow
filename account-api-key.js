@@ -23,7 +23,7 @@
       value.value = d.hasKey ? "vfk_••••••••••••" + d.hint : "";
       note.textContent = d.hasKey
         ? "Your key ends in " + d.hint + (d.lastUsedAt ? " · last used " + new Date(d.lastUsedAt).toLocaleString() : " · not used yet") + ". Keep it secret: anyone with it can spend your wallet balance."
-        : "Create a key to connect your panel. Keep it secret: anyone with it can spend your wallet balance.";
+        : "You need at least $15 in your wallet to create a key. Keep it secret: anyone with it can spend your wallet balance.";
     }
   };
   async function load() {
