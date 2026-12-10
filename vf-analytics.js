@@ -6,6 +6,15 @@
   if (window.__vfAnalytics) return;
   window.__vfAnalytics = true;
 
+  // Vercel Web Analytics: daily visitors and page views in the Vercel dashboard, once Analytics is enabled
+  // for this project there. Same-origin script, so no third-party tracker is added.
+  if (!document.querySelector('script[src="/_vercel/insights/script.js"]')) {
+    var vercelInsights = document.createElement("script");
+    vercelInsights.defer = true;
+    vercelInsights.src = "/_vercel/insights/script.js";
+    (document.head || document.documentElement).appendChild(vercelInsights);
+  }
+
   // Customers who arrived through a referral link get the referral price list for catalogue and quote requests.
   var PRICED = { "/api/catalog": 1, "/api/marketing-catalog": 1, "/api/proxies/catalog": 1, "/api/proxies/quote": 1, "/api/cloudzy/catalog": 1, "/api/cloudzy/quote": 1, "/api/business-email/overview": 1 };
   if (/(?:^|;\s*)vf_rp=1(?:;|$)/.test(document.cookie) && typeof window.fetch === "function") {
