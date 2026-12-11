@@ -908,6 +908,74 @@ const guides = [
     related: ["/guides/one-time-number-vs-number-rental", "/acceptable-use", "/otp-verification"],
   },
 
+  {
+    slug: "smm-panel-reseller-api",
+    title: "SMM Panel Reseller API (Standard v2) with 15% Off — VerifyFlow Guide",
+    h1: "Connect your SMM panel to VerifyFlow with the reseller API",
+    description: "Resell VerifyFlow followers, likes and views from your own panel. Standard SMM API v2 (services, add, status, balance), keys in your account and 15% off retail prices.",
+    summary: "Create an API key in your account, point your panel at https://www.verifyflow.live/api/v2 and use the usual services, add, status and balance actions. Orders placed with a key get 15% off.",
+    body: [
+      ["Who the reseller API is for", [
+        "If you run your own SMM panel, website or bot, the reseller API lets your customers' orders go straight to VerifyFlow. You keep your own prices and branding; VerifyFlow delivers the followers, likes and views."
+      ]],
+      ["It speaks the standard SMM API v2", [
+        "Most panel scripts already support it. Send POST requests to https://www.verifyflow.live/api/v2 with your key and one of these actions: services (the list with prices), add (place an order), status (one or many orders) and balance (your wallet).",
+        "Refill and cancel are not offered through the API. The full reference, with examples, is on the API docs page."
+      ]],
+      ["Get your key", [
+        "Sign in, open your account and go to Reseller API. To create a key, your wallet needs at least $15. The key is shown once, so store it safely; you can make a new one at any time and the old one stops working."
+      ]],
+      ["Reseller pricing", [
+        "Orders placed with an API key are charged 15% less than the prices shown on the website. Accounts with an active key top up from $15 at a time."
+      ]],
+    ],
+    related: ["/api-docs", "/social-media-boosters", "/instagram-followers"],
+  },
+  {
+    slug: "grow-social-media-followers-safely",
+    title: "How to Order Followers, Likes and Views Safely — VerifyFlow Guide",
+    h1: "How to order followers, likes and views without risking your account",
+    description: "A practical guide to social media boosters: what to order first, how to give the right link, how delivery works and how to keep your Instagram, TikTok or YouTube account safe.",
+    summary: "Keep the account public, paste the exact profile or post link, start with a small order and spread larger ones over time. Orders start automatically after payment from your VerifyFlow wallet.",
+    body: [
+      ["Pick the right service", [
+        "Followers raise the number on a profile; likes and views go on one post or video. In the marketplace, open Social media boosters, choose the platform (Instagram, TikTok, YouTube, Facebook, Telegram, X and more) and read each service's description for its speed and start time."
+      ]],
+      ["Give the exact link", [
+        "For followers, paste the profile link. For likes or views, paste the link to that one post or video. The account must be public while the order runs, or it cannot be delivered."
+      ]],
+      ["Start small, then scale", [
+        "Try a small quantity first to see how the service behaves on your account. For big numbers, place several smaller orders over a few days instead of one huge order, so growth looks natural."
+      ]],
+      ["Paying and tracking", [
+        "Fund your wallet once (from $1) and pay for any order from it. The order starts automatically, and its status updates in your account. If an order cannot be delivered, the unused amount goes back to your wallet."
+      ]],
+    ],
+    related: ["/social-media-boosters", "/instagram-followers", "/tiktok-followers"],
+  },
+  {
+    slug: "domain-and-business-email",
+    title: "Register a Domain and Get Business Email on Your Own Name — VerifyFlow Guide",
+    h1: "How to get a domain name and a business email address",
+    description: "Search and register a domain, renew it on time and set up email inboxes like hello@yourbrand.com, all paid from one VerifyFlow wallet.",
+    summary: "Search your name in Domains, register it from your wallet, then add Business email to create inboxes on that domain.",
+    body: [
+      ["Find a name", [
+        "Open Domains on VerifyFlow and type the name you want. Available endings such as .com show with their yearly price. Short, easy-to-spell names work best for customers."
+      ]],
+      ["Register and renew", [
+        "Pay from your wallet to register the domain. It appears in your account, where you can renew it before it expires so you never lose the name."
+      ]],
+      ["Add business email", [
+        "With Business email you can create inboxes on your own domain, for example hello@yourbrand.com or sales@yourbrand.com, which look more trustworthy than a free email address."
+      ]],
+      ["Put a website on it", [
+        "Hosting and the website builder let you publish a site on the same domain, so your name, email and website all match."
+      ]],
+    ],
+    related: ["/domains", "/business-email", "/hosting"],
+  },
+
 ];
 
 module.exports = { pages, guides };
