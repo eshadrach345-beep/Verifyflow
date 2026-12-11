@@ -33,7 +33,11 @@ module.exports = async function handler(req, res) {
       catch (error) { console.error("[cron/payment-sweep]", error.code || error.message); payments = { error: true }; }
     }
     const summary = await sweepStaleSupplierOrders();
-    // 5. Search engines: tell Bing and others about new or changed pages (IndexNow).
+    // 5. Onboarding emails (confirm email, first top-up, first order, help, reseller API)
+    let onboarding = null;
+    try { onboarding = await require("../../lib/onboarding-emails").sendOnboardingEmails(); }
+    catch (error) { console.error("[cron/onboarding-emails]", error.code || error.message); onboarding = { error: true }; }
+    // 6. Search engines: tell Bing and others about new or changed pages (IndexNow).
     let indexNow = null;
     try { indexNow = await require("../../lib/indexnow").submitIndexNow(); }
     catch (error) { console.error("[cron/indexnow]", error.code || error.message); indexNow = { error: true }; }
@@ -53,7 +57,7 @@ module.exports = async function handler(req, res) {
     catch (error) { console.error("[cron/nowpayments-recheck]", error.code || error.message); }
     try { reminders = await require("../../lib/payment-reminders").sendDuePaymentReminders({ limit: 25, budgetMs: 60000 }); }
     catch (error) { console.error("[cron/payment-reminders]", error.code || error.message); reminders = { error: true }; }
-    return sendJson(res, 200, { ok: true, summary, payments, heldOrders, reminders, smmPrices, indexNow });
+    return sendJson(res, 200, { ok: true, summary, payments, heldOrders, reminders, smmPrices, indexNow, onboarding });
   } catch (error) {
     console.error("[cron/order-sweep]", error.code || error.message);
     return sendJson(res, 503, { ok: false, error: "The order sweep could not run." });
