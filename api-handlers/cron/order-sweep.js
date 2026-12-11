@@ -33,6 +33,10 @@ module.exports = async function handler(req, res) {
       catch (error) { console.error("[cron/payment-sweep]", error.code || error.message); payments = { error: true }; }
     }
     const summary = await sweepStaleSupplierOrders();
+    // 5. Search engines: tell Bing and others about new or changed pages (IndexNow).
+    let indexNow = null;
+    try { indexNow = await require("../../lib/indexnow").submitIndexNow(); }
+    catch (error) { console.error("[cron/indexnow]", error.code || error.message); indexNow = { error: true }; }
     // 4. Social media prices: follow the supplier's current rates.
     let smmPrices = null;
     if (process.env.JUSTANOTHERPANEL_API_KEY) {
@@ -49,7 +53,7 @@ module.exports = async function handler(req, res) {
     catch (error) { console.error("[cron/nowpayments-recheck]", error.code || error.message); }
     try { reminders = await require("../../lib/payment-reminders").sendDuePaymentReminders({ limit: 25, budgetMs: 60000 }); }
     catch (error) { console.error("[cron/payment-reminders]", error.code || error.message); reminders = { error: true }; }
-    return sendJson(res, 200, { ok: true, summary, payments, heldOrders, reminders, smmPrices });
+    return sendJson(res, 200, { ok: true, summary, payments, heldOrders, reminders, smmPrices, indexNow });
   } catch (error) {
     console.error("[cron/order-sweep]", error.code || error.message);
     return sendJson(res, 503, { ok: false, error: "The order sweep could not run." });

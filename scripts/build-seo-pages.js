@@ -129,8 +129,8 @@ function renderGuide(g) {
       headline: g.h1,
       description: g.description,
       mainEntityOfPage: url,
-      datePublished: LASTMOD,
-      dateModified: LASTMOD,
+      datePublished: g.updated || LASTMOD,
+      dateModified: g.updated || LASTMOD,
       image: SITE + "/assets/og-image.jpg",
       author: { "@type": "Organization", name: "VerifyFlow", url: SITE + "/" },
       publisher: { "@type": "Organization", name: "VerifyFlow", logo: { "@type": "ImageObject", url: SITE + "/assets/verifyflow-logo.svg" } },
@@ -210,8 +210,8 @@ function withSitemap() {
   let s = read("sitemap.xml");
   const entries = [
     ...pages.map((p) => `  <url><loc>${SITE}/${p.slug}</loc><lastmod>${LASTMOD}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>`),
-    `  <url><loc>${SITE}/guides</loc><lastmod>${LASTMOD}</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>`,
-    ...guides.map((g) => `  <url><loc>${SITE}/guides/${g.slug}</loc><lastmod>${LASTMOD}</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>`),
+    `  <url><loc>${SITE}/guides</loc><lastmod>${guides.map((g) => g.updated || LASTMOD).sort().pop()}</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>`,
+    ...guides.map((g) => `  <url><loc>${SITE}/guides/${g.slug}</loc><lastmod>${g.updated || LASTMOD}</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>`),
   ].join("\n");
   const block = `  <!-- seo-pages -->\n${entries}\n  <!-- /seo-pages -->`;
   if (s.includes("<!-- seo-pages -->")) return s.replace(/  <!-- seo-pages -->[\s\S]*?<!-- \/seo-pages -->/, block);

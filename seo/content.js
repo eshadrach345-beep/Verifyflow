@@ -910,6 +910,7 @@ const guides = [
 
   {
     slug: "smm-panel-reseller-api",
+    updated: "2026-12-11",
     title: "SMM Panel Reseller API (Standard v2) with 15% Off — VerifyFlow Guide",
     h1: "Connect your SMM panel to VerifyFlow with the reseller API",
     description: "Resell VerifyFlow followers, likes and views from your own panel. Standard SMM API v2 (services, add, status, balance), keys in your account and 15% off retail prices.",
@@ -933,6 +934,7 @@ const guides = [
   },
   {
     slug: "grow-social-media-followers-safely",
+    updated: "2026-12-11",
     title: "How to Order Followers, Likes and Views Safely — VerifyFlow Guide",
     h1: "How to order followers, likes and views without risking your account",
     description: "A practical guide to social media boosters: what to order first, how to give the right link, how delivery works and how to keep your Instagram, TikTok or YouTube account safe.",
@@ -955,6 +957,7 @@ const guides = [
   },
   {
     slug: "domain-and-business-email",
+    updated: "2026-12-11",
     title: "Register a Domain and Get Business Email on Your Own Name — VerifyFlow Guide",
     h1: "How to get a domain name and a business email address",
     description: "Search and register a domain, renew it on time and set up email inboxes like hello@yourbrand.com, all paid from one VerifyFlow wallet.",
@@ -974,6 +977,56 @@ const guides = [
       ]],
     ],
     related: ["/domains", "/business-email", "/hosting"],
+  },
+
+  {
+    slug: "grow-youtube-channel-views",
+    updated: "2026-12-11",
+    title: "How to Grow YouTube Views and Subscribers for a New Channel — VerifyFlow Guide",
+    h1: "How to get more views on a new YouTube channel",
+    description: "Practical steps for a new YouTube channel: titles and thumbnails that get clicks, Shorts, posting rhythm, and how to use view and subscriber boosters sensibly.",
+    summary: "Make the first seconds and the thumbnail count, post Shorts regularly, link your videos everywhere you already have an audience, and use small boosts to help good videos get noticed.",
+    body: [
+      ["Win the click first", [
+        "A video only gets watched if people click it. Use a clear, specific title (what the viewer gets) and a thumbnail with one face or object and a few large words. Look at what already works in your topic and make yours clearer, not longer."
+      ]],
+      ["Keep people watching", [
+        "Start with the most interesting moment, not a long introduction. Cut pauses. YouTube recommends videos people watch for longer, so a tight 4-minute video often beats a slow 15-minute one."
+      ]],
+      ["Post Shorts and keep a rhythm", [
+        "Shorts reach new viewers quickly. Turn the best moment of each long video into a Short with a link to the full video. Posting on the same days every week helps viewers come back."
+      ]],
+      ["Share where your audience already is", [
+        "Put the link in your WhatsApp status, Telegram channel, Instagram bio and X posts. Early views from real people tell YouTube the video is worth showing to more."
+      ]],
+      ["Using boosters sensibly", [
+        "On VerifyFlow you can order YouTube views, likes and subscribers. Use them on your best videos, start with small amounts, paste the exact video or channel link and keep the video public while the order runs. Content still matters most: boosts help good videos get noticed, they do not replace them."
+      ]],
+    ],
+    related: ["/youtube-views", "/social-media-boosters", "/guides/grow-social-media-followers-safely"],
+  },
+  {
+    slug: "grow-telegram-channel-members",
+    updated: "2026-12-11",
+    title: "How to Grow a Telegram Channel or Group — VerifyFlow Guide",
+    h1: "How to grow your Telegram channel or group",
+    description: "Steps to grow a Telegram channel: a clear name and description, a pinned welcome post, regular posting, cross-promotion and how to use member boosters.",
+    summary: "Make the channel easy to understand at a glance, post on a schedule, promote it on your other platforms and partner with similar channels; add members boosts once there is content worth staying for.",
+    body: [
+      ["Make it clear in five seconds", [
+        "Use a name people would search for, a simple profile picture and a one-line description of what members get (for example \"Daily Lagos job openings\"). Pin a welcome post that explains the rules and what to expect."
+      ]],
+      ["Post on a schedule", [
+        "Channels that post at the same times every day keep members. Mix useful posts, short videos and polls. Ask questions so people reply and share."
+      ]],
+      ["Promote it everywhere you already are", [
+        "Add the t.me link to your WhatsApp status, Instagram bio, X profile and YouTube descriptions. Swap shout-outs with channels of a similar size in your topic."
+      ]],
+      ["Using member boosters", [
+        "VerifyFlow offers Telegram members and post views. Add them after the channel has a good set of posts, start small and paste the public channel or group link. Real members stay when the content is useful, so keep posting."
+      ]],
+    ],
+    related: ["/telegram-members", "/telegram-verification-number", "/guides/grow-social-media-followers-safely"],
   },
 
 ];
