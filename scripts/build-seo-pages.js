@@ -218,8 +218,9 @@ function withSitemap() {
   return s.replace("</urlset>", block + "\n</urlset>");
 }
 function withGuidesFooterLink(s) {
-  if (s.includes('<li><a href="/guides">Guides</a></li>')) return s;
-  return s.replace('<li><a href="/faq">FAQ</a></li>', '<li><a href="/faq">FAQ</a></li><li><a href="/guides">Guides</a></li>');
+  if (!s.includes('<li><a href="/guides">Guides</a></li>')) s = s.replace('<li><a href="/faq">FAQ</a></li>', '<li><a href="/faq">FAQ</a></li><li><a href="/guides">Guides</a></li>');
+  if (!s.includes('<li><a href="/resellers">')) s = s.replace('<li><a href="/guides">Guides</a></li>', '<li><a href="/guides">Guides</a></li><li><a href="/resellers">Resellers</a></li>');
+  return s;
 }
 
 // ---- write or check
