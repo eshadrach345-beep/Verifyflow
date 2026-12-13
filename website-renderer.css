@@ -462,7 +462,7 @@ a.vf-site-announce:hover{filter:brightness(1.05)}
 .vf-product-desc{margin:14px 0 0;color:#525866;line-height:1.7}
 .vf-product-option{margin:20px 0 0;padding:0;border:0}
 .vf-product-option legend{margin-bottom:10px;font-weight:800;font-size:14px}
-.vf-site-modal .vf-chip{border-color:#d9dbe1}
+.vf-site-modal .vf-chip{min-width:52px;border:1.5px solid #d0d3da;background:#f6f7f9;color:#151821}
 .vf-site-modal .vf-chip.is-on{background:#151821;border-color:#151821;color:#fff}
 .vf-product-buy{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
 .vf-product-buy .vf-site-button{flex:1 1 180px;box-shadow:none}
