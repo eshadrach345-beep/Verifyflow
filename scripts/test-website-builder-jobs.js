@@ -11,7 +11,8 @@ const PROJECT_ID = "11111111-1111-4111-8111-111111111111";
 const db = {
   credits: { free: 25, paid: 0, paidExpires: null },
   wallet: 5000,
-  subs: [],
+  // Building with AI needs a plan, so the account starts on Starter.
+  subs: [{ id: "seed", plan_code: "starter", status: "active", price_minor: 500, starts_at: new Date(Date.now() - 864e5).toISOString(), ends_at: new Date(Date.now() + 29 * 864e5).toISOString() }],
   ledger: [],
   usage: new Map(),
   project: {
@@ -26,14 +27,16 @@ function query(sql, params = []) {
   const q = String(sql).replace(/\s+/g, " ");
   const rows = list => ({ rows: list, rowCount: list.length });
   if (/^(BEGIN|COMMIT|ROLLBACK)/.test(q)) return rows([]);
+  if (/^-- Website Builder v2/.test(q.trim())) return rows([]);
+  if (/FROM vf_site_media/.test(q)) return rows([]);
   if (/INSERT INTO vf_website_builder_credit_accounts/.test(q)) return rows([]);
   if (/status='processing' AND created_at < NOW\(\)/.test(q)) return rows([]);
   if (/UPDATE vf_website_builder_subscriptions SET status='expired'/.test(q)) return rows([]);
-  if (/SELECT id,plan_code,status,ends_at,price_minor FROM vf_website_builder_subscriptions/.test(q)) return rows(db.subs.filter(x => x.status === "active" && new Date(x.ends_at) > new Date()));
+  if (/SELECT id,plan_code,status,starts_at,ends_at,price_minor FROM vf_website_builder_subscriptions/.test(q)) return rows(db.subs.filter(x => x.status === "active" && new Date(x.ends_at) > new Date()));
   if (/UPDATE vf_website_builder_subscriptions SET status='cancelled'/.test(q)) { db.subs.find(x => x.id === params[0]).status = "cancelled"; return rows([]); }
   if (/INSERT INTO vf_website_builder_subscriptions/.test(q)) {
-    const ends = new Date(new Date(params[4]).getTime() + 30 * 864e5);
-    db.subs.push({ id: params[0], plan_code: params[2], status: "active", price_minor: params[3], ends_at: ends.toISOString() });
+    const ends = new Date(new Date(params[4]).getTime() + params[6] * 864e5);
+    db.subs.push({ id: params[0], plan_code: params[2], status: "active", price_minor: params[3], starts_at: new Date().toISOString(), ends_at: ends.toISOString(), term_months: params[7] });
     return rows([{ starts_at: new Date(), ends_at: ends }]);
   }
   if (/FROM vf_website_builder_subscriptions/.test(q)) return rows(db.subs.slice(-1));
@@ -41,13 +44,14 @@ function query(sql, params = []) {
   if (/SELECT balance_minor FROM vf_wallet_accounts/.test(q)) return rows([{ balance_minor: db.wallet }]);
   if (/INSERT INTO vf_wallet_transactions/.test(q)) { db.ledger.push({ amount: params[1], type: params[3], description: params[5] }); return rows([{ id: db.ledger.length }]); }
   if (/UPDATE vf_wallet_accounts SET balance_minor = balance_minor \+ \$2/.test(q)) { db.wallet += params[1]; return rows([{ balance_minor: db.wallet }]); }
-  if (/UPDATE vf_website_builder_credit_accounts SET paid_credits_remaining=\(CASE WHEN paid_credits_expires_at>NOW\(\)/.test(q)) {
+  if (/UPDATE vf_website_builder_credit_accounts SET paid_credits_remaining=(LEAST\(2000000000,)?\(CASE WHEN paid_credits_expires_at>NOW\(\)/.test(q)) {
     const valid = db.credits.paidExpires && db.credits.paidExpires > Date.now();
     db.credits.paid = (valid ? db.credits.paid : 0) + params[1];
     const target = typeof params[2] === "number" ? Date.now() + params[2] * 864e5 : new Date(params[2]).getTime();
     db.credits.paidExpires = Math.max(db.credits.paidExpires || 0, target);
     return rows([{ free_credits_remaining: db.credits.free, paid_credits_remaining: db.credits.paid, paid_credits_expires_at: new Date(db.credits.paidExpires) }]);
   }
+  if (/UPDATE vf_website_builder_credit_accounts SET paid_credits_remaining=\$2,/.test(q)) { db.credits.paid = params[1]; db.credits.paidExpires = new Date(params[2]).getTime(); return rows([]); }
   if (/SELECT id,business_name,business_type,business_description,design_style,site_data FROM vf_website_builder_projects/.test(q)) return rows([{ ...db.project }]);
   if (/SELECT id,status,result_json FROM vf_website_builder_usage WHERE user_id=\$1 AND idempotency_key=\$2/.test(q)) return rows([...db.usage.values()].filter(u => u.idempotency_key === params[1]));
   if (/action='generate_website' AND status='processing' LIMIT 1/.test(q)) return rows([...db.usage.values()].filter(u => u.status === "processing" && u.action === "generate_website"));
@@ -74,7 +78,7 @@ function query(sql, params = []) {
   if (/SELECT free_credits_remaining,paid_credits_remaining FROM vf_website_builder_credit_accounts/.test(q)) return rows([{ free_credits_remaining: db.credits.free, paid_credits_remaining: db.credits.paid }]);
   if (/SELECT id,project_id,action,status,error_code,result_json,created_at,completed_at FROM vf_website_builder_usage/.test(q)) return rows(db.usage.has(params[0]) ? [db.usage.get(params[0])] : []);
   if (/SELECT site_data FROM vf_website_builder_projects WHERE id=\$1 AND user_id=\$2/.test(q)) return rows([{ site_data: db.project.site_data }]);
-  if (/SELECT name,site_data FROM vf_website_builder_projects WHERE id=\$1/.test(q)) return rows([{ name: db.project.name, site_data: db.project.site_data }]);
+  if (/SELECT name,(business_name,)?site_data FROM vf_website_builder_projects WHERE id=\$1/.test(q)) return rows([{ name: db.project.name, business_name: db.project.business_name, site_data: db.project.site_data }]);
   if (/UPDATE vf_website_builder_projects SET publish_slug=COALESCE/.test(q)) { db.project.publish_slug = db.project.publish_slug || params[2]; db.project.published_at = new Date(); db.project.published_site_data = db.project.site_data; return rows([{ publish_slug: db.project.publish_slug }]); }
   if (/SELECT id,name,publish_slug,published_at,site_data FROM vf_website_builder_projects WHERE id=\$1 AND user_id=\$2/.test(q)) return rows([{ ...db.project }]);
   if (/site_data->'domain'->>'name'=\$1 AND id<>\$2/.test(q)) return rows(db.otherDomain === params[0] ? [{ id: "x", name: "Other site" }] : []);
@@ -195,6 +199,7 @@ function call(method, { body, query: q = {} } = {}) {
   assert.equal((await call("POST", { body: { action: "buy_credits", packCode: "huge" } })).status, 400);
 
   // 8. Plans: buy Starter, renew early (adds days), upgrade to Pro (prorated), no downgrade.
+  db.subs.forEach(x => { x.status = "expired"; });
   const starter = await call("POST", { body: { action: "subscribe", planCode: "starter" } });
   assert.equal(starter.status, 200, JSON.stringify(starter.body));
   assert.equal(db.credits.paid, 300, "pack credits kept when a plan starts");
@@ -246,7 +251,19 @@ function call(method, { body, query: q = {} } = {}) {
   const freePlan = await call("POST", { body: { action: "connect_domain", projectId: PROJECT_ID, domain: "adaskitchen.com" } });
   assert.equal(freePlan.status, 402);
 
-  // 10. Publishing gives a clean /s/ address.
+  // 10. Publishing needs a plan, and gives a clean /s/ address.
+  const noPlan = await call("POST", { body: { action: "publish", projectId: PROJECT_ID } });
+  assert.equal(noPlan.status, 402);
+  assert.equal(noPlan.body.code, "PLAN_REQUIRED");
+  assert.equal((await call("POST", { body: { action: "generate", projectId: PROJECT_ID, idempotencyKey: "build_key_0000000009" } })).body.code, "PLAN_REQUIRED", "AI needs a plan");
+  // Unlimited for 6 months costs $200 and lasts 180 days.
+  const walletBefore = db.wallet = 30000;
+  const unlimited = await call("POST", { body: { action: "subscribe", planCode: "unlimited", months: 6 } });
+  assert.equal(unlimited.status, 200, JSON.stringify(unlimited.body));
+  assert.equal(walletBefore - db.wallet, 20000);
+  assert.ok(new Date(db.subs.at(-1).ends_at) > Date.now() + 179 * 864e5);
+  assert.equal(db.credits.paid, 1000000, "unlimited credits");
+  assert.equal((await call("POST", { body: { action: "subscribe", planCode: "unlimited", months: 5 } })).status, 400, "only listed terms");
   const published = await call("POST", { body: { action: "publish", projectId: PROJECT_ID } });
   assert.equal(published.status, 200);
   assert.match(published.body.url, /^\/s\/adas-kitchen-[0-9a-f]{8}$/);

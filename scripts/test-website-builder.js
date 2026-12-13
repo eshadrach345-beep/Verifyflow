@@ -9,11 +9,22 @@ assert.equal(builder.PLANS.business.removeBranding, true);
 assert.equal(builder.PLANS.pro.removeBranding, true);
 assert.equal(builder.PLANS.free.removeBranding, false);
 assert.equal(builder.PLANS.starter.removeBranding, false);
-// Every paid build must earn at least $0.50 so AI costs (about $0.10-$0.35) stay covered.
+// Every paid build must earn at least $0.40 so AI costs (about $0.10-$0.35) stay covered,
+// on every term. Unlimited is checked at its fair-use limit (the worst case).
 for (const plan of Object.values(builder.PLANS).filter(p => p.priceMinor)) {
-  const perBuild = plan.priceMinor / (plan.monthlyCredits / builder.WEBSITE_GENERATION_COST);
-  assert.ok(perBuild >= 50, plan.code + " earns only " + perBuild + " cents per build");
+  for (const term of builder.planTerms(plan)) {
+    const builds = plan.unlimited ? builder.UNLIMITED_BUILDS_PER_30_DAYS * term.months : term.credits / builder.WEBSITE_GENERATION_COST;
+    const perBuild = term.priceMinor / builds;
+    assert.ok(perBuild >= (plan.unlimited ? 25 : 40), plan.code + " " + term.label + " earns only " + perBuild + " cents per build");
+  }
 }
+// Prices the owner chose: from $5, Unlimited 6 months $200.
+assert.equal(builder.termPrice(builder.PLANS.starter, 1), 500);
+assert.equal(builder.termPrice(builder.PLANS.unlimited, 6), 20000);
+assert.deepEqual(builder.planTerms(builder.PLANS.starter).map(t => t.priceMinor), [500, 1350, 2550, 4800, 8400]);
+assert.deepEqual(builder.planTerms(builder.PLANS.unlimited).map(t => t.priceMinor), [4000, 11000, 20000, 36000, 65000]);
+assert.equal(builder.PLANS.free.canBuild, false, "building and publishing need a plan");
+assert.equal(builder.termPrice(builder.PLANS.pro, 5), null, "only 1, 3, 6, 12 and 24 month terms");
 for (const pack of Object.values(builder.CREDIT_PACKS)) {
   assert.ok(pack.priceMinor / (pack.credits / builder.WEBSITE_GENERATION_COST) >= 70, pack.code + " pack is under-priced");
 }
@@ -24,6 +35,10 @@ for (const pack of Object.values(builder.CREDIT_PACKS)) {
   assert.deepEqual(builder.planQuote("pro", null, now), { kind: "buy", chargeMinor: 1500 });
   assert.deepEqual(builder.planQuote("starter", halfway, now), { kind: "renew", chargeMinor: 500 });
   assert.deepEqual(builder.planQuote("pro", halfway, now), { kind: "upgrade", chargeMinor: 1250, creditMinor: 250 });
+  // A 6-month plan halfway through credits half of what was paid, not 30-day multiples.
+  const longPlan = { plan_code: "starter", status: "active", starts_at: new Date(now - 90 * 864e5).toISOString(), ends_at: new Date(now + 90 * 864e5).toISOString(), price_minor: 2550 };
+  assert.deepEqual(builder.planQuote("unlimited", longPlan, now, 6), { kind: "upgrade", chargeMinor: 20000 - 1275, creditMinor: 1275 });
+  assert.equal(builder.planQuote("unlimited", null, now, 6).chargeMinor, 20000);
   assert.equal(builder.planQuote("starter", { ...halfway, plan_code: "business", price_minor: 3000 }, now).kind, "downgrade");
   assert.equal(builder.planQuote("free", null, now), null);
   const expired = { ...halfway, ends_at: new Date(now - 1000).toISOString() };

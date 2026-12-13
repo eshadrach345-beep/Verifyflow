@@ -89,6 +89,8 @@ const routes = {
   "support/chat": require("../api-handlers/support-chat"),
   "telegram/webhook": require("../api-handlers/telegram-webhook"),
   "website-builder": require("../api-handlers/website-builder"),
+  "site-media": require("../api-handlers/site-media"),
+  "site-public": require("../api-handlers/site-public"),
   "wallet": require("../api-handlers/wallet/index"),
   "wallet/deposit": require("../api-handlers/wallet/deposit"),
   "wallet/rate": require("../api-handlers/wallet/rate"),

@@ -9,14 +9,14 @@
 <link rel="manifest" href="/site.webmanifest">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b0d0d">
-<title>AI Website Builder — Create a business website in minutes | VerifyFlow</title>
+<title>AI Website Builder — Online stores, booking & business websites | VerifyFlow</title>
 <meta name="description" content="Describe your business and VerifyFlow's AI builds a complete multi-page website with your contact details, brand colours and images. Edit every section, then publish on your own link.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800;900&family=Lora:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700;800&family=Poppins:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
-<link rel="stylesheet" href="/website-renderer.css?v=2">
-<link rel="stylesheet" href="/website-builder.css?v=7">
+<link rel="stylesheet" href="/website-renderer.css?v=3">
+<link rel="stylesheet" href="/website-builder.css?v=8">
 <link rel="canonical" href="https://www.verifyflow.live/website-builder"><meta property="og:type" content="website"><meta property="og:site_name" content="VerifyFlow"><meta property="og:locale" content="en_US"><meta property="og:title" content="AI Website Builder — VerifyFlow"><meta property="og:description" content="Describe your business and get a complete, professional multi-page website. Edit every section and publish on your own link."><meta property="og:url" content="https://www.verifyflow.live/website-builder"><meta name="twitter:title" content="AI Website Builder — VerifyFlow"><meta name="twitter:description" content="Describe your business and get a complete, professional multi-page website. Edit every section and publish on your own link."><meta property="og:image" content="https://www.verifyflow.live/assets/og-image.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:image" content="https://www.verifyflow.live/assets/og-image.jpg"><meta name="twitter:card" content="summary_large_image">
 <script src="/vf-xmas-loader.js"></script></head>
 <body class="wb-body">
@@ -26,9 +26,9 @@
     <div class="wb-hero-copy">
       <span class="wb-eyebrow"><i></i>AI WEBSITE BUILDER</span>
       <h1>Your business website, <em>designed and written for you.</em></h1>
-      <p>Tell us about your business. AI plans the pages, writes every word, picks your brand colours and lays out the images — then you edit anything and publish on your own link.</p>
-      <div class="wb-hero-actions"><button class="wb-button wb-button-primary" id="wb-new-project" type="button">＋ Create a new website</button><button class="wb-button wb-button-ghost" id="wb-hero-rebuild" type="button" hidden>↻ Rebuild my website</button><a class="wb-button wb-button-ghost" href="#wb-plans" id="wb-hero-plans">See plans</a></div>
-      <ul class="wb-hero-points"><li>Multi-page sites with Home, About, Services, FAQ &amp; Contact</li><li>Your phone, WhatsApp and email built in</li><li>Looks great on phones</li></ul>
+      <p>Describe your business in a few words — “fashion store in Lagos”, “courier company”, “microfinance bank” — and get a complete, working website: online store with cart, WhatsApp or Telegram ordering, bookings, parcel tracking, loan calculators, your logo and photos. Edit anything, then publish on your own domain.</p>
+      <div class="wb-hero-actions"><button class="wb-button wb-button-primary" id="wb-new-project" type="button">＋ Create a new website</button><button class="wb-button wb-button-ghost" id="wb-hero-rebuild" type="button" hidden>↻ Rebuild my website</button><a class="wb-button wb-button-ghost" href="#wb-plans" id="wb-hero-plans">See plans from $5</a></div>
+      <ul class="wb-hero-points"><li>Online stores with cart, WhatsApp &amp; Telegram ordering</li><li>16 ready-made designs: logistics, banks, restaurants, schools…</li><li>Plans from $5 · Unlimited AI for 6 months $200</li></ul>
     </div>
     <div class="wb-hero-visual" aria-hidden="true">
       <div class="wb-mock"><div class="wb-mock-bar"><i></i><i></i><i></i><span>yourbusiness · verifyflow</span></div><div class="wb-mock-hero"><b></b><b></b><b class="short"></b><span></span></div><div class="wb-mock-cards"><i></i><i></i><i></i></div></div>
@@ -43,7 +43,7 @@
   <section class="wb-account-strip" id="wb-account-strip">
     <div class="wb-stat-card"><span>AI CREDITS</span><strong id="wb-credit-count">Loading…</strong><div class="wb-meter"><span id="wb-credit-meter"></span></div><p id="wb-credit-note">Your free starter credits are ready when you are.</p></div>
     <div class="wb-stat-card"><span>CURRENT PLAN</span><strong id="wb-current-plan">Free</strong><p id="wb-plan-expiry">Free access · no payment required</p><a href="#wb-plans">Compare plans →</a></div>
-    <div class="wb-stat-card wb-rules"><span>HOW CREDITS WORK</span><p>A full AI website uses <b>20</b> credits and improving one section uses <b>3</b>. Editing, saving and publishing are always free. If an AI build fails, its credits come straight back.</p></div>
+    <div class="wb-stat-card wb-rules"><span>HOW IT WORKS</span><p>Choose a plan, describe your business and build with AI or start from a ready-made design. A full AI build uses <b>20</b> credits, improving a section <b>3</b> (Unlimited: no counting). If an AI build fails, its credits come straight back.</p></div>
   </section>
 
   <section class="wb-create-panel" id="wb-create-panel" hidden>
@@ -57,6 +57,28 @@
       <label>Type of business<input name="businessType" maxlength="80" placeholder="e.g. Restaurant, salon, law firm, online store" list="wb-business-types"></label>
       <datalist id="wb-business-types"><option value="Restaurant"><option value="Beauty salon"><option value="Fashion store"><option value="Real estate"><option value="Consulting"><option value="Fitness studio"><option value="Photography"><option value="School / tutoring"><option value="Hotel &amp; travel"><option value="Tech startup"><option value="Logistics"><option value="Church / community"></datalist>
       <label class="wb-wide">Describe your business and the website you want<textarea name="description" maxlength="2000" rows="5" required placeholder="Example: Nigerian restaurant in Lekki, Lagos. We serve jollof rice, pepper soup, suya and small chops, and cater for weddings and office events. Dishes from ₦3,500. I want Home, Menu, Catering, About and Contact pages."></textarea><small class="wb-hint"><span id="wb-brief-count">0</span>/2000 · Mention real prices or packages only if you want them shown.</small></label>
+      <fieldset class="wb-wide wb-kind-field">
+        <legend>What kind of website? <small>Pick one, or let AI decide from your description.</small></legend>
+        <div class="wb-kind-grid" id="wb-kind-grid" role="radiogroup" aria-label="Kind of website"></div>
+        <input type="hidden" name="kind" value="">
+      </fieldset>
+      <fieldset class="wb-wide wb-upload-field">
+        <legend>Your pictures <small>Optional. The AI puts each photo where it fits best.</small></legend>
+        <div class="wb-drop-grid">
+          <div class="wb-drop" data-role="logo"><strong>Logo</strong><small>Shown in your header and footer. Its colours shape your site's colours.</small><label class="wb-drop-button">＋ Upload logo<input type="file" accept="image/*" data-upload="logo" hidden></label><div class="wb-drop-list" data-list="logo"></div></div>
+          <div class="wb-drop" data-role="photo"><strong>Photos for the website</strong><small>Your shop, products, team, work. Add a short note to guide where it goes.</small><label class="wb-drop-button">＋ Add photos<input type="file" accept="image/*" multiple data-upload="photo" hidden></label><div class="wb-drop-list" data-list="photo"></div></div>
+          <div class="wb-drop is-reference" data-role="reference"><strong>Style references</strong><small>Screenshots of websites or designs you like. <b>Never shown on your site</b> — the AI copies the look.</small><label class="wb-drop-button">＋ Add references<input type="file" accept="image/*" multiple data-upload="reference" hidden></label><div class="wb-drop-list" data-list="reference"></div></div>
+        </div>
+      </fieldset>
+      <fieldset class="wb-wide wb-order-field">
+        <legend>If you sell products, how should customers order? <small>You can change this any time.</small></legend>
+        <div class="wb-order-options">
+          <label class="wb-order-option"><input type="checkbox" name="orderCart" checked><span><b>🛒 Cart &amp; checkout on the website</b><small>Orders arrive in your dashboard and by email</small></span></label>
+          <label class="wb-order-option"><input type="checkbox" name="orderWhatsapp"><span><b>💬 WhatsApp</b><small>The order opens in a WhatsApp chat with you</small></span></label>
+          <label class="wb-order-option"><input type="checkbox" name="orderTelegram"><span><b>✈️ Telegram</b><small>The order is sent to your Telegram</small></span></label>
+          <label class="wb-order-telegram">Telegram username<input name="telegram" maxlength="40" placeholder="@yourbusiness"></label>
+        </div>
+      </fieldset>
       <label>Design direction<select name="style"><option value="modern">Modern &amp; clean (recommended)</option><option value="elegant">Elegant &amp; editorial</option><option value="bold">Bold &amp; expressive</option><option value="professional">Corporate &amp; trustworthy</option><option value="playful">Playful &amp; colourful</option><option value="minimal">Minimal &amp; refined</option></select></label>
       <fieldset class="wb-wide wb-contact-fields">
         <legend>Contact details <small>Shown on your website exactly as typed. Leave blank anything you don't want shown.</small></legend>
@@ -71,7 +93,7 @@
           <label>TikTok<input name="tiktok" maxlength="200" placeholder="@yourbusiness"></label>
         </div>
       </fieldset>
-      <div class="wb-form-actions wb-wide"><button class="wb-button wb-button-primary" type="submit" id="wb-create-submit">Create my website · 20 credits</button><span>Your credits are only used once the build starts, and come back if it fails.</span></div>
+      <div class="wb-form-actions wb-wide"><button class="wb-button wb-button-primary" type="submit" id="wb-create-submit">✦ Build with AI · 20 credits</button><button class="wb-button wb-button-light" type="button" id="wb-create-template">⚡ Use the ready-made design · instant</button><span>AI writes everything for your business. The ready-made design is instant and uses no credits.</span></div>
     </form>
   </section>
 
@@ -97,7 +119,7 @@
           <div class="wb-page-actions"><button class="wb-button wb-button-light" id="wb-add-page" type="button" disabled>＋ Add page</button><label class="wb-page-title-field">Page name<input id="wb-page-title" maxlength="80" disabled></label><button class="wb-button wb-button-light" id="wb-remove-page" type="button" disabled>Remove page</button></div>
         </div>
         <aside class="wb-inspector">
-          <div class="wb-tabs" role="tablist"><button type="button" role="tab" class="active" data-tab="section">Section</button><button type="button" role="tab" data-tab="business">Business</button><button type="button" role="tab" data-tab="style">Style</button><button type="button" role="tab" data-tab="ai">AI build</button></div>
+          <div class="wb-tabs" role="tablist"><button type="button" role="tab" class="active" data-tab="section">Section</button><button type="button" role="tab" data-tab="store">Store</button><button type="button" role="tab" data-tab="orders">Orders <i class="wb-tab-dot" id="wb-orders-dot" hidden></i></button><button type="button" role="tab" data-tab="inbox">Inbox <i class="wb-tab-dot" id="wb-inbox-dot" hidden></i></button><button type="button" role="tab" data-tab="shipments">Tracking</button><button type="button" role="tab" data-tab="media">Photos</button><button type="button" role="tab" data-tab="business">Business</button><button type="button" role="tab" data-tab="style">Style</button><button type="button" role="tab" data-tab="ai">AI build</button></div>
 
           <div class="wb-tab-panel" data-panel="section">
             <div id="wb-section-list" class="wb-section-list"><p class="wb-inspector-empty">Choose a project to edit its sections.</p></div>
@@ -110,6 +132,11 @@
             <div id="wb-inspector-fields" class="wb-inspector-fields"><p class="wb-inspector-empty">Select a section to edit its content.</p></div>
           </div>
 
+          <div class="wb-tab-panel" data-panel="store" hidden><div id="wb-store-panel"></div></div>
+          <div class="wb-tab-panel" data-panel="orders" hidden><div id="wb-orders-panel"></div></div>
+          <div class="wb-tab-panel" data-panel="inbox" hidden><div id="wb-inbox-panel"></div></div>
+          <div class="wb-tab-panel" data-panel="shipments" hidden><div id="wb-shipments-panel"></div></div>
+          <div class="wb-tab-panel" data-panel="media" hidden><div id="wb-media-panel"></div></div>
           <div class="wb-tab-panel" data-panel="business" hidden>
             <p class="wb-panel-note">These details appear in your website's header, contact section and footer, exactly as typed.</p>
             <div id="wb-contact-editor" class="wb-contact-editor"></div>
@@ -121,7 +148,8 @@
               <label>Tagline<input id="wb-site-tagline" maxlength="220" disabled></label>
               <div class="wb-color-row"><label>Main colour<input type="color" id="wb-primary-color" value="#15243a" disabled></label><label>Accent colour<input type="color" id="wb-accent-color" value="#b8ec74" disabled></label></div>
               <div class="wb-palettes" id="wb-palettes" aria-label="Ready-made colour palettes"></div>
-              <label>Font<select id="wb-font-family" disabled><option>Inter</option><option>Manrope</option><option>DM Sans</option><option>Poppins</option><option>Playfair Display</option><option>Space Grotesk</option><option>Lora</option></select></label>
+              <label>Font<select id="wb-font-family" disabled><option>Inter</option><option>Manrope</option><option>DM Sans</option><option>Poppins</option><option>Plus Jakarta Sans</option><option>Sora</option><option>Outfit</option><option>Archivo</option><option>Space Grotesk</option><option>Playfair Display</option><option>Fraunces</option><option>Cormorant Garamond</option><option>Lora</option></select></label>
+              <div id="wb-theme-extra"></div>
               <label>Search title<input id="wb-seo-title" maxlength="65" disabled></label>
               <label>Search description<textarea id="wb-seo-description" maxlength="180" rows="3" disabled></textarea></label>
             </div>
@@ -142,13 +170,13 @@
   </section>
 
   <section class="wb-plans" id="wb-plans">
-    <div class="wb-section-heading"><div><span class="wb-eyebrow"><i></i>PLANS</span><h2>Start free. Grow when you're ready.</h2><p>Paid plans add AI credits, more pages and more websites. Pay from your VerifyFlow wallet; nothing renews automatically. Upgrade anytime — unused days come off the price — or renew early to add 30 more days.</p></div></div>
+    <div class="wb-section-heading"><div><span class="wb-eyebrow"><i></i>PLANS</span><h2>Plans from $5. Unlimited for 6 months, $200.</h2><p>Choose how long you want — 1, 3, 6, 12 or 24 months. Longer plans save up to 30%. Upgrade any time and the unused part of your plan comes off the price.</p><div class="wb-term-switch" id="wb-term-switch" role="radiogroup" aria-label="Plan length"></div></div></div>
     <div class="wb-plan-grid" id="wb-plan-grid"><div class="wb-plan-loading">Loading plans…</div></div>
     <div class="wb-packs" id="wb-credit-packs">
       <div class="wb-packs-head"><div><span class="wb-eyebrow"><i></i>NEED MORE AI CREDITS?</span><h3>Top up anytime — no plan needed</h3><p>One-time credit packs paid from your wallet. Credits last 90 days and work on any plan.</p></div></div>
       <div class="wb-pack-grid" id="wb-pack-grid"></div>
     </div>
-    <p class="wb-plan-footnote">A full AI website build costs 20 credits and improving one section costs 3. Manual editing, saving and publishing never use credits. Plan credits last until your plan ends and carry over when you renew or upgrade; credit-pack credits last 90 days. Unused free credits stay. Domains bought on VerifyFlow can be connected on Starter, Pro and Business — we set up the DNS and security certificate for you. Forms, online payments, analytics and team seats are not part of this release.</p>
+    <p class="wb-plan-footnote">A plan is needed to create, build and publish websites. Pay from your VerifyFlow wallet for 1, 3, 6, 12 or 24 months — longer terms cost less per month, and nothing renews automatically. Credits for the whole term are added at once and last until the plan ends. Unlimited includes unlimited AI credits with a fair-use limit of 100 full builds per 30 days. Websites you already published stay online. Customers pay you directly (on delivery, by bank transfer or with your own payment link) — VerifyFlow never holds your customers' money.</p>
   </section>
 </main>
 <div class="wb-build" id="wb-build" hidden role="dialog" aria-modal="true" aria-labelledby="wb-build-title">
@@ -189,8 +217,9 @@
 </div>
 <button class="wb-build-pill" id="wb-build-pill" type="button" hidden aria-label="Show website build progress"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="wb-ring-track" cx="20" cy="20" r="16"/><circle class="wb-ring-bar" id="wb-build-pill-arc" cx="20" cy="20" r="16"/></svg><span><small>Building</small><strong id="wb-build-pill-pct">0%</strong></span></button>
 <footer class="wb-footer"><a href="/">VerifyFlow</a><span>Websites, domains, email and hosting in one place.</span><nav><a href="/domains">Get a domain</a><a href="/business-email">Business email</a><a href="/faq">Help &amp; support</a></nav></footer>
-<script src="/website-renderer.js?v=3" defer></script>
-<script src="/website-builder.js?v=7" defer></script>
+<script src="/website-renderer.js?v=4" defer></script>
+<script src="/website-builder.js?v=8" defer></script>
+<script src="/website-builder-v2.js?v=1" defer></script>
 <script src="/panel-shell.js" defer></script>
 </body>
 </html>
