@@ -233,7 +233,7 @@ function llmsTxt() {
     "## Main pages", "",
     ...MAIN_PAGES.map((slug) => { const m = meta((slug || "index") + ".html"); return line(SITE + "/" + slug, m.title || "VerifyFlow", m.desc); }),
     "", "## Verification numbers and social media services", "",
-    ...pages.map((p) => line(SITE + "/" + p.slug, p.h1, p.description)),
+    ...pages.map((p) => line(SITE + "/" + p.slug, p.h1.join("").trim(), p.description)),
     "", "## Guides", "",
     ...guides.map((g) => line(SITE + "/guides/" + g.slug, g.h1, g.description)),
     "", "## Optional", "",
