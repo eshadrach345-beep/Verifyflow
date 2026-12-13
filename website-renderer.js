@@ -825,7 +825,8 @@
       if (ctx.options.preview) tile.addEventListener("click", function (e) { e.preventDefault(); if (shopIndex >= 0 && ctx.options.onPageChange) ctx.options.onPageChange(shopIndex); });
       if (first) { var v = image(first.images[0], cname, "vf-cat-image", 900); if (v) tile.appendChild(v); }
       var label = el("span", "vf-cat-label"); label.appendChild(el("strong", "", cname));
-      label.appendChild(el("small", "", (store.products || []).filter(function (p) { return p.category === cname; }).length + " products"));
+      var n = (store.products || []).filter(function (p) { return p.category === cname; }).length;
+      label.appendChild(el("small", "", n + (n === 1 ? " product" : " products")));
       tile.appendChild(label);
       grid.appendChild(tile);
     });
