@@ -91,5 +91,5 @@ const indexNowKey = fs.readdirSync(path.join(__dirname, "..")).find(f => /^[0-9a
 assert.ok(indexNowKey, "IndexNow key file present");
 assert.equal(read(indexNowKey).trim(), indexNowKey.slice(0, 32), "IndexNow key file holds its key");
 // Homepage links to the most searched pages
-assert.match(read("index.html"), /<!-- seo-links-home -->[\s\S]*href="\/whatsapp-verification-number"[\s\S]*<!-- \/seo-links-home -->/, "homepage links popular pages");
+assert.match(read("index.html"), /<!-- seo-links-home -->[\s\S]*href="\/website-builder"[\s\S]*<!-- \/seo-links-home -->/, "homepage links the business guides");
 console.log("SEO tests passed (titles, descriptions, canonical, share image, structured data, sitemap, noindex on private pages).");
