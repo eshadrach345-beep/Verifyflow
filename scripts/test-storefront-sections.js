@@ -19,8 +19,11 @@ for (const page of pages) {
 const index = read("index.html");
 for (const marker of ['class="vf-domain-feature vf-dhb"', 'action="/domains"', 'name="domain"', 'class="vf-section vf-services"', 'class="vf-section vf-why"', 'class="vf-section vf-how"', 'class="vf-section vf-pay"'])
   assert.ok(index.includes(marker), "home page includes " + marker);
-assert.equal((index.match(/class="vf-tile"/g) || []).length, 8, "eight service tiles");
-for (const category of ["sms", "rentals", "dedicated", "proxies", "marketing"]) assert.ok(index.includes('data-nav-category="' + category + '" data-tile="' + category + '"'), "tile opens the " + category + " catalogue");
+assert.equal((index.match(/class="vf-tile"/g) || []).length, 5, "five business service tiles");
+for (const tile of ["domains", "builder", "email", "hosting", "proxies"]) assert.ok(index.includes('data-tile="' + tile + '"'), "home page has the " + tile + " tile");
+// OTP numbers and social boosters live in the marketplace (/dashboard), not on the home page.
+for (const category of ["sms", "rentals", "dedicated", "marketing"]) assert.ok(!index.includes('data-nav-category="' + category + '"') && !index.includes('data-catalog-tab="' + category + '"'), "home page does not promote " + category);
+assert.ok(index.includes('const categoryKeys=["proxies","rdp"];'), "home catalogue shows proxies and servers only");
 assert.ok(index.includes('document.dispatchEvent(new CustomEvent("vf:catalogue",{detail:catalogue}))'), "tiles follow the catalogue the page already loads");
 assert.ok(!/<img[^>]+src="https?:/i.test(index.split("<script")[0]), "no third-party images in the page markup");
 
