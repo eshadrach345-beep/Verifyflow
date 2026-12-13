@@ -11,6 +11,7 @@ const TABLES = [
   "vf_api_keys", "vf_support_conversations", "vf_support_messages",
   "vf_business_email_subscriptions", "vf_business_email_mailboxes", "vf_cloudzy_servers",
   "vf_website_builder_projects", "vf_website_builder_subscriptions", "vf_website_builder_credit_accounts",
+  "vf_site_orders", "vf_site_entries", "vf_site_shipments",
   "vf_smm_products", "vf_supplier_funding_settings",
 ];
 const SECRET = /(password|passwd|hash|secret|token|api_key_plain|private_key)/i;
