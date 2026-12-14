@@ -1,0 +1,46 @@
+name: SEO autopilot
+
+# Runs after every change that reaches main:
+# 1. rebuilds the search landing pages, guides and llms.txt from seo/content.js,
+# 2. sets each sitemap <lastmod> to the day that page really changed (seo/lastmod.json) and commits that,
+# 3. waits until Vercel serves the new sitemap, then tells Bing and other IndexNow engines about just the new,
+#    changed or removed pages.
+# Google does not take IndexNow pings; it reads https://www.verifyflow.live/sitemap.xml (submitted in Search Console)
+# and trusts the accurate <lastmod> dates. A daily backup submission also runs from the order-sweep cron.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: seo-autopilot
+  cancel-in-progress: false
+
+jobs:
+  refresh-and-notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Rebuild SEO pages, llms.txt and sitemap dates
+        run: node scripts/build-seo-pages.js
+      - name: Commit the refreshed dates
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then echo "Pages and sitemap already up to date"; exit 0; fi
+          git config user.name "verifyflow-seo-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "SEO autopilot: sitemap dates and generated pages refreshed"
+          git push
+      - name: Tell IndexNow engines (Bing and others) about changed pages
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: node scripts/indexnow.js --since "${BEFORE:-HEAD~1}" --wait-live

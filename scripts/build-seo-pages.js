@@ -6,6 +6,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { pages, guides } = require("../seo/content.js");
+const { refreshSitemap, readBook } = require("../lib/seo-lastmod");
 
 const ROOT = path.resolve(__dirname, "..");
 const SITE = "https://www.verifyflow.live";
@@ -200,15 +201,49 @@ function withHomeLinks() {
 
 function withSitemap() {
   let s = read("sitemap.xml");
+  // Dates come from seo/lastmod.json (the day each page's HTML last changed); new pages start at LASTMOD
+  // and scripts/sitemap-lastmod.js gives them their real date right after the pages are written.
+  const book = readBook();
+  const date = (url) => (book[url] && book[url].lastmod) || LASTMOD;
   const entries = [
-    ...pages.map((p) => `  <url><loc>${SITE}/${p.slug}</loc><lastmod>${LASTMOD}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>`),
-    `  <url><loc>${SITE}/guides</loc><lastmod>${guides.map((g) => g.updated || LASTMOD).sort().pop()}</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>`,
-    ...guides.map((g) => `  <url><loc>${SITE}/guides/${g.slug}</loc><lastmod>${g.updated || LASTMOD}</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>`),
+    ...pages.map((p) => `  <url><loc>${SITE}/${p.slug}</loc><lastmod>${date(SITE + "/" + p.slug)}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>`),
+    `  <url><loc>${SITE}/guides</loc><lastmod>${date(SITE + "/guides")}</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>`,
+    ...guides.map((g) => `  <url><loc>${SITE}/guides/${g.slug}</loc><lastmod>${date(SITE + "/guides/" + g.slug)}</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>`),
   ].join("\n");
   const block = `  <!-- seo-pages -->\n${entries}\n  <!-- /seo-pages -->`;
   if (s.includes("<!-- seo-pages -->")) return s.replace(/  <!-- seo-pages -->[\s\S]*?<!-- \/seo-pages -->/, block);
   return s.replace("</urlset>", block + "\n</urlset>");
 }
+
+// llms.txt: a plain summary of VerifyFlow for AI assistants (ChatGPT, Claude, Perplexity, Copilot), rebuilt with the pages.
+const MAIN_PAGES = ["", "dashboard", "domains", "website-builder", "business-email", "hosting", "otp-verification", "virtual-numbers",
+  "social-media-boosters", "mobile-proxies", "resellers", "api-docs", "faq"];
+function llmsTxt() {
+  const unesc = (t) => String(t).replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+  const meta = (file) => {
+    const html = read(file);
+    return { title: unesc((html.match(/<title>([^<]+)<\/title>/) || [])[1] || "").replace(/\s*[—|–-]\s*VerifyFlow$/, ""), desc: unesc((html.match(/<meta name="description" content="([^"]+)"/) || [])[1] || "") };
+  };
+  const home = meta("index.html");
+  const line = (url, name, desc) => `- [${name}](${url}): ${desc}`;
+  return [
+    "# VerifyFlow", "",
+    `> ${home.desc}`, "",
+    "VerifyFlow (https://www.verifyflow.live) is an online store for digital services: domain names, business email, hosting and an AI website builder, plus OTP verification numbers, number rentals, social media boosters and mobile proxies, all paid from one VerifyFlow wallet.", "",
+    "## Main pages", "",
+    ...MAIN_PAGES.map((slug) => { const m = meta((slug || "index") + ".html"); return line(SITE + "/" + slug, m.title || "VerifyFlow", m.desc); }),
+    "", "## Verification numbers and social media services", "",
+    ...pages.map((p) => line(SITE + "/" + p.slug, p.h1.join("").trim(), p.description)),
+    "", "## Guides", "",
+    ...guides.map((g) => line(SITE + "/guides/" + g.slug, g.h1, g.description)),
+    "", "## Optional", "",
+    line(SITE + "/terms", "Terms of service", "the rules for using VerifyFlow"),
+    line(SITE + "/privacy", "Privacy policy", "how VerifyFlow handles personal data"),
+    line(SITE + "/sitemap.xml", "Sitemap", "every public page with the date it last changed"),
+    "",
+  ].join("\n");
+}
+
 function withGuidesFooterLink(s) {
   if (!s.includes('<li><a href="/guides">Guides</a></li>')) s = s.replace('<li><a href="/faq">FAQ</a></li>', '<li><a href="/faq">FAQ</a></li><li><a href="/guides">Guides</a></li>');
   if (!s.includes('<li><a href="/resellers">')) s = s.replace('<li><a href="/guides">Guides</a></li>', '<li><a href="/guides">Guides</a></li><li><a href="/resellers">Resellers</a></li>');
@@ -222,6 +257,7 @@ for (const g of guides) outputs.set("guides/" + g.slug + ".html", renderGuide(g)
 outputs.set("guides.html", renderGuidesHub());
 outputs.set("index.html", withHomeLinks());
 outputs.set("sitemap.xml", withSitemap());
+outputs.set("llms.txt", llmsTxt());
 outputs.set("otp-verification.html", withGuidesFooterLink(withHub("otp-verification.html", "otp")));
 outputs.set("social-media-boosters.html", withGuidesFooterLink(withHub("social-media-boosters.html", "smm")));
 for (const f of fs.readdirSync(ROOT).filter((f) => f.endsWith(".html") && !outputs.has(f))) {
@@ -245,5 +281,9 @@ for (const [f, s] of outputs) {
 if (checkOnly && stale.length) {
   console.error("SEO pages are out of date; run node scripts/build-seo-pages.js. Stale: " + stale.join(", "));
   process.exit(1);
+}
+if (!checkOnly) {
+  const dates = refreshSitemap();
+  if (dates.changed.length) console.log(`Sitemap dates updated for ${dates.changed.length} changed page(s).`);
 }
 console.log(checkOnly ? "SEO pages are up to date." : `SEO pages written (${pages.length} landing pages, ${guides.length} guides).`);

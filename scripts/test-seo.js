@@ -92,4 +92,16 @@ assert.ok(indexNowKey, "IndexNow key file present");
 assert.equal(read(indexNowKey).trim(), indexNowKey.slice(0, 32), "IndexNow key file holds its key");
 // Homepage links to the most searched pages
 assert.match(read("index.html"), /<!-- seo-links-home -->[\s\S]*href="\/website-builder"[\s\S]*<!-- \/seo-links-home -->/, "homepage links the business guides");
+// Every main public page carries structured data (WebPage and breadcrumb), so search and AI answers understand it
+for (const page of ["dashboard.html", "domains.html", "hosting.html", "business-email.html", "website-builder.html", "api-docs.html"]) {
+  const block = read(page).match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  assert.ok(block, page + ": structured data");
+  const types = JSON.parse(block[1])["@graph"].map(x => x["@type"]);
+  assert.ok(types.includes("WebPage") && types.includes("BreadcrumbList"), page + ": WebPage and breadcrumb data");
+}
+// llms.txt: a plain summary for AI assistants, listing the main pages, landing pages and guides
+const llms = read("llms.txt");
+assert.match(llms, /^# VerifyFlow\n\n> /, "llms.txt starts with the site name and summary");
+for (const g of guides) assert.ok(llms.includes("https://www.verifyflow.live/guides/" + g.slug + ")"), "llms.txt lists " + g.slug);
+assert.ok(llms.includes("(https://www.verifyflow.live/website-builder)"), "llms.txt lists the main pages");
 console.log("SEO tests passed (titles, descriptions, canonical, share image, structured data, sitemap, noindex on private pages).");
