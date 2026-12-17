@@ -5,6 +5,7 @@ const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../
 const { getSquadConfig, initiateSquadPayment } = require("../../lib/squad");
 const { createInvoice } = require("../../lib/nowpayments");
 const fivesim = require("../../lib/fivesim");
+const herosms = require("../../lib/herosms");
 const voidmob = require("../../lib/voidmob");
 const { getCheckoutAmount } = require("../../lib/checkout-currency");
 const { calculateSmmOrderPrice } = require("../../lib/smm-pricing");
@@ -529,6 +530,8 @@ module.exports = async function handler(req, res, deps = {}) {
       };
       quote = selection.provider === "fivesim" && productType === "sms_otp"
         ? await fivesim.quoteOtpProduct(selection.productId, selection.country, selection.providerCountry, selection.operator)
+        : selection.provider === "herosms" && productType === "sms_otp"
+          ? await herosms.quoteOtpProduct(selection.productId, selection.country, selection.countryId)
         : selection.provider === "voidmob" && productType === "long_term_number"
           ? await voidmob.quoteLongTermNumber(selection.productId, body.durationDays)
           : selection.provider === "voidmob" && productType === "dedicated_number"
@@ -551,6 +554,7 @@ module.exports = async function handler(req, res, deps = {}) {
 
     const fulfilmentSwitches = {
       fivesim: Boolean(process.env.FIVESIM_API_KEY) && process.env.FIVESIM_FULFILMENT_ENABLED === "true" && process.env.FIVESIM_AUTOBUY_CONFIRMED === "true",
+      herosms: Boolean(process.env.HEROSMS_API_KEY) && process.env.HEROSMS_FULFILMENT_ENABLED === "true" && process.env.HEROSMS_AUTOBUY_CONFIRMED === "true",
       voidmob: Boolean(process.env.VOIDMOB_API_KEY) && process.env.VOIDMOB_FULFILMENT_ENABLED === "true" && process.env.VOIDMOB_AUTOBUY_CONFIRMED === "true",
       justanotherpanel: process.env.JUSTANOTHERPANEL_FULFILMENT_ENABLED === "true" && process.env.JUSTANOTHERPANEL_AUTOBUY_CONFIRMED === "true",
       cloudzy: process.env.CLOUDZY_FULFILMENT_ENABLED === "true" && process.env.CLOUDZY_AUTOBUY_CONFIRMED === "true" && process.env.CLOUDZY_RENEWAL_MANAGEMENT_CONFIRMED === "true" && Boolean(process.env.CRON_SECRET),

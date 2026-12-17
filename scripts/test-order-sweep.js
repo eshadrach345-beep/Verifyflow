@@ -27,7 +27,7 @@ require.cache[squadPath] = { id: squadPath, filename: squadPath, loaded: true, e
 const { sweepStaleSupplierOrders, sweepPendingSquadPayments, SWEEP_PROVIDERS } = require("../lib/order-sweeper");
 const handler = require("../api-handlers/cron/order-sweep");
 (async () => {
-  assert.deepEqual(SWEEP_PROVIDERS.sort(), ["fivesim", "justanotherpanel", "proxycheap", "voidmob"]);
+  assert.deepEqual(SWEEP_PROVIDERS.sort(), ["fivesim", "herosms", "justanotherpanel", "proxycheap", "voidmob"]);
   assert.ok(!SWEEP_PROVIDERS.includes("bitcall") && !SWEEP_PROVIDERS.includes("cloudzy"), "retired/disabled suppliers are never contacted");
   const summary = await sweepStaleSupplierOrders();
   assert.match(sql, /o\.status = 'processing' AND j\.status = 'submitted'/);
