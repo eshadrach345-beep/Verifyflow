@@ -4,6 +4,7 @@ const { retailPriceCents } = require("../lib/retail-pricing");
 const { otpRetailPriceCents } = require("../lib/fivesim-otp-pricing");
 const { sealCatalogProductToken } = require("../lib/catalog-token");
 const fivesim = require("../lib/fivesim");
+const herosms = require("../lib/herosms");
 const voidmob = require("../lib/voidmob");
 const proxycheap = require("../lib/proxycheap");
 const { listManualServices } = require("../lib/manual-services");
@@ -22,6 +23,13 @@ function fivesimReady() {
     process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED === "true" &&
     process.env.FIVESIM_FULFILMENT_ENABLED === "true" &&
     process.env.FIVESIM_AUTOBUY_CONFIRMED === "true";
+}
+// HeroSMS sells WhatsApp numbers (HEROSMS_OTP_SERVICES) in place of 5SIM once both switches are on.
+function herosmsReady() {
+  return Boolean(process.env.HEROSMS_API_KEY) &&
+    process.env.VERIFYFLOW_LIVE_ORDERS_ENABLED === "true" &&
+    process.env.HEROSMS_FULFILMENT_ENABLED === "true" &&
+    process.env.HEROSMS_AUTOBUY_CONFIRMED === "true";
 }
 function voidmobReady() {
   return Boolean(process.env.VOIDMOB_API_KEY) &&
@@ -278,7 +286,8 @@ module.exports = async function handler(req, res) {
         const identity = serviceName.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
         if (!identity) continue;
         const retailPriceCents = otpRetailPriceCents(offer.supplierPriceCents);
-        const availableCount = Math.max(0, Number(offer.availableCount) || 0);
+        // A pool that rarely delivers is shown as sold out rather than sold.
+        const availableCount = fivesim.deliversWell(offer) ? Math.max(0, Number(offer.availableCount) || 0) : 0;
         const candidate = { offer, serviceName, retailPriceCents, availableCount };
         const previous = cheapestByService.get(identity);
         if (!previous ||
@@ -312,6 +321,45 @@ module.exports = async function handler(req, res) {
   } catch (error) {
     warnings.push("FiveSIM OTP offers are temporarily unavailable.");
     console.error("[catalog/fivesim-otp]", JSON.stringify({ code: error.code || "FIVESIM_CATALOGUE_ERROR", status: error.status || null }));
+  }
+
+  // HeroSMS replaces the 5SIM row for the services it sells (WhatsApp by default),
+  // only while HeroSMS ordering is switched on. Sold-out HeroSMS rows leave 5SIM's row in place.
+  if (herosmsReady()) {
+    try {
+      const heroCountries = await cached("herosms:countries", { ttlMs: 6 * 60 * MINUTE, staleMs: 18 * 60 * MINUTE, isUsable: nonEmptyArray },
+        () => herosms.getCountries({ timeoutMs: 6000 }));
+      const heroCountry = heroCountries.find(row => row.iso === country);
+      if (heroCountry) {
+        const heroOffers = await cached("herosms:offers:" + heroCountry.id,
+          { ttlMs: MINUTE, staleMs: 15 * MINUTE, staleOnErrorMs: 60 * MINUTE, isUsable: Array.isArray },
+          () => herosms.getOtpOffers(heroCountry.id, { timeoutMs: 6000 }));
+        const countryName = countries.find(row => row.code === country)?.name || heroCountry.name;
+        for (const offer of heroOffers) {
+          if (!(offer.availableCount > 0)) continue;
+          const identity = offer.name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+          items = items.filter(row => String(row.name || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() !== identity);
+          items.push({
+            id: sealCatalogProductToken({
+              provider: "herosms", productType: "sms_otp", productId: offer.product, country,
+              countryId: heroCountry.id, productName: offer.name
+            }),
+            name: offer.name,
+            countryCode: country.toUpperCase(),
+            countryName,
+            available: true,
+            availableCount: offer.availableCount,
+            orderingEnabled: true,
+            supportsVerificationMethods: false,
+            priceCents: otpRetailPriceCents(offer.supplierPriceCents),
+            currency: "USD"
+          });
+        }
+        items.sort((a, b) => otpPopularity(a.name) - otpPopularity(b.name) || a.priceCents - b.priceCents || a.name.localeCompare(b.name));
+      }
+    } catch (error) {
+      console.error("[catalog/herosms-otp]", JSON.stringify({ code: error.code || "HEROSMS_CATALOGUE_ERROR", status: error.status || null }));
+    }
   }
 
   // HLR/MNP/number-type products are deferred; no HLR purchase tokens are generated.

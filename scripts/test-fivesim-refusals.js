@@ -87,6 +87,16 @@ const fulfilment = require("../lib/fulfilment");
   await assert.rejects(fivesim.createOtpActivation("usa", "virtual1", "whatsapp", 70), e => e.code === "FIVESIM_NO_NUMBERS" && e.noPurchase === true);
   assert.deepEqual(bought, ["virtual1", "virtual2"], "never buys above the approved price (virtual3 costs more)");
 
+  // 2a. Pools that rarely deliver are never bought; "any" is skipped while that filter is on.
+  assert.equal(fivesim.pickOffer([{ product: "whatsapp", operator: "virtual34", supplierPriceCents: 99, availableCount: 68, deliveryRate: 0 }], "whatsapp", "virtual34"), null, "a 0% pool is not sold");
+  assert.equal(fivesim.pickOffer([
+    { product: "whatsapp", operator: "cheap", supplierPriceCents: 20, availableCount: 9, deliveryRate: 2 },
+    { product: "whatsapp", operator: "good", supplierPriceCents: 40, availableCount: 9, deliveryRate: 60 }
+  ], "whatsapp", "cheap").operator, "good", "the cheap 2% pool is passed over for one that delivers");
+  bought.length = 0; buyAnswers = { any: { id: 777, phone: "+15550004", status: "PENDING", price: 0.8 } };
+  await assert.rejects(fivesim.createOtpActivation("usa", "virtual1", "whatsapp", 70, { anyCapCents: 170 }), e => e.code === "FIVESIM_NO_NUMBERS");
+  assert.equal(bought.includes("any"), false, "no blind 'any operator' purchase while the delivery filter is on");
+  process.env.FIVESIM_MIN_DELIVERY_RATE = "0";
   // 2b. Like "any operator" on the 5SIM website: tried last, accepted only up to what the customer paid.
   bought.length = 0;
   buyAnswers = { any: { id: 888, phone: "+15550003", status: "PENDING", price: 0.8 } };

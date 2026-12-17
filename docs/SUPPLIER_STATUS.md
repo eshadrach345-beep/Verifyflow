@@ -2,12 +2,13 @@
 
 This file is the source of truth for supplier integrations. Do not reintroduce a retired supplier, restore its catalogue, or enable its API flags unless the owner explicitly approves it again.
 
-Last updated: 2026-11-25
+Last updated: 2026-12-17
 
 ## Active supplier integrations
 
 | Supplier | Current use | Notes |
 |---|---|---|
+| HeroSMS | WhatsApp SMS OTP | Owner chose HeroSMS for WhatsApp numbers on 2026-12-17. `lib/herosms.js`; services set by `HEROSMS_OTP_SERVICES` (default `wa`). Sells only while `HEROSMS_FULFILMENT_ENABLED` and `HEROSMS_AUTOBUY_CONFIRMED` are both `true`; otherwise WhatsApp stays on FiveSIM. An order completes only when a code arrives; no code means HeroSMS cancels after 20 minutes and the wallet is refunded. |
 | FiveSIM | SMS OTP | Customer-facing OTP supplier. Shared pricing lives in `lib/otp-pricing.js`; it must not depend on another supplier's adapter. |
 | VoidMob | Long-term SMS rentals and dedicated SMS numbers | Customer catalogue and fulfilment routes remain separate from OTP. |
 | Proxy-Cheap | Mobile proxies | Supplier-specific product and plan names are redacted from the customer storefront. |
@@ -29,7 +30,7 @@ The following names occur in historical code, environment variables, migrations 
 | Name | What is known |
 |---|---|
 | Peakerr | A migration retires its published catalogue and funding settings. This is a catalogue/database change, not proof that the owner explicitly cancelled the supplier. |
-| HeroSMS / GrizzlySMS | Legacy supplier identifiers and environment variables remain in the project. Current active status requires confirmation; do not enable them automatically. |
+| GrizzlySMS | Legacy supplier identifiers and environment variables remain in the project. Current active status requires confirmation; do not enable it automatically. |
 | Titan Business Email listing | The old Titan-branded customer request card was replaced by the current Openprovider Business Email checkout. This records a product-listing replacement, not a confirmed cancellation of the underlying supplier account. |
 | Monnify | Historical payment-provider configuration/schema remains. It is not an active supplier settlement route in the current supplier list. Do not infer a supplier cancellation from this. |
 
