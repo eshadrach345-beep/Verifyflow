@@ -278,7 +278,8 @@ module.exports = async function handler(req, res) {
         const identity = serviceName.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
         if (!identity) continue;
         const retailPriceCents = otpRetailPriceCents(offer.supplierPriceCents);
-        const availableCount = Math.max(0, Number(offer.availableCount) || 0);
+        // A pool that rarely delivers is shown as sold out rather than sold.
+        const availableCount = fivesim.deliversWell(offer) ? Math.max(0, Number(offer.availableCount) || 0) : 0;
         const candidate = { offer, serviceName, retailPriceCents, availableCount };
         const previous = cheapestByService.get(identity);
         if (!previous ||
