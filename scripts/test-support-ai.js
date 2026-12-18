@@ -51,8 +51,13 @@ assert.equal(ai.config({ ...env, SUPPORT_AI_MODEL: "support-model" }).model, "su
 
   const promise = async () => new Response(JSON.stringify({ choices: [{ message: { content: '{"reply":"I have refunded your $2.09.","handoff":false}' } }] }));
   assert.equal(await ai.generateSupportReply({ history, orders: [], fetchImpl: promise, env }), null, "a money promise is never sent");
-  const down = async () => new Response("busy", { status: 503 });
-  assert.equal(await ai.generateSupportReply({ history, orders: [], fetchImpl: down, env }), null);
+  let downCalls = 0;
+  const down = async () => { downCalls++; return new Response("busy", { status: 503 }); };
+  assert.equal(await ai.generateSupportReply({ history, orders: [], fetchImpl: down, env, retryDelayMs: 1 }), null);
+  assert.equal(downCalls, 2, "tries once more when the provider is busy");
+  let flaky = 0;
+  const busyOnce = async (url, options) => (++flaky === 1 ? new Response("busy", { status: 503 }) : ok(url, options));
+  assert.ok(await ai.generateSupportReply({ history, orders: [], fetchImpl: busyOnce, env, retryDelayMs: 1 }), "a second try can still answer");
   const boom = async () => { throw Object.assign(new Error("t"), { name: "TimeoutError" }); };
   assert.equal(await ai.generateSupportReply({ history, orders: [], fetchImpl: boom, env }), null);
   let calls = 0;
