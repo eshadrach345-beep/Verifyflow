@@ -20,9 +20,9 @@
  wa.textContent="💬 Chat with us on WhatsApp";
  for(const [k,v] of [["display","block"],["text-align","center"],["text-decoration","none"],["background","#25D366"],["border-color","#25D366"],["color","#fff"]])wa.style.setProperty(k,v,"important");
  human.after(wa);
- const label=role=>role==="admin"?"Support agent":role==="customer"?"":"Assistant";
+ const label=role=>role==="admin"?"VerifyFlow support":role==="customer"?"":"AI assistant";
  const add=(role,text)=>{const el=document.createElement("div");el.className="vf-support-message "+(role==="customer"?"customer":"assistant")+(role==="admin"?" admin":"");if(label(role)){const b=document.createElement("b");b.textContent=label(role);b.style.display="block";b.style.fontSize="11px";el.append(b);}el.append(document.createTextNode(text));messages.append(el);messages.scrollTop=messages.scrollHeight;};
- const greet=()=>add("assistant","Hi! I'm VerifyFlow's help assistant. Ask me about creating an account, email verification, SMS orders, rentals, proxies, Social Media Boosters, checkout or tracking an order.");
+ const greet=()=>add("assistant","Hi! I'm VerifyFlow's AI assistant. Ask me about codes that haven't arrived, refunds, wallet top-ups, rentals, proxies, Social Media Boosters or your orders. Tap Talk to customer support any time to reach a person.");
  const request=async(url,options={})=>{const token=store.get(TOKEN_KEY);const r=await fetch(url,{credentials:"same-origin",cache:"no-store",...options,headers:{"Content-Type":"application/json",Accept:"application/json",...(token?{"X-Support-Token":token}:{}),...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(d&&d.supportToken)store.set(TOKEN_KEY,d.supportToken);if(!r.ok||!d.ok){const error=new Error(d.error||"Support is temporarily unavailable.");error.signInUrl=d.signInUrl||null;throw error;}return d;};
  const showSignInPrompt=()=>{
   status.replaceChildren(document.createTextNode("To chat with a human support agent, "));
@@ -41,21 +41,22 @@
    messages.replaceChildren();
    if(!d.conversation){
     greet();
-    status.textContent=guestMode?"Instant help is available without signing in. Sign in to request a human reply.":"Help assistant is ready.";
+    status.textContent=guestMode?"Instant help is available without signing in. Sign in to request a human reply.":"AI assistant is ready.";
     return;
    }
    d.messages.forEach(m=>add(m.sender_role,m.message));
-   status.textContent=d.conversation.status==="human"?"You're chatting with our support team. This chat stays open until you end it.":"Help assistant is ready.";
+   status.textContent=d.conversation.status==="human"?"You're chatting with our support team. This chat stays open until you end it.":"AI assistant is ready.";
   }catch(e){status.textContent=e.message;}
  }
  async function send(message,handoff=false){
   if(busy)return;
   busy=true;form.querySelector("button[type=submit]").disabled=true;
   try{
-   await request("/api/support/chat",{method:"POST",body:JSON.stringify({message,handoff})});
+   const d=await request("/api/support/chat",{method:"POST",body:JSON.stringify({message,handoff})});
    input.value="";
    lastSignature="";
    await load();
+   if(d.signInUrl)showSignInPrompt();
   }catch(e){
    status.textContent=e.message;
    if(e.signInUrl)showSignInPrompt();

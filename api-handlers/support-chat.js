@@ -4,6 +4,7 @@ const { enforceAuthRateLimit, getClientAddress } = require("../lib/rate-limit");
 const crypto = require("node:crypto");
 const { ensureSupportSchema } = require("../lib/support-schema");
 const { forwardCustomerMessage, ensureTelegramWebhook } = require("../lib/support-telegram");
+const { generateSupportReply, config: supportAiConfig } = require("../lib/support-ai");
 
 const MAX_MESSAGE = 4000;
 const HANDOFF_RE = /\b(human|real person|live agent|customer support|talk to (a |)person|speak to (a |)person|support agent|representative)\b/i;
@@ -44,6 +45,19 @@ const HELP_TOPICS = [
   [/\b(supplier|provider|api key|admin|backend|internal)\b/i,
     "VerifyFlow keeps supplier connections and operational credentials private. Customers only need the product, price, order status and their own delivery details. For an order issue, I can connect you to customer support without exposing internal supplier information."]
 ];
+
+const HANDOFF_NOTICE = "I'm VerifyFlow's AI assistant, and I've passed this chat to the owner. They'll reply here as soon as they can. This chat stays open, even if you log out, until you end it.";
+
+// The signed-in customer's own recent orders, for the AI assistant. No phone numbers or codes.
+async function recentOrders(db, userId) {
+  const result = await db.query(
+    `SELECT o.order_number, o.product_name, o.status, o.currency, o.total_minor, o.created_at,
+            (o.metadata#>>'{fulfilment,customerDelivery,code}') IS NOT NULL AS has_code,
+            (o.metadata->'walletRefund') IS NOT NULL AS refunded,
+            (SELECT j.status FROM vf_fulfilment_jobs j WHERE j.order_id=o.id LIMIT 1) AS fulfilment_status
+       FROM vf_orders o WHERE o.user_id=$1 ORDER BY o.created_at DESC LIMIT 8`, [userId]);
+  return result.rows;
+}
 
 function buildAssistantReply(message) {
   const question = String(message || "").trim();
@@ -101,6 +115,7 @@ async function customer(req, res, deps = {}) {
   const db = getPool();
   await ensureSupportSchema(db);
   const forward = deps.forward || forwardCustomerMessage;
+  const ai = deps.ai || generateSupportReply;
   const tokenHash = hashToken(token);
 
   if (req.method === "GET") {
@@ -187,7 +202,7 @@ async function customer(req, res, deps = {}) {
       customerDetails = owner.rows[0] || null;
     }
     if (wantsHuman && conversation.status !== "human") {
-      await db.query("INSERT INTO vf_support_messages(conversation_id,sender_role,message) VALUES($1,'assistant',$2)",[conversation.id,"I've passed this conversation to our human support team. An admin will reply here as soon as possible. This chat stays open, even if you log out, until you end it."]);
+      await db.query("INSERT INTO vf_support_messages(conversation_id,sender_role,message) VALUES($1,'assistant',$2)",[conversation.id,HANDOFF_NOTICE]);
       // Give the admin the earlier part of the chat too.
       const earlier = await db.query("SELECT sender_role,message FROM vf_support_messages WHERE conversation_id=$1 AND sender_role='customer' ORDER BY created_at DESC LIMIT 4",[conversation.id]);
       const context = earlier.rows.reverse().map(r => "• " + r.message).join("\n");
@@ -198,10 +213,35 @@ async function customer(req, res, deps = {}) {
     return sendJson(res,200,{ok:true,status:"human",handedOff:wantsHuman && conversation.status !== "human",...tokenField,message:wantsHuman ? "Your message has been sent to human support." : "Your message has been added to the conversation."});
   }
 
-  const reply = buildAssistantReply(message);
+  // The AI assistant answers first; the built-in answers are the fallback if it is off or fails.
+  const ownerId = user ? user.id : conversation.user_id || null;
+  let answer = null;
+  if (deps.ai || supportAiConfig()) try {
+    const history = await db.query("SELECT sender_role,message FROM vf_support_messages WHERE conversation_id=$1 ORDER BY created_at DESC LIMIT 12",[conversation.id]);
+    const orders = ownerId ? await recentOrders(db, ownerId) : null;
+    answer = await ai({ history: history.rows.slice().reverse(), orders });
+  } catch (error) {
+    console.error("[support-ai/context]", error.code || error.message);
+  }
+  const reply = answer ? answer.reply : buildAssistantReply(message);
   await db.query("INSERT INTO vf_support_messages(conversation_id,sender_role,message) VALUES($1,'assistant',$2)",[conversation.id,reply]);
+
+  // The assistant decided this needs the owner (a request for a person in other words, a refund, a missing top-up).
+  if (answer && answer.handoff && ownerId) {
+    await db.query("UPDATE vf_support_conversations SET status='human',last_message_at=NOW(),updated_at=NOW() WHERE id=$1",[conversation.id]);
+    let customerDetails = user;
+    if (!customerDetails) {
+      const owner = await db.query("SELECT email,full_name FROM vf_users WHERE id=$1",[ownerId]);
+      customerDetails = owner.rows[0] || null;
+    }
+    const earlier = await db.query("SELECT sender_role,message FROM vf_support_messages WHERE conversation_id=$1 AND sender_role='customer' ORDER BY created_at DESC LIMIT 4",[conversation.id]);
+    const context = earlier.rows.reverse().map(r => "• " + r.message).join("\n");
+    await forward({ conversationId: conversation.id, customer: customerDetails, message: (context || message) + "\n\n(Passed on by the AI assistant.)", handoff: true });
+    return sendJson(res,200,{ok:true,status:"human",handedOff:true,ai:true,reply,...tokenField});
+  }
   await db.query("UPDATE vf_support_conversations SET last_message_at=NOW(),updated_at=NOW() WHERE id=$1",[conversation.id]);
-  return sendJson(res,200,{ok:true,status:user ? "ai" : "guest",guest:!user,reply,...tokenField});
+  const guestNeedsSignIn = Boolean(answer && answer.handoff && !ownerId);
+  return sendJson(res,200,{ok:true,status:user ? "ai" : "guest",guest:!user,ai:Boolean(answer),reply,...(guestNeedsSignIn ? { signInUrl:"/account.html" } : {}),...tokenField});
 }
 
 async function admin(req,res) {
