@@ -4,6 +4,7 @@ const { getPool, getSessionUser, sendJson, readJson, sameOrigin } = require("../
 const { readProvider } = require("../../lib/smm-catalog");
 const proxycheap = require("../../lib/proxycheap");
 const fivesim = require("../../lib/fivesim");
+const herosms = require("../../lib/herosms");
 const namesilo = require("../../lib/namesilo");
 const SUPPLIERS = new Set(["justanotherpanel"]);
 
@@ -59,6 +60,26 @@ async function readProxyCheap() {
   return { provider: "proxycheap", label: "Proxy-Cheap", connected: true, supportsFundingSettings: false,
     message, balance: balanceAvailable ? balance : null, currency: "USD",
     eligibleCount: rows.length, totalServices: rows.length, catalogueLabel: "Proxy services" };
+}
+
+async function readHeroSms() {
+  const services = herosms.enabledServices().map(herosms.serviceName).join(", ");
+  const base = { provider: "herosms", label: "HeroSMS", supportsFundingSettings: false, currency: "USD",
+    eligibleCount: herosms.enabledServices().length, totalServices: null, catalogueLabel: "Services sold" };
+  if (!process.env.HEROSMS_API_KEY) {
+    return { ...base, connected: false, statusLabel: "API key missing", statusClass: "failed", balance: null,
+      message: "HEROSMS_API_KEY is not available to this deployment." };
+  }
+  const selling = process.env.HEROSMS_FULFILMENT_ENABLED === "true" && process.env.HEROSMS_AUTOBUY_CONFIRMED === "true";
+  try {
+    const cents = await herosms.getBalanceCents();
+    return { ...base, connected: true, statusLabel: "Account verified", statusClass: "completed", balance: cents / 100,
+      message: "HeroSMS account and balance verified. " + (selling ? "Selling: " + services + "." : "Switched off; not selling.") };
+  } catch (error) {
+    const code = String(error?.code || "HEROSMS_BALANCE_UNAVAILABLE").slice(0, 80);
+    return { ...base, connected: false, statusLabel: "Not connected", statusClass: "failed", balance: null,
+      message: "HeroSMS balance check failed (" + code + ")." };
+  }
 }
 
 async function readFiveSim() {
@@ -195,7 +216,7 @@ module.exports = async function handler(req, res) {
       );
       return sendJson(res, 200, { ok: true, provider, minimumDepositMinor: minor });
     }
-    const [jap, proxycheapProvider, fivesimProvider, namesiloProvider, settings] = await Promise.all([
+    const [jap, proxycheapProvider, fivesimProvider, namesiloProvider, settings, herosmsProvider] = await Promise.all([
       readProvider("justanotherpanel"),
       readProxyCheap(),
       readFiveSim(),
@@ -203,9 +224,11 @@ module.exports = async function handler(req, res) {
       pool.query(
         "SELECT provider, minimum_deposit_minor FROM vf_supplier_funding_settings WHERE provider = ANY($1::text[])",
         [["justanotherpanel"]]
-      )
+      ),
+      readHeroSms()
     ]);
     const providers = [
+      herosmsProvider,
       fivesimProvider,
       namesiloProvider,
       {
