@@ -26,7 +26,7 @@ module.exports = async function handler(req, res) {
   if (fullName.length < 2 || fullName.length > 80) {
     return sendJson(res, 400, { ok: false, error: "Enter your name (2–80 characters)." });
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+  if (!/^[\x21-\x7e]+@[\x21-\x7e]+\.[\x21-\x7e]+$/.test(email) || /@.*@/.test(email) || email.length > 254) {
     return sendJson(res, 400, { ok: false, error: "Enter a valid email address." });
   }
   if (password.length < 10 || password.length > 128) {
